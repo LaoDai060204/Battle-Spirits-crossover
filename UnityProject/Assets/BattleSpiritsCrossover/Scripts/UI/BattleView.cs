@@ -8,6 +8,7 @@ public sealed partial class Arena {
  float next;
  bool won;
  void Launch(bool campaign,bool ladder=false){
+  arrivals.Clear();
   league=ladder;
   story=campaign;
   duel=new Duel(db,Read(side),db.Recipe(Rival),System.Environment.TickCount);
@@ -40,13 +41,10 @@ public sealed partial class Arena {
    Txt(root,"DECK   "+s.deck.Count+"\nTRASH   "+s.trash.Count+"\nSPENT   "+s.Spent,1361,y+154,183,92,20,col);
    for(int i=0;i<s.field.Count;i++){
     var u=s.field[i];float w=Mathf.Min(131,700f/s.field.Count),x=Slot(s.field.Count,i);
-    if(focus==u||d.pending==u||d.blocker==u||blocking&&!top&&d.Ready(u))
-     Img(root,glow,x-w*1.4f,y-75,w*2.8f,367,Gold);
-    var t=Face(root,u.id,x-w/2,y+106-w*.73f,w,false,()=>Choose(u));
-    t.localRotation=Quaternion.Euler(0,0,90*u.exhaustion);
+    bool chosen=focus==u||d.pending==u||d.blocker==u||blocking&&!top&&d.Ready(u);
+    if(chosen)Img(root,glow,x-w*1.4f,y-75,w*2.8f,367,Gold);
     int bp=u==d.pending?d.Power:u==d.blocker?d.Defense:s.BP(u);
-    float span=Mathf.Min(189,1130f/s.field.Count);
-    Txt(root,(s.soulHost==u?"S ":"")+"Lv"+u.Level+" / "+u.cores+"c\n"+(bp>0?bp+" BP":"NEXUS"),x-span/2,y+201,span,53,19,col);
+    FieldUnit(u,x,y,w,Mathf.Min(189,1130f/s.field.Count),bp,chosen);
    }
   }
   Txt(root,d.log,961,6,620,70,19,Gold);
@@ -109,6 +107,9 @@ public sealed partial class Arena {
   var p=Panel();
   Txt(p,"MATCH LOG",200,39,1200,77,44,Gold);
   Txt(p,string.Join("\n",duel.history.Skip(Mathf.Max(0,duel.history.Count-10))),150,139,1300,446,24);
+  Btn(Get("standees",1)==1?"SPIRITS   /   2.5D":"SPIRITS   /   FLAT",507,752,584,66,()=>{
+   Set("standees",1-Get("standees",1));Close();Refresh();
+  },false,p);
   Btn("RESUME",170,650,385,73,Close,true,p);
   Btn("GUIDE",596,650,385,73,()=>{Close();Guide();},false,p);
   Btn("CONCEDE",1020,650,385,73,()=>{duel.me.life=0;Finish();},false,p);

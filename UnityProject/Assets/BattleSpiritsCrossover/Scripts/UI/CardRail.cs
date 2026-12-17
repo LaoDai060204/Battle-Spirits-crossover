@@ -31,7 +31,10 @@ namespace BattleSpiritsCrossover {
   }
   public void OnDrag(PointerEventData e){
    if(!held)return;
-   float dx=-e.delta.x/(Step*Mathf.Max(.01f,transform.lossyScale.x));
+   var rect=(RectTransform)transform;
+   if(!RectTransformUtility.ScreenPointToLocalPointInRectangle(rect,e.position,e.pressEventCamera,out var a)||
+      !RectTransformUtility.ScreenPointToLocalPointInRectangle(rect,e.position-e.delta,e.pressEventCamera,out var b))return;
+   float dx=(b.x-a.x)/Step;
    pos+=dx;
    speed=Mathf.Lerp(speed,Mathf.Clamp(dx/Mathf.Max(.005f,Time.unscaledDeltaTime),-18,18),.6f);
    Layout();

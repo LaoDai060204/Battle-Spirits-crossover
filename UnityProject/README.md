@@ -1,5 +1,7 @@
 # Battle Spirits Crossover | Club edition
 
+[Hướng dẫn giao diện 4K, tra mã và thay ảnh thẻ](Docs/Art4K.md)
+
 [Hướng dẫn tiếng Việt](Docs/MotionHD.md) • Unity **6000.0.24f1**
 
 **Motion HD** • See [setup and size](Docs/MotionHD.md) for the 12 optional animated backgrounds. Use Crossover > Motion HD > Render missing backgrounds to generate them locally.

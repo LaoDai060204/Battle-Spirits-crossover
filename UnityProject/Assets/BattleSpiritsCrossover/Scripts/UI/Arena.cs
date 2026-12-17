@@ -14,7 +14,7 @@ public sealed partial class Arena:MonoBehaviour {
  static readonly Color Teal=new Color(.03f,.96f,.89f), Gold=new Color(1,.83f,.19f),Ink=new Color(.018f,.06f,.088f),White=Color.white, Red=new Color(1,.28f,.22f);
  RectTransform stage,root,fx;
  Font font;
- Texture2D plate,glow,back,skins,toya;
+ Texture2D plate,glow,skins,toya;
  AudioSource audioOut;
  AudioClip tick,boom;
  Catalog db;
@@ -81,6 +81,10 @@ public sealed partial class Arena:MonoBehaviour {
   MusicInit();
   var canvas=new GameObject("Crossover",typeof(RectTransform),typeof(Canvas),typeof(GraphicRaycaster)).GetComponent<Canvas>();
   canvas.renderMode=RenderMode.ScreenSpaceOverlay;
+  var scaler=canvas.gameObject.AddComponent<CanvasScaler>();
+  scaler.uiScaleMode=CanvasScaler.ScaleMode.ScaleWithScreenSize;
+  scaler.referenceResolution=new Vector2(1600,900);
+  scaler.screenMatchMode=CanvasScaler.ScreenMatchMode.Expand;
   stage=Node(canvas.transform,"Viewport",0,0,1600,900);stage.anchorMin=stage.anchorMax=new Vector2(.5f,.5f);stage.anchoredPosition=Vector2.zero;stage.gameObject.AddComponent<RectMask2D>();
 #if ENABLE_INPUT_SYSTEM
   new GameObject("Event System",typeof(EventSystem),typeof(InputSystemUIInputModule));
@@ -93,20 +97,16 @@ public sealed partial class Arena:MonoBehaviour {
   skins=Load("Skins");toya=Load("Hero");
   string[] files={"Hime","Rei","Shion","Akuto","Toya","Miyabi"};
   for(int i=0;i<6;i++)actors[i]=Load("Actors/"+files[i]);
-  plate=Paint(384,96,(x,y)=>x<.105f*y||x>.895f+.105f*y?Color.clear:new Color(.78f+.22f*y,.78f+.22f*y,1,1));
-  glow=Paint(128,128,(x,y)=>new Color(1,1,1,Mathf.Pow(Mathf.Max(0,1-2*Vector2.Distance(new Vector2(x,y),Vector2.one*.5f)),3)));
-  back=Paint(800,450,(x,y)=>{
-   float a=x*7+y*2.2f,b=x*7-y*2.2f;
-   float f=.5f+.25f*Mathf.Sin(Mathf.Floor(a)*4+Mathf.Floor(b)*7)+.2f*y;
-   return Color.Lerp(new Color(.005f,.042f,.085f),new Color(.008f,.32f,.36f),f*(1.1f-x*.7f));});
+  plate=Paint(1536,256,(x,y)=>x<.105f*y||x>.895f+.105f*y?Color.clear:new Color(.78f+.22f*y,.78f+.22f*y,1,1));
+  glow=Paint(384,384,(x,y)=>new Color(1,1,1,Mathf.Pow(Mathf.Max(0,1-2*Vector2.Distance(new Vector2(x,y),Vector2.one*.5f)),3)));
   fx=Node(stage,"FX",0,0,1600,900);
   decks=new[]{Read(0),Read(1),Read(2),Read(3)};side=Get("side");
  }
- void OnDestroy(){foreach(var clip in tracks)if(clip!=null)Destroy(clip);ReleaseMotion();foreach(UnityEngine.Object o in new UnityEngine.Object[]{back,plate,glow,tick,boom})if(o!=null)Destroy(o);}
+ void OnDestroy(){foreach(var clip in tracks)if(clip!=null)Destroy(clip);ReleaseMotion();foreach(UnityEngine.Object o in new UnityEngine.Object[]{gate,plate,glow,tick,boom})if(o!=null)Destroy(o);}
  void Start(){Open("Main");}
  void Update(){
   Animate();Mix();
-  stage.localScale=Vector3.one*Mathf.Min(Screen.width/1600f,Screen.height/900f);
+
 #if ENABLE_INPUT_SYSTEM
   if(!busy && ((Mouse.current!=null && Mouse.current.rightButton.wasPressedThisFrame)||(Keyboard.current!=null && Keyboard.current.escapeKey.wasPressedThisFrame)))Back();
 #else
@@ -128,7 +128,7 @@ public sealed partial class Arena:MonoBehaviour {
   if(root!=null){root.gameObject.SetActive(false);Destroy(root.gameObject);}
   modal=null;
   root=Node(stage,page,0,0,1600,900);fx.SetAsLastSibling();
-  Img(root,back,0,0,1600,900);
+  Node(root,"Facets",0,0,1600,900).gameObject.AddComponent<FacetBackdrop>().raycastTarget=false;
   for(int k=0;k<7;k++){
    var band=Img(root,plate,35+k*256,42,8,880,new Color(.29f,1,1,.08f));
    band.rectTransform.localRotation=Quaternion.Euler(0,0,-31);

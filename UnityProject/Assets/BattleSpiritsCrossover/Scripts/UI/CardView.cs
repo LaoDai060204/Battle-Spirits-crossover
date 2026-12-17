@@ -22,16 +22,16 @@ public sealed partial class Arena {
   return t;
  }
  void Art(Transform p,int id,float x,float y,float w,float h){
-  var c=db.cards[id];var t=c.model?Resources.Load<Texture2D>("BSC/Models/"+c.code):CardImage(id);
+  var t=Model(id);if(t==null)t=CardImage(id);
   float s=Mathf.Min(w/t.width,h/t.height);
   Img(p,t,x+(w-t.width*s)/2,y+(h-t.height*s)/2,t.width*s,t.height*s);
  }
  RectTransform Face(Transform p,int id,float x,float y,float w,bool detail=false,Action click=null){
-  var c=db.cards[id];float h=w*1.46f;
+  var c=db.cards[id];var image=CardImage(id);float h=w*image.height/image.width;
   var r=Node(p,c.code,x,y,w,h);
   bool foil=Get("foil"+id)>0;
   var edge=Box(r,-2,-2,w+4,h+4,foil?Gold:tones[c.side]);
-  Img(r,CardImage(id),0,0,w,h);
+  Img(r,image,0,0,w,h);
   if(foil||detail){
    var prism=Node(r,"Prism",0,0,w,h).gameObject.AddComponent<Prism>();
    prism.raycastTarget=false;prism.strength=foil?.52f:.16f;
@@ -41,7 +41,8 @@ public sealed partial class Arena {
  }
  void Inspect(int id){
   var p=Panel();var c=db.cards[id];
-  Face(p,id,103,34,562,true);
+  Face(p,id,130,22,512,false,()=>ReadPrint(id));
+  Btn("READ CARD    /    1:1",98,803,578,68,()=>ReadPrint(id),true,p);
   Txt(p,c.title,722,36,800,100,48,Gold);
   Art(p,id,722,150,800,319);
   Txt(p,c.Rule,730,467,790,171,29);
