@@ -1,0 +1,111 @@
+using System;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.UI;
+namespace BattleSpiritsCrossover {
+ // Fixed pool of seven views. Only the texture and copy badges change on wrap.
+ public sealed class CardRail:MonoBehaviour,IBeginDragHandler,IDragHandler,IEndDragHandler,IScrollHandler {
+  public int[] ids;
+  public RectTransform[] slots=new RectTransform[7];
+  public Action<int,int> paint;
+  public Action<int> selected;
+  public Func<bool> blocked;
+  float pos,speed,target;
+  bool held,moving;
+  int center=int.MinValue;
+  const float Step=165;
+  public static int Index(int i,int n)=>((i%n)+n)%n;
+  public void Init(int index){pos=target=Mathf.Max(0,index);Layout();}
+  public void Shift(int amount){
+   if(blocked()||held)return;
+   speed=0;target=Mathf.Round(moving?target:pos)+amount;moving=true;
+  }
+  public void OnScroll(PointerEventData e){
+   float d=e.scrollDelta.y!=0?-e.scrollDelta.y:e.scrollDelta.x;
+   if(d!=0)Shift(d>0?1:-1);
+  }
+  public void OnBeginDrag(PointerEventData e){
+   if(blocked()||e.button!=PointerEventData.InputButton.Left)return;
+   held=true;speed=0;moving=false;
+   e.eligibleForClick=false;
+  }
+  public void OnDrag(PointerEventData e){
+   if(!held)return;
+   float dx=-e.delta.x/(Step*Mathf.Max(.01f,transform.lossyScale.x));
+   pos+=dx;
+   speed=Mathf.Lerp(speed,Mathf.Clamp(dx/Mathf.Max(.005f,Time.unscaledDeltaTime),-18,18),.6f);
+   Layout();
+  }
+  public void OnEndDrag(PointerEventData e){held=false;}
+  void Update(){
+   if(blocked()){held=false;speed=0;return;}
+   if(held){speed*=Mathf.Exp(-5*Time.unscaledDeltaTime);return;}
+   float dt=Mathf.Min(.05f,Time.unscaledDeltaTime);
+   if(!moving&&Mathf.Abs(speed)>.55f){
+    pos+=speed*dt;speed*=Mathf.Exp(-5.4f*dt);
+   }else{
+    speed=0;if(!moving)target=Mathf.Round(pos);
+    if(pos==target&&!moving)return;
+    pos=Mathf.Lerp(pos,target,1-Mathf.Exp(-19*dt));
+    if(Mathf.Abs(pos-target)<.002f){pos=Mathf.Repeat(target,ids.Length);moving=false;}
+   }
+   Layout();
+  }
+  void Layout(){
+   int c=Mathf.FloorToInt(pos+.5f);
+   for(int i=0;i<7;i++){
+    var t=slots[i];float delta=c+i-3-pos;
+    t.anchoredPosition=new Vector2(525+delta*Step,-119-3*delta*delta);
+    t.localScale=Vector3.one*(1-.092f*Mathf.Min(3,Mathf.Abs(delta)));
+    t.localRotation=Quaternion.Euler(0,-delta*8,-delta*2);
+    if(c!=center)paint(i,ids[Index(c+i-3,ids.Length)]);
+   }
+   if(center!=c){center=c;selected(ids[Index(c,ids.Length)]);}
+  }
+ }
+ public sealed partial class Arena {
+  readonly System.Collections.Generic.Dictionary<int,Texture2D> covers=new System.Collections.Generic.Dictionary<int,Texture2D>();
+  int sourcePos,deckPos;
+  RectTransform preview;
+  Text detailLine;
+  void Preview(int id){
+   if(preview!=null&&pick==id)return;
+   pick=id;
+   if(preview!=null)Destroy(preview.gameObject);
+   preview=Face(root,id,49,127,406,true,()=>Inspect(id));
+   detailLine.text=db.cards[id].title+"   /   "+db.cards[id].code+"   /   "+decks[side][id]+" OF 3";
+  }
+  void Rail(int[] ids,int y,bool upper){
+   int[] d=decks[side];
+   Box(root,487,y,1050,246,upper?new Color(.01f,.34f,.34f,.86f):new Color(.02f,.05f,.09f,.94f));
+   if(ids.Length==0){Txt(root,upper?"No matches. Change the type or collection.":"No cards in deck. Select a card above and press ADD.",500,y,1000,246,27);return;}
+   var clip=Node(root,"Card carousel",487,y,1050,246);
+   clip.gameObject.AddComponent<RectMask2D>();
+   Box(clip,0,0,1050,246,Color.clear).raycastTarget=true;
+   var rail=clip.gameObject.AddComponent<CardRail>();rail.ids=ids;
+   rail.blocked=()=>modal!=null||busy;
+   var faces=new RawImage[7];var tags=new Text[7];var shown=new int[7];
+   for(int i=0;i<7;i++){
+    int k=i;
+    var slot=rail.slots[i]=Node(clip,"Slot",0,0,144,210);
+    var t=Node(slot,"Card",0,0,144,210);
+    var edge=Box(t,-4,-4,152,218,i==3?Gold:Teal);
+    faces[i]=Img(t,null,0,0,144,210);
+    Img(t,plate,0,175,144,35,Ink);
+    tags[i]=Txt(t,"",1,175,142,35,20);
+    Bind(t,edge,()=>{if(k==3)Preview(shown[k]);else rail.Shift(k-3);},true);
+   }
+   rail.paint=(slot,id)=>{
+    shown[slot]=id;faces[slot].texture=CardImage(id);
+    tags[slot].text=(id==draftKey?"KEY  ":Get("foil"+id)>0?"FOIL  ":"")+"× "+d[id];
+    tags[slot].color=id==draftKey?Gold:White;
+   };
+   bool initial=true;
+   rail.selected=id=>{if(upper)sourcePos=id;else deckPos=id;if(!initial)Preview(id);};
+   int start=Array.IndexOf(ids,upper?sourcePos:deckPos);
+   rail.Init(start);initial=false;
+   Btn("<",475,y+88,59,63,()=>rail.Shift(-1));
+   Btn(">",1490,y+88,59,63,()=>rail.Shift(1));
+  }
+ }
+}

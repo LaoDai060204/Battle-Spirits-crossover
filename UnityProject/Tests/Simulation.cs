@@ -30,14 +30,18 @@ static class Simulation {
   battle.Pass();battle.Pass();Assert(battle.Defend(defender)&&battle.window==3&&battle.priority==battle.other,"block priority");
   battle.Pass();battle.Pass();battle.Resolve();
   Assert(battle.active.trash.Contains(attacker)&&battle.other.trash.Contains(defender),"equal BP");
+  for(int scene=0;scene<4;scene++){
+   var pcm=ClubScore.Render(scene);
+   Assert(pcm.Length>800000&&pcm.All(v=>v>=-1&&v<=1)&&pcm.Max()>.1f,"music "+scene);
+  }
   int[] wins=new int[4],gone=new int[4];int turns=0,blocks=0,flash=0;
-  for(int i=0;i<3200;i++){
+  for(int i=0;i<9600;i++){
    int a=i%4,b=i/4%4;
    d=new Duel(db,db.Recipe(a),db.Recipe(b),i);
    for(int j=0;j<3000&&!d.over;j++){
     var before=d.priority;int count=before?.hand.Count??0;
     if(d.window==3&&d.passes==0)blocks++;
-    d.Step();
+    if(i<3200 || (i<6400 && (i<4800 ? d.Actor==d.bot : d.Actor==d.me)))d.Step();else ClubBot.Act(d);
     if(before!=null&&before.hand.Count<count)flash++;
     foreach(var s in new[]{d.me,d.bot}){
      var all=s.hand.Concat(s.field).Concat(s.trash).Concat(s.deck).ToArray();
@@ -50,6 +54,6 @@ static class Simulation {
    bool first=d.deckOut?d.active==d.bot:d.me.life>0;
    wins[first?a:b]++;if(d.deckOut)gone[first?b:a]++;
   }
-  Console.WriteLine("3200 matches, wins "+string.Join("/",wins)+", turns "+turns/3200.0+", second windows "+blocks+", flash plays "+flash+", deckouts "+gone.Sum());
+  Console.WriteLine("9600 matches, wins "+string.Join("/",wins)+", turns "+turns/9600.0+", second windows "+blocks+", flash plays "+flash+", deckouts "+gone.Sum());
  }
 }

@@ -5,6 +5,20 @@
 **Motion HD** • See [setup and size](Docs/MotionHD.md) for the 12 optional animated backgrounds. Use Crossover > Motion HD > Render missing backgrounds to generate them locally.
 Unity **6000.0.24f1**, desktop, offline, English. The project lives in `UnityProject` inside this branch. The original folders remain intact. The game uses the supplied artwork and an independent C# rules engine.
 
+## Club update • Unity 6000.0.24f1
+
+Trong Unity, chọn **Crossover > Motion HD > Render starter set (6.72 GB)** để tạo nền cho sân mặc định, menu chính, Deck Builder và Story. Cần thêm khoảng 7 GB trống ngoài bộ nhớ đệm Unity. Nền chỉ được tạo trên máy, không kèm trong ZIP. Để dùng sân đầu tiên, chọn **Customization > Playmats > 01** và bật HD.
+
+* **Deck Builder → Edit Deck** — drag either row horizontally, use the wheel or click a side card to center it. Click the center to select it, then Add, Remove or Key Card. The lower row contains distinct cards sorted by cost. Undo restores counts and the key card. Back discards edits. Save requires 40–60 cards and at most three of each name.
+* **Deck Builder → Bot Lab** — run 100 local tests of your saved deck against the four stock recipes. Results use fixed seeds and simplified rules. Close with Back. No rewards are issued.
+* **Free Battle → CPU** — choose Standard or Tactical. Tactical estimates a follow-up play, considers available removal, BP, blockers and lethal damage. This is a local heuristic, independent of MDPro3. League uses Tactical.
+* **Battle** — drag a hand card into the lower field to play or Flash. Swipe horizontally when holding more than eight cards. The field pulses at two Life or below. The music control on Home cycles between off and three levels.
+* Four original synth loops are generated in memory after startup. Prism highlights, field lines, rotating seals and particles are drawn at runtime.
+
+## Checks
+
+The standalone C# simulation checks 3,200 standard matches, 3,200 mixed matches and 3,200 tactical mirrors. It checks legal deck size, card conservation, core balances, timeout and Soul ownership. It also renders and checks all four audio cues. Unity Editor and Play Mode were not available for testing.
+
 ## Open the project
 
 1. Extract the whole archive. In Unity Hub choose Add project from disk and select **UnityProject**, the folder with Assets, Packages and ProjectSettings.

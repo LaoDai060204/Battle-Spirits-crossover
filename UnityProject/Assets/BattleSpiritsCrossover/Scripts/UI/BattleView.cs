@@ -20,10 +20,10 @@ public sealed partial class Arena {
   Box(root,0,0,1600,900,Mat(Get("mat")));
   SetMotion(Get("mat"),.56f);
   Img(root,glow,225,-162,1120,1110,new Color(.1f,.66f,.64f,.25f));
-  for(int i=0;i<5;i++){
-   float x=275+i*209;
-   Box(root,x,91,1,545,new Color(1,1,1,.055f));
-  }
+  var seal=Node(root,"Living arena",0,101,1600,540).gameObject.AddComponent<FieldSigil>();
+  seal.raycastTarget=false;seal.style=Get("mat");
+  seal.tint=Color.Lerp(tones[seal.style%4],Teal,.38f);
+  seal.danger=d.me.life<=2?1:d.bot.life<=2?0:-1;
   Box(root,12,371,1576,2,Teal);
   string step=d.flash?"FLASH "+(d.window==1?"I":"II"):d.window==2?"BLOCK":d.attack?"ATTACK":"MAIN";
   Img(root,plate,-42,8,618,67,mine?Teal:Red);
@@ -50,15 +50,21 @@ public sealed partial class Arena {
    }
   }
   Txt(root,d.log,961,6,620,70,19,Gold);
-  int n=d.me.hand.Count;offset=Mathf.Clamp(offset,0,Mathf.Max(0,n-8));
+  int n=d.me.hand.Count;offset=n>8?CardRail.Index(offset,n):0;
   if(n>8){
    Btn("<",38,655,58,49,()=>{offset--;Refresh();});Btn(">",106,655,58,49,()=>{offset++;Refresh();});
   }
   Txt(root,"HAND  "+n,19,605,149,47,19);
-  for(int i=offset;i<Mathf.Min(n,offset+8);i++){
-   var u=d.me.hand[i];var x=205+(i-offset)*136;
+  for(int i=offset;i<offset+Mathf.Min(n,8);i++){
+   var u=d.me.hand[i%n];var x=205+(i-offset)*136;
    if(control&&(d.CanFlash(u)||d.CanPlay(u)))Box(root,x-3,826,109,6,Teal);
    var card=Face(root,u.id,x,focus==u?645:673,103,false,()=>Choose(u));
+   var drag=card.gameObject.AddComponent<HandDrag>();
+   drag.zone=root;drag.allowed=()=>!busy&&modal==null&&d.Actor==d.me;
+   drag.drop=direction=>{
+    if(direction!=0){if(n>8){offset+=direction;Refresh();}return;}
+    if(d.flash?d.Flash(u):d.Play(u))CastFX(u);else Choose(u);
+   };
    card.localRotation=Quaternion.Euler(0,0,2*(Mathf.Min(8,n)*.5f-(i-offset)));
   }
   Btn("MENU",17,733,160,54,Pause);
@@ -88,7 +94,7 @@ public sealed partial class Arena {
    Txt(root,"Select a ready blocker against "+d.Power+" BP"+(d.Forced?"   /   BLOCK REQUIRED":""),91,839,970,49,26,Gold);
    if(!d.Forced)Btn("TAKE HIT",1190,822,380,66,()=>{d.Defend(null);focus=null;Refresh();},true);
   }else if(mine&&d.window==0){
-   Txt(root,d.attack?"Select a ready Spirit and press ATTACK.":"Select a card to play. Select a permanent to move cores.",25,837,1054,49,23);
+   Txt(root,d.attack?"Select a ready Spirit and press ATTACK.":"Drag a card onto your field or select PLAY. Select a unit to move cores.",25,837,1054,49,23);
    Btn(d.turn==1||d.attack?"END TURN":"ATTACK STEP",1146,822,425,66,()=>{
     if(d.turn==1||d.attack)d.End();else d.attack=true;
     focus=null;next=Time.unscaledTime+.54f;Refresh();
@@ -162,7 +168,7 @@ public sealed partial class Arena {
    return;
   }
   var before=d.bot.hand.ToArray();
-  d.Step();
+  if(league||Get("expert",1)==1)ClubBot.Act(d);else d.Step();
   var played=before.FirstOrDefault(v=>!d.bot.hand.Contains(v));
   if(played!=null){CastFX(played);return;}
   next=Time.unscaledTime+(Get("fast")==1 ? 0.16f:.52f);focus=null;Refresh();

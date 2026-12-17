@@ -29,7 +29,7 @@ public static class DuelChecks {
   for(int i=0;i<320;i++){
    var d=new Duel(db,db.Recipe(i%4),db.Recipe(i/4%4),i);
    for(int j=0;j<3000&&!d.over;j++){
-    d.Step();
+    if(i%2==0)ClubBot.Act(d);else d.Step();
     foreach(var s in new[]{d.me,d.bot}){
      Check(s.field.Count<=20&&s.Spent>=0&&s.reserve>=0,"State "+i);
      Check(s.hand.Concat(s.deck).Concat(s.field).Concat(s.trash).Distinct().Count()==40,"Cards "+i);

@@ -96,6 +96,7 @@ public sealed partial class Arena {
   }
   Box(root,0,826,1600,65,Ink);
   Btn("HOW TO PLAY",40,836,330,48,Guide);
+  MusicButton();
   Txt(root,"LEFT CLICK    /    SELECT                   RIGHT CLICK    /    BACK",710,834,854,46,21);
  }
  void Opponents(){
@@ -110,6 +111,7 @@ public sealed partial class Arena {
   Txt(root,names[enemy]+"    /    "+Title(Rival),34,752,585,68,27,Gold);
   Btn(Title(side)+"  >",665,729,395,78,Swap);
   Btn("START BATTLE",1070,729,458,78,()=>Launch(false),true);
+  Btn(Get("expert",1)==1?"CPU   /   TACTICAL":"CPU   /   STANDARD",815,821,580,57,()=>{Set("expert",1-Get("expert",1));Refresh();});
  }
  void Dialogue(int index){
   Close();

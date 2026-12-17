@@ -78,6 +78,7 @@ public sealed partial class Arena:MonoBehaviour {
   var cam=gameObject.AddComponent<Camera>();cam.clearFlags=CameraClearFlags.SolidColor;cam.backgroundColor=Color.black;
   gameObject.AddComponent<AudioListener>();audioOut=gameObject.AddComponent<AudioSource>();
   tick=Sound(970,.11f);boom=Sound(185,.47f);
+  MusicInit();
   var canvas=new GameObject("Crossover",typeof(RectTransform),typeof(Canvas),typeof(GraphicRaycaster)).GetComponent<Canvas>();
   canvas.renderMode=RenderMode.ScreenSpaceOverlay;
   stage=Node(canvas.transform,"Viewport",0,0,1600,900);stage.anchorMin=stage.anchorMax=new Vector2(.5f,.5f);stage.anchoredPosition=Vector2.zero;stage.gameObject.AddComponent<RectMask2D>();
@@ -101,10 +102,10 @@ public sealed partial class Arena:MonoBehaviour {
   fx=Node(stage,"FX",0,0,1600,900);
   decks=new[]{Read(0),Read(1),Read(2),Read(3)};side=Get("side");
  }
- void OnDestroy(){ReleaseMotion();foreach(UnityEngine.Object o in new UnityEngine.Object[]{back,plate,glow,tick,boom})if(o!=null)Destroy(o);}
+ void OnDestroy(){foreach(var clip in tracks)if(clip!=null)Destroy(clip);ReleaseMotion();foreach(UnityEngine.Object o in new UnityEngine.Object[]{back,plate,glow,tick,boom})if(o!=null)Destroy(o);}
  void Start(){Open("Main");}
  void Update(){
-  Animate();
+  Animate();Mix();
   stage.localScale=Vector3.one*Mathf.Min(Screen.width/1600f,Screen.height/900f);
 #if ENABLE_INPUT_SYSTEM
   if(!busy && ((Mouse.current!=null && Mouse.current.rightButton.wasPressedThisFrame)||(Keyboard.current!=null && Keyboard.current.escapeKey.wasPressedThisFrame)))Back();
