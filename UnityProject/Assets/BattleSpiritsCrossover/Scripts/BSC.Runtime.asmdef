@@ -1,0 +1,8 @@
+{
+  "name": "BSC.Runtime",
+  "references": [
+    "UnityEngine.UI",
+    "Unity.InputSystem"
+  ],
+  "autoReferenced": false
+}

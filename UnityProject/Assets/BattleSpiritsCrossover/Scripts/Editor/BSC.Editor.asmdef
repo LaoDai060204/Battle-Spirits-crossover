@@ -1,0 +1,10 @@
+{
+  "name": "BSC.Editor",
+  "references": [
+    "BSC.Runtime"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "autoReferenced": false
+}
