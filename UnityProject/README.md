@@ -1,5 +1,8 @@
 # Battle Spirits Crossover | Club edition
 
+[Hướng dẫn tiếng Việt](Docs/MotionHD.md) • Unity **6000.0.24f1**
+
+**Motion HD** • See [setup and size](Docs/MotionHD.md) for the 12 optional animated backgrounds. Use Crossover > Motion HD > Render missing backgrounds to generate them locally.
 Unity **6000.0.24f1**, desktop, offline, English. The project lives in `UnityProject` inside this branch. The original folders remain intact. The game uses the supplied artwork and an independent C# rules engine.
 
 ## Open the project
