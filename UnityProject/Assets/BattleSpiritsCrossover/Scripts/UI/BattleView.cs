@@ -8,101 +8,18 @@ public sealed partial class Arena {
  float next;
  bool won;
  void Launch(bool campaign,bool ladder=false){
-  arrivals.Clear();
+  arrivals.Clear();candidate=0;hideTray=flipped=showTerms=false;
   league=ladder;
   story=campaign;
   duel=new Duel(db,Read(side),db.Recipe(Rival),System.Environment.TickCount);
   offset=0;next=Time.unscaledTime+.4f;Open("Battle");
  }
  int offset;
- float Slot(int n,int i)=>797+(i-(n-1)*.5f)*Mathf.Min(209,1144f/Mathf.Max(1,n));
- void Board(){
-  var d=duel;bool mine=d.active==d.me,control=d.Actor==d.me,blocking=d.window==2&&control;
-  Box(root,0,0,1600,900,Mat(Get("mat")));
-  SetMotion(Get("mat"),.56f);
-  Img(root,glow,225,-162,1120,1110,new Color(.1f,.66f,.64f,.25f));
-  var seal=Node(root,"Living arena",0,101,1600,540).gameObject.AddComponent<FieldSigil>();
-  seal.raycastTarget=false;seal.style=Get("mat");
-  seal.tint=Color.Lerp(tones[seal.style%4],Teal,.38f);
-  seal.danger=d.me.life<=2?1:d.bot.life<=2?0:-1;
-  Box(root,12,371,1576,2,Teal);
-  string step=d.flash?"FLASH "+(d.window==1?"I":"II"):d.window==2?"BLOCK":d.attack?"ATTACK":"MAIN";
-  Img(root,plate,-42,8,618,67,mine?Teal:Red);
-  Txt(root,(mine?"PLAYER":"ENEMY")+"   /   "+d.turn+"     "+step+" STEP",7,12,520,57,28,Ink);
-  for(int i=0;i<d.bot.hand.Count;i++)Sleeve(root,0,610+i*Mathf.Min(44f,247f/d.bot.hand.Count),-39,78,116);
-  Txt(root,"×"+d.bot.hand.Count,895,16,64,45,20);
-  for(int z=0;z<2;z++){
-   bool top=z==0;var s=top?d.bot:d.me;var col=top?Red:Teal;
-   int y=top?100:388;
-   Portrait(root,top?enemy:avatar,32,y,100,106);
-   Txt(root,names[top?enemy:avatar],18,y+110,134,40,24);
-   Txt(root,"LIFE   "+s.life+"\nCORE   "+s.reserve+"\nSOUL   "+(s.soul?"READY":s.soulHost!=null?"FIELD":"SPENT"),6,y+148,166,102,20,col);
-   Sleeve(root,top?0:Get("skin"),1402,y+5,99,145);
-   Txt(root,"DECK   "+s.deck.Count+"\nTRASH   "+s.trash.Count+"\nSPENT   "+s.Spent,1361,y+154,183,92,20,col);
-   for(int i=0;i<s.field.Count;i++){
-    var u=s.field[i];float w=Mathf.Min(131,700f/s.field.Count),x=Slot(s.field.Count,i);
-    bool chosen=focus==u||d.pending==u||d.blocker==u||blocking&&!top&&d.Ready(u);
-    if(chosen)Img(root,glow,x-w*1.4f,y-75,w*2.8f,367,Gold);
-    int bp=u==d.pending?d.Power:u==d.blocker?d.Defense:s.BP(u);
-    FieldUnit(u,x,y,w,Mathf.Min(189,1130f/s.field.Count),bp,chosen);
-   }
-  }
-  Txt(root,d.log,961,6,620,70,19,Gold);
-  int n=d.me.hand.Count;offset=n>8?CardRail.Index(offset,n):0;
-  if(n>8){
-   Btn("<",38,655,58,49,()=>{offset--;Refresh();});Btn(">",106,655,58,49,()=>{offset++;Refresh();});
-  }
-  Txt(root,"HAND  "+n,19,605,149,47,19);
-  for(int i=offset;i<offset+Mathf.Min(n,8);i++){
-   var u=d.me.hand[i%n];var x=205+(i-offset)*136;
-   if(control&&(d.CanFlash(u)||d.CanPlay(u)))Box(root,x-3,826,109,6,Teal);
-   var card=Face(root,u.id,x,focus==u?645:673,103,false,()=>Choose(u));
-   var drag=card.gameObject.AddComponent<HandDrag>();
-   drag.zone=root;drag.allowed=()=>!busy&&modal==null&&d.Actor==d.me;
-   drag.drop=direction=>{
-    if(direction!=0){if(n>8){offset+=direction;Refresh();}return;}
-    if(d.flash?d.Flash(u):d.Play(u))CastFX(u);else Choose(u);
-   };
-   card.localRotation=Quaternion.Euler(0,0,2*(Mathf.Min(8,n)*.5f-(i-offset)));
-  }
-  Btn("MENU",17,733,160,54,Pause);
-  if(focus!=null){
-   var u=focus;
-   Btn("ZOOM",1308,646,252,49,()=>Inspect(u.id));
-   if(control&&d.CanFlash(u))Btn("FLASH / "+d.me.Fee(u),1297,712,276,60,()=>{if(d.Flash(u))CastFX(u);},true);
-   else if(control&&d.CanPlay(u))Btn("PLAY / "+(d.me.Fee(u)+u.card.Minimum),1297,712,276,60,()=>{if(d.Play(u))CastFX(u);},true);
-   else if(mine&&!d.attack&&d.me.field.Contains(u)){
-    if(u.cores<u.card.level&&d.me.reserve>0)Btn("+ CORE",1287,715,136,56,()=>{d.Core(u,1);Refresh();});
-    if(u.cores>0)Btn(u.cores==u.card.Minimum?"RECALL":"- CORE",1430,715,146,56,()=>{
-     if(u.cores==u.card.Minimum){
-      var m=Panel();Txt(m,"Deplete "+u.card.title+" and send it to Trash?",230,280,1140,130,34);
-      Btn("CONFIRM",548,493,503,74,()=>{d.Core(u,-1);focus=null;Refresh();},true,m);
-     }else{d.Core(u,-1);Refresh();}
-    });
-   }else if(control&&d.CanAttack(u))Btn("ATTACK",1297,718,276,64,()=>{if(d.Declare(u)){focus=null;Refresh();}},true);
-  }
-  if(control&&focus!=null&&d.me.hand.Contains(focus)&&!d.CanPlay(focus)&&!d.CanFlash(focus)){
-   string reason=d.flash?"Not eligible for Flash":d.attack?"Main Step only":d.me.field.Count>=20&&focus.card.kind!="Magic"?"Field full":"Need "+(d.me.Fee(focus)+focus.card.Minimum)+" cores";
-   Txt(root,reason,1289,702,285,59,21,Gold);
-  }
-  if(d.flash&&control){
-   Txt(root,"Use highlighted Flash magic or pass. Two passes close this window.",90,835,981,52,23,Gold);
-   Btn("PASS",1190,822,380,66,()=>{d.Pass();focus=null;Refresh();},true);
-  }else if(blocking){
-   Txt(root,"Select a ready blocker against "+d.Power+" BP"+(d.Forced?"   /   BLOCK REQUIRED":""),91,839,970,49,26,Gold);
-   if(!d.Forced)Btn("TAKE HIT",1190,822,380,66,()=>{d.Defend(null);focus=null;Refresh();},true);
-  }else if(mine&&d.window==0){
-   Txt(root,d.attack?"Select a ready Spirit and press ATTACK.":"Drag a card onto your field or select PLAY. Select a unit to move cores.",25,837,1054,49,23);
-   Btn(d.turn==1||d.attack?"END TURN":"ATTACK STEP",1146,822,425,66,()=>{
-    if(d.turn==1||d.attack)d.End();else d.attack=true;
-    focus=null;next=Time.unscaledTime+.54f;Refresh();
-   },true);
-  }else Txt(root,"Resolving   /   "+step,120,837,1300,48,24,Teal);
- }
  void Choose(Piece u){
-  if(duel.window==2&&duel.other==duel.me&&duel.me.field.Contains(u)&&duel.Ready(u)){duel.Defend(u);focus=null;Refresh();return;}
-  if(focus==u)Inspect(u.id);else{focus=u;Refresh();}
+  if(focus==u){ReadPrint(u.id);return;}
+  focus=u;flipped=showTerms=false;Refresh();
  }
+ void ClearPick(){focus=null;flipped=showTerms=false;Refresh();}
  void Pause(){
   var p=Panel();
   Txt(p,"MATCH LOG",200,39,1200,77,44,Gold);
@@ -122,17 +39,18 @@ public sealed partial class Arena {
   var strip=Img(pane,plate,0,246,1600,334,mine?Teal:Red);
   Img(strip.transform,plate,8,6,1584,322,Ink);
   Art(strip.transform,u.id,121,10,436,313);
-  Txt(strip.transform,(strike?"ATTACK   /   "+duel.Power+" BP":"SUMMON   /   "+u.card.kind)+"\n"+u.card.title,574,30,615,155,41,Gold);
+  Txt(strip.transform,(strike?"ATTACK   /   "+duel.Power+" BP":(u.card.kind=="Magic"?"CAST":"SUMMON")+"   /   "+u.card.kind)+"\n"+u.card.title,574,30,615,155,41,Gold);
   Txt(strip.transform,strike?(block==null?"DIRECT HIT":"BLOCK   /   "+block.card.title):u.card.Rule,594,185,565,110,26);
   int who=mine?avatar:enemy;
-  if(who==4)Img(strip.transform,toya,1154,0,211,311);
+  if(strike&&block!=null){
+   Art(strip.transform,block.id,1168,9,290,251);
+   Img(strip.transform,plate,1140,259,315,57,new Color(.06f,.25f,.48f));
+   Txt(strip.transform,"GUARD   /   "+duel.Defense+" BP",1151,262,290,50,24);
+  }else if(who==4)Img(strip.transform,toya,1154,0,211,311);
   else Portrait(strip.transform,who,1190,44,206,225);
   var trail=Img(pane,glow,0,0,128,128,Gold);
-  Vector2 src=new Vector2(800,mine?510:212),dst=new Vector2(87,mine?159:454);
-  if(strike){
-   var row=duel.active.field;src.x=Slot(row.Count,row.IndexOf(u));
-   if(block!=null){row=duel.other.field;dst.x=Slot(row.Count,row.IndexOf(block));dst.y=mine?212:510;}
-  }else{src=new Vector2(760,mine?800:25);dst=new Vector2(803,mine?516:215);}
+  Vector2 src=strike&&locations.TryGetValue(u,out var pos0)?pos0:new Vector2(mine?1280:425,mine?780:40);
+  Vector2 dst=strike?TargetPoint(block,mine):locations.TryGetValue(u,out var pos1)?pos1:new Vector2(800,414);
   Vector2 dir=dst-src;
   var line=Box(pane,0,0,5,8,mine?Teal:Red);
   line.rectTransform.localRotation=Quaternion.Euler(0,0,Mathf.Atan2(-dir.y,dir.x)*Mathf.Rad2Deg);
@@ -148,6 +66,7 @@ public sealed partial class Arena {
    yield return null;
   }
   StartCoroutine(Sparks(dst,true));Destroy(pane.gameObject);
+  yield return Impact(dst,strike,block!=null,strike?(mine?Teal:Red):new Color(1,.25f,.95f));
   if(strike)duel.Resolve();
   next=Time.unscaledTime+(Get("fast")==1 ? 0.19f:.59f);
   focus=null;busy=false;
@@ -156,7 +75,7 @@ public sealed partial class Arena {
  void BotTick(){
   var d=duel;
   if(d.over){Finish();return;}
-  if(Time.unscaledTime<next)return;
+  if(focus!=null||Time.unscaledTime<next)return;
   if(d.window==4){
    if(!d.active.field.Contains(d.pending)||d.blocker!=null&&!d.other.field.Contains(d.blocker)){
     d.Resolve();Refresh();return;
@@ -170,7 +89,7 @@ public sealed partial class Arena {
   }
   var before=d.bot.hand.ToArray();
   if(league||Get("expert",1)==1)ClubBot.Act(d);else d.Step();
-  var played=before.FirstOrDefault(v=>!d.bot.hand.Contains(v));
+  var played=before.FirstOrDefault(v=>d.bot.field.Contains(v)||d.bot.trash.Contains(v));
   if(played!=null){CastFX(played);return;}
   next=Time.unscaledTime+(Get("fast")==1 ? 0.16f:.52f);focus=null;Refresh();
  }

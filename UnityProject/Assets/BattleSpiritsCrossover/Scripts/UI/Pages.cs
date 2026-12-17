@@ -77,8 +77,8 @@ public sealed partial class Arena {
    "CORES    /    Select a permanent. Add or return a core. Removing the last sustaining core depletes a Spirit.",
    "ATTACK    /    After turn one, enter Attack Step. Select a ready Spirit, then ATTACK.",
    "FLASH    /    Defender acts first. Use an eligible Magic card or pass. Two consecutive passes close a window.",
-   "BLOCK    /    Block to compare BP after another Flash window. Equal BP destroys both. Otherwise take Life damage.",
-   "INSPECT    /    Select a card twice to read it. Optional targets are automated in this edition. See Docs/Rules.pdf."
+   "BLOCK    /    Choose a blocker, then Confirm Block. Equal BP destroys both. Take Hit costs Life.",
+   "INSPECT    /    Select once to preview, twice to zoom. Optional targets are automated in this edition. See Docs/Rules.pdf."
   };
   for(int i=0;i<lessons.Length;i++){
    Img(p,plate,97,161+i*87,1406,73,new Color(.02f,.21f,.24f));

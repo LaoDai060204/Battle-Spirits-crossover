@@ -1,0 +1,78 @@
+using UnityEngine;
+using UnityEngine.UI;
+using System.Collections;
+namespace BattleSpiritsCrossover {
+ [RequireComponent(typeof(CanvasRenderer))]
+ public sealed class AttackPath:MaskableGraphic {
+  public Vector2 source,destination;
+  public Color hue;
+  public bool guarded;
+  int frame=-1;
+  void Update(){
+   int f=Mathf.FloorToInt(Time.unscaledTime*40);
+   if(frame!=f){frame=f;SetVerticesDirty();}
+  }
+  static Vector2 ScreenPoint(Vector2 p)=>new Vector2(p.x-800,450-p.y);
+  static void Bar(VertexHelper v,Vector2 a,Vector2 b,float width,Color color){
+   var d=(b-a).normalized;
+   var n=new Vector2(-d.y,d.x)*(width*.5f);
+   int k=v.currentVertCount;
+   v.AddVert(a-n,color,Vector2.zero);v.AddVert(a+n,color,Vector2.zero);
+   v.AddVert(b+n,color,Vector2.zero);v.AddVert(b-n,color,Vector2.zero);
+   v.AddTriangle(k,k+1,k+2);v.AddTriangle(k,k+2,k+3);
+  }
+  protected override void OnPopulateMesh(VertexHelper vh){
+   vh.Clear();
+   Vector2 a=ScreenPoint(source),b=ScreenPoint(destination),dir=(b-a).normalized;
+   var normal=new Vector2(-dir.y,dir.x);
+   a+=dir*30;b-=dir*27;
+   float length=(b-a).magnitude;
+   var c=hue;
+   for(int j=0;j<5;j++){
+    c.a=j==4?.44f:.07f;
+    Bar(vh,a,b,68-j*9,c);
+   }
+   c.a=.88f;
+   for(float s=Mathf.Repeat(Time.unscaledTime*122,23);s<length;s+=23){
+    var p=a+dir*s;
+    Bar(vh,p,p-dir*10+normal*15,6,c);
+    Bar(vh,p,p-dir*10-normal*15,6,c);
+   }
+   Bar(vh,b+dir*12,b-dir*13+normal*24,8,c);
+   Bar(vh,b+dir*12,b-dir*13-normal*24,8,c);
+   if(!guarded)return;
+   for(int i=-12;i<12;i++){
+    float angle=i*.09f;
+    Vector2 Arc(float t)=>ScreenPoint(destination)+normal*(65*Mathf.Sin(t))-dir*(62*Mathf.Cos(t));
+    Bar(vh,Arc(angle),Arc(angle+.09f),17,new Color(.23f,.59f,1,.5f));
+    Bar(vh,Arc(angle),Arc(angle+.09f),4,new Color(.78f,.97f,1));
+   }
+  }
+ }
+ public sealed partial class Arena {
+  IEnumerator Impact(Vector2 at,bool strike,bool blocked,Color hue){
+   var layer=Node(fx,"Impact",at.x,at.y,0,0);
+   Color color=blocked?new Color(.32f,.76f,1):hue;
+   var ring=Img(layer,Gate(),-117,-117,234,234,color);
+   var orbit=Img(layer,Gate(),-72,-72,144,144,Gold);
+   var burst=Img(layer,glow,-158,-158,316,316,White);
+   var shaft=Box(layer,-6,-at.y,12,at.y,color);
+   var label=Txt(layer,blocked?"GUARD   "+duel.Defense+" BP":strike?"LIFE  -1":"", -157,at.y<140?54:-110,314,48,31,White);
+   float time=Get("fast")==1?.22f:.47f;
+   for(float t=0;t<1;t+=Time.unscaledDeltaTime/time){
+    float scale=1-(1-t)*(1-t);
+    ring.rectTransform.localScale=Vector3.one*(.26f+scale);
+    ring.rectTransform.localRotation=Quaternion.Euler(0,0,110*scale);
+    orbit.rectTransform.localRotation=Quaternion.Euler(40,0,-190*scale);
+    burst.rectTransform.localScale=Vector3.one*(1.7f-t);
+    ring.color=Color.Lerp(color,Color.clear,t*t);
+    orbit.color=Color.Lerp(Gold,Color.clear,t*t);
+    burst.color=Color.Lerp(White,Color.clear,scale);
+    shaft.color=Color.Lerp(color,Color.clear,Mathf.Clamp01(t*3));
+    label.color=Color.Lerp(White,Color.clear,t*t*t);
+    yield return null;
+   }
+   Destroy(layer.gameObject);
+  }
+ }
+}

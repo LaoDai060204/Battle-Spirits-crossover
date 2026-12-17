@@ -26,7 +26,7 @@ namespace BattleSpiritsCrossover {
   protected override void OnPopulateMesh(VertexHelper vh){
    vh.Clear();
    var c=tint;
-   c.a=.115f;
+   c.a=.045f;
    for(int j=-6;j<=6;j++){
     Stroke(vh,new Vector2(j*82,268),new Vector2(j*104,-268),1.2f,c);
    }
@@ -39,7 +39,7 @@ namespace BattleSpiritsCrossover {
     float offset=time*(layer%2==0?.19f:-.12f);
     for(int i=0;i<120;i++){
      float a=offset+i*Mathf.PI/60;
-     c.a=.18f+.13f*Mathf.Cos(a*3+time*1.3f);
+     c.a=.048f+.029f*Mathf.Cos(a*3+time*1.3f);
      if(layer!=2&&i%30<27)Stroke(vh,Point(a,r),Point(a+Mathf.PI/60,r),layer==0?3:1.6f,c);
      if(layer==2)Stroke(vh,Point(a,r-6),Point(a,r+(i%5==0?12:1)),i%5==0?3:1,c);
     }
@@ -47,8 +47,23 @@ namespace BattleSpiritsCrossover {
    int sides=5+style%4;
    for(int i=0;i<sides;i++){
     float a=i*2*Mathf.PI/sides-time*.12f;
-    c.a=.22f;Stroke(vh,Point(a,157),Point(a+4*Mathf.PI/sides,157),1.8f,c);
-    c.a=.7f;Stroke(vh,Point(a,157),Point(a,168),4,c);
+    c.a=.061f;Stroke(vh,Point(a,157),Point(a+4*Mathf.PI/sides,157),1.8f,c);
+    c.a=.18f;Stroke(vh,Point(a,157),Point(a,168),4,c);
+   }
+   // Low ribbon stays below the support row, behind the hand.
+   Vector2 Wave(float x,float phase)=>new Vector2(x,-270+12*Mathf.Sin(x*.015f+time*1.6f+phase)+5*Mathf.Cos(x*.027f-time+phase));
+   for(int i=0;i<104;i++){
+    float x=-520+i*10;
+    float opacity=Mathf.Sin(i*Mathf.PI/104);
+    for(int j=0;j<3;j++){
+     float phase=j*.41f;
+     Vector2 a=Wave(x,phase),b=Wave(x+10,phase);
+     Stroke(vh,a,b,14,new Color(.15f,.7f,1,.035f*opacity));
+     Stroke(vh,a,b,1.8f,new Color(.34f,.9f,1,.23f*opacity));
+    }
+    var point=Wave(Mathf.Repeat(x+time*92+520,1040)-520,0)+Vector2.up*(Mathf.Sin(i*171.7f+time)*13);
+    float pulse=.5f+.5f*Mathf.Cos(time*3+i*27);
+    Stroke(vh,point,point+Vector2.up*(2+pulse*3),3,new Color(.5f,.97f,1,.85f*pulse));
    }
    for(int row=0;row<2;row++){
     var hue=row==0?new Color(1,.31f,.23f):new Color(.07f,.98f,.88f);

@@ -48,13 +48,25 @@ namespace BattleSpiritsCrossover {
   }
   void FieldUnit(Piece u,float x,float y,float w,float span,int bp,bool selected){
    float width=Mathf.Min(194,span-4);
-   var art=Get("standees",1)==1&&u.card.bp>0?Model(u.id):null;
+   float h=u.tired&&u.exhaustion==1?w:1.46f*w;
+   float breadth=u.tired&&u.exhaustion==1?w*1.46f:w;
+   var side=u==duel.pending?Gold:u==duel.blocker?new Color(.44f,.78f,1):Teal;
+   if(selected){
+    Img(root,glow,x-breadth*1.25f,y-h,2.5f*breadth,2*h,side);
+    foreach(int dx in new[]{-1,1})foreach(int dy in new[]{-1,1}){
+     float px=x+dx*(breadth*.5f+6),py=y+dy*(h*.5f+6);
+     Box(root,px-(dx>0?14:0),py-1.5f,14,3,side);
+     Box(root,px-1.5f,py-(dy>0?14:0),3,14,side);
+    }
+   }
+   var art=Get("standees",1)==1&&!u.tired&&u.card.bp>0?Model(u.id):null;
    Color tint=selected?Gold:tones[u.card.side];
    if(art==null){
-    var flat=Face(root,u.id,x-w/2,y+106-w*.73f,w,false,()=>Choose(u));
+    var flat=Face(root,u.id,x-w/2,y-w*.73f,w,false,()=>Choose(u));
     flat.localRotation=Quaternion.Euler(0,0,90*u.exhaustion);
    }else{
-    var pad=Node(root,"Spirit "+u.card.code,x-width/2,y,width,201);
+    var pad=Node(root,"Spirit "+u.card.code,x-width/2,y-100,width,201);
+    pad.localScale=new Vector3(1,.68f,1);
     var hit=Box(pad,0,0,width,200,Color.clear);
     float center=width*.5f;
     float deckWidth=Mathf.Min(width*.61f,100);
@@ -83,11 +95,16 @@ namespace BattleSpiritsCrossover {
     stand.figure=rig;stand.shadow=shadow.rectTransform;stand.rise=bornAt;
     stand.button=button;stand.phase=x*.013f;stand.selected=selected;stand.spent=u.tired;
    }
-   Img(root,plate,x-span/2,y+200,span,51,Ink);
-   Box(root,x-span*.37f,y+200,span*.74f,2,tint);
-   string top=(u.tired?"REST  ":"")+(u==duel.me.soulHost||u==duel.bot.soulHost?"S ":"")+"Lv"+u.Level+" / "+u.cores+"c";
-   Txt(root,top,x-span*.45f,y+202,span*.9f,20,16,tint);
-   Txt(root,bp>0?bp+" BP":"NEXUS",x-span*.44f,y+221,span*.88f,28,23,White);
+   float wide=art!=null?Mathf.Min(110,span-3):breadth;
+   float bottom=y+(art!=null?65:h*.5f);
+   Box(root,x-wide/2,bottom-42,wide,42,new Color(.02f,.03f,.04f,.87f));
+   Txt(root,"Lv"+u.Level+"   "+(u==duel.me.soulHost||u==duel.bot.soulHost?"S":"C")+u.cores,x-wide*.5f,bottom-42,wide,18,16,tint);
+   Txt(root,bp>0?bp.ToString():"NEXUS",x-wide*.5f,bottom-25,wide,25,23,White);
+   if(symbols||u.tired||u==duel.blocker){
+    string label=u==duel.blocker?"BLOCK":u.tired?"REST":"COST "+u.card.cost;
+    Img(root,plate,x-wide/2,y-h*.5f,wide,20,Ink);
+    Txt(root,label,x-wide/2,y-h*.5f,wide,20,15,Gold);
+   }
   }
  }
 }
