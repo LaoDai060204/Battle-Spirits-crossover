@@ -2,6 +2,7 @@ using UnityEngine;
 using UnityEngine.UI;
 namespace BattleSpiritsCrossover {
  // Local mesh coordinates are relative to the battle line. One UI graphic for all marks.
+ [RequireComponent(typeof(CanvasRenderer))]
  public sealed class FieldSigil:MaskableGraphic {
   public Color tint;
   public int style;

@@ -2,6 +2,7 @@ using UnityEngine;
 using UnityEngine.UI;
 namespace BattleSpiritsCrossover {
  // UV-free diagonal specular band clipped to the face by segment endpoints.
+ [RequireComponent(typeof(CanvasRenderer))]
  public sealed class Prism:MaskableGraphic {
   public float strength;
   int frame=-1;
