@@ -18,6 +18,7 @@ public sealed partial class Arena {
  void Board(){
   var d=duel;bool mine=d.active==d.me,control=d.Actor==d.me,blocking=d.window==2&&control;
   Box(root,0,0,1600,900,Mat(Get("mat")));
+  SetMotion(Get("mat"),.56f);
   Img(root,glow,225,-162,1120,1110,new Color(.1f,.66f,.64f,.25f));
   for(int i=0;i<5;i++){
    float x=275+i*209;

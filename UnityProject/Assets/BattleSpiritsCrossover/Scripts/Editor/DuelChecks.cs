@@ -41,6 +41,7 @@ public static class DuelChecks {
  }
  [MenuItem("Crossover/Build Windows x64")]
  public static void BuildWindows(){
+  VersionGuard.Require();
   Run();
   var dest="Builds/Windows-"+DateTime.UtcNow.ToString("yyyyMMdd-HHmmss");
   Directory.CreateDirectory(dest);

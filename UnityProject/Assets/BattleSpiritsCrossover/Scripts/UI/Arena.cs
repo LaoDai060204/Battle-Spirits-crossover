@@ -101,9 +101,10 @@ public sealed partial class Arena:MonoBehaviour {
   fx=Node(stage,"FX",0,0,1600,900);
   decks=new[]{Read(0),Read(1),Read(2),Read(3)};side=Get("side");
  }
- void OnDestroy(){foreach(UnityEngine.Object o in new UnityEngine.Object[]{back,plate,glow,tick,boom})if(o!=null)Destroy(o);}
+ void OnDestroy(){ReleaseMotion();foreach(UnityEngine.Object o in new UnityEngine.Object[]{back,plate,glow,tick,boom})if(o!=null)Destroy(o);}
  void Start(){Open("Main");}
  void Update(){
+  Animate();
   stage.localScale=Vector3.one*Mathf.Min(Screen.width/1600f,Screen.height/900f);
 #if ENABLE_INPUT_SYSTEM
   if(!busy && ((Mouse.current!=null && Mouse.current.rightButton.wasPressedThisFrame)||(Keyboard.current!=null && Keyboard.current.escapeKey.wasPressedThisFrame)))Back();
@@ -139,6 +140,12 @@ public sealed partial class Arena:MonoBehaviour {
    Img(root,plate,1190,22,386,80,Teal);Img(root,plate,1195,26,376,72,Ink);
    Txt(root,bc+" BC   /   "+gold+" G",1210,31,346,60,26,Gold);
    if(page!="Main"&&page!="Result")Btn("BACK",1340,824,223,54,Back);
+  }
+  if(page!="Battle"){
+   int room=page=="Shop"?4:page=="Result"?8:page=="Story"?11:page=="FreeBattle"?1:
+    page=="Customization"?Get("mat"):page=="Ranked"?6:page=="Edit"||page=="DeckEditor"?5:2;
+   SetMotion(room,.85f);
+   if(player!=null)player.Layer.transform.SetSiblingIndex(1);
   }
   switch(page){
    case "Main":Home();break;case "FreeBattle":Opponents();break;case "Story":Story();break;

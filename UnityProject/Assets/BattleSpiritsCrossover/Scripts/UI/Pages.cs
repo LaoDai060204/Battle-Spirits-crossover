@@ -136,21 +136,29 @@ public sealed partial class Arena {
   Txt(root,lines[chapter],731,559,740,114,29);
   Btn("START CHAPTER",802,710,608,88,()=>Dialogue(0),true);
  }
- Color Mat(int n)=>new[]{new Color(.075f,.087f,.11f),new Color(.017f,.22f,.21f),new Color(.22f,.04f,.11f),new Color(.07f,.09f,.28f)}[n];
+ Color Mat(int n)=>new[]{new Color(.075f,.087f,.11f),new Color(.017f,.22f,.21f),new Color(.22f,.04f,.11f),new Color(.07f,.09f,.28f)}[n%4];
  void Customize(){
   Hero(avatar);
   for(int i=0;i<3;i++){int k=i;Btn(new[]{"CARD SLEEVES","PLAYMATS","AVATARS"}[i],630+310*i,146,303,61,()=>{tab=k;Refresh();},tab==k);}
-  int count=tab==0?12:tab==1?4:6;
+  int count=tab==2?6:12;
   string key=new[]{"skin","mat","avatar"}[tab];
   for(int i=0;i<count;i++){
    int k=i;var t=Node(root,key+i,674+i%4*218,231+i/4*188,151,174);
    var g=Box(t,0,0,151,174,Get(key,tab==2?4:0)==i?Gold:Teal);
    if(tab==0)Sleeve(t,i,5,5,141,164);
-   else if(tab==1)Box(t,5,5,141,164,Mat(i));
+   else if(tab==1){
+    Box(t,5,5,141,164,Mat(i));
+    bool has=MotionAtlas.Exists(MediaPath,i);
+    Img(t,glow,5,1,140,104,tones[i%4]);
+    Txt(t,(i+1).ToString("00"),0,10,151,52,29);
+    Txt(t,MotionAtlas.Names[i],10,64,131,62,19);
+    Txt(t,has?"HD":"LITE",8,126,135,38,17,has?Gold:White);
+   }
    else Portrait(t,i,5,5,141,164);
    Bind(t,g,()=>{Set(key,k);Refresh();},true);
   }
-  Btn("AI   /   "+(Get("fast")==1?"FAST":"NORMAL"),724,823,376,56,()=>{Set("fast",1-Get("fast"));Refresh();});
+  MotionSettings();
+  Btn("AI   /   "+(Get("fast")==1?"FAST":"NORMAL"),606,823,406,56,()=>{Set("fast",1-Get("fast"));Refresh();});
  }
  RectTransform Panel(){
   modal=Node(root,"Modal",0,0,1600,900);

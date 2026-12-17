@@ -9,3 +9,6 @@
 /*.sln
 /Tests/bin/
 /Tests/obj/
+/MotionHD/
+/Tools/Atelier/obj/
+/Tools/Atelier/bin/
