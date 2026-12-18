@@ -18,9 +18,40 @@ public sealed partial class Arena {
   return db.Legal(s)?s:db.Recipe(i);
  }
  void Swap(){side=(side+1)%4;Set("side",side);Refresh();}
+ // Keep user-replaced PNGs independent of the Editor's Library texture cache.
+ readonly System.Collections.Generic.List<Texture2D> decodedPrints=new System.Collections.Generic.List<Texture2D>();
  Texture2D CardImage(int id){
-  if(!covers.TryGetValue(id,out var t))covers[id]=t=Resources.Load<Texture2D>("BSC/Cards/"+db.cards[id].code);
-  return t;
+  if(covers.TryGetValue(id,out var t)&&t)return t;
+  string code=db.cards[id].code;
+  if(Application.isEditor){
+   string path=System.IO.Path.Combine(Application.dataPath,"BattleSpiritsCrossover/Resources/BSC/Cards",code+".png");
+   if(System.IO.File.Exists(path)){
+    var source=new Texture2D(2,2,TextureFormat.RGBA32,false,false);
+    try{
+     if(ImageConversion.LoadImage(source,System.IO.File.ReadAllBytes(path),true)){
+      source.name=code;source.filterMode=FilterMode.Bilinear;source.wrapMode=TextureWrapMode.Clamp;
+      decodedPrints.Add(source);
+      return covers[id]=source;
+     }
+     Debug.LogWarning("Cannot decode "+path+"; trying imported card.");
+    }catch(Exception e){
+     Debug.LogWarning("Card PNG "+code+" could not be read: "+e.Message);
+    }
+    Destroy(source);
+   }
+  }
+  t=Resources.Load<Texture2D>("BSC/Cards/"+code);
+  if(t)return covers[id]=t;
+  Debug.LogError("Missing card print: BSC/Cards/"+code+".png");
+  return Texture2D.whiteTexture;
+ }
+ static void BindPrint(RawImage target,Texture2D texture){
+  target.material=null;
+  target.color=Color.white;
+  target.canvasRenderer.SetColor(Color.white);
+  target.uvRect=new Rect(0,0,1,1);
+  target.texture=texture;
+  target.enabled=true;
  }
  RectTransform Face(Transform p,int id,UiPart slot,bool detail=false,Action click=null){
   var c=db.cards[id];var image=CardImage(id);float w=slot.Width,h=w*image.height/image.width;
@@ -30,7 +61,7 @@ public sealed partial class Arena {
   var edge=r.Find("Border").GetComponent<RawImage>();
   edge.color=foil?Gold:tones[c.side];
   var print=r.Find("Print").GetComponent<RawImage>();
-  print.texture=image;print.color=White;
+  BindPrint(print,image);
   if(foil||detail){
    var prism=r.Find("Prism").GetComponent<Prism>();prism.gameObject.SetActive(true);
    prism.raycastTarget=false;prism.strength=foil?.52f:.16f;

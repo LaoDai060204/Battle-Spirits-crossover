@@ -4,7 +4,7 @@ using UnityEngine;
 namespace BattleSpiritsCrossover.EditorTools {
  public sealed class CardTexturePolicy : AssetPostprocessor {
   const string Root="Assets/BattleSpiritsCrossover/Resources/BSC/";
-  public override uint GetVersion()=>1;
+  public override uint GetVersion()=>2;
   void OnPreprocessTexture(){
    bool face=assetPath.StartsWith(Root+"Cards/");
    bool model=assetPath.StartsWith(Root+"Models/");
@@ -17,8 +17,20 @@ namespace BattleSpiritsCrossover.EditorTools {
    t.alphaSource=model?TextureImporterAlphaSource.FromInput:TextureImporterAlphaSource.None;
    t.alphaIsTransparency=model;
    t.wrapMode=TextureWrapMode.Clamp;
-   t.mipmapEnabled=true;
-   t.filterMode=FilterMode.Trilinear;
+   t.mipmapEnabled=model;
+   t.streamingMipmaps=false;
+   if(face){
+    var defaults=t.GetDefaultPlatformTextureSettings();
+    defaults.format=TextureImporterFormat.RGBA32;
+    defaults.maxTextureSize=4096;
+    defaults.textureCompression=TextureImporterCompression.Uncompressed;
+    t.SetPlatformTextureSettings(defaults);
+    t.swizzleR=TextureImporterSwizzle.R;
+    t.swizzleG=TextureImporterSwizzle.G;
+    t.swizzleB=TextureImporterSwizzle.B;
+    t.swizzleA=TextureImporterSwizzle.One;
+   }
+   t.filterMode=model?FilterMode.Trilinear:FilterMode.Bilinear;
    t.anisoLevel=4;
    t.mipMapBias=-.25f;
    t.maxTextureSize=4096;
