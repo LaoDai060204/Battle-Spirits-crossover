@@ -1,5 +1,7 @@
 # Battle Spirits Crossover | Club edition
 
+[Build và kiểm tra Windows](Docs/Windows.md) · [Âm thanh](Docs/Sound.md)
+
 [Kỹ năng lá bài, cách chọn mục tiêu và luật Club+](Docs/CardRules.md)
 
 [Thư mục hiệu ứng và hướng dẫn chỉnh trong Unity](Docs/Effects.md)
@@ -8,7 +10,7 @@
 
 [Nền thời gian thực và cách dọn tệp cũ](Docs/LivePlaymats.md) • Unity **6000.0.24f1**
 
-Unity **6000.0.24f1**, desktop, offline, English. The project lives in `UnityProject` inside this branch. The original folders remain intact. The game uses the supplied artwork and an independent C# rules engine.
+Unity **6000.0.24f1**, desktop, offline, English. The project lives in `UnityProject` inside this branch. The game uses the supplied artwork and an independent C# rules engine.
 
 ## Club update • Unity 6000.0.24f1
 
@@ -27,7 +29,7 @@ The standalone C# simulation checks 3,200 standard matches, 3,200 mixed matches 
 ## Open the project
 
 1. Extract the whole archive. In Unity Hub choose Add project from disk and select **UnityProject**, the folder with Assets, Packages and ProjectSettings.
-2. Let Unity restore its packages. Open **Assets/Scenes/Boot.unity**, choose 16:9 in Game View and press Play. Menus are generated at runtime.
+2. Let Unity restore its packages. Open **Assets/Scenes/Boot.unity**, choose 16:9 in Game View and press Play. MainMenu and CardView load from Resources/BSC prefabs. Labels, button visuals and events are bound at runtime.
 3. For Windows, install the Windows x64 build module and use **Crossover > Build Windows x64**. The command checks the catalog before building to a new timestamped directory in Builds.
 
 This is a separate project. It does not need MDPro3 or an existing installation of another game. It uses a new local save slot.

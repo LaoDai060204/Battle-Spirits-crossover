@@ -86,12 +86,21 @@ public sealed partial class Arena {
   }
  }
  void Home(){
-  Hero(avatar);
+  var menu=Instantiate(menuTemplate,root,false);
+  menu.anchoredPosition=new Vector2(800,-450);
+  RawImage Layer(string key,Texture tex,Color tint){
+   var img=menu.Find(key).GetComponent<RawImage>();
+   img.texture=tex;img.color=tint;return img;
+  }
+  Layer("Aura",glow,Teal);Layer("Frame",plate,Teal);Layer("Inset",plate,Ink);
+  StartCoroutine(Entrance(Layer("Hero",avatar==4?toya:actors[avatar],White)));
   Txt(root,"BATTLE SPIRITS   /   CROSSOVER",645,107,938,54,23,Teal,FontStyle.BoldAndItalic);
   string[] labels={"STORY MODE","FREE BATTLE","LOCAL LEAGUE","DECK BUILDER","CARD SHOP","CUSTOMIZATION"};
   string[] pages={"Story","FreeBattle","Ranked","DeckEditor","Shop","Customization"};
   for(int i=0;i<6;i++){
-   int k=i;var b=Btn(labels[i],870-i*9,168+i*105,628,91,()=>Open(pages[k]),i==0);
+   int k=i;
+   var slot=Layer(pages[i],plate,Color.clear).rectTransform;
+   var b=Btn(labels[i],0,0,slot.rect.width,slot.rect.height,()=>Open(pages[k]),i==0,slot);
    StartCoroutine(Slide(b,.14f*i));
   }
   Box(root,0,826,1600,65,Ink);

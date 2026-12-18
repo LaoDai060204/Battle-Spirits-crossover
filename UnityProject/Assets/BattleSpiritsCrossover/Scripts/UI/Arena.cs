@@ -12,19 +12,19 @@ using UnityEngine.EventSystems;
 namespace BattleSpiritsCrossover {
 public sealed partial class Arena:MonoBehaviour {
  static readonly Color Teal=new Color(.03f,.96f,.89f), Gold=new Color(1,.83f,.19f),Ink=new Color(.018f,.06f,.088f),White=Color.white, Red=new Color(1,.28f,.22f);
- RectTransform stage,root,fx;
+ RectTransform stage,root,fx,cardTemplate,menuTemplate;
  Font font;
  Texture2D plate,glow,skins,toya;
  AudioSource audioOut;
- AudioClip tick,boom;
+ AudioClip tick,boom,clickSample;
  Catalog db;
  Texture2D[] actors=new Texture2D[6];
  string page;
  float born;
  bool busy;
  string[] names={"HIME","REI","SHION","AKUTO","TOYA","MIYABI"};
- int Get(string key,int def=0)=>PlayerPrefs.GetInt("club1."+key,def);
- void Set(string key,int v){PlayerPrefs.SetInt("club1."+key,v);PlayerPrefs.Save();}
+ int Get(string key,int def=0)=>smoke?def:PlayerPrefs.GetInt("club1."+key,def);
+ void Set(string key,int v){if(smoke)return;PlayerPrefs.SetInt("club1."+key,v);PlayerPrefs.Save();}
  int avatar=>Get("avatar",4);
  int bc=>Get("bc",3000);
  int gold=>Get("gold",300000);
@@ -49,7 +49,7 @@ public sealed partial class Arena:MonoBehaviour {
   b.navigation=new Navigation{mode=Navigation.Mode.None};
   var pulse=t.gameObject.AddComponent<Pulse>();pulse.rim=g;pulse.idle=g.color;pulse.card=card;
   pulse.onHover=()=>audioOut.PlayOneShot(tick,.16f);
-  b.onClick.AddListener(()=>{if(busy)return;audioOut.PlayOneShot(tick,.75f);Burst(t.position,false);action();});return pulse;
+  b.onClick.AddListener(()=>{if(busy)return;audioOut.PlayOneShot(clickSample?clickSample:tick,.75f);Burst(t.position,false);action();});return pulse;
  }
  RectTransform Btn(string label,float x,float y,float w,float h,Action act,bool accent=false,Transform parent=null){
   var t=Node(parent??root,label,x,y,w,h);
@@ -75,8 +75,10 @@ public sealed partial class Arena:MonoBehaviour {
   var clip=AudioClip.Create("Pulse",a.Length,1,44100,false);clip.SetData(a,0);return clip;
  }
  void Awake(){
+  BeginSmoke();
   var cam=gameObject.AddComponent<Camera>();cam.clearFlags=CameraClearFlags.SolidColor;cam.backgroundColor=Color.black;
   gameObject.AddComponent<AudioListener>();audioOut=gameObject.AddComponent<AudioSource>();
+  clickSample=Resources.Load<AudioClip>("BSC/Sfx/chipLay1");
   tick=Sound(970,.11f);boom=Sound(185,.47f);
   MusicInit();
   var canvas=new GameObject("Crossover",typeof(RectTransform),typeof(Canvas),typeof(GraphicRaycaster)).GetComponent<Canvas>();
@@ -99,14 +101,17 @@ public sealed partial class Arena:MonoBehaviour {
   for(int i=0;i<6;i++)actors[i]=Load("Actors/"+files[i]);
   plate=Paint(1536,256,(x,y)=>x<.105f*y||x>.895f+.105f*y?Color.clear:new Color(.78f+.22f*y,.78f+.22f*y,1,1));
   glow=Paint(384,384,(x,y)=>new Color(1,1,1,Mathf.Pow(Mathf.Max(0,1-2*Vector2.Distance(new Vector2(x,y),Vector2.one*.5f)),3)));
+  cardTemplate=Resources.Load<GameObject>("BSC/CardView").GetComponent<RectTransform>();
+  menuTemplate=Resources.Load<GameObject>("BSC/MainMenu").GetComponent<RectTransform>();
   InitPlaymat();
   fx=Node(stage,"FX",0,0,1600,900);SetupEffects();
   decks=new[]{Read(0),Read(1),Read(2),Read(3)};side=Get("side");
  }
- void OnDestroy(){foreach(var sting in stingers.Values)if(sting!=null)Destroy(sting);foreach(var audio in effectSounds.Values)if(audio!=null)Destroy(audio);foreach(var clip in tracks)if(clip!=null)Destroy(clip);ReleasePlaymat();foreach(UnityEngine.Object o in new UnityEngine.Object[]{gate,plate,glow,tick,boom})if(o!=null)Destroy(o);}
+ void OnDestroy(){if(smoke)Application.logMessageReceived-=WatchErrors;foreach(var sting in stingers.Values)if(sting!=null)Destroy(sting);foreach(var audio in effectSounds.Values)if(audio!=null)Destroy(audio);foreach(var clip in tracks)if(clip!=null)Destroy(clip);ReleasePlaymat();foreach(UnityEngine.Object o in new UnityEngine.Object[]{gate,plate,glow,tick,boom})if(o!=null)Destroy(o);}
  void Start(){Open("Main");}
  void Update(){
   TickPlaymat();Mix();
+  if(smoke){SmokeStep();return;}
 
 #if ENABLE_INPUT_SYSTEM
   if(!busy && ((Mouse.current!=null && Mouse.current.rightButton.wasPressedThisFrame)||(Keyboard.current!=null && Keyboard.current.escapeKey.wasPressedThisFrame)))Back();

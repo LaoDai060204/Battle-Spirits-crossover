@@ -6,18 +6,6 @@ namespace BattleSpiritsCrossover {
  public partial class Duel {
   // Club additions are opt-in. Standard decks retain their printed vanilla cards.
   public bool clubPlus;
-  public static string ClubText(string code){
-   switch(code){
-    case "26RBS01-003":return "Summon: one enemy Spirit loses 2000 BP this turn.";
-    case "26RBS01-019":return "Summon: return a purple Spirit costing 2 or less from Trash to hand.";
-    case "26RBS02-002":return "Lv2 attack: gain 1000 BP for this turn.";
-    case "26RCB01-040":return "Summon: give another EX-AID Spirit 2000 BP this turn.";
-    case "26RCB01-044":return "Lv2 attack: destroy an exhausted enemy Spirit costing 3 or less.";
-    case "26RSD02-005":return "Summon: one enemy Spirit loses 3000 BP this turn.";
-    case "26RSD03-005":return "Summon: refresh another exhausted green Spirit.";
-    default:return "";
-   }
-  }
   static bool Ex(Piece v)=>v.card.code.StartsWith("26RCB",StringComparison.Ordinal);
   static bool Fighter(Piece v)=>v.card.bp>0;
   static bool Purple(Piece v)=>v.card.side==1&&Fighter(v);
@@ -76,12 +64,11 @@ namespace BattleSpiritsCrossover {
   }
   void ClubSummon(Player p,Player q,Piece u,Piece pick){
    if(!clubPlus)return;
-   switch(u.card.code){
-    case "26RBS01-003":ChangeBP(pick??Target(q),-2000);break;
-    case "26RSD02-005":ChangeBP(pick??Target(q),-3000);break;
-    case "26RBS01-019":Retrieve(p,pick??p.trash.FirstOrDefault(x=>Purple(x)&&x.card.cost<=2));break;
-    case "26RCB01-040":ChangeBP(pick??Target(p,x=>x!=u&&Ex(x)),2000);break;
-    case "26RSD03-005":RefreshUnit(pick??Target(p,x=>x!=u&&x.tired&&x.card.side==2));break;
+   switch(u.card.clubSkill){
+    case "weaken":ChangeBP(pick??Target(q),-u.card.clubValue);break;
+    case "recoverPurple":Retrieve(p,pick??p.trash.FirstOrDefault(x=>Purple(x)&&x.card.cost<=u.card.clubValue));break;
+    case "boostEx":ChangeBP(pick??Target(p,x=>x!=u&&Ex(x)),u.card.clubValue);break;
+    case "readyGreen":RefreshUnit(pick??Target(p,x=>x!=u&&x.tired&&x.card.side==2));break;
    }
   }
   public bool CanRecycle(Piece nexus)=>!over&&!attack&&window==0&&active.field.Contains(nexus)&&
@@ -98,11 +85,11 @@ namespace BattleSpiritsCrossover {
    var foes=q.field.Where(x=>Fighter(x)&&(u.card.kind!="Magic"||!Protected(q,x)));
    var allies=p.field.Where(Fighter);
    IEnumerable<Piece> Eligible(){
-    if(clubPlus)switch(u.card.code){
-     case "26RBS01-003":case "26RSD02-005":return foes;
-     case "26RBS01-019":return p.trash.Where(x=>Purple(x)&&x.card.cost<=2);
-     case "26RCB01-040":return allies.Where(Ex);
-     case "26RSD03-005":return allies.Where(x=>x.card.side==2&&x.tired);
+    if(clubPlus)switch(u.card.clubSkill){
+     case "weaken":return foes;
+     case "recoverPurple":return p.trash.Where(x=>Purple(x)&&x.card.cost<=u.card.clubValue);
+     case "boostEx":return allies.Where(Ex);
+     case "readyGreen":return allies.Where(x=>x.card.side==2&&x.tired);
     }
     switch(u.skill){
      case "revive":return p.reserve>p.Fee(u)+1&&p.field.Count<19?p.trash.Where(x=>Purple(x)&&x.card.cost<=ReviveCap(u)):Enumerable.Empty<Piece>();

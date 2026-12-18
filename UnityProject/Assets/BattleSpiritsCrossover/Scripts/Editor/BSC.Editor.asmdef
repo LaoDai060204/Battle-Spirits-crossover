@@ -1,7 +1,8 @@
 {
   "name": "BSC.Editor",
   "references": [
-    "BSC.Runtime"
+    "BSC.Runtime",
+    "UnityEngine.UI"
   ],
   "includePlatforms": [
     "Editor"

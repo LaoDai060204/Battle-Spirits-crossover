@@ -16,6 +16,24 @@ public static class DuelChecks {
  }
  [MenuItem("Crossover/Validate assets and simulate 320 matches")]
  public static void Run(){
+  VersionGuard.Require();
+  EffectValidation.Validate();
+  var shader=Resources.Load<Shader>("BSC/LivePlaymat");
+  Check(shader!=null&&!ShaderUtil.ShaderHasError(shader),"LivePlaymat shader");
+  void Layout(string id,string[] names){
+   var prefab=Resources.Load<GameObject>("BSC/"+id);
+   Check(prefab!=null&&prefab.GetComponent<RectTransform>()!=null,id);
+   foreach(var name in names){
+    var part=prefab.transform.Find(name);
+    Check(part!=null&&part.GetComponent<CanvasRenderer>()!=null&&part.GetComponent<UnityEngine.UI.RawImage>()!=null,id+"/"+name);
+   }
+  }
+  Layout("MainMenu",new[]{"Hero","Frame","Inset","Aura","Story","FreeBattle","Ranked","DeckEditor","Shop","Customization"});
+  Layout("CardView",new[]{"Border","Print"});
+  foreach(string sound in new[]{"cardFan1","cardSlide1","cardPlace1","chipLay1","chipsCollide1","chipsHandle2"}){
+   var clip=Resources.Load<AudioClip>("BSC/Sfx/"+sound);
+   Check(clip!=null&&clip.samples>0,sound);
+  }
   var c=Resources.Load<TextAsset>("BSC/Catalog");
   Check(c!=null,"Missing card catalog");
   var db=JsonUtility.FromJson<Catalog>(c.text);
@@ -43,6 +61,7 @@ public static class DuelChecks {
  public static void BuildWindows(){
   VersionGuard.Require();
   Run();
+  Check(BuildPipeline.IsBuildTargetSupported(BuildTargetGroup.Standalone,BuildTarget.StandaloneWindows64),"Install Windows Build Support");
   var dest="Builds/Windows-"+DateTime.UtcNow.ToString("yyyyMMdd-HHmmss");
   Directory.CreateDirectory(dest);
   var report=BuildPipeline.BuildPlayer(new BuildPlayerOptions{scenes=new[]{Boot},locationPathName=dest+"/Crossover.exe",target=BuildTarget.StandaloneWindows64,options=BuildOptions.None});

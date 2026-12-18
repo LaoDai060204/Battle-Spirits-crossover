@@ -13,6 +13,7 @@ public sealed partial class Arena {
  int[] Pool(int s)=>Enumerable.Range(0,db.cards.Length).Where(k=>db.cards[k].side==s).ToArray();
  string Title(int i)=>themes[i];
  int[] Read(int i){
+  if(smoke)return db.Recipe(i);
   var s=PlayerPrefs.GetString("club1.deck"+i,"").Select(c=>c-'0').ToArray();
   return db.Legal(s)?s:db.Recipe(i);
  }
@@ -28,10 +29,13 @@ public sealed partial class Arena {
  }
  RectTransform Face(Transform p,int id,float x,float y,float w,bool detail=false,Action click=null){
   var c=db.cards[id];var image=CardImage(id);float h=w*image.height/image.width;
-  var r=Node(p,c.code,x,y,w,h);
+  var r=Instantiate(cardTemplate,p,false);
+  r.name=c.code;r.sizeDelta=new Vector2(w,h);r.anchoredPosition=new Vector2(x+w/2,-y-h/2);
   bool foil=Get("foil"+id)>0;
-  var edge=Box(r,-2,-2,w+4,h+4,foil?Gold:tones[c.side]);
-  Img(r,image,0,0,w,h);
+  var edge=r.Find("Border").GetComponent<RawImage>();
+  edge.color=foil?Gold:tones[c.side];
+  var print=r.Find("Print").GetComponent<RawImage>();
+  print.texture=image;print.color=White;
   if(foil||detail){
    var prism=Node(r,"Prism",0,0,w,h).gameObject.AddComponent<Prism>();
    prism.raycastTarget=false;prism.strength=foil?.52f:.16f;

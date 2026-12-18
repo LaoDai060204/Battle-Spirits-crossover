@@ -28,3 +28,7 @@ Chọn lá trong trận rồi bấm **Glossary** để xem mô tả kỹ năng �
 ## Phạm vi
 
 Luật được viết cho phiên bản offline. Các bước chọn bài từ đầu bộ, xếp thứ tự đáy bộ, hiệu ứng phụ, nhiều điều kiện tùy chọn và phản ứng của bot được tự động hóa. Một số nhóm được suy ra từ màu hoặc mã. EX, Succession, F Change, Super Unleash và một số điều kiện trên mặt bài chưa được mô phỏng đầy đủ. Việc thay chữ trong Catalog.json chỉ sửa mô tả. Logic nằm trong Scripts/Battle/Duel.cs và Scripts/Battle/CardEffects.cs.
+
+## Club+ metadata
+
+Each optional effect in Resources/BSC/Catalog.json has a clubSkill handler, a numeric clubValue (BP change or cost limit) and clubText for the English tooltip. Supported handlers are weaken, recoverPurple, boostEx, readyGreen, attackBoost and attackDestroy. Cards without these fields keep their Standard behavior. New kinds of effects still require a handler in Battle.

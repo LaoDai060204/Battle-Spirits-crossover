@@ -22,7 +22,7 @@ Trong Project, mở **Assets/AssetBundles/Duel/Effects** rồi chọn một tệ
 
 ## Tích hợp
 
-- **Assets/BattleSpiritsCrossover/Scripts/Effect** chứa lớp vẽ, cấu hình và phần nối với Arena. Thư mục Scripts/Effects có sẵn vẫn phụ trách âm nhạc. [Nền thời gian thực](LivePlaymats.md) nằm trong Scripts/UI và Resources/BSC.
+- **Assets/BattleSpiritsCrossover/Scripts/Effect** chứa lớp vẽ, cấu hình và phần nối với Arena. Thư mục Scripts/Audio phụ trách âm nhạc. [Nền thời gian thực](LivePlaymats.md) nằm trong Scripts/UI và Resources/BSC.
 - **Assets/BattleSpiritsCrossover/Resources/BSC/DuelEffects.asset** tham chiếu 12 cấu hình. Tên thư mục AssetBundles theo cách sắp xếp trong danh mục MDPro3. Dự án tải cấu hình qua Resources, không cần build bundle hay cài MDPro3.
 - **Crossover → Effects → Check profiles** kiểm tra liên kết bị thiếu, trùng Cue hoặc thông số không hợp lệ.
 - Khi cập nhật, lấy toàn bộ commit cùng các tệp .meta. Chỉ sao chép một thư mục sẽ thiếu phần tích hợp trong UI.

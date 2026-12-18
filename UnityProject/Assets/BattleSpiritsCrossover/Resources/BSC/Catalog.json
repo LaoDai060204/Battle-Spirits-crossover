@@ -13,7 +13,10 @@
       "kind": "Spirit",
       "copies": 3,
       "model": true,
-      "effect": "No extra skill in Standard."
+      "effect": "No extra skill in Standard.",
+      "clubSkill": "weaken",
+      "clubValue": 2000,
+      "clubText": "Summon: one enemy Spirit loses 2000 BP this turn."
     },
     {
       "code": "26RBS01-019",
@@ -28,7 +31,10 @@
       "kind": "Spirit",
       "copies": 3,
       "model": true,
-      "effect": "No extra skill in Standard."
+      "effect": "No extra skill in Standard.",
+      "clubSkill": "recoverPurple",
+      "clubValue": 2,
+      "clubText": "Summon: return a purple Spirit costing 2 or less from Trash to hand."
     },
     {
       "code": "26RBS01-024",
@@ -118,7 +124,10 @@
       "kind": "Spirit",
       "copies": 3,
       "model": true,
-      "effect": "No extra skill in Standard."
+      "effect": "No extra skill in Standard.",
+      "clubSkill": "attackBoost",
+      "clubValue": 1000,
+      "clubText": "Lv2 attack: gain 1000 BP for this turn."
     },
     {
       "code": "26RBS02-033",
@@ -418,7 +427,10 @@
       "kind": "Spirit",
       "copies": 3,
       "model": true,
-      "effect": "No extra skill in Standard."
+      "effect": "No extra skill in Standard.",
+      "clubSkill": "boostEx",
+      "clubValue": 2000,
+      "clubText": "Summon: give another EX-AID Spirit 2000 BP this turn."
     },
     {
       "code": "26RCB01-041",
@@ -463,7 +475,10 @@
       "kind": "Spirit",
       "copies": 3,
       "model": true,
-      "effect": "No extra skill in Standard."
+      "effect": "No extra skill in Standard.",
+      "clubSkill": "attackDestroy",
+      "clubValue": 3,
+      "clubText": "Lv2 attack: destroy an exhausted enemy Spirit costing 3 or less."
     },
     {
       "code": "26RCB01-046",
@@ -643,7 +658,10 @@
       "kind": "Spirit",
       "copies": 3,
       "model": true,
-      "effect": "No extra skill in Standard."
+      "effect": "No extra skill in Standard.",
+      "clubSkill": "weaken",
+      "clubValue": 3000,
+      "clubText": "Summon: one enemy Spirit loses 3000 BP this turn."
     },
     {
       "code": "26RSD02-014",
@@ -718,7 +736,10 @@
       "kind": "Spirit",
       "copies": 3,
       "model": true,
-      "effect": "No extra skill in Standard."
+      "effect": "No extra skill in Standard.",
+      "clubSkill": "readyGreen",
+      "clubValue": 0,
+      "clubText": "Summon: refresh another exhausted green Spirit."
     },
     {
       "code": "26RSD03-010",

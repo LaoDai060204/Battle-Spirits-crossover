@@ -36,7 +36,7 @@ namespace BattleSpiritsCrossover {
    Txt(p,"Select the first target. Additional targets are automatic.",247,744,1106,51,22);
   }
   string Ability(Card card){
-   string bonus=duel!=null&&duel.clubPlus?Duel.ClubText(card.code):"";
+   string bonus=duel!=null&&duel.clubPlus?(card.clubText??""):"";
    return bonus!=""?"CLUB+    "+bonus:card.Rule;
   }
  }

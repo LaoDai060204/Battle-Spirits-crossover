@@ -7,6 +7,8 @@ namespace BattleSpiritsCrossover {
  public string code,title,skill,kind,effect;
  public int side,cost,reduce,bp,high,level,copies;
  public bool model;
+ public string clubSkill,clubText;
+ public int clubValue;
  public int Minimum=>kind=="Spirit"?1:0;
  public bool SoulMagic=>new[]{"flame","storm","theft","bubble","thorn","mighty","hurricane","bite","heavy","lance","embers"}.Contains(skill);
  public string Rule=>kind+"   /   COST "+cost+"   /   REDUCE "+reduce+
@@ -40,7 +42,8 @@ public class Player {
   for(int i=deck.Count-1;i>0;i--){int j=r.Next(i+1);var p=deck[i];deck[i]=deck[j];deck[j]=p;}
   for(int i=0;i<4;i++)Draw();
  }
- public void Draw(){if(deck.Count>0){hand.Add(deck[0]);deck.RemoveAt(0);}}
+ public int drawCount {get;private set;}
+ public void Draw(){if(deck.Count>0){drawCount++;hand.Add(deck[0]);deck.RemoveAt(0);}}
  public int BP(Piece u)=>Math.Max(0,(u.high?u.card.high:u.card.bp)+u.boost);
  public int Fee(Piece u){
   int n=field.Count(v=>v.card.side==u.card.side);
@@ -191,8 +194,8 @@ public partial class Duel {
   if(u.skill=="sea"&&!u.used){Tap(Target(other,x=>!x.tired));u.exhaustion=0;u.used=true;}
   if(u.skill=="phoenix"&&!u.used&&active.soul){active.soul=false;active.soulHost=u;active.reserve--;u.cores++;u.exhaustion=0;u.used=true;}
   if(clubPlus&&u.high){
-   if(u.card.code=="26RBS02-002")ChangeBP(u,1000);
-   if(u.card.code=="26RCB01-044")Kill(other,Target(other,x=>x.tired&&x.card.cost<=3));
+   if(u.card.clubSkill=="attackBoost")ChangeBP(u,u.card.clubValue);
+   if(u.card.clubSkill=="attackDestroy")Kill(other,Target(other,x=>x.tired&&x.card.cost<=u.card.clubValue));
   }
   if(Purple(u))foreach(var source in active.field.Where(v=>v.high&&v.skill=="legacy").ToList())
    Drain(other,Target(other,x=>x.card.cost<=6&&x.cores>1),1);

@@ -6,6 +6,10 @@ static class CardEffectChecks {
  static void Check(bool ok,string name){if(!ok)throw new Exception(name);passed++;}
  public static void Run(Catalog db){
   passed=0;
+  var extra=db.cards.Where(c=>!string.IsNullOrEmpty(c.clubSkill)).ToArray();
+  Check(extra.Length==7 && extra.All(c=>!string.IsNullOrEmpty(c.clubText)), "Club metadata");
+  Check(extra.Select(c=>c.clubSkill).Distinct().OrderBy(x=>x).SequenceEqual(
+   new[]{"attackBoost","attackDestroy","boostEx","readyGreen","recoverPurple","weaken"}),"Club handlers");
   Duel New(){
    var d=new Duel(db,db.Recipe(0),db.Recipe(1),44);
    foreach(var p in new[]{d.me,d.bot}){p.hand.Clear();p.field.Clear();p.deck.Clear();p.stock=p.reserve=30;}

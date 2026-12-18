@@ -10,21 +10,30 @@ namespace BattleSpiritsCrossover {
   Piece aimed,guarding,highlight,deferredSummon;
   int myLife,theirLife;
   float lastEffectSound;
+  int observedDraws=-1;
+  AudioClip drawSample,placement,summonSample,impactSample,lifeSample;
   void SetupEffects(){
    effects=Node(fx,"Duel effects",0,0,1600,900).gameObject.AddComponent<DuelEffectLayer>();
    effects.Configure(Resources.Load<DuelEffectLibrary>("BSC/DuelEffects"));
    effects.light=Get("liteFx")==1;
+   AudioClip Clip(string file)=>Resources.Load<AudioClip>("BSC/Sfx/"+file);
+   drawSample=Clip("cardSlide1");placement=Clip("cardPlace1");summonSample=Clip("cardFan1");
+   impactSample=Clip("chipsCollide1");lifeSample=Clip("chipsHandle2");
    LoadSignatures();
   }
   void ClearEffects(){
-   effects.ClearAll();signatures.ResetLayer();marks.Clear();departed.Clear();
+   observedDraws=-1;effects.ClearAll();signatures.ResetLayer();marks.Clear();departed.Clear();
    aimed=guarding=highlight=null;myLife=theirLife=5;
   }
   void Emit(DuelCue cue,Vector2 at,Color team,Vector2? target=null){
    var style=effects.Profile(cue);
    if(!style)return;
    effects.Play(cue,at,target??at,team,Get("fast")==1);
-   if(style.volume<=0||Time.unscaledTime<lastEffectSound)return;
+   if(style.volume<=0)return;
+   var sample=cue==DuelCue.Summon?summonSample:cue==DuelCue.Life?lifeSample:
+    cue==DuelCue.Hit||cue==DuelCue.Guard?impactSample:null;
+   if(sample){audioOut.PlayOneShot(sample,Mathf.Clamp01(style.volume));return;}
+   if(Time.unscaledTime<lastEffectSound)return;
    if(!effectSounds.TryGetValue(cue,out var clip)){
     clip=Sound(Mathf.Clamp(style.pitch,80,1400),Mathf.Clamp(style.duration*.6f,.08f,.42f));
     effectSounds[cue]=clip;
@@ -34,6 +43,9 @@ namespace BattleSpiritsCrossover {
   }
   void ObserveBoard(){
    // Capture values, not the mutable pieces' old stats. UI-only rebuilds must not replay summons.
+   int draws=duel.me.drawCount+duel.bot.drawCount;
+   if(observedDraws>=0&&draws>observedDraws&&drawSample)audioOut.PlayOneShot(drawSample,.55f);
+   observedDraws=draws;
    departed.Clear();
    foreach(var pair in marks){
     if(locations.ContainsKey(pair.Key))continue;

@@ -41,7 +41,7 @@ public sealed partial class Arena {
   StartCoroutine(ShowMove(u,false,null));
  }
  IEnumerator ShowMove(Piece u,bool strike,Piece block){
-  busy=true;audioOut.PlayOneShot(boom,.75f);
+  busy=true;audioOut.PlayOneShot(!strike&&placement?placement:boom,.75f);
   bool mine=strike?duel.active==duel.me:duel.me.field.Contains(u)||duel.me.trash.Contains(u);
   var pane=Node(fx,"Cut-in",0,0,1600,900);
   var strip=Img(pane,plate,0,246,1600,334,mine?Teal:Red);
