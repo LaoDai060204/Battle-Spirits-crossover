@@ -151,16 +151,16 @@ public sealed partial class Arena {
    if(tab==0)Sleeve(t,i,5,5,141,164);
    else if(tab==1){
     Box(t,5,5,141,164,Mat(i));
-    bool has=MotionAtlas.Exists(MediaPath,i);
-    Img(t,glow,5,1,140,104,tones[i%4]);
+    bool chosen=Get("mat")==i;
+    Img(t,glow,5,1,140,104,ThemeColor(i));
     Txt(t,(i+1).ToString("00"),0,10,151,52,29);
-    Txt(t,MotionAtlas.Names[i],10,64,131,62,19);
-    Txt(t,has?"HD":"LITE",8,126,135,38,17,has?Gold:White);
+    Txt(t,ThemeNames[i],10,64,131,62,19);
+    Txt(t,chosen?"ACTIVE":i<4?"ORBIT":i<8?"CIRCUIT":"AURORA",8,126,135,38,17,chosen?Gold:White);
    }
    else Portrait(t,i,5,5,141,164);
    Bind(t,g,()=>{Set(key,k);Refresh();},true);
   }
-  MotionSettings();
+  PlaymatSettings();
   Btn("AI   /   "+(Get("fast")==1?"FAST":"NORMAL"),606,823,406,56,()=>{Set("fast",1-Get("fast"));Refresh();});
  }
  RectTransform Panel(){

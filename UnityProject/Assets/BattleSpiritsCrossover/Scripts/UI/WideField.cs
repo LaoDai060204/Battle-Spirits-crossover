@@ -6,14 +6,12 @@ namespace BattleSpiritsCrossover {
   readonly Dictionary<Piece,Vector2> locations=new Dictionary<Piece,Vector2>();
   bool flipped,showTerms,symbols,hideTray;
   int candidate;
-  static readonly Color Slate=new Color(.068f,.072f,.085f),Silver=new Color(.8f,.86f,.9f,.32f);
+  static readonly Color Silver=new Color(.8f,.86f,.9f,.32f);
   void Board(){
    var d=duel;
    bool mine=d.active==d.me,control=d.Actor==d.me,blocking=control&&d.window==2;
    string step=d.flash?"FLASH "+(d.window==1?"I":"II"):d.window==2?"BLOCK":d.attack?"ATTACK":"MAIN";
-   Box(root,0,0,1600,900,Slate);
-   SetMotion(Get("mat"),.38f);
-   Box(root,0,0,1600,900,new Color(.105f,.105f,.112f,.72f));
+   Box(root,0,0,1600,900,new Color(.105f,.105f,.112f,.48f));
    Img(root,glow,-350,-270,2300,1390,new Color(.62f,.61f,.58f,.32f));
    var seal=Node(root,"Playmat",0,129,1600,570).gameObject.AddComponent<FieldSigil>();
    seal.raycastTarget=false;seal.style=Get("mat");seal.tint=Silver;

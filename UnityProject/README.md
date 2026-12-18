@@ -6,14 +6,13 @@
 
 [Hướng dẫn giao diện 4K, tra mã và thay ảnh thẻ](Docs/Art4K.md)
 
-[Hướng dẫn tiếng Việt](Docs/MotionHD.md) • Unity **6000.0.24f1**
+[Nền thời gian thực và cách dọn tệp cũ](Docs/LivePlaymats.md) • Unity **6000.0.24f1**
 
-**Motion HD** • See [setup and size](Docs/MotionHD.md) for the 12 optional animated backgrounds. Use Crossover > Motion HD > Render missing backgrounds to generate them locally.
 Unity **6000.0.24f1**, desktop, offline, English. The project lives in `UnityProject` inside this branch. The original folders remain intact. The game uses the supplied artwork and an independent C# rules engine.
 
 ## Club update • Unity 6000.0.24f1
 
-Trong Unity, chọn **Crossover > Motion HD > Render starter set (6.72 GB)** để tạo nền cho sân mặc định, menu chính, Deck Builder và Story. Cần thêm khoảng 7 GB trống ngoài bộ nhớ đệm Unity. Nền chỉ được tạo trên máy, không kèm trong ZIP. Để dùng sân đầu tiên, chọn **Customization > Playmats > 01** và bật HD.
+Chọn **Customization → Playmats** để đổi sân. Nút **Background** chuyển giữa Lite, Full và Static. Không cần tạo tệp nền trước khi chơi.
 
 * **Deck Builder → Edit Deck** — drag either row horizontally, use the wheel or click a side card to center it. Click the center to select it, then Add, Remove or Key Card. The lower row contains distinct cards sorted by cost. Undo restores counts and the key card. Back discards edits. Save requires 40–60 cards and at most three of each name.
 * **Deck Builder → Bot Lab** — run 100 local tests of your saved deck against the four stock recipes. Results use fixed seeds and simplified rules. Close with Back. No rewards are issued.

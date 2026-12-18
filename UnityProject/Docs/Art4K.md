@@ -2,7 +2,7 @@
 
 Dùng Unity 6000.0.24f1. Mở Assets/Scenes/Boot.unity. Trong Game View, chọn 3840 × 2160 và xem ở Scale 1x để kiểm tra từng pixel. Khi chơi trên laptop, bạn có thể giữ độ phân giải gốc của màn hình. Game không đổi thiết lập màn hình Windows.
 
-Canvas giữ bố cục 16:9 và căn giữa khi màn hình rộng hoặc hẹp hơn. Ở 3840 × 2160, mỗi đơn vị bố cục ứng với 2,4 pixel. Nền tĩnh dạng tam giác được vẽ bằng lưới. Nền chuyển động Motion HD vẫn là video RGB 1920 × 1080. Tắt HD trong Customization nếu muốn dùng nền tĩnh.
+Canvas giữ bố cục 16:9 và căn giữa khi màn hình rộng hoặc hẹp hơn. Ở 3840 × 2160, mỗi đơn vị bố cục ứng với 2,4 pixel. Lớp nền có độ phân giải riêng để giảm tải GPU. Xem [các mức chất lượng](LivePlaymats.md).
 
 ## Xem và thay ảnh
 

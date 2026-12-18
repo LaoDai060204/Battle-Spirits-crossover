@@ -99,13 +99,14 @@ public sealed partial class Arena:MonoBehaviour {
   for(int i=0;i<6;i++)actors[i]=Load("Actors/"+files[i]);
   plate=Paint(1536,256,(x,y)=>x<.105f*y||x>.895f+.105f*y?Color.clear:new Color(.78f+.22f*y,.78f+.22f*y,1,1));
   glow=Paint(384,384,(x,y)=>new Color(1,1,1,Mathf.Pow(Mathf.Max(0,1-2*Vector2.Distance(new Vector2(x,y),Vector2.one*.5f)),3)));
+  InitPlaymat();
   fx=Node(stage,"FX",0,0,1600,900);SetupEffects();
   decks=new[]{Read(0),Read(1),Read(2),Read(3)};side=Get("side");
  }
- void OnDestroy(){foreach(var sting in stingers.Values)if(sting!=null)Destroy(sting);foreach(var audio in effectSounds.Values)if(audio!=null)Destroy(audio);foreach(var clip in tracks)if(clip!=null)Destroy(clip);ReleaseMotion();foreach(UnityEngine.Object o in new UnityEngine.Object[]{gate,plate,glow,tick,boom})if(o!=null)Destroy(o);}
+ void OnDestroy(){foreach(var sting in stingers.Values)if(sting!=null)Destroy(sting);foreach(var audio in effectSounds.Values)if(audio!=null)Destroy(audio);foreach(var clip in tracks)if(clip!=null)Destroy(clip);ReleasePlaymat();foreach(UnityEngine.Object o in new UnityEngine.Object[]{gate,plate,glow,tick,boom})if(o!=null)Destroy(o);}
  void Start(){Open("Main");}
  void Update(){
-  Animate();Mix();
+  TickPlaymat();Mix();
 
 #if ENABLE_INPUT_SYSTEM
   if(!busy && ((Mouse.current!=null && Mouse.current.rightButton.wasPressedThisFrame)||(Keyboard.current!=null && Keyboard.current.escapeKey.wasPressedThisFrame)))Back();
@@ -129,8 +130,7 @@ public sealed partial class Arena:MonoBehaviour {
   if(root!=null){root.gameObject.SetActive(false);Destroy(root.gameObject);}
   modal=null;
   root=Node(stage,page,0,0,1600,900);fx.SetAsLastSibling();
-  Node(root,"Facets",0,0,1600,900).gameObject.AddComponent<FacetBackdrop>().raycastTarget=false;
-  for(int k=0;k<7;k++){
+  if(page!="Battle")  for(int k=0;k<7;k++){
    var band=Img(root,plate,35+k*256,42,8,880,new Color(.29f,1,1,.08f));
    band.rectTransform.localRotation=Quaternion.Euler(0,0,-31);
   }
@@ -143,12 +143,9 @@ public sealed partial class Arena:MonoBehaviour {
    Txt(root,bc+" BC   /   "+gold+" G",1210,31,346,60,26,Gold);
    if(page!="Main"&&page!="Result")Btn("BACK",1340,824,223,54,Back);
   }
-  if(page!="Battle"){
-   int room=page=="Shop"?4:page=="Result"?8:page=="Story"?11:page=="FreeBattle"?1:
-    page=="Customization"?Get("mat"):page=="Ranked"?6:page=="Edit"||page=="DeckEditor"?5:2;
-   SetMotion(room,.85f);
-   if(player!=null)player.Layer.transform.SetSiblingIndex(1);
-  }
+  int room=page=="Shop"?4:page=="Result"?8:page=="Story"?11:page=="FreeBattle"?1:
+   page=="Customization"||page=="Battle"?Get("mat"):page=="Ranked"?6:page=="Edit"||page=="DeckEditor"?5:2;
+  SetPlaymat(room,page=="Battle");
   switch(page){
    case "Main":Home();break;case "FreeBattle":Opponents();break;case "Story":Story();break;
    case "Customization":Customize();break;case "DeckEditor":Decks();break;case "Edit":Edit();break;
