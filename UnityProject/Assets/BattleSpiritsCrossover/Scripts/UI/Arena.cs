@@ -102,7 +102,7 @@ public sealed partial class Arena:MonoBehaviour {
   fx=Node(stage,"FX",0,0,1600,900);SetupEffects();
   decks=new[]{Read(0),Read(1),Read(2),Read(3)};side=Get("side");
  }
- void OnDestroy(){foreach(var audio in effectSounds.Values)if(audio!=null)Destroy(audio);foreach(var clip in tracks)if(clip!=null)Destroy(clip);ReleaseMotion();foreach(UnityEngine.Object o in new UnityEngine.Object[]{gate,plate,glow,tick,boom})if(o!=null)Destroy(o);}
+ void OnDestroy(){foreach(var sting in stingers.Values)if(sting!=null)Destroy(sting);foreach(var audio in effectSounds.Values)if(audio!=null)Destroy(audio);foreach(var clip in tracks)if(clip!=null)Destroy(clip);ReleaseMotion();foreach(UnityEngine.Object o in new UnityEngine.Object[]{gate,plate,glow,tick,boom})if(o!=null)Destroy(o);}
  void Start(){Open("Main");}
  void Update(){
   Animate();Mix();

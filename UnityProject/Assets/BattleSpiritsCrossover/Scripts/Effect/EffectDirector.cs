@@ -14,9 +14,10 @@ namespace BattleSpiritsCrossover {
    effects=Node(fx,"Duel effects",0,0,1600,900).gameObject.AddComponent<DuelEffectLayer>();
    effects.Configure(Resources.Load<DuelEffectLibrary>("BSC/DuelEffects"));
    effects.light=Get("liteFx")==1;
+   LoadSignatures();
   }
   void ClearEffects(){
-   effects.ClearAll();marks.Clear();departed.Clear();
+   effects.ClearAll();signatures.ResetLayer();marks.Clear();departed.Clear();
    aimed=guarding=highlight=null;myLife=theirLife=5;
   }
   void Emit(DuelCue cue,Vector2 at,Color team,Vector2? target=null){
@@ -48,7 +49,7 @@ namespace BattleSpiritsCrossover {
     var u=pair.Key;var at=pair.Value;
     bool mine=duel.me.field.Contains(u);
     if(!marks.TryGetValue(u,out var old)){
-     if(u!=deferredSummon)Emit(DuelCue.Summon,at,tones[u.card.side]);
+     if(u!=deferredSummon){Emit(DuelCue.Summon,at,tones[u.card.side]);Signature(u.id,at,!mine);}
     }
     else if(old.cores!=u.cores||old.boost!=u.boost)
      Emit(DuelCue.Buff,at,u.cores<old.cores||u.boost<old.boost?Red:Teal);
@@ -62,7 +63,7 @@ namespace BattleSpiritsCrossover {
     Emit(DuelCue.Attack,origin,mine?Teal:Red,TargetPoint(null,mine));
    }
    if(guarding!=duel.blocker&&duel.blocker!=null&&locations.TryGetValue(duel.blocker,out var block))
-    Emit(DuelCue.Guard,block,Teal);
+    {Emit(DuelCue.Guard,block,Teal);Signature(duel.blocker.id,block,duel.other==duel.bot,.7f);}
    if(highlight!=focus&&focus!=null&&locations.TryGetValue(focus,out var selected))
     Emit(DuelCue.Highlight,selected,Gold);
    aimed=duel.pending;guarding=duel.blocker;highlight=focus;
@@ -80,6 +81,7 @@ namespace BattleSpiritsCrossover {
      else Emit(cue,a,Teal,new Vector2(800,150));
     },false,p);
    }
+   Btn("CARD EFFECTS",125,763,367,77,()=>GalleryCard(galleryIndex),true,p);
    Btn(effects.light?"VFX   /   LIGHT":"VFX   /   FULL",544,763,512,77,()=>{
     effects.light=!effects.light;Set("liteFx",effects.light?1:0);PreviewEffects();
    },true,p);

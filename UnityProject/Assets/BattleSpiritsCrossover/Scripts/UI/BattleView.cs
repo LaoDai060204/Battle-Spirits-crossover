@@ -46,8 +46,8 @@ public sealed partial class Arena {
   var strip=Img(pane,plate,0,246,1600,334,mine?Teal:Red);
   Img(strip.transform,plate,8,6,1584,322,Ink);
   Art(strip.transform,u.id,121,10,436,313);
-  Txt(strip.transform,(strike?"ATTACK   /   "+duel.Power+" BP":(u.card.kind=="Magic"?"CAST":"SUMMON")+"   /   "+u.card.kind)+"\n"+u.card.title,574,30,615,155,41,Gold);
-  Txt(strip.transform,strike?(block==null?"DIRECT HIT":"BLOCK   /   "+block.card.title):u.card.Rule,594,185,565,110,26);
+  Txt(strip.transform,(strike?"ATTACK   /   "+duel.Power+" BP":(u.card.kind=="Magic"?"CAST":"SUMMON")+"   /   "+u.card.kind)+"\n"+u.card.title,574,18,615,128,41,Gold);
+  Txt(strip.transform,strike?(block==null?"DIRECT HIT":"BLOCK   /   "+block.card.title):u.card.Rule,594,195,565,110,26);
   int who=mine?avatar:enemy;
   if(strike&&block!=null){
    Art(strip.transform,block.id,1168,9,290,251);
@@ -55,7 +55,13 @@ public sealed partial class Arena {
    Txt(strip.transform,"GUARD   /   "+duel.Defense+" BP",1151,262,290,50,24);
   }else if(who==4)Img(strip.transform,toya,1154,0,211,311);
   else Portrait(strip.transform,who,1190,44,206,225);
-  var trail=Img(pane,glow,0,0,128,128,Gold);
+  Color accent=tones[u.card.side];
+  if(motifs.TryGetValue(u.card.code,out var signature)){
+   accent=signature.hue;
+   strip.color=accent;
+   Txt(strip.transform,signature.name.ToUpperInvariant(),584,152,590,39,24,accent,FontStyle.BoldAndItalic);
+  }
+  var trail=Img(pane,glow,0,0,128,128,accent);
   Vector2 src=strike&&locations.TryGetValue(u,out var pos0)?pos0:new Vector2(mine?1280:425,mine?780:40);
   Vector2 dst=strike?TargetPoint(block,mine):locations.TryGetValue(u,out var pos1)?pos1:new Vector2(800,414);
   Vector2 dir=dst-src;bool sent=false;
@@ -68,7 +74,8 @@ public sealed partial class Arena {
    float k=Mathf.Clamp01((t-.68f)/.32f);
    if(!sent&&k>0){
     sent=true;
-    Emit(DuelCue.Trail,src,mine?Teal:Red,dst);
+    Emit(DuelCue.Trail,src,accent,dst);
+    if(strike)Signature(u.id,src,!mine,.69f);
    }
    Vector2 pos=Vector2.Lerp(src,dst,k*k);
    trail.rectTransform.anchoredPosition=new Vector2(pos.x,-pos.y);
@@ -79,7 +86,8 @@ public sealed partial class Arena {
   Destroy(pane.gameObject);
   var cue=strike?(block!=null?DuelCue.Guard:DuelCue.Hit)
     :(u.card.kind=="Magic"?DuelCue.Flash:DuelCue.Summon);
-  Emit(cue,dst,tones[u.card.side]);
+  Emit(cue,dst,accent);
+  Signature(u.id,dst,!mine,strike?.85f:1f);
   yield return Impact(dst,strike,block!=null,strike?(mine?Teal:Red):new Color(1,.25f,.95f));
   if(strike)duel.Resolve();
   next=Time.unscaledTime+(Get("fast")==1 ? 0.19f:.59f);

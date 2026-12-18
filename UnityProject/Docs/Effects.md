@@ -26,3 +26,21 @@ Trong Project, mở **Assets/AssetBundles/Duel/Effects** rồi chọn một tệ
 - **Assets/BattleSpiritsCrossover/Resources/BSC/DuelEffects.asset** tham chiếu 12 cấu hình. Tên thư mục AssetBundles theo cách sắp xếp trong danh mục MDPro3. Dự án tải cấu hình qua Resources, không cần build bundle hay cài MDPro3.
 - **Crossover → Effects → Check profiles** kiểm tra liên kết bị thiếu, trùng Cue hoặc thông số không hợp lệ.
 - Khi cập nhật, lấy toàn bộ commit cùng các tệp .meta. Chỉ sao chép một thư mục sẽ thiếu phần tích hợp trong UI.
+
+## Hiệu ứng riêng của 61 lá
+
+Vào trận rồi mở **Menu → Effects → Card Effects**. Dùng Previous và Next để chọn lá, Replay để xem lại, General FX để về danh sách chung. Trận đấu tạm dừng khi xem. Hiệu ứng riêng là lớp hình ảnh và âm thanh bổ sung. Tên hiện trong cảnh cắt là tên hiệu ứng mỹ thuật, không thay đổi kỹ năng hay chỉ số của lá.
+
+Cấu hình nằm trong [CardSignatures.json](../Assets/BattleSpiritsCrossover/Resources/BSC/CardSignatures.json). Mỗi dòng khớp một mã trong Catalog.json, độc lập với thứ tự bộ bài. 42 Spirit, 16 Magic và 3 Nexus dùng 17 mẫu chuyển động. Spirit hiện hiệu ứng khi ra sân, đánh và chặn. Nexus hiện khi ra sân. Magic hiện khi dùng, ở giữa sân. Đòn tấn công hướng vào lá chặn hoặc chân dung đối thủ. Âm thanh ngắn được tạo từ kiểu hình, màu bộ bài và số chi tiết, sau đó lưu tạm trong bộ nhớ.
+
+| Trường | Cách chỉnh |
+| --- | --- |
+| code | Giữ trùng mã lá trong Catalog.json |
+| name | Tên hiển thị trong cảnh cắt và phòng xem |
+| pattern | Phoenix, Wings, Claw, Slash, Wave, Bubble, Eclipse, Meteor, Cyclone, Bloom, Thorn, Hive, Scope, Circuit, Pixel, Glyph hoặc Star |
+| color | Màu dạng #RRGGBB |
+| count | Số chi tiết từ 2 đến 10 |
+| size | Bán kính từ 40 đến 200 đơn vị bố cục |
+| seconds | Thời lượng từ 0.3 đến 2 giây ở tốc độ thường |
+
+Sau khi chỉnh, chọn **Crossover → Effects → Check profiles** rồi vào lại Play. Nếu thiếu cấu hình một lá, hệ thống vẫn phát hiệu ứng chung. Chế độ Light giảm số đoạn vẽ và bỏ quầng sáng phụ. Lớp riêng dùng tối đa bốn hiệu ứng đồng thời.
