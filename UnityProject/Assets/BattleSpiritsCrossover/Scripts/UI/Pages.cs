@@ -9,26 +9,17 @@ public sealed partial class Arena {
  bool story;
  RectTransform modal;
  Rect UV(Texture2D t,float x,float y,float w,float h)=>new Rect(x/t.width,1-(y+h)/t.height,w/t.width,h/t.height);
- void Portrait(Transform p,int i,float x,float y,float w,float h){
-  var pic=Img(p,actors[i],x,y,w,h);
-  pic.uvRect=new Rect(.285f,.67f,.43f,.29f);
- }
- void Sleeve(Transform p,int i,float x,float y,float w,float h){
-  var pic=Img(p,skins,x,y,w,h);
-  pic.uvRect=i==0?UV(skins,423,286,326,469):UV(skins,873+189*(i%4),266+187*(i/4),147,162);
- }
  void Hero(int id){
-  Img(root,glow,-210,10,1280,1200,Teal);
-  Img(root,plate,32,137,554,699,Teal);
-  Img(root,plate,38,141,542,690,Ink);
-  var a=Img(root,id==4?toya:actors[id],58,138,485,710);
+  Img(root,glow,U("Hero/Img_glow"),Teal);
+  Img(root,plate,U("Hero/Img_plate"),Teal);
+  Img(root,plate,U("Hero/Img_plate__2"),Ink);
+  var a=Img(root,id==4?toya:actors[id],U("Hero/Img_id4toyaactorsid"));
   if(id!=4) {
-   a.rectTransform.sizeDelta=new Vector2(480,710);
-   if(page!="FreeBattle"){Img(root,plate,37,742,534,70,Ink);
-   Txt(root,names[id],58,745,485,64,32,Teal,FontStyle.BoldAndItalic);}
+   if(page!="FreeBattle"){Img(root,plate,U("Hero/Img_plate__3"),Ink);
+   Txt(root,names[id],U("Hero/Txt_namesid"),Teal);}
   }
   StartCoroutine(Entrance(a));
-  for(int i=0;i<25;i++)StartCoroutine(Drift(Img(root,glow,0,0,15+i%4*6,15+i%4*6,i%2==0?Gold:Teal),i));
+  for(int i=0;i<25;i++)StartCoroutine(Drift(Img(root,glow,U("Hero/Img_glow__2",w:i%4*6,h:i%4*6),i%2==0?Gold:Teal),i));
  }
  IEnumerator Drift(RawImage g,int i){
   while(g!=null&&g.isActiveAndEnabled){
@@ -54,23 +45,23 @@ public sealed partial class Arena {
  bool league;
  void League(){
   int round=Get("stage");
-  Txt(root,"LOCAL LEAGUE    /    SEASON "+(1+Get("cups")),220,122,1160,88,50,Gold);
-  Txt(root,"Six CPU rivals. A loss keeps your place. Clear all six to earn 600 bonus BC.",165,218,1270,65,29);
+  Txt(root,"LOCAL LEAGUE    /    SEASON "+(1+Get("cups")),U("Ranked/Txt_LOCAL_LEAGUE_SEASON"),Gold);
+  Txt(root,"Six CPU rivals. A loss keeps your place. Clear all six to earn 600 bonus BC.",U("Ranked/Txt_Six_CPU_rivals_A_loss_keep"));
   for(int i=0;i<6;i++){
    float x=95+i*237;
-   Box(root,x,312,215,298,i==round?Gold:i<round?Teal:Ink);
-   Box(root,x+4,316,207,290,Ink);
-   Portrait(root,i,x+20,330,175,184);
-   Txt(root,names[i],x,515,215,45,25);
-   Txt(root,i<round?"CLEARED":i==round?"UP NEXT":"ROUND "+(i+1),x,560,215,36,20,i==round?Gold:Teal);
+   Box(root,U("Ranked/Box",x:x),i==round?Gold:i<round?Teal:Ink);
+   Box(root,U("Ranked/Box__2",x:x+4),Ink);
+   Portrait(root,i,U("Ranked/Portrait",x:x+20));
+   Txt(root,names[i],U("Ranked/Txt_namesi",x:x));
+   Txt(root,i<round?"CLEARED":i==round?"UP NEXT":"ROUND "+(i+1),U("Ranked/Txt_CLEARED",x:x),i==round?Gold:Teal);
   }
-  Btn(Title(side)+"  >",284,680,500,85,Swap);
-  Btn("PLAY ROUND "+(round+1),810,680,507,85,()=>{enemy=round;Launch(false,true);},true);
-  Txt(root,"TROPHIES  "+Get("cups")+"     /     WINS  "+Get("wins")+"     /     LOSSES  "+Get("losses"),290,811,993,65,26,Teal);
+  Btn(Title(side)+"  >",U("Ranked/Btn"),Swap);
+  Btn("PLAY ROUND "+(round+1),U("Ranked/Btn_PLAY_ROUND"),()=>{enemy=round;Launch(false,true);},true);
+  Txt(root,"TROPHIES  "+Get("cups")+"     /     WINS  "+Get("wins")+"     /     LOSSES  "+Get("losses"),U("Ranked/Txt_TROPHIES"),Teal);
  }
  void Guide(){
   var p=Panel();
-  Txt(p,"HOW TO PLAY",210,60,1180,76,48,Gold);
+  Txt(p,"HOW TO PLAY",U("Guide/Txt_HOW_TO_PLAY"),Gold);
   string[] lessons={
    "START    /    Begin with 5 Life, 4 cores and 4 cards. Lose at 0 Life or with an empty deck at Start.",
    "MAIN    /    Select a hand card. PLAY pays its reduced cost and minimum cores. A Nexus can start at zero.",
@@ -81,47 +72,38 @@ public sealed partial class Arena {
    "INSPECT    /    Select once to preview, twice to zoom. Optional targets are automated in this edition. See Docs/Rules.pdf."
   };
   for(int i=0;i<lessons.Length;i++){
-   Img(p,plate,97,161+i*87,1406,73,new Color(.02f,.21f,.24f));
-   Txt(p,lessons[i],184,165+i*87,1232,65,23);
+   Img(p,plate,U("Guide/Img_plate",y:i*87),new Color(.02f,.21f,.24f));
+   Txt(p,lessons[i],U("Guide/Txt_lessonsi",y:i*87));
   }
  }
  void Home(){
-  var menu=Instantiate(menuTemplate,root,false);
-  menu.anchoredPosition=new Vector2(800,-450);
-  RawImage Layer(string key,Texture tex,Color tint){
-   var img=menu.Find(key).GetComponent<RawImage>();
-   img.texture=tex;img.color=tint;return img;
-  }
-  Layer("Aura",glow,Teal);Layer("Frame",plate,Teal);Layer("Inset",plate,Ink);
-  StartCoroutine(Entrance(Layer("Hero",avatar==4?toya:actors[avatar],White)));
-  Txt(root,"BATTLE SPIRITS   /   CROSSOVER",645,107,938,54,23,Teal,FontStyle.BoldAndItalic);
-  string[] labels={"STORY MODE","FREE BATTLE","LOCAL LEAGUE","DECK BUILDER","CARD SHOP","CUSTOMIZATION"};
-  string[] pages={"Story","FreeBattle","Ranked","DeckEditor","Shop","Customization"};
-  for(int i=0;i<6;i++){
-   int k=i;
-   var slot=Layer(pages[i],plate,Color.clear).rectTransform;
-   var b=Btn(labels[i],0,0,slot.rect.width,slot.rect.height,()=>Open(pages[k]),i==0,slot);
-   StartCoroutine(Slide(b,.14f*i));
-  }
-  Box(root,0,826,1600,65,Ink);
-  Btn("HOW TO PLAY",40,836,330,48,Guide);
+  Hero(avatar);
+  Txt(root,"BATTLE SPIRITS   /   CROSSOVER",U("MainMenu/Txt_BATTLE_SPIRITS_CROSSO"),Teal);
+  StartCoroutine(Slide(Btn("STORY MODE",U("MainMenu/Btn_STORY_MODE"),()=>Open("Story"),true),0*.14f));
+  StartCoroutine(Slide(Btn("FREE BATTLE",U("MainMenu/Btn_FREE_BATTLE"),()=>Open("FreeBattle"),false),1*.14f));
+  StartCoroutine(Slide(Btn("LOCAL LEAGUE",U("MainMenu/Btn_LOCAL_LEAGUE"),()=>Open("Ranked"),false),2*.14f));
+  StartCoroutine(Slide(Btn("DECK BUILDER",U("MainMenu/Btn_DECK_BUILDER"),()=>Open("DeckEditor"),false),3*.14f));
+  StartCoroutine(Slide(Btn("CARD SHOP",U("MainMenu/Btn_CARD_SHOP"),()=>Open("Shop"),false),4*.14f));
+  StartCoroutine(Slide(Btn("CUSTOMIZATION",U("MainMenu/Btn_CUSTOMIZATION"),()=>Open("Customization"),false),5*.14f));
+  Box(root,U("MainMenu/Box"),Ink);
+  Btn("HOW TO PLAY",U("MainMenu/Btn_HOW_TO_PLAY"),Guide);
   MusicButton();
-  Txt(root,"LEFT CLICK    /    SELECT                   RIGHT CLICK    /    BACK",710,834,854,46,21);
+  Txt(root,"LEFT CLICK    /    SELECT                   RIGHT CLICK    /    BACK",U("MainMenu/Txt_LEFT_CLICK_SELECT"));
  }
  void Opponents(){
   Hero(enemy);
-  Txt(root,"FREE BATTLE    /    SELECT OPPONENT",646,112,910,70,38,Teal);
+  Txt(root,"FREE BATTLE    /    SELECT OPPONENT",U("FreeBattle/Txt_FREE_BATTLE_SELECT"),Teal);
   for(int i=0;i<6;i++){
    int k=i;float x=663+295*(i%3),y=204+244*(i/3);
-   var t=Btn("",x,y,282,226,()=>{enemy=k;Refresh();},i==enemy);
-   Portrait(t,i,69,12,144,156);Txt(t,names[i],23,168,236,47,28,i==enemy?Gold:White);
+   var t=Btn("",U("FreeBattle/Btn",x:x,y:y),()=>{enemy=k;Refresh();},i==enemy);
+   Portrait(t,i,U("FreeBattle/Portrait"));Txt(t,names[i],U("FreeBattle/Txt_namesi"),i==enemy?Gold:White);
   }
-  Img(root,plate,18,749,614,74,Ink);
-  Txt(root,names[enemy]+"    /    "+Title(Rival),34,752,585,68,27,Gold);
-  Btn(Title(side)+"  >",665,729,395,78,Swap);
-  Btn("START BATTLE",1070,729,458,78,()=>Launch(false),true);
-  Btn(Get("clubPlus")==1?"RULES   /   CLUB+":"RULES   /   STANDARD",300,828,462,54,()=>{Set("clubPlus",1-Get("clubPlus"));Refresh();},Get("clubPlus")==1);
-  Btn(Get("expert",1)==1?"CPU   /   TACTICAL":"CPU   /   STANDARD",765,828,554,54,()=>{Set("expert",1-Get("expert",1));Refresh();});
+  Img(root,plate,U("FreeBattle/Img_plate"),Ink);
+  Txt(root,names[enemy]+"    /    "+Title(Rival),U("FreeBattle/Txt"),Gold);
+  Btn(Title(side)+"  >",U("FreeBattle/Btn__2"),Swap);
+  Btn("START BATTLE",U("FreeBattle/Btn_START_BATTLE"),()=>Launch(false),true);
+  Btn(Get("clubPlus")==1?"RULES   /   CLUB+":"RULES   /   STANDARD",U("FreeBattle/Btn_clubPlus"),()=>{Set("clubPlus",1-Get("clubPlus"));Refresh();},Get("clubPlus")==1);
+  Btn(Get("expert",1)==1?"CPU   /   TACTICAL":"CPU   /   STANDARD",U("FreeBattle/Btn_expert"),()=>{Set("expert",1-Get("expert",1));Refresh();});
  }
  void Dialogue(int index){
   Close();
@@ -132,66 +114,66 @@ public sealed partial class Arena {
    new[]{"The club trophy used to sit beside the classroom door.","I always wondered whose name would go on it next.","Only one way to find out. Show me your strongest deck."}
   };
   var p=Panel();int who=index==1?(avatar==chapter?4:avatar):chapter;
-  Img(p,actors[who],109,90,458,687);
-  Txt(p,names[who],610,192,841,87,49,Gold);
-  Txt(p,dialogue[chapter][index],620,296,810,246,37);
-  Btn(index==2?"DUEL":"NEXT",818,615,494,85,()=>Dialogue(index+1),true,p);
+  Img(p,actors[who],U("Dialogue/Img_actorswho"));
+  Txt(p,names[who],U("Dialogue/Txt_nameswho"),Gold);
+  Txt(p,dialogue[chapter][index],U("Dialogue/Txt_dialoguechapterindex"));
+  Btn(index==2?"DUEL":"NEXT",U("Dialogue/Btn_DUEL"),()=>Dialogue(index+1),true,p);
  }
  void Story(){
   Hero(chapter);string[] titles={"The First Card","The Battle Expands","Crossing Paths"};
   string[] lines={"The club is almost empty. Hime deals your first hand and waits for your move.","Rei commands the tide. Keep a fighter ready to block her counterattack.","Shion has reached the final. Break through his defenses to claim the club title."};
-  Txt(root,"STORY MODE",720,133,760,73,51,Gold);
+  Txt(root,"STORY MODE",U("Story/Txt_STORY_MODE"),Gold);
   for(int i=0;i<3;i++){int k=i;
-   if(Get("chapter")>=i)Btn("0"+(i+1)+"   /   "+titles[i],717,239+i*106,763,86,()=>{chapter=k;Refresh();},chapter==i);
-   else Txt(root,"0"+(i+1)+"   /   LOCKED",717,239+i*106,763,86,31,Color.gray);
+   if(Get("chapter")>=i)Btn("0"+(i+1)+"   /   "+titles[i],U("Story/Btn_0",y:i*106),()=>{chapter=k;Refresh();},chapter==i);
+   else Txt(root,"0"+(i+1)+"   /   LOCKED",U("Story/Txt_0",y:i*106),Color.gray);
   }
-  Txt(root,lines[chapter],731,559,740,114,29);
-  Btn("START CHAPTER",802,710,608,88,()=>Dialogue(0),true);
+  Txt(root,lines[chapter],U("Story/Txt_lineschapter"));
+  Btn("START CHAPTER",U("Story/Btn_START_CHAPTER"),()=>Dialogue(0),true);
  }
  Color Mat(int n)=>new[]{new Color(.075f,.087f,.11f),new Color(.017f,.22f,.21f),new Color(.22f,.04f,.11f),new Color(.07f,.09f,.28f)}[n%4];
  void Customize(){
   Hero(avatar);
-  for(int i=0;i<3;i++){int k=i;Btn(new[]{"CARD SLEEVES","PLAYMATS","AVATARS"}[i],630+310*i,146,303,61,()=>{tab=k;Refresh();},tab==k);}
+  for(int i=0;i<3;i++){int k=i;Btn(new[]{"CARD SLEEVES","PLAYMATS","AVATARS"}[i],U("Customization/Btn_CARD_SLEEVES",x:310*i),()=>{tab=k;Refresh();},tab==k);}
   int count=tab==2?6:12;
   string key=new[]{"skin","mat","avatar"}[tab];
   for(int i=0;i<count;i++){
-   int k=i;var t=Node(root,key+i,674+i%4*218,231+i/4*188,151,174);
-   var g=Box(t,0,0,151,174,Get(key,tab==2?4:0)==i?Gold:Teal);
-   if(tab==0)Sleeve(t,i,5,5,141,164);
+   int k=i;var t=Node(root,key+i,U("Customization/Node_keyi",x:i%4*218,y:i/4*188));
+   var g=Box(t,U("Customization/Box"),Get(key,tab==2?4:0)==i?Gold:Teal);
+   if(tab==0)Sleeve(t,i,U("Customization/Sleeve"));
    else if(tab==1){
-    Box(t,5,5,141,164,Mat(i));
+    Box(t,U("Customization/Box__2"),Mat(i));
     bool chosen=Get("mat")==i;
-    Img(t,glow,5,1,140,104,ThemeColor(i));
-    Txt(t,(i+1).ToString("00"),0,10,151,52,29);
-    Txt(t,ThemeNames[i],10,64,131,62,19);
-    Txt(t,chosen?"ACTIVE":i<4?"ORBIT":i<8?"CIRCUIT":"AURORA",8,126,135,38,17,chosen?Gold:White);
+    Img(t,glow,U("Customization/Img_glow"),ThemeColor(i));
+    Txt(t,(i+1).ToString("00"),U("Customization/Txt_00"));
+    Txt(t,ThemeNames[i],U("Customization/Txt_ThemeNamesi"));
+    Txt(t,chosen?"ACTIVE":i<4?"ORBIT":i<8?"CIRCUIT":"AURORA",U("Customization/Txt_ACTIVE"),chosen?Gold:White);
    }
-   else Portrait(t,i,5,5,141,164);
+   else Portrait(t,i,U("Customization/Portrait"));
    Bind(t,g,()=>{Set(key,k);Refresh();},true);
   }
   PlaymatSettings();
-  Btn("AI   /   "+(Get("fast")==1?"FAST":"NORMAL"),606,823,406,56,()=>{Set("fast",1-Get("fast"));Refresh();});
+  Btn("AI   /   "+(Get("fast")==1?"FAST":"NORMAL"),U("Customization/Btn_AI"),()=>{Set("fast",1-Get("fast"));Refresh();});
  }
  RectTransform Panel(){
-  modal=Node(root,"Modal",0,0,1600,900);
-  Box(modal,0,0,1600,900,new Color(0,.025f,.05f,.94f)).raycastTarget=true;
-  Btn("BACK",1300,812,256,62,Close,false,modal);return modal;
+  modal=views.Mount("Modal",root);
+  Box(modal,U("Modal/Box"),new Color(0,.025f,.05f,.94f)).raycastTarget=true;
+  Btn("BACK",U("Modal/Btn_BACK"),Close,false,modal);return modal;
  }
  void Close(){if(modal!=null){Destroy(modal.gameObject);modal=null;}}
  void Shop(){
-  Txt(root,"BOOSTER PACK",535,121,530,68,45);
+  Txt(root,"BOOSTER PACK",U("Shop/Txt_BOOSTER_PACK"));
   for(int i=0;i<4;i++){
-   int k=i;var t=Btn("",44+380*i,210,368,405,()=>{pack=k;Refresh();},pack==i);
-   Face(t,keys[i],86,11,196);
-   Txt(t,Title(i),14,314,340,62,29,Gold);
+   int k=i;var t=Btn("",U("Shop/Btn",x:380*i),()=>{pack=k;Refresh();},pack==i);
+   Face(t,keys[i],U("Shop/Face"));
+   Txt(t,Title(i),U("Shop/Txt_Titlei"),Gold);
   }
-  Txt(root,"3 random foils   /   300 BC   /   Duplicates possible",254,632,1092,55,26);
-  Btn("BUY PACK",405,715,383,70,Buy,true);Btn("CARD LIST",815,715,383,70,()=>{side=pack;Open("DeckEditor");});
+  Txt(root,"3 random foils   /   300 BC   /   Duplicates possible",U("Shop/Txt_3_random_foils_300_BC"));
+  Btn("BUY PACK",U("Shop/Btn_BUY_PACK"),Buy,true);Btn("CARD LIST",U("Shop/Btn_CARD_LIST"),()=>{side=pack;Open("DeckEditor");});
  }
  IEnumerator Reveal(RectTransform front,float delay){
-  var reverse=Node(front.parent,"Card back",0,0,315,453.6f);
+  var reverse=Node(front.parent,"Card back",U("Reveal/Node_Card_back"));
   reverse.anchoredPosition=front.anchoredPosition;
-  Sleeve(reverse,Get("skin"),0,0,315,453.6f);
+  Sleeve(reverse,Get("skin"),U("Reveal/Sleeve"));
   front.localScale=Vector3.zero;
   yield return new WaitForSecondsRealtime(delay);
   for(float t=0;t<1&&front!=null&&reverse!=null;t+=Time.unscaledDeltaTime*1.6f){
@@ -205,13 +187,13 @@ public sealed partial class Arena {
   if(front!=null){front.localScale=Vector3.one;Burst(front.position,true);}
  }
  void Buy(){
-  if(bc<300){Txt(Panel(),"Not enough BC",400,365,800,88,42);return;}
+  if(bc<300){Txt(Panel(),"Not enough BC",U("PackOpening/Txt_Not_enough_BC"));return;}
   Set("bc",bc-300);Refresh();var p=Panel();
-  Txt(p,"FOIL   /   "+Title(pack),300,66,1000,74,40,Gold);
+  Txt(p,"FOIL   /   "+Title(pack),U("PackOpening/Txt_FOIL"),Gold);
   for(int i=0;i<3;i++){
    var pool=Pool(pack);int id=pool[UnityEngine.Random.Range(0,pool.Length)];
    Set("foil"+id,Get("foil"+id)+1);
-   var card=Face(p,id,260+385*i,209,315,true);
+   var card=Face(p,id,U("PackOpening/Face",x:385*i),true);
    StartCoroutine(Reveal(card,i*.21f));
   }
  }

@@ -51,13 +51,13 @@ namespace BattleSpiritsCrossover {
  }
  public sealed partial class Arena {
   IEnumerator Impact(Vector2 at,bool strike,bool blocked,Color hue){
-   var layer=Node(fx,"Impact",at.x,at.y,0,0);
+   var layer=Node(fx,"Impact",U("Impact/Node_Impact",x:at.x,y:at.y));
    Color color=blocked?new Color(.32f,.76f,1):hue;
-   var ring=Img(layer,Gate(),-117,-117,234,234,color);
-   var orbit=Img(layer,Gate(),-72,-72,144,144,Gold);
-   var burst=Img(layer,glow,-158,-158,316,316,White);
-   var shaft=Box(layer,-6,-at.y,12,at.y,color);
-   var label=Txt(layer,blocked?"GUARD   "+duel.Defense+" BP":strike?"LIFE  -1":"", -157,at.y<140?54:-110,314,48,31,White);
+   var ring=Img(layer,Gate(),U("Impact/Img_Gate"),color);
+   var orbit=Img(layer,Gate(),U("Impact/Img_Gate__2"),Gold);
+   var burst=Img(layer,glow,U("Impact/Img_glow"),White);
+   var shaft=Box(layer,U("Impact/Box",y:-at.y,h:at.y),color);
+   var label=Txt(layer,blocked?"GUARD   "+duel.Defense+" BP":strike?"LIFE  -1":"",U("Impact/Txt_GUARD",y:at.y<140?54:-110),White);
    float time=Get("fast")==1?.22f:.47f;
    for(float t=0;t<1;t+=Time.unscaledDeltaTime/time){
     float scale=1-(1-t)*(1-t);

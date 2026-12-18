@@ -43,20 +43,19 @@ namespace BattleSpiritsCrossover {
   void ReadPrint(int id){
    Close();var panel=Panel();
    var tex=CardImage(id);
-   var view=Node(panel,"Print viewport",20,8,1560,788);
-   view.gameObject.AddComponent<RectMask2D>();
-   Box(view,0,0,1560,788,Ink).raycastTarget=true;
-   var reader=view.gameObject.AddComponent<PrintReader>();
+   var view=Node(panel,"Print viewport",U("CardReader/Node_Print_viewport"));
+   Box(view,U("CardReader/Box"),Ink).raycastTarget=true;
+   var reader=view.gameObject.GetComponent<PrintReader>();
    reader.screen=stage.GetComponentInParent<Canvas>().rootCanvas;
    reader.source=tex;
-   reader.paper=Img(view,tex,0,0,1,1).rectTransform;
+   reader.paper=Img(view,tex,U("CardReader/Img_tex")).rectTransform;
    reader.paper.anchorMin=reader.paper.anchorMax=new Vector2(.5f,.5f);
-   reader.caption=Txt(panel,"",485,809,523,62,21,Teal);
+   reader.caption=Txt(panel,"",U("CardReader/Txt"),Teal);
    reader.SetZoom(1);
-   Btn("FIT",30,812,143,62,()=>reader.SetZoom(0),false,panel);
-   Btn("1:1",179,812,143,62,()=>reader.SetZoom(1),true,panel);
-   Btn("2X",328,812,143,62,()=>reader.SetZoom(2),false,panel);
-   Btn("DETAILS",1020,812,258,62,()=>{Close();Inspect(id);},false,panel);
+   Btn("FIT",U("CardReader/Btn_FIT"),()=>reader.SetZoom(0),false,panel);
+   Btn("1:1",U("CardReader/Btn_11"),()=>reader.SetZoom(1),true,panel);
+   Btn("2X",U("CardReader/Btn_2X"),()=>reader.SetZoom(2),false,panel);
+   Btn("DETAILS",U("CardReader/Btn_DETAILS"),()=>{Close();Inspect(id);},false,panel);
   }
  }
 }

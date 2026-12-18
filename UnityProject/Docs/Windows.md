@@ -14,4 +14,8 @@ Nếu chỉ cần build, dùng **Crossover → Build Windows x64**. Kiểm tra t
 
 ## Cấu hình
 
-Git hiện cố định phiên bản và scene build. Các file ProjectSettings còn thiếu sẽ do Editor tạo trên máy mở dự án. Chưa có bản đầy đủ do 6000.0.24f1 xuất và kiểm chứng. Kiểm tra thay đổi trong ProjectSettings sau khi đóng Unity, đặc biệt Player, Quality, Graphics và Input. Không đưa Library, Logs, Builds hoặc UserSettings vào Git.
+ProjectSettings dùng Unity **6000.0.24f1 (11fa355cd605)**, scene Boot, Built-in Render Pipeline, Linear, chất lượng High trên Windows, cả hai hệ thống nhập liệu và LivePlaymat trong Always Included Shaders. Canvas luôn dùng một Input Module theo ký hiệu biên dịch. Game ưu tiên độ phân giải gốc của màn hình ở chế độ cửa sổ toàn màn hình.
+
+Bộ thông số nền dựa trên [ExampleProject cùng phiên bản Editor](https://github.com/sschoener/unity-unmanaged/tree/68ea58f981c82d79735dbb2664777d2e61579d65/ExampleProject/ProjectSettings), đã điều chỉnh cho dự án này. Cấu hình của package Entities và Code Coverage không nằm trong dự án. Chưa mở lại bằng Editor trên Windows.
+
+Nếu máy đã tự sinh ProjectSettings và Git báo tệp cục bộ sẽ bị ghi đè, hãy giữ nguyên thư mục cũ và clone nhánh vào thư mục mới. Company Name và Product Name mới có thể khiến PlayerPrefs cũ chưa hiện ra. Không xóa dữ liệu cũ.

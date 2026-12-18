@@ -23,15 +23,15 @@ public sealed partial class Arena {
  void ClearPick(){focus=null;flipped=showTerms=false;Refresh();}
  void Pause(){
   var p=Panel();
-  Txt(p,"MATCH LOG",200,39,1200,77,44,Gold);
-  Txt(p,string.Join("\n",duel.history.Skip(Mathf.Max(0,duel.history.Count-10))),150,139,1300,446,24);
-  Btn(Get("standees",1)==1?"SPIRITS   /   2.5D":"SPIRITS   /   FLAT",507,752,584,66,()=>{
+  Txt(p,"MATCH LOG",U("Pause/Txt_MATCH_LOG"),Gold);
+  Txt(p,string.Join("\n",duel.history.Skip(Mathf.Max(0,duel.history.Count-10))),U("Pause/Txt_n"));
+  Btn(Get("standees",1)==1?"SPIRITS   /   2.5D":"SPIRITS   /   FLAT",U("Pause/Btn_standees"),()=>{
    Set("standees",1-Get("standees",1));Close();Refresh();
   },false,p);
-  Btn("EFFECTS",166,752,310,66,PreviewEffects,false,p);
-  Btn("RESUME",170,650,385,73,Close,true,p);
-  Btn("GUIDE",596,650,385,73,()=>{Close();Guide();},false,p);
-  Btn("CONCEDE",1020,650,385,73,()=>{duel.me.life=0;Finish();},false,p);
+  Btn("EFFECTS",U("Pause/Btn_EFFECTS"),PreviewEffects,false,p);
+  Btn("RESUME",U("Pause/Btn_RESUME"),Close,true,p);
+  Btn("GUIDE",U("Pause/Btn_GUIDE"),()=>{Close();Guide();},false,p);
+  Btn("CONCEDE",U("Pause/Btn_CONCEDE"),()=>{duel.me.life=0;Finish();},false,p);
  }
  void CastFX(Piece u){
   focus=null;
@@ -43,30 +43,30 @@ public sealed partial class Arena {
  IEnumerator ShowMove(Piece u,bool strike,Piece block){
   busy=true;audioOut.PlayOneShot(!strike&&placement?placement:boom,.75f);
   bool mine=strike?duel.active==duel.me:duel.me.field.Contains(u)||duel.me.trash.Contains(u);
-  var pane=Node(fx,"Cut-in",0,0,1600,900);
-  var strip=Img(pane,plate,0,246,1600,334,mine?Teal:Red);
-  Img(strip.transform,plate,8,6,1584,322,Ink);
-  Art(strip.transform,u.id,121,10,436,313);
-  Txt(strip.transform,(strike?"ATTACK   /   "+duel.Power+" BP":(u.card.kind=="Magic"?"CAST":"SUMMON")+"   /   "+u.card.kind)+"\n"+u.card.title,574,18,615,128,41,Gold);
-  Txt(strip.transform,strike?(block==null?"DIRECT HIT":"BLOCK   /   "+block.card.title):Ability(u.card),594,195,565,110,26);
+  var pane=Node(fx,"Cut-in",U("CutIn/Node_Cutin"));
+  var strip=Img(pane,plate,U("CutIn/Img_plate"),mine?Teal:Red);
+  Img(strip.transform,plate,U("CutIn/Img_plate__2"),Ink);
+  Art(strip.transform,u.id,U("CutIn/Art"));
+  Txt(strip.transform,(strike?"ATTACK   /   "+duel.Power+" BP":(u.card.kind=="Magic"?"CAST":"SUMMON")+"   /   "+u.card.kind)+"\n"+u.card.title,U("CutIn/Txt_ATTACK"),Gold);
+  Txt(strip.transform,strike?(block==null?"DIRECT HIT":"BLOCK   /   "+block.card.title):Ability(u.card),U("CutIn/Txt_DIRECT_HIT"));
   int who=mine?avatar:enemy;
   if(strike&&block!=null){
-   Art(strip.transform,block.id,1168,9,290,251);
-   Img(strip.transform,plate,1140,259,315,57,new Color(.06f,.25f,.48f));
-   Txt(strip.transform,"GUARD   /   "+duel.Defense+" BP",1151,262,290,50,24);
-  }else if(who==4)Img(strip.transform,toya,1154,0,211,311);
-  else Portrait(strip.transform,who,1190,44,206,225);
+   Art(strip.transform,block.id,U("CutIn/Art__2"));
+   Img(strip.transform,plate,U("CutIn/Img_plate__3"),new Color(.06f,.25f,.48f));
+   Txt(strip.transform,"GUARD   /   "+duel.Defense+" BP",U("CutIn/Txt_GUARD"));
+  }else if(who==4)Img(strip.transform,toya,U("CutIn/Img_toya"));
+  else Portrait(strip.transform,who,U("CutIn/Portrait"));
   Color accent=tones[u.card.side];
   if(motifs.TryGetValue(u.card.code,out var signature)){
    accent=signature.hue;
    strip.color=accent;
-   Txt(strip.transform,signature.name.ToUpperInvariant(),584,152,590,39,24,accent,FontStyle.BoldAndItalic);
+   Txt(strip.transform,signature.name.ToUpperInvariant(),U("CutIn/Txt"),accent);
   }
-  var trail=Img(pane,glow,0,0,128,128,accent);
+  var trail=Img(pane,glow,U("CutIn/Img_glow"),accent);
   Vector2 src=strike&&locations.TryGetValue(u,out var pos0)?pos0:new Vector2(mine?1280:425,mine?780:40);
   Vector2 dst=strike?TargetPoint(block,mine):locations.TryGetValue(u,out var pos1)?pos1:new Vector2(800,414);
   Vector2 dir=dst-src;bool sent=false;
-  var line=Box(pane,0,0,5,8,mine?Teal:Red);
+  var line=Box(pane,U("CutIn/Box"),mine?Teal:Red);
   line.rectTransform.localRotation=Quaternion.Euler(0,0,Mathf.Atan2(-dir.y,dir.x)*Mathf.Rad2Deg);
   float duration=Get("fast")==1 ? 0.48f:1.06f;
   for(float t=0;t<1;t+=Time.unscaledDeltaTime/duration){
@@ -133,11 +133,11 @@ public sealed partial class Arena {
   }Open("Result");
  }
  void Result(){
-  Hero(avatar);Txt(root,won?"VICTORY":"DEFEAT",742,164,772,123,78,Gold,FontStyle.BoldAndItalic);
-  Txt(root,"LOCAL PROGRESS   /   "+Get("xp")+" XP",738,324,772,74,34);
-  Box(root,803,410,625,15,Ink);Box(root,803,410,6.25f*(Get("xp")%100),15,Teal);
-  Txt(root,won?(league&&enemy==5?"CHAMPION   +18 XP   +800 BC   +3000 GOLD":"+18 XP     +200 BC     +3000 GOLD"):"Regroup and try again.",710,484,825,94,34,Gold);
-  Btn(league?"STANDINGS":"REMATCH",741,661,374,82,()=>{if(league)Open("Ranked");else Launch(story);});Btn("NEXT",1125,661,380,82,()=>Open(story?"Story":"Main"),true);
+  Hero(avatar);Txt(root,won?"VICTORY":"DEFEAT",U("Result/Txt_VICTORY"),Gold);
+  Txt(root,"LOCAL PROGRESS   /   "+Get("xp")+" XP",U("Result/Txt_LOCAL_PROGRESS"));
+  Box(root,U("Result/Box"),Ink);Box(root,U("Result/Box__2",w:6.25f*(Get("xp")%100)),Teal);
+  Txt(root,won?(league&&enemy==5?"CHAMPION   +18 XP   +800 BC   +3000 GOLD":"+18 XP     +200 BC     +3000 GOLD"):"Regroup and try again.",U("Result/Txt_CHAMPION_18_XP_800_BC"),Gold);
+  Btn(league?"STANDINGS":"REMATCH",U("Result/Btn_STANDINGS"),()=>{if(league)Open("Ranked");else Launch(story);});Btn("NEXT",U("Result/Btn_NEXT"),()=>Open(story?"Story":"Main"),true);
  }
 }
 }

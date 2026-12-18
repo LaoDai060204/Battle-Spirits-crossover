@@ -10,6 +10,42 @@ namespace BattleSpiritsCrossover.EditorTools {
 public static class DuelChecks {
  const string Boot="Assets/Scenes/Boot.unity";
  static void Check(bool ok,string msg){if(!ok)throw new InvalidOperationException(msg);}
+ [MenuItem("Crossover/Validate UI prefabs")]
+ public static void CheckLayouts(){
+  const string scripts="Assets/BattleSpiritsCrossover/Scripts";
+  var layouts=Resources.LoadAll<GameObject>("BSC/UI").ToDictionary(x=>x.name);
+  foreach(var name in new[]{"MainMenu","CardView"}){
+   var asset=Resources.Load<GameObject>("BSC/"+name);
+   Check(asset!=null,name);
+   layouts.Add(name,asset);
+  }
+  foreach(var id in new[]{"Canvas","Modal","Story","FreeBattle","Ranked","DeckEditor","Edit","Shop","Battle","Result","Customization"})
+   Check(layouts.ContainsKey(id),"Missing screen "+id);
+  var canvas=layouts["Canvas"];
+  Check(canvas.GetComponent<UnityEngine.UI.CanvasScaler>()!=null&&canvas.GetComponent<UnityEngine.UI.GraphicRaycaster>()!=null,"Canvas components");
+  Check(canvas.transform.Find("Viewport")&&canvas.transform.Find("EventSystem"),"Canvas hierarchy");
+  var card=layouts["CardView"];
+  Check(card.transform.Find("Print")&&card.transform.Find("Border")&&card.GetComponentInChildren<Prism>(true),"CardView layers");
+  foreach(var asset in layouts.Values){
+   foreach(var part in asset.GetComponentsInChildren<Transform>(true)){
+    Check(GameObjectUtility.GetMonoBehavioursWithMissingScriptCount(part.gameObject)==0,asset.name+"/"+part.name+" missing script");
+    if(part.GetComponent<UnityEngine.UI.Graphic>())Check(part.GetComponent<CanvasRenderer>()!=null,asset.name+"/"+part.name+" renderer");
+    if(part.name.StartsWith("Btn_",StringComparison.Ordinal)||part.name=="Btn")
+     Check(part.GetComponent<UnityEngine.UI.Button>()&&part.Find("Caption")&&part.Find("Caption").GetComponent<UnityEngine.UI.Text>(),asset.name+"/"+part.name+" button");
+   }
+  }
+  int count=0;
+  var binding=new System.Text.RegularExpressions.Regex(@"\bU\(""([A-Za-z0-9_]+)/([A-Za-z0-9_]+)""");
+  foreach(string path in Directory.GetFiles(scripts,"*.cs",SearchOption.AllDirectories)){
+   foreach(System.Text.RegularExpressions.Match match in binding.Matches(File.ReadAllText(path))){
+    string id=match.Groups[1].Value,part=match.Groups[2].Value;
+    Check(layouts.TryGetValue(id,out var asset)&&asset.transform.Find(part)!=null,"Missing "+id+"/"+part);
+    count++;
+   }
+  }
+  Check(count>0,"No layout references");
+  Debug.Log("Checked "+layouts.Count+" prefabs and "+count+" UI references.");
+ }
  [MenuItem("Crossover/Open start scene")]
  public static void Open(){
   if(EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())EditorSceneManager.OpenScene(Boot);
@@ -20,16 +56,7 @@ public static class DuelChecks {
   EffectValidation.Validate();
   var shader=Resources.Load<Shader>("BSC/LivePlaymat");
   Check(shader!=null&&!ShaderUtil.ShaderHasError(shader),"LivePlaymat shader");
-  void Layout(string id,string[] names){
-   var prefab=Resources.Load<GameObject>("BSC/"+id);
-   Check(prefab!=null&&prefab.GetComponent<RectTransform>()!=null,id);
-   foreach(var name in names){
-    var part=prefab.transform.Find(name);
-    Check(part!=null&&part.GetComponent<CanvasRenderer>()!=null&&part.GetComponent<UnityEngine.UI.RawImage>()!=null,id+"/"+name);
-   }
-  }
-  Layout("MainMenu",new[]{"Hero","Frame","Inset","Aura","Story","FreeBattle","Ranked","DeckEditor","Shop","Customization"});
-  Layout("CardView",new[]{"Border","Print"});
+  CheckLayouts();
   foreach(string sound in new[]{"cardFan1","cardSlide1","cardPlace1","chipLay1","chipsCollide1","chipsHandle2"}){
    var clip=Resources.Load<AudioClip>("BSC/Sfx/"+sound);
    Check(clip!=null&&clip.samples>0,sound);

@@ -13,7 +13,7 @@ namespace BattleSpiritsCrossover {
   int observedDraws=-1;
   AudioClip drawSample,placement,summonSample,impactSample,lifeSample;
   void SetupEffects(){
-   effects=Node(fx,"Duel effects",0,0,1600,900).gameObject.AddComponent<DuelEffectLayer>();
+   effects=Node(fx,"Duel effects",U("SetupEffects/Node_Duel_effects")).gameObject.GetComponent<DuelEffectLayer>();
    effects.Configure(Resources.Load<DuelEffectLibrary>("BSC/DuelEffects"));
    effects.light=Get("liteFx")==1;
    AudioClip Clip(string file)=>Resources.Load<AudioClip>("BSC/Sfx/"+file);
@@ -83,18 +83,18 @@ namespace BattleSpiritsCrossover {
   void PreviewEffects(){
    Close();
    var p=Panel();
-   Txt(p,"EFFECT GALLERY",250,33,1100,74,43,Gold);
-   Txt(p,"Select an effect to preview it. The match stays paused.",220,116,1160,44,22);
+   Txt(p,"EFFECT GALLERY",U("EffectGallery/Txt_EFFECT_GALLERY"),Gold);
+   Txt(p,"Select an effect to preview it. The match stays paused.",U("EffectGallery/Txt_Select_an_effect_to_previe"));
    for(int i=0;i<12;i++){
     var cue=(DuelCue)i;
-    Btn(cue.ToString().ToUpperInvariant(),i<6?95:1156,189+(i%6)*91,349,68,()=>{
+    Btn(cue.ToString().ToUpperInvariant(),U("EffectGallery/Btn",x:i<6?95:1156,y:(i%6)*91),()=>{
      var a=new Vector2(800,444);
      if(cue==DuelCue.Trail||cue==DuelCue.Grave)Emit(cue,new Vector2(565,559),Teal,new Vector2(1035,320));
      else Emit(cue,a,Teal,new Vector2(800,150));
     },false,p);
    }
-   Btn("CARD EFFECTS",125,763,367,77,()=>GalleryCard(galleryIndex),true,p);
-   Btn(effects.light?"VFX   /   LIGHT":"VFX   /   FULL",544,763,512,77,()=>{
+   Btn("CARD EFFECTS",U("EffectGallery/Btn_CARD_EFFECTS"),()=>GalleryCard(galleryIndex),true,p);
+   Btn(effects.light?"VFX   /   LIGHT":"VFX   /   FULL",U("EffectGallery/Btn_VFX_LIGHT"),()=>{
     effects.light=!effects.light;Set("liteFx",effects.light?1:0);PreviewEffects();
    },true,p);
   }

@@ -29,7 +29,7 @@ The standalone C# simulation checks 3,200 standard matches, 3,200 mixed matches 
 ## Open the project
 
 1. Extract the whole archive. In Unity Hub choose Add project from disk and select **UnityProject**, the folder with Assets, Packages and ProjectSettings.
-2. Let Unity restore its packages. Open **Assets/Scenes/Boot.unity**, choose 16:9 in Game View and press Play. MainMenu and CardView load from Resources/BSC prefabs. Labels, button visuals and events are bound at runtime.
+2. Let Unity restore its packages. Open **Assets/Scenes/Boot.unity**, choose 16:9 in Game View and press Play. See the [prefab map](Docs/PrefabUI.md) for screen layouts and runtime bindings.
 3. For Windows, install the Windows x64 build module and use **Crossover > Build Windows x64**. The command checks the catalog before building to a new timestamped directory in Builds.
 
 This is a separate project. It does not need MDPro3 or an existing installation of another game. It uses a new local save slot.

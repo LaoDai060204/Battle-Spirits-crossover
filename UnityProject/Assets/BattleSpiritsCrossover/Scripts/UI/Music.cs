@@ -37,7 +37,7 @@ namespace BattleSpiritsCrossover {
    }
   }
   void MusicButton(){
-   Btn("MUSIC   /   "+(volume==0?"OFF":volume+" OF 3"),387,836,297,48,()=>{volume=(volume+1)%4;Set("volume",volume);Refresh();});
+   Btn("MUSIC   /   "+(volume==0?"OFF":volume+" OF 3"),U("MainMenu/Btn_MUSIC"),()=>{volume=(volume+1)%4;Set("volume",volume);Refresh();});
   }
  }
 }

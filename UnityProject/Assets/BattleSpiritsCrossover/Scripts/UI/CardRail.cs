@@ -75,27 +75,26 @@ namespace BattleSpiritsCrossover {
    if(preview!=null&&pick==id)return;
    pick=id;
    if(preview!=null)Destroy(preview.gameObject);
-   preview=Face(root,id,49,127,406,true,()=>Inspect(id));
+   preview=Face(root,id,U("Edit/Face"),true,()=>Inspect(id));
    detailLine.text=db.cards[id].title+"   /   "+db.cards[id].code+"   /   "+decks[side][id]+" OF 3";
   }
   void Rail(int[] ids,int y,bool upper){
    int[] d=decks[side];
-   Box(root,487,y,1050,246,upper?new Color(.01f,.34f,.34f,.86f):new Color(.02f,.05f,.09f,.94f));
-   if(ids.Length==0){Txt(root,upper?"No matches. Change the type or collection.":"No cards in deck. Select a card above and press ADD.",500,y,1000,246,27);return;}
-   var clip=Node(root,"Card carousel",487,y,1050,246);
-   clip.gameObject.AddComponent<RectMask2D>();
-   Box(clip,0,0,1050,246,Color.clear).raycastTarget=true;
-   var rail=clip.gameObject.AddComponent<CardRail>();rail.ids=ids;
+   Box(root,U("Rail/Box",y:y),upper?new Color(.01f,.34f,.34f,.86f):new Color(.02f,.05f,.09f,.94f));
+   if(ids.Length==0){Txt(root,upper?"No matches. Change the type or collection.":"No cards in deck. Select a card above and press ADD.",U("Rail/Txt_No_matches_Change_the_type",y:y));return;}
+   var clip=Node(root,"Card carousel",U("Rail/Node_Card_carousel",y:y));
+   Box(clip,U("Rail/Box__2"),Color.clear).raycastTarget=true;
+   var rail=clip.gameObject.GetComponent<CardRail>();rail.ids=ids;
    rail.blocked=()=>modal!=null||busy;
    var faces=new RawImage[7];var tags=new Text[7];var shown=new int[7];
    for(int i=0;i<7;i++){
     int k=i;
-    var slot=rail.slots[i]=Node(clip,"Slot",0,0,144,210);
-    var t=Node(slot,"Card",0,0,144,210);
-    var edge=Box(t,-4,-4,152,218,i==3?Gold:Teal);
-    faces[i]=Img(t,null,0,0,144,210);
-    Img(t,plate,0,175,144,35,Ink);
-    tags[i]=Txt(t,"",1,175,142,35,20);
+    var slot=rail.slots[i]=Node(clip,"Slot",U("Rail/Node_Slot"));
+    var t=Node(slot,"Card",U("Rail/Node_Card"));
+    var edge=Box(t,U("Rail/Box__3"),i==3?Gold:Teal);
+    faces[i]=Img(t,null,U("Rail/Img_null"));
+    Img(t,plate,U("Rail/Img_plate"),Ink);
+    tags[i]=Txt(t,"",U("Rail/Txt"));
     Bind(t,edge,()=>{if(k==3)Preview(shown[k]);else rail.Shift(k-3);},true);
    }
    rail.paint=(slot,id)=>{
@@ -107,8 +106,8 @@ namespace BattleSpiritsCrossover {
    rail.selected=id=>{if(upper)sourcePos=id;else deckPos=id;if(!initial)Preview(id);};
    int start=Array.IndexOf(ids,upper?sourcePos:deckPos);
    rail.Init(start);initial=false;
-   Btn("<",475,y+88,59,63,()=>rail.Shift(-1));
-   Btn(">",1490,y+88,59,63,()=>rail.Shift(1));
+   Btn("<",U("Rail/Btn",y:y+88),()=>rail.Shift(-1));
+   Btn(">",U("Rail/Btn__2",y:y+88),()=>rail.Shift(1));
   }
  }
 }

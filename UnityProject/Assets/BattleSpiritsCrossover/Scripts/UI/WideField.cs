@@ -11,22 +11,22 @@ namespace BattleSpiritsCrossover {
    var d=duel;
    bool mine=d.active==d.me,control=d.Actor==d.me,blocking=control&&d.window==2;
    string step=d.flash?"FLASH "+(d.window==1?"I":"II"):d.window==2?"BLOCK":d.attack?"ATTACK":"MAIN";
-   Box(root,0,0,1600,900,new Color(.105f,.105f,.112f,.48f));
-   Img(root,glow,-350,-270,2300,1390,new Color(.62f,.61f,.58f,.32f));
-   var seal=Node(root,"Playmat",0,129,1600,570).gameObject.AddComponent<FieldSigil>();
+   Box(root,U("Battle/Box"),new Color(.105f,.105f,.112f,.48f));
+   Img(root,glow,U("Battle/Img_glow"),new Color(.62f,.61f,.58f,.32f));
+   var seal=Node(root,"Playmat",U("Battle/Node_Playmat")).gameObject.GetComponent<FieldSigil>();
    seal.raycastTarget=false;seal.style=Get("mat");seal.tint=Silver;
    seal.danger=d.me.life<=2?1:d.bot.life<=2?0:-1;
    for(int k=0;k<3;k++){
     int y=129+285*k;
-    Box(root,162,y,1250,1,Silver);
-    foreach(int x in new[]{170,800,1400})Box(root,x-4,y-4,8,8,Silver).rectTransform.localRotation=Quaternion.Euler(0,0,45);
+    Box(root,U("Battle/Box__2",y:y),Silver);
+    foreach(int x in new[]{170,800,1400})Box(root,U("Battle/Box__3",x:x-4,y:y-4),Silver).rectTransform.localRotation=Quaternion.Euler(0,0,45);
    }
-   for(int i=0;i<d.bot.hand.Count;i++)Sleeve(root,0,264+i*Mathf.Min(70,280f/d.bot.hand.Count),-24,90,132);
-   Txt(root,"× "+d.bot.hand.Count,189,82,70,38,23);
-   Img(root,plate,-38,-4,601,46,mine?Teal:Red);
-   Img(root,plate,-35,-4,589,41,Ink);
-   Txt(root,(mine?"PLAYER":"ENEMY")+" TURN   "+d.turn+"     /     "+step+" STEP",2,1,502,35,25,White,FontStyle.BoldAndItalic);
-   Txt(root,(d.clubPlus?"CLUB+   /   ":"")+d.log,932,18,453,79,18,White);
+   for(int i=0;i<d.bot.hand.Count;i++)Sleeve(root,0,U("Battle/Sleeve",x:i*Mathf.Min(70,280f/d.bot.hand.Count)));
+   Txt(root,"× "+d.bot.hand.Count,U("Battle/Txt"));
+   Img(root,plate,U("Battle/Img_plate"),mine?Teal:Red);
+   Img(root,plate,U("Battle/Img_plate__2"),Ink);
+   Txt(root,(mine?"PLAYER":"ENEMY")+" TURN   "+d.turn+"     /     "+step+" STEP",U("Battle/Txt_PLAYER"),White);
+   Txt(root,(d.clubPlus?"CLUB+   /   ":"")+d.log,U("Battle/Txt_CLUB"),White);
    locations.Clear();
    for(int i=0;i<2;i++){
     var p=i==0?d.bot:d.me;
@@ -49,7 +49,7 @@ namespace BattleSpiritsCrossover {
    }
    if(d.pending!=null&&locations.TryGetValue(d.pending,out var from)){
     var target=TargetPoint(d.blocker,mine);
-    var ray=Node(root,"Attack path",0,0,1600,900).gameObject.AddComponent<AttackPath>();
+    var ray=Node(root,"Attack path",U("Battle/Node_Attack_path")).gameObject.GetComponent<AttackPath>();
     ray.raycastTarget=false;ray.source=from;ray.destination=target;ray.hue=mine?Teal:Red;ray.guarded=d.blocker!=null;
    }
    ObserveBoard();
@@ -68,63 +68,63 @@ namespace BattleSpiritsCrossover {
   void SideHud(Player p,bool top){
    Color ink=top?Red:Teal;
    int ay=top?22:722;
-   Img(root,plate,691,ay,218,105,ink);
-   Img(root,plate,699,ay+4,202,97,Ink);
-   Portrait(root,top?enemy:avatar,735,ay+5,130,95);
+   Img(root,plate,U("SideHud/Img_plate",y:ay),ink);
+   Img(root,plate,U("SideHud/Img_plate__2",y:ay+4),Ink);
+   Portrait(root,top?enemy:avatar,U("SideHud/Portrait",y:ay+5));
    int y=top?158:733;
-   Img(root,glow,-52,y-103,204,204,ink);
+   Img(root,glow,U("SideHud/Img_glow",y:y-103),ink);
    for(int i=0;i<2;i++){
     int size=72-i*7;
-    Box(root,48-size*.5f,y-size*.5f,size,size,i==0?ink:Ink).rectTransform.localRotation=Quaternion.Euler(0,0,45);
+    Box(root,U("SideHud/Box",x:-size*.5f,y:y-size*.5f,w:size,h:size),i==0?ink:Ink).rectTransform.localRotation=Quaternion.Euler(0,0,45);
    }
-   Txt(root,p.life.ToString(),0,y-27,96,54,38);
+   Txt(root,p.life.ToString(),U("SideHud/Txt_plifeToString",y:y-27));
    int dir=top?1:-1;
-   Img(root,plate,-15,y+dir*45-11,127,23,ink);
-   Txt(root,"LIFE",0,y+dir*45-12,91,24,18,Ink);
+   Img(root,plate,U("SideHud/Img_plate__3",y:y+dir*45-11),ink);
+   Txt(root,"LIFE",U("SideHud/Txt_LIFE",y:y+dir*45-12),Ink);
    int ry=top?54:792;
-   Img(root,plate,-21,ry,195,36,ink);
-   Img(root,plate,-18,ry+3,181,30,Ink);
-   Txt(root,"RESERVE   "+p.reserve,0,ry,144,36,20,White);
+   Img(root,plate,U("SideHud/Img_plate__4",y:ry),ink);
+   Img(root,plate,U("SideHud/Img_plate__5",y:ry+3),Ink);
+   Txt(root,"RESERVE   "+p.reserve,U("SideHud/Txt_RESERVE",y:ry),White);
    for(int j=0;j<p.life;j++){
     float bx=64+j%3*24,by=top?98+j/3*21:765-j/3*21;
-    Box(root,bx,by,13,13,new Color(.17f,.61f,1)).rectTransform.localRotation=Quaternion.Euler(0,0,45);
-    Img(root,glow,bx-1,by-4,13,13,White);
+    Box(root,U("SideHud/Box__2",x:bx,y:by),new Color(.17f,.61f,1)).rectTransform.localRotation=Quaternion.Euler(0,0,45);
+    Img(root,glow,U("SideHud/Img_glow__2",x:bx-1,y:by-4),White);
    }
-   Txt(root,p.soul?"SOUL READY":p.soulHost!=null?"SOUL ON FIELD":"SOUL SPENT",0,top?220:649,170,34,16,ink);
+   Txt(root,p.soul?"SOUL READY":p.soulHost!=null?"SOUL ON FIELD":"SOUL SPENT",U("SideHud/Txt_SOUL_READY",y:top?220:649),ink);
    int deckY=top?222:425;
-   Img(root,Gate(),1417,deckY-31,239,224,Silver);
-   var pile=Node(root,"Deck",1490,deckY,104,152);
+   Img(root,Gate(),U("SideHud/Img_Gate",y:deckY-31),Silver);
+   var pile=Node(root,"Deck",U("SideHud/Node_Deck",y:deckY));
    pile.localRotation=Quaternion.Euler(0,0,top?-38:38);
-   Sleeve(pile,top?0:Get("skin"),0,0,104,152);
-   Txt(root,p.deck.Count.ToString(),1418,deckY+29,75,44,28);
+   Sleeve(pile,top?0:Get("skin"),U("SideHud/Sleeve"));
+   Txt(root,p.deck.Count.ToString(),U("SideHud/Txt_pdeckCountToString",y:deckY+29));
    int ty=top?53:600;
-   Box(root,1410,ty,190,152,new Color(0,0,0,.38f));
+   Box(root,U("SideHud/Box__3",y:ty),new Color(0,0,0,.38f));
    if(p.trash.Count>0){
     int id=p.trash[p.trash.Count-1].id;
-    Face(root,id,1440,ty+24,73,false,()=>Choose(p.trash.Last())).localRotation=Quaternion.Euler(0,0,-18);
+    Face(root,id,U("SideHud/Face",y:ty+24),false,()=>Choose(p.trash.Last())).localRotation=Quaternion.Euler(0,0,-18);
    }
-   Txt(root,"TRASH   "+p.trash.Count,1410,ty,190,25,18,ink);
-   Txt(root,"SPENT   "+p.Spent,1410,ty+126,190,25,17,ink);
+   Txt(root,"TRASH   "+p.trash.Count,U("SideHud/Txt_TRASH",y:ty),ink);
+   Txt(root,"SPENT   "+p.Spent,U("SideHud/Txt_SPENT",y:ty+126),ink);
   }
   void HandFan(){
    var d=duel;int n=d.me.hand.Count,limit=Mathf.Min(n,8);
    offset=n>8?CardRail.Index(offset,n):0;
    if(n>8){
-    Btn("<",486,758,78,52,()=>{offset--;Refresh();});
-    Btn(">",570,758,78,52,()=>{offset++;Refresh();});
+    Btn("<",U("HandFan/Btn"),()=>{offset--;Refresh();});
+    Btn(">",U("HandFan/Btn__2"),()=>{offset++;Refresh();});
    }
-   Txt(root,"HAND   "+n,915,777,117,43,18);
+   Txt(root,"HAND   "+n,U("HandFan/Txt_HAND"));
    float inc=Mathf.Min(110,446f/Mathf.Max(1,limit-1));
    RectTransform picked=null;
    for(int i=0;i<limit;i++){
     var u=d.me.hand[(offset+i)%n];float x=1450-(limit-1-i)*inc;
     float a=i-(limit-1)*.5f;
     float y=(u==focus?637:714)+a*a*2;
-    if(d.Actor==d.me&&(d.CanFlash(u)||d.CanPlay(u)))Img(root,glow,x-54,y-60,236,221,Teal);
-    var card=Face(root,u.id,x,y,120,false,()=>Choose(u));
+    if(d.Actor==d.me&&(d.CanFlash(u)||d.CanPlay(u)))Img(root,glow,U("HandFan/Img_glow",x:x-54,y:y-60),Teal);
+    var card=Face(root,u.id,U("HandFan/Face",x:x,y:y),false,()=>Choose(u));
     if(focus==u)picked=card;
     card.localRotation=Quaternion.Euler(0,0,-a*4);
-    var drag=card.gameObject.AddComponent<HandDrag>();
+    var drag=card.GetComponent<HandDrag>();drag.enabled=true;
     drag.zone=root;drag.allowed=()=>!busy&&modal==null&&d.Actor==d.me;
     drag.drop=direction=>{
      if(direction!=0){if(n>8){offset+=direction;Refresh();}return;}

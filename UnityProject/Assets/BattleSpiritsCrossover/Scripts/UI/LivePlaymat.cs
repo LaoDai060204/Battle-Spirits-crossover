@@ -28,16 +28,15 @@ namespace BattleSpiritsCrossover {
   float nextDraw;
 
   void InitPlaymat(){
-   var layer=Node(stage,"Live playmat",0,0,1600,900);
-   layer.gameObject.AddComponent<Canvas>(); // Keep animation rebuilds separate from the page UI.
-   fallback=Node(layer,"Facets",0,0,1600,900).gameObject.AddComponent<FacetBackdrop>();
+   var layer=Node(stage,"Live playmat",U("LiveBackdrop/Node_Live_playmat"));
+   fallback=Node(layer,"Facets",U("LiveBackdrop/Node_Facets")).gameObject.GetComponent<FacetBackdrop>();
    fallback.raycastTarget=false;
    var shader=Resources.Load<Shader>("BSC/LivePlaymat");
    if(shader && shader.isSupported && SystemInfo.SupportsRenderTextureFormat(RenderTextureFormat.ARGB32))
     backgroundMaterial=new Material(shader);
-   surface=Img(layer,null,0,0,1600,900);
+   surface=Img(layer,null,U("LiveBackdrop/Img_null"));
    surface.enabled=false;
-   bloom=Img(layer,glow,0,0,1120,880);
+   bloom=Img(layer,glow,U("LiveBackdrop/Img_glow"));
    breathing=bloom.gameObject.AddComponent<Animation>();
    breathing.playAutomatically=false;
    breath=new AnimationClip {legacy=true,wrapMode=WrapMode.Loop,name="Halo"};
@@ -45,13 +44,13 @@ namespace BattleSpiritsCrossover {
    breath.SetCurve("",typeof(Transform),"localScale.x",curve);
    breath.SetCurve("",typeof(Transform),"localScale.y",curve);
    breathing.AddClip(breath,breath.name);
-   motes=Node(layer,"Stardust",0,0,1600,900).gameObject.AddComponent<PlaymatDust>();
+   motes=Node(layer,"Stardust",U("LiveBackdrop/Node_Stardust")).gameObject.GetComponent<PlaymatDust>();
    motes.Init(glow);
   }
 
   void PlaymatSettings(){
    string mode=detail==0?"STATIC":detail==1?"LITE":"FULL";
-   Btn("BACKGROUND   /   "+mode,30,823,530,56,()=>{
+   Btn("BACKGROUND   /   "+mode,U("Customization/Btn_BACKGROUND"),()=>{
     Set("backgroundQuality",(detail+1)%3);
     Refresh();
    });

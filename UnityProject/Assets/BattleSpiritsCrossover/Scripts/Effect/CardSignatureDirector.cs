@@ -30,7 +30,7 @@ namespace BattleSpiritsCrossover {
    clip.SetData(samples,0);stingers[id]=clip;return clip;
   }
   void LoadSignatures(){
-   signatures=Node(fx,"Card signatures",0,0,1600,900).gameObject.AddComponent<CardSignatureLayer>();
+   signatures=Node(fx,"Card signatures",U("LoadSignatures/Node_Card_signatures")).gameObject.GetComponent<CardSignatureLayer>();
    signatures.raycastTarget=false;
    var file=Resources.Load<TextAsset>("BSC/CardSignatures");
    if(!file)return;
@@ -57,20 +57,20 @@ namespace BattleSpiritsCrossover {
    galleryIndex=CardRail.Index(id,db.cards.Length);
    var card=db.cards[galleryIndex];
    var p=Panel();
-   Txt(p,"CARD EFFECTS     /     "+(galleryIndex+1)+" OF "+db.cards.Length,92,38,1416,57,34,Teal);
-   Face(p,galleryIndex,138,128,389);
-   Txt(p,card.title,552,117,975,66,36,Gold);
-   Txt(p,card.code+"   /   "+card.kind,554,190,975,42,22);
+   Txt(p,"CARD EFFECTS     /     "+(galleryIndex+1)+" OF "+db.cards.Length,U("SignatureGallery/Txt_CARD_EFFECTS"),Teal);
+   Face(p,galleryIndex,U("SignatureGallery/Face"));
+   Txt(p,card.title,U("SignatureGallery/Txt_cardtitle"),Gold);
+   Txt(p,card.code+"   /   "+card.kind,U("SignatureGallery/Txt"));
    var center=new Vector2(1030,453);
-   Img(p,glow,686,210,688,486,tones[card.side]*.45f);
-   Art(p,galleryIndex,796,275,468,350);
+   Img(p,glow,U("SignatureGallery/Img_glow"),tones[card.side]*.45f);
+   Art(p,galleryIndex,U("SignatureGallery/Art"));
    string title=motifs.TryGetValue(card.code,out var data)?data.name:"Standard effect";
-   Txt(p,title,573,665,919,64,33,Teal,FontStyle.BoldAndItalic);
+   Txt(p,title,U("SignatureGallery/Txt_title"),Teal);
    void Replay(){signatures.ResetLayer();Signature(galleryIndex,center,false,1.5f);}
-   Btn("PREVIOUS",84,787,270,64,()=>GalleryCard(galleryIndex-1),false,p);
-   Btn("NEXT",361,787,237,64,()=>GalleryCard(galleryIndex+1),false,p);
-   Btn("REPLAY",608,787,288,64,Replay,true,p);
-   Btn("GENERAL FX",906,787,306,64,()=>{signatures.ResetLayer();PreviewEffects();},false,p);
+   Btn("PREVIOUS",U("SignatureGallery/Btn_PREVIOUS"),()=>GalleryCard(galleryIndex-1),false,p);
+   Btn("NEXT",U("SignatureGallery/Btn_NEXT"),()=>GalleryCard(galleryIndex+1),false,p);
+   Btn("REPLAY",U("SignatureGallery/Btn_REPLAY"),Replay,true,p);
+   Btn("GENERAL FX",U("SignatureGallery/Btn_GENERAL_FX"),()=>{signatures.ResetLayer();PreviewEffects();},false,p);
    Replay();
   }
  }

@@ -52,62 +52,62 @@ namespace BattleSpiritsCrossover {
    float breadth=u.tired&&u.exhaustion==1?w*1.46f:w;
    var side=u==duel.pending?Gold:u==duel.blocker?new Color(.44f,.78f,1):Teal;
    if(selected){
-    Img(root,glow,x-breadth*1.25f,y-h,2.5f*breadth,2*h,side);
+    Img(root,glow,U("FieldSpirit/Img_glow",x:x-breadth*1.25f,y:y-h,w:2.5f*breadth,h:2*h),side);
     foreach(int dx in new[]{-1,1})foreach(int dy in new[]{-1,1}){
      float px=x+dx*(breadth*.5f+6),py=y+dy*(h*.5f+6);
-     Box(root,px-(dx>0?14:0),py-1.5f,14,3,side);
-     Box(root,px-1.5f,py-(dy>0?14:0),3,14,side);
+     Box(root,U("FieldSpirit/Box",x:px-(dx>0?14:0),y:py-1.5f),side);
+     Box(root,U("FieldSpirit/Box__2",x:px-1.5f,y:py-(dy>0?14:0)),side);
     }
    }
    var art=Get("standees",1)==1&&!u.tired&&u.card.bp>0?Model(u.id):null;
    Color tint=selected?Gold:tones[u.card.side];
    if(art==null){
-    var flat=Face(root,u.id,x-w/2,y-w*.73f,w,false,()=>Choose(u));
+    var flat=Face(root,u.id,U("FieldSpirit/Face",x:x-w/2,y:y-w*.73f,w:w),false,()=>Choose(u));
     flat.localRotation=Quaternion.Euler(0,0,90*u.exhaustion);
    }else{
-    var pad=Node(root,"Spirit "+u.card.code,x-width/2,y-100,width,201);
+    var pad=Node(root,"Spirit "+u.card.code,U("FieldSpirit/Node_Spirit",x:x-width/2,y:y-100,w:width));
     pad.localScale=new Vector3(1,.68f,1);
-    var hit=Box(pad,0,0,width,200,Color.clear);
+    var hit=Box(pad,U("FieldSpirit/Box__3",w:width),Color.clear);
     float center=width*.5f;
     float deckWidth=Mathf.Min(width*.61f,100);
     var face=CardImage(u.id);
     float floorHeight=deckWidth*face.height/face.width;
-    var plinth=Node(pad,"Tilted print",center-deckWidth/2,164-floorHeight/2,deckWidth,floorHeight);
+    var plinth=Node(pad,"Tilted print",U("FieldSpirit/Node_Tilted_print",x:center-deckWidth/2,y:-floorHeight/2,w:deckWidth,h:floorHeight));
     plinth.localRotation=Quaternion.Euler(68,0,0);
-    var print=Node(plinth,"Orientation",0,0,deckWidth,floorHeight);
+    var print=Node(plinth,"Orientation",U("FieldSpirit/Node_Orientation",w:deckWidth,h:floorHeight));
     print.localRotation=Quaternion.Euler(0,0,90*u.exhaustion);
-    Box(print,-2,1,deckWidth+4,floorHeight+5,Ink);
-    Box(print,-2,-2,deckWidth+4,floorHeight+4,tint);
-    Img(print,face,0,0,deckWidth,floorHeight);
-    Img(pad,glow,0,36,width,161,new Color(tint.r,tint.g,tint.b,.72f));
-    var circle=Img(pad,Gate(),0,137,width,48,tint);
-    var shadow=Img(pad,glow,center-width*.43f,145,width*.86f,34,new Color(0,0,0,.93f));
+    Box(print,U("FieldSpirit/Box__4",w:deckWidth+4,h:floorHeight+5),Ink);
+    Box(print,U("FieldSpirit/Box__5",w:deckWidth+4,h:floorHeight+4),tint);
+    Img(print,face,U("FieldSpirit/Img_face",w:deckWidth,h:floorHeight));
+    Img(pad,glow,U("FieldSpirit/Img_glow__2",w:width),new Color(tint.r,tint.g,tint.b,.72f));
+    var circle=Img(pad,Gate(),U("FieldSpirit/Img_Gate",w:width),tint);
+    var shadow=Img(pad,glow,U("FieldSpirit/Img_glow__3",x:center-width*.43f,w:width*.86f),new Color(0,0,0,.93f));
     float scale=Mathf.Min((width-6)/art.width,152f/art.height);
     float aw=art.width*scale,ah=art.height*scale;
-    var rig=Node(pad,"Stand",center-aw/2,157-ah,aw,ah);
-    Img(rig,art,-2,2,aw+4,ah,new Color(0,.015f,.04f,.7f));
-    Img(rig,art,-1,-2,aw+2,ah+2,new Color(tint.r,tint.g,tint.b,.68f));
-    Img(rig,art,0,0,aw,ah,u.tired?new Color(.66f,.72f,.86f):White);
+    var rig=Node(pad,"Stand",U("FieldSpirit/Node_Stand",x:center-aw/2,y:-ah,w:aw,h:ah));
+    Img(rig,art,U("FieldSpirit/Img_art",w:aw+4,h:ah),new Color(0,.015f,.04f,.7f));
+    Img(rig,art,U("FieldSpirit/Img_art__2",w:aw+2,h:ah+2),new Color(tint.r,tint.g,tint.b,.68f));
+    Img(rig,art,U("FieldSpirit/Img_art__3",w:aw,h:ah),u.tired?new Color(.66f,.72f,.86f):White);
     var button=Bind(pad,circle,()=>Choose(u),true);
     hit.raycastTarget=true;
     if(!arrivals.TryGetValue(u,out var bornAt))arrivals[u]=bornAt=Time.unscaledTime;
-    var stand=pad.gameObject.AddComponent<SpiritStand>();
+    var stand=pad.gameObject.GetComponent<SpiritStand>();
     stand.figure=rig;stand.shadow=shadow.rectTransform;stand.rise=bornAt;
     stand.button=button;stand.phase=x*.013f;stand.selected=selected;stand.spent=u.tired;
    }
    float wide=art!=null?Mathf.Min(110,span-3):breadth;
    float bottom=y+(art!=null?65:h*.5f);
-   Box(root,x-wide/2,bottom-42,wide,42,new Color(.02f,.03f,.04f,.87f));
-   Txt(root,"Lv"+u.Level+"   "+(u==duel.me.soulHost||u==duel.bot.soulHost?"S":"C")+u.cores,x-wide*.5f,bottom-42,wide,18,16,tint);
-   Txt(root,u.card.bp>0?bp.ToString():"NEXUS",x-wide*.5f,bottom-25,wide,25,23,White);
+   Box(root,U("FieldSpirit/Box__6",x:x-wide/2,y:bottom-42,w:wide),new Color(.02f,.03f,.04f,.87f));
+   Txt(root,"Lv"+u.Level+"   "+(u==duel.me.soulHost||u==duel.bot.soulHost?"S":"C")+u.cores,U("FieldSpirit/Txt_Lv",x:x-wide*.5f,y:bottom-42,w:wide),tint);
+   Txt(root,u.card.bp>0?bp.ToString():"NEXUS",U("FieldSpirit/Txt_NEXUS",x:x-wide*.5f,y:bottom-25,w:wide),White);
    if(u.boost!=0){
-    Img(root,plate,x-wide/2,y-14,wide,23,Ink);
-    Txt(root,u.boost.ToString("+0;-0;0"),x-wide/2,y-14,wide,23,17,u.boost>0?Teal:Red);
+    Img(root,plate,U("FieldSpirit/Img_plate",x:x-wide/2,y:y-14,w:wide),Ink);
+    Txt(root,u.boost.ToString("+0;-0;0"),U("FieldSpirit/Txt_000",x:x-wide/2,y:y-14,w:wide),u.boost>0?Teal:Red);
    }
    if(symbols||u.tired||u==duel.blocker){
     string label=u==duel.blocker?"BLOCK":u.tired?"REST":"COST "+u.card.cost;
-    Img(root,plate,x-wide/2,y-h*.5f,wide,20,Ink);
-    Txt(root,label,x-wide/2,y-h*.5f,wide,20,15,Gold);
+    Img(root,plate,U("FieldSpirit/Img_plate__2",x:x-wide/2,y:y-h*.5f,w:wide),Ink);
+    Txt(root,label,U("FieldSpirit/Txt_label",x:x-wide/2,y:y-h*.5f,w:wide),Gold);
    }
   }
  }

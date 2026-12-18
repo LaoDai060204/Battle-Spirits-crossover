@@ -16,8 +16,8 @@ namespace BattleSpiritsCrossover {
   }
   void TargetPage(Piece source,bool quick,List<Piece> targets,int offset){
    Close();var p=Panel();
-   Txt(p,"CHOOSE TARGET    /    "+source.card.title,100,52,1400,83,41,Gold);
-   Txt(p,Ability(source.card),116,135,1368,96,27);
+   Txt(p,"CHOOSE TARGET    /    "+source.card.title,U("TargetPicker/Txt_CHOOSE_TARGET"),Gold);
+   Txt(p,Ability(source.card),U("TargetPicker/Txt_Abilitysourcecard"));
    int total=Mathf.Min(5,targets.Count-offset);
    for(int i=0;i<total;i++){
     Piece unit=targets[offset+i];
@@ -25,15 +25,15 @@ namespace BattleSpiritsCrossover {
     bool trash=owner.trash.Contains(unit);
     float x=800+(i-(total-1)*.5f)*281-116;
     string zone=trash?"TRASH":owner==duel.me?"ALLY":"ENEMY";
-    Txt(p,zone+"   #"+(1+(trash?owner.trash:owner.field).IndexOf(unit)),x,233,232,42,24,Teal);
-    Face(p,unit.id,x,282,232,false,()=>ApplyEffect(source,quick,unit));
-    Txt(p,unit.card.title,x-12,630,256,53,20);
+    Txt(p,zone+"   #"+(1+(trash?owner.trash:owner.field).IndexOf(unit)),U("TargetPicker/Txt",x:x),Teal);
+    Face(p,unit.id,U("TargetPicker/Face",x:x),false,()=>ApplyEffect(source,quick,unit));
+    Txt(p,unit.card.title,U("TargetPicker/Txt_unitcardtitle",x:x-12));
     string stats=trash?"COST "+unit.card.cost:unit.cores+" CORE   /   "+owner.BP(unit)+" BP";
-    Txt(p,stats,x-12,688,256,45,20,Gold);
+    Txt(p,stats,U("TargetPicker/Txt_stats",x:x-12),Gold);
    }
-   if(offset>0)Btn("PREVIOUS",108,801,290,65,()=>TargetPage(source,quick,targets,offset-5),false,p);
-   if(offset+5<targets.Count)Btn("NEXT",920,801,290,65,()=>TargetPage(source,quick,targets,offset+5),false,p);
-   Txt(p,"Select the first target. Additional targets are automatic.",247,744,1106,51,22);
+   if(offset>0)Btn("PREVIOUS",U("TargetPicker/Btn_PREVIOUS"),()=>TargetPage(source,quick,targets,offset-5),false,p);
+   if(offset+5<targets.Count)Btn("NEXT",U("TargetPicker/Btn_NEXT"),()=>TargetPage(source,quick,targets,offset+5),false,p);
+   Txt(p,"Select the first target. Additional targets are automatic.",U("TargetPicker/Txt_Select_the_first_target_Ad"));
   }
   string Ability(Card card){
    string bonus=duel!=null&&duel.clubPlus?(card.clubText??""):"";
