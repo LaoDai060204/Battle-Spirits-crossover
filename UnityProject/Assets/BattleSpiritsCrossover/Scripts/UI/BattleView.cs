@@ -25,7 +25,7 @@ public sealed partial class Arena {
   var p=Panel();
   Txt(p,"MATCH LOG",U("Pause/Txt_MATCH_LOG"),Gold);
   Txt(p,string.Join("\n",duel.history.Skip(Mathf.Max(0,duel.history.Count-10))),U("Pause/Txt_n"));
-  Btn(Get("standees",1)==1?"SPIRITS   /   3D RELIEF":"SPIRITS   /   FLAT",U("Pause/Btn_standees"),()=>{
+  Btn(Get("standees",1)==1?"SPIRITS   /   3D RIG":"SPIRITS   /   FLAT",U("Pause/Btn_standees"),()=>{
    Set("standees",1-Get("standees",1));Close();Refresh();
   },false,p);
   Btn("EFFECTS",U("Pause/Btn_EFFECTS"),PreviewEffects,false,p);

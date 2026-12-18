@@ -63,10 +63,17 @@ namespace BattleSpiritsCrossover {
    Txt(p,card.code+"   /   "+card.kind,U("SignatureGallery/Txt"));
    var center=new Vector2(1030,453);
    Img(p,glow,U("SignatureGallery/Img_glow"),tones[card.side]*.45f);
-   Art(p,galleryIndex,U("SignatureGallery/Art"));
+   SpiritFigure display=null;
+   if(Raised(galleryIndex)&&Model(galleryIndex)){
+    var portrait=Img(p,Model(galleryIndex),U("FieldSpirit/Img_art__3",x:830,y:253,w:400,h:400));
+    var sculpture=Surface(portrait,galleryIndex,!effects.light);
+    display=sculpture.figure;
+    if(!display)portrait.enabled=false;
+   }
+   if(!display)Art(p,galleryIndex,U("SignatureGallery/Art"));
    string title=motifs.TryGetValue(card.code,out var data)?data.name:"Standard effect";
    Txt(p,title,U("SignatureGallery/Txt_title"),Teal);
-   void Replay(){StopCinema();if(card.model)StartCoroutine(SummonScene(galleryIndex,center,true));signatures.ResetLayer();Signature(galleryIndex,center,false,1.5f);}
+   void Replay(){StopCinema();if(display)display.Turntable(1.5f);if(card.model)StartCoroutine(SummonScene(galleryIndex,center,true));signatures.ResetLayer();Signature(galleryIndex,center,false,1.5f);}
    Btn("PREVIOUS",U("SignatureGallery/Btn_PREVIOUS"),()=>GalleryCard(galleryIndex-1),false,p);
    Btn("NEXT",U("SignatureGallery/Btn_NEXT"),()=>GalleryCard(galleryIndex+1),false,p);
    Btn("REPLAY",U("SignatureGallery/Btn_REPLAY"),Replay,true,p);

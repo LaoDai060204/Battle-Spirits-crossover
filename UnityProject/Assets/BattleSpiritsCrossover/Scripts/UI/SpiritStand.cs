@@ -93,14 +93,22 @@ namespace BattleSpiritsCrossover {
     float scale=Mathf.Min((width-6)/art.width,152f/art.height);
     float aw=art.width*scale,ah=art.height*scale;
     var rig=Node(pad,"Stand",U("FieldSpirit/Node_Stand",x:center-aw/2,y:-ah,w:aw,h:ah));
-    Img(rig,art,U("FieldSpirit/Img_art",w:aw+4,h:ah),new Color(0,.015f,.04f,.7f));
-    Img(rig,art,U("FieldSpirit/Img_art__2",w:aw+2,h:ah+2),new Color(tint.r,tint.g,tint.b,.68f));
+    var outline=Img(rig,art,U("FieldSpirit/Img_art",w:aw+4,h:ah),new Color(0,.015f,.04f,.7f));
+    var aura=Img(rig,art,U("FieldSpirit/Img_art__2",w:aw+2,h:ah+2),new Color(tint.r,tint.g,tint.b,.68f));
     var sculpture=Img(rig,art,U("FieldSpirit/Img_art__3",w:aw,h:ah),u.tired?new Color(.66f,.72f,.86f):White);
     var button=Bind(pad,circle,()=>Choose(u),true);
     hit.raycastTarget=true;
     if(!arrivals.TryGetValue(u,out var bornAt))arrivals[u]=bornAt=Time.unscaledTime;
     var stand=pad.gameObject.GetComponent<SpiritStand>();
-    stand.relief=Surface(sculpture,u.id,false);
+    stand.relief=Surface(sculpture,u.id,false,false,true);
+    if(stand.relief.figure){
+     outline.enabled=aura.enabled=false;
+     float size=Mathf.Min(width,158);
+     rig.sizeDelta=new Vector2(size,size);
+     rig.anchoredPosition+=new Vector2(0,(size-ah)*.5f);
+     sculpture.rectTransform.sizeDelta=Vector2.one*size;
+     sculpture.rectTransform.anchoredPosition=new Vector2(size*.5f,-size*.5f);
+    }
     if(u==deferredSummon){landingRig=rig;rig.gameObject.SetActive(false);}
     stand.figure=rig;stand.shadow=shadow.rectTransform;stand.rise=bornAt;
     stand.button=button;stand.phase=x*.013f;stand.selected=selected;stand.spent=u.tired;

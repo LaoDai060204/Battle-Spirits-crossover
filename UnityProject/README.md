@@ -37,7 +37,7 @@ This is a separate project. It does not need MDPro3 or an existing installation 
 ## Wide battlefield
 
 - Select a card in hand, on either field, or on top of a trash pile to inspect it on the left. Zoom Art shows its illustration. Flip shows the sleeve. Glossary explains combat terms. Select again or use Zoom to inspect the print. Close the preview to resume automatic steps.
-- Spirits occupy the front row. Nexus cards sit behind them. Spirits use artwork mapped to a lit 3D relief. Attacking and blocking Spirits stay upright during combat. Other exhausted Spirits turn sideways. Choose Menu → Spirits → Flat to keep printed cards on the field.
+- Spirits occupy the front row. Nexus cards sit behind them. Spirits use articulated 3D miniatures. The previous relief is a fallback when the figure shader or render target is unavailable. Attacking and blocking Spirits stay upright during combat. Other exhausted Spirits turn sideways. Choose Menu → Spirits → Flat to keep printed cards on the field.
 - A moving teal or red arrow follows the current attack. Choosing a defender and pressing Confirm Block redirects it. A blue shield marks the block. Take Hit is unavailable when blocking is mandatory.
 - The lower tray lists available blockers or Flash cards. Switch cycles through choices. View Field hides the tray. Options brings it back. Use Flash spends the displayed cost. Pass declines the Flash opportunity.
 
@@ -67,3 +67,13 @@ dotnet run --project Tests/Simulation.csproj -- Assets/BattleSpiritsCrossover/Re
 ```
 
 This build contains no online matchmaking or account backend. It has not been tested in Unity Play Mode or packaged as a Windows executable.
+
+## Spirit miniatures • Unity 6000.0.24f1
+
+With **Spirits / 3D Rig** selected, open **Menu → Effects → Card Effects** during a duel. A Spirit summons and then idles on a rotating stand. Use Previous and Next to change cards. General FX → Attack or Guard previews the selected Spirit. A non-Spirit has no skeleton.
+
+The 42 stylized designs use manually specified colours and anatomy inspired by the supplied front art. Their backs and hidden features are interpretations. Each combines closed 3D parts in a SkinnedMeshRenderer with rigid one-bone weights per part. The models use vertex colours and a shared toon shader. They have no photo textures or facial rig. Parts can intersect in extreme poses. A shared camera isolates layer 30 in the built-in pipeline. Light VFX reduces render target resolution.
+
+Run **Crossover → Export 42 editable Spirit rigs** in Unity Editor to generate a fresh SpiritExports folder under Assets. Each subfolder contains a mesh, prefab with Animation component, and four legacy clips. Drag a prefab into a lit or unlit scene and use the Animation window to inspect Summon, Idle, Attack and Guard. Repeated exports create separate folders. These editable copies are independent of live battle data.
+
+The runtime uses the same recipes directly. To change them, edit Tools/Forge.py and run `python Tools/Forge.py` in UnityProject before reimport. This regenerates Resources/BSC/Figurines.txt (base64 gzip JSON, 13 rotation keys per bone per action). Keep the layout of the catalog or update the design order to match. No Blender, Python or network dependency at play time.

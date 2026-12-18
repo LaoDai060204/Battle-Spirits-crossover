@@ -22,6 +22,8 @@ namespace BattleSpiritsCrossover {
  public sealed class SpiritRelief:BaseMeshEffect {
   [Range(0,.25f)] public float depth=.132f;
   byte[] heights;
+  public SpiritFigure figure;
+  public FigureMove move=FigureMove.Idle;
   Color tint;
   float yaw,pitch,shine,age;
   bool detail,fracture;
@@ -30,11 +32,15 @@ namespace BattleSpiritsCrossover {
    graphic.SetVerticesDirty();
   }
   public void Pose(float angle,float tilt,float flash,float travel){
+   if(figure){
+    figure.Play(move,move==FigureMove.Idle?Mathf.Repeat(Time.unscaledTime/figure.Period,1):travel);
+    return;
+   }
    yaw=angle;pitch=tilt;shine=flash;age=travel;
    graphic.SetVerticesDirty();
   }
   public override void ModifyMesh(VertexHelper v){
-   if(!IsActive())return;
+   if(figure||!IsActive())return;
    Rect r=graphic.rectTransform.rect;
    if(fracture){Shatter(v,r);return;}
    if(heights==null)return;

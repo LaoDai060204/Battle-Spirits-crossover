@@ -78,6 +78,21 @@ public static class DuelChecks {
   Check(db.cards.Length==61&&db.cards.Select(u=>u.code).Distinct().Count()==61,"Card database");
   foreach(string id in new[]{"Actors/Hime","Actors/Rei","Actors/Toya","Actors/Miyabi","Actors/Akuto","Actors/Shion","Skins","Hero"})
    Check(Resources.Load<Texture2D>("BSC/"+id)!=null,id);
+  var paint=Resources.Load<Shader>("BSC/Enamel");
+  Check(paint&&!ShaderUtil.ShaderHasError(paint),"Figure shader");
+  var rigs=FigureLibrary.Read().rigs.ToDictionary(x=>x.code);
+  Check(rigs.Count==db.cards.Count(x=>x.model),"Figure count");
+  foreach(var spirit in db.cards.Where(x=>x.model)){
+   var rig=rigs[spirit.code];
+   Check(rig.parts.Length%12==0&&rig.bpm>0,rig.code+" anatomy");
+   for(int j=0;j<rig.bones.Length;j++){
+    var joint=rig.bones[j];
+    Check((j==0?joint.parent==-1:joint.parent>=0&&joint.parent<j)&&joint.keys.Length==156,rig.code+" bone "+j);
+   }
+   var body=rig.Build();
+   Check(body.vertexCount>0&&body.bindposes.Length==rig.bones.Length&&body.boneWeights.Length==body.vertexCount,rig.code+" skin");
+   UnityEngine.Object.DestroyImmediate(body);
+  }
   var samples=Resources.Load<TextAsset>("BSC/Reliefs");
   Check(samples!=null,"Missing Spirit reliefs");
   var heights=JsonUtility.FromJson<ReliefBook>(samples.text).Decode();

@@ -22,10 +22,19 @@ namespace BattleSpiritsCrossover {
   }
   ClashLayer Lines(Transform parent)=>Node(parent,"Combat light",U("SetupEffects/Clash")).GetComponent<ClashLayer>();
   Color Hue(int id)=>motifs.TryGetValue(db.cards[id].code,out var spec)?spec.hue:tones[db.cards[id].side];
-  SpiritRelief Surface(RawImage art,int id,bool full,bool shatter=false){
+  SpiritRelief Surface(RawImage art,int id,bool full,bool shatter=false,bool field=false){
    var mesh=art.GetComponent<SpiritRelief>();
    reliefs.TryGetValue(db.cards[id].code,out var map);
    mesh.Configure(map,Hue(id),full,shatter);
+   if(!shatter){
+    mesh.figure=SpiritFigure.Attach(art,db.cards[id].code,field,effects.light);
+    if(mesh.figure){
+     var size=art.rectTransform.sizeDelta;
+     float side=Mathf.Max(size.x,size.y);
+     if(field)side=Mathf.Min(158,side);
+     art.rectTransform.sizeDelta=Vector2.one*side;
+    }
+   }
    return mesh;
   }
   SpiritRelief Project(Transform parent,int id,Texture2D art,float width,float height,bool shatter=false){
@@ -49,9 +58,10 @@ namespace BattleSpiritsCrossover {
    Accent(ClashLayer.Mode.Gate,.26f);
    bool compact=secondary||effects.light;
    var mesh=Project(layer,id,art,compact?234:preview?430:558,compact?222:preview?368:465);
+   if(mesh.figure)mesh.move=FigureMove.Summon;
    var light=Hue(id);
    float tall=((RectTransform)mesh.transform).sizeDelta.y;
-   float duration=(compact?.58f:1.07f)*(Get("fast")==1?.54f:1);
+   float duration=(compact?.58f:mesh.figure?1.46f:1.07f)*(Get("fast")==1?.54f:1);
    var hero=preview?at:secondary?at+Vector2.up*66:Vector2.Lerp(at,new Vector2(800,393),.79f);
    for(float t=0;t<1&&mesh&&gate;t+=Time.unscaledDeltaTime/duration){
     float rise=1-Mathf.Pow(1-Mathf.Clamp01(t/.44f),3);
@@ -78,6 +88,7 @@ namespace BattleSpiritsCrossover {
    Accent(ClashLayer.Mode.Rush,.4f);
    var art=Raised(id)?Model(id):null;
    var mesh=art?Project(layer,id,art,290,254):null;
+   if(mesh)mesh.move=FigureMove.Attack;
    var dir=(dst-src).normalized;var side=new Vector2(-dir.y,dir.x);
    Color tint=Hue(id);
    for(float t=0;t<1&&slash;t+=Time.unscaledDeltaTime/duration){
@@ -98,6 +109,7 @@ namespace BattleSpiritsCrossover {
   IEnumerator Deflect(int id,Vector2 at,float duration){
    var layer=Cinema();var art=Raised(id)?Model(id):null;
    var mesh=art?Project(layer,id,art,195,172):null;
+   if(mesh)mesh.move=FigureMove.Guard;
    var shield=Lines(layer);
    Accent(ClashLayer.Mode.Barrier,.32f);
    for(float t=0;t<1&&shield;t+=Time.unscaledDeltaTime/duration){
