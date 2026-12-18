@@ -165,7 +165,7 @@ public sealed partial class Arena {
   Box(modal,U("Modal/Box"),new Color(0,.025f,.05f,.94f)).raycastTarget=true;
   Btn("BACK",U("Modal/Btn_BACK"),Close,false,modal);return modal;
  }
- void Close(){if(modal!=null){Destroy(modal.gameObject);modal=null;}}
+ void Close(){if(modal!=null){StopCinema();Destroy(modal.gameObject);modal=null;}}
  void Shop(){
   Txt(root,"BOOSTER PACK",U("Shop/Txt_BOOSTER_PACK"));
   for(int i=0;i<4;i++){

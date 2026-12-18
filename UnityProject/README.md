@@ -37,7 +37,7 @@ This is a separate project. It does not need MDPro3 or an existing installation 
 ## Wide battlefield
 
 - Select a card in hand, on either field, or on top of a trash pile to inspect it on the left. Zoom Art shows its illustration. Flip shows the sleeve. Glossary explains combat terms. Select again or use Zoom to inspect the print. Close the preview to resume automatic steps.
-- Spirits occupy the front row. Nexus cards sit behind them. Ready Spirits use the existing 2.5D mode. Exhausted Spirits turn sideways. Choose Menu → Spirits → Flat to keep printed cards on the field.
+- Spirits occupy the front row. Nexus cards sit behind them. Spirits use artwork mapped to a lit 3D relief. Attacking and blocking Spirits stay upright during combat. Other exhausted Spirits turn sideways. Choose Menu → Spirits → Flat to keep printed cards on the field.
 - A moving teal or red arrow follows the current attack. Choosing a defender and pressing Confirm Block redirects it. A blue shield marks the block. Take Hit is unavailable when blocking is mandatory.
 - The lower tray lists available blockers or Flash cards. Switch cycles through choices. View Field hides the tray. Options brings it back. Use Flash spends the displayed cost. Pass declines the Flash opportunity.
 

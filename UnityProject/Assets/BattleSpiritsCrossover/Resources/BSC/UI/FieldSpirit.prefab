@@ -645,6 +645,7 @@ GameObject:
   - component: {fileID: 1361}
   - component: {fileID: 1362}
   - component: {fileID: 1363}
+  - component: {fileID: 1364}
   m_Layer: 5
   m_Name: Img_art__3
   m_TagString: Untagged
@@ -676,6 +677,12 @@ MonoBehaviour:
   m_Maskable: 1
   m_Texture: {fileID: 0}
   m_UVRect: {x: 0, y: 0, width: 1, height: 1}
+--- !u!114 &1364
+MonoBehaviour:
+  m_GameObject: {fileID: 1360}
+  m_Enabled: 1
+  m_Script: {fileID: 11500000, guid: 10004988e0cfcfcaba2b54a86e650abb, type: 3}
+  depth: 0.132
 --- !u!1 &1380
 GameObject:
   serializedVersion: 6

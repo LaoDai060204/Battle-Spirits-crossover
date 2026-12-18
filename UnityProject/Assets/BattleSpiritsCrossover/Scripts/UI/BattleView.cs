@@ -25,7 +25,7 @@ public sealed partial class Arena {
   var p=Panel();
   Txt(p,"MATCH LOG",U("Pause/Txt_MATCH_LOG"),Gold);
   Txt(p,string.Join("\n",duel.history.Skip(Mathf.Max(0,duel.history.Count-10))),U("Pause/Txt_n"));
-  Btn(Get("standees",1)==1?"SPIRITS   /   2.5D":"SPIRITS   /   FLAT",U("Pause/Btn_standees"),()=>{
+  Btn(Get("standees",1)==1?"SPIRITS   /   3D RELIEF":"SPIRITS   /   FLAT",U("Pause/Btn_standees"),()=>{
    Set("standees",1-Get("standees",1));Close();Refresh();
   },false,p);
   Btn("EFFECTS",U("Pause/Btn_EFFECTS"),PreviewEffects,false,p);
@@ -76,7 +76,11 @@ public sealed partial class Arena {
    if(!sent&&k>0){
     sent=true;
     Emit(DuelCue.Trail,src,accent,dst);
-    if(strike)Signature(u.id,src,!mine,.69f);
+    if(strike){
+     Signature(u.id,src,!mine,.69f);
+     StartCoroutine(Charge(u.id,src,dst,duration*.32f,block!=null));
+     if(block!=null)StartCoroutine(Deflect(block.id,dst,duration*.77f));
+    }
    }
    Vector2 pos=Vector2.Lerp(src,dst,k*k);
    trail.rectTransform.anchoredPosition=new Vector2(pos.x,-pos.y);
@@ -89,6 +93,8 @@ public sealed partial class Arena {
     :(u.card.kind=="Magic"?DuelCue.Flash:DuelCue.Summon);
   Emit(cue,dst,accent);
   Signature(u.id,dst,!mine,strike?.85f:1f);
+  if(!strike&&locations.ContainsKey(u)&&Raised(u.id))yield return SummonScene(u.id,dst);
+  if(strike&&!effects.light&&Get("fast")!=1)yield return new WaitForSecondsRealtime(.045f);
   yield return Impact(dst,strike,block!=null,strike?(mine?Teal:Red):new Color(1,.25f,.95f));
   if(strike)duel.Resolve();
   next=Time.unscaledTime+(Get("fast")==1 ? 0.19f:.59f);

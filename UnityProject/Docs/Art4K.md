@@ -14,7 +14,7 @@ Canvas giữ bố cục 16:9 và căn giữa khi màn hình rộng hoặc hẹp 
 
 ## Sàn đấu
 
-Cả 42 Spirit có ảnh RGBA riêng. Khi triệu hồi, ảnh đứng trên lá nghiêng cùng bóng và vòng sáng. Chọn hoặc rê chuột để nâng hình lên. REST cho biết trạng thái đã dùng. Trong trận, vào Menu → Spirits để đổi giữa 2.5D và Flat. Đây là ảnh nhiều lớp, không có mô hình 3D xoay tự do. 16 Magic và 3 Nexus giữ cách hiện phẳng. Tệp Models/26RBS03-022.png chưa có mã tương ứng trong danh mục nên không được gán cho lá khác.
+Cả 42 Spirit có ảnh RGBA riêng. Khi triệu hồi, ảnh đứng trên lá nghiêng cùng bóng và vòng sáng. Chọn hoặc rê chuột để nâng hình lên. REST cho biết trạng thái đã dùng. Trong trận, vào Menu → Spirits để đổi giữa 3D Relief và Flat. Lưới nổi dùng độ sâu ước lượng từ kênh alpha, chỉ có mặt trước. Sau khi đổi ảnh Models, xem [cách cập nhật lưới](Effects.md). 16 Magic và 3 Nexus giữ cách hiện phẳng. Tệp Models/26RBS03-022.png chưa có mã tương ứng trong danh mục nên không được gán cho lá khác.
 
 ## Kiểm tra thủ công
 

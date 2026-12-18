@@ -2,13 +2,15 @@ using UnityEngine;
 using UnityEngine.UI;
 
 namespace BattleSpiritsCrossover {
- // An upright, transparent illustration above a tilted print. Never intercepts the card's input.
+ // The relief and its shadows leave input to the card pedestal.
  public sealed class SpiritStand:MonoBehaviour {
   public RectTransform figure,shadow;
   public Pulse button;
   public bool selected,spent;
   public float phase;
   public float rise;
+  public SpiritRelief relief;
+  int lastLight=-1;
   Vector2 home;
   float emphasis;
   void Start(){home=figure.anchoredPosition;}
@@ -20,6 +22,12 @@ namespace BattleSpiritsCrossover {
    float bob=(spent?1:3)*Mathf.Sin(2.2f*time+phase);
    figure.anchoredPosition=home+new Vector2(Mathf.Sin(time+phase)*1.65f,bob+emphasis*6-32*(1-lift));
    figure.localScale=Vector3.one*(.65f+.35f*lift+.06f*emphasis);
+   int frame=(int)(time*20);
+   if(relief&&lastLight!=frame){
+    float wave=Mathf.Sin(time*.88f+phase);
+    relief.Pose(wave*(6+emphasis*5),3*Mathf.Cos(time*.79f+phase),.35f,Mathf.Repeat(time*.34f+phase,1));
+    lastLight=frame;
+   }
    shadow.localScale=Vector3.one*(1-.025f*bob-.08f*emphasis);
   }
  }
@@ -59,7 +67,7 @@ namespace BattleSpiritsCrossover {
      Box(root,U("FieldSpirit/Box__2",x:px-1.5f,y:py-(dy>0?14:0)),side);
     }
    }
-   var art=Get("standees",1)==1&&!u.tired&&u.card.bp>0?Model(u.id):null;
+   var art=Raised(u.id)&&(!u.tired||u==duel.blocker||u==duel.pending)&&u.card.bp>0?Model(u.id):null;
    Color tint=selected?Gold:tones[u.card.side];
    if(art==null){
     var flat=Face(root,u.id,U("FieldSpirit/Face",x:x-w/2,y:y-w*.73f,w:w),false,()=>Choose(u));
@@ -87,11 +95,13 @@ namespace BattleSpiritsCrossover {
     var rig=Node(pad,"Stand",U("FieldSpirit/Node_Stand",x:center-aw/2,y:-ah,w:aw,h:ah));
     Img(rig,art,U("FieldSpirit/Img_art",w:aw+4,h:ah),new Color(0,.015f,.04f,.7f));
     Img(rig,art,U("FieldSpirit/Img_art__2",w:aw+2,h:ah+2),new Color(tint.r,tint.g,tint.b,.68f));
-    Img(rig,art,U("FieldSpirit/Img_art__3",w:aw,h:ah),u.tired?new Color(.66f,.72f,.86f):White);
+    var sculpture=Img(rig,art,U("FieldSpirit/Img_art__3",w:aw,h:ah),u.tired?new Color(.66f,.72f,.86f):White);
     var button=Bind(pad,circle,()=>Choose(u),true);
     hit.raycastTarget=true;
     if(!arrivals.TryGetValue(u,out var bornAt))arrivals[u]=bornAt=Time.unscaledTime;
     var stand=pad.gameObject.GetComponent<SpiritStand>();
+    stand.relief=Surface(sculpture,u.id,false);
+    if(u==deferredSummon){landingRig=rig;rig.gameObject.SetActive(false);}
     stand.figure=rig;stand.shadow=shadow.rectTransform;stand.rise=bornAt;
     stand.button=button;stand.phase=x*.013f;stand.selected=selected;stand.spent=u.tired;
    }

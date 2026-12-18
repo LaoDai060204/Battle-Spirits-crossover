@@ -66,7 +66,7 @@ namespace BattleSpiritsCrossover {
    Art(p,galleryIndex,U("SignatureGallery/Art"));
    string title=motifs.TryGetValue(card.code,out var data)?data.name:"Standard effect";
    Txt(p,title,U("SignatureGallery/Txt_title"),Teal);
-   void Replay(){signatures.ResetLayer();Signature(galleryIndex,center,false,1.5f);}
+   void Replay(){StopCinema();if(card.model)StartCoroutine(SummonScene(galleryIndex,center,true));signatures.ResetLayer();Signature(galleryIndex,center,false,1.5f);}
    Btn("PREVIOUS",U("SignatureGallery/Btn_PREVIOUS"),()=>GalleryCard(galleryIndex-1),false,p);
    Btn("NEXT",U("SignatureGallery/Btn_NEXT"),()=>GalleryCard(galleryIndex+1),false,p);
    Btn("REPLAY",U("SignatureGallery/Btn_REPLAY"),Replay,true,p);

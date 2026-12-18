@@ -59,7 +59,14 @@ namespace BattleSpiritsCrossover {
    var shaft=Box(layer,U("Impact/Box",y:-at.y,h:at.y),color);
    var label=Txt(layer,blocked?"GUARD   "+duel.Defense+" BP":strike?"LIFE  -1":"",U("Impact/Txt_GUARD",y:at.y<140?54:-110),White);
    float time=Get("fast")==1?.22f:.47f;
+   var board=root;
+   Vector2 resting=board.anchoredPosition;
+   bool recoil=strike&&!effects.light&&Get("backgroundQuality",1)!=0;
    for(float t=0;t<1;t+=Time.unscaledDeltaTime/time){
+    if(board&&recoil){
+     float amplitude=(blocked?5:9)*Mathf.Exp(-8*t);
+     board.anchoredPosition=resting+new Vector2(Mathf.Sin(57*t),Mathf.Sin(44*t))*amplitude;
+    }
     float scale=1-(1-t)*(1-t);
     ring.rectTransform.localScale=Vector3.one*(.26f+scale);
     ring.rectTransform.localRotation=Quaternion.Euler(0,0,110*scale);
@@ -72,6 +79,7 @@ namespace BattleSpiritsCrossover {
     label.color=Color.Lerp(White,Color.clear,t*t*t);
     yield return null;
    }
+   if(board&&recoil)board.anchoredPosition=resting;
    Destroy(layer.gameObject);
   }
  }

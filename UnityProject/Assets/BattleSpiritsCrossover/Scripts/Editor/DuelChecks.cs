@@ -78,7 +78,14 @@ public static class DuelChecks {
   Check(db.cards.Length==61&&db.cards.Select(u=>u.code).Distinct().Count()==61,"Card database");
   foreach(string id in new[]{"Actors/Hime","Actors/Rei","Actors/Toya","Actors/Miyabi","Actors/Akuto","Actors/Shion","Skins","Hero"})
    Check(Resources.Load<Texture2D>("BSC/"+id)!=null,id);
+  var samples=Resources.Load<TextAsset>("BSC/Reliefs");
+  Check(samples!=null,"Missing Spirit reliefs");
+  var heights=JsonUtility.FromJson<ReliefBook>(samples.text).Decode();
+  Check(heights.Count==db.cards.Count(x=>x.model),"Unexpected relief count");
+  Check(Resources.Load<GameObject>("BSC/UI/FieldSpirit").GetComponentInChildren<SpiritRelief>(true)!=null,"Missing SpiritRelief");
+  Check(Resources.Load<GameObject>("BSC/UI/SetupEffects").GetComponentInChildren<ClashLayer>(true)!=null,"Missing ClashLayer");
   foreach(var card in db.cards){
+   if(card.model)Check(heights.ContainsKey(card.code),card.code+" height field");
    Check(File.Exists("Assets/BattleSpiritsCrossover/Resources/BSC/Cards/"+card.code+".png"),card.code);
    if(card.model)Check(File.Exists("Assets/BattleSpiritsCrossover/Resources/BSC/Models/"+card.code+".png"),card.code+" model");
   }
