@@ -343,6 +343,7 @@ GameObject:
   - component: {fileID: 1163}
   - component: {fileID: 1164}
   - component: {fileID: 1172}
+  - component: {fileID: 1175}
   m_Layer: 5
   m_Name: Btn
   m_TagString: Untagged
@@ -354,10 +355,6 @@ RectTransform:
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_Children:
-  - {fileID: 1181}
-  - {fileID: 1201}
-  - {fileID: 1221}
-  - {fileID: 1241}
   - {fileID: 1261}
   m_Father: {fileID: 1001}
   m_AnchorMin: {x: 0, y: 1}
@@ -396,158 +393,13 @@ MonoBehaviour:
   m_GameObject: {fileID: 1160}
   m_Enabled: 0
   m_Script: {fileID: 11500000, guid: e6075dbf73815b39989faddc85693fb1, type: 3}
---- !u!1 &1180
-GameObject:
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 1181}
-  - component: {fileID: 1182}
-  - component: {fileID: 1183}
-  m_Layer: 5
-  m_Name: Inset
-  m_TagString: Untagged
-  m_IsActive: 1
---- !u!224 &1181
-RectTransform:
-  m_GameObject: {fileID: 1180}
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_Children: []
-  m_Father: {fileID: 1161}
-  m_AnchorMin: {x: 0, y: 0}
-  m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: -10, y: -6}
-  m_Pivot: {x: 0.5, y: 0.5}
---- !u!222 &1182
-CanvasRenderer:
-  m_GameObject: {fileID: 1180}
-  m_CullTransparentMesh: 1
---- !u!114 &1183
+--- !u!114 &1175
 MonoBehaviour:
-  m_GameObject: {fileID: 1180}
+  m_GameObject: {fileID: 1160}
   m_Enabled: 1
-  m_Script: {fileID: 11500000, guid: 1344c3c82d62a2a41a3576d8abb8e3ea, type: 3}
-  m_Color: {r: 0.018, g: 0.06, b: 0.088, a: 1}
-  m_RaycastTarget: 0
-  m_Maskable: 1
-  m_Texture: {fileID: 0}
-  m_UVRect: {x: 0, y: 0, width: 1, height: 1}
---- !u!1 &1200
-GameObject:
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 1201}
-  - component: {fileID: 1202}
-  - component: {fileID: 1203}
-  m_Layer: 5
-  m_Name: Sheen
-  m_TagString: Untagged
-  m_IsActive: 1
---- !u!224 &1201
-RectTransform:
-  m_GameObject: {fileID: 1200}
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_Children: []
-  m_Father: {fileID: 1161}
-  m_AnchorMin: {x: 0, y: 0.62}
-  m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: 0, y: -2.5}
-  m_SizeDelta: {x: -24, y: -5}
-  m_Pivot: {x: 0.5, y: 0.5}
---- !u!222 &1202
-CanvasRenderer:
-  m_GameObject: {fileID: 1200}
-  m_CullTransparentMesh: 1
---- !u!114 &1203
-MonoBehaviour:
-  m_GameObject: {fileID: 1200}
-  m_Enabled: 1
-  m_Script: {fileID: 11500000, guid: 1344c3c82d62a2a41a3576d8abb8e3ea, type: 3}
-  m_Color: {r: 1, g: 1, b: 1, a: 0.075}
-  m_RaycastTarget: 0
-  m_Maskable: 1
-  m_Texture: {fileID: 0}
-  m_UVRect: {x: 0, y: 0, width: 1, height: 1}
---- !u!1 &1220
-GameObject:
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 1221}
-  - component: {fileID: 1222}
-  - component: {fileID: 1223}
-  m_Layer: 5
-  m_Name: Left
-  m_TagString: Untagged
-  m_IsActive: 1
---- !u!224 &1221
-RectTransform:
-  m_GameObject: {fileID: 1220}
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_Children: []
-  m_Father: {fileID: 1161}
-  m_AnchorMin: {x: 0.082, y: 0}
-  m_AnchorMax: {x: 0.082, y: 1}
-  m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 9, y: -12}
-  m_Pivot: {x: 0.5, y: 0.5}
---- !u!222 &1222
-CanvasRenderer:
-  m_GameObject: {fileID: 1220}
-  m_CullTransparentMesh: 1
---- !u!114 &1223
-MonoBehaviour:
-  m_GameObject: {fileID: 1220}
-  m_Enabled: 1
-  m_Script: {fileID: 11500000, guid: 1344c3c82d62a2a41a3576d8abb8e3ea, type: 3}
-  m_Color: {r: 0.03, g: 0.96, b: 0.89, a: 1}
-  m_RaycastTarget: 0
-  m_Maskable: 1
-  m_Texture: {fileID: 0}
-  m_UVRect: {x: 0, y: 0, width: 1, height: 1}
---- !u!1 &1240
-GameObject:
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 1241}
-  - component: {fileID: 1242}
-  - component: {fileID: 1243}
-  m_Layer: 5
-  m_Name: Right
-  m_TagString: Untagged
-  m_IsActive: 1
---- !u!224 &1241
-RectTransform:
-  m_GameObject: {fileID: 1240}
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_Children: []
-  m_Father: {fileID: 1161}
-  m_AnchorMin: {x: 0.914, y: 0}
-  m_AnchorMax: {x: 0.914, y: 1}
-  m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 9, y: -12}
-  m_Pivot: {x: 0.5, y: 0.5}
---- !u!222 &1242
-CanvasRenderer:
-  m_GameObject: {fileID: 1240}
-  m_CullTransparentMesh: 1
---- !u!114 &1243
-MonoBehaviour:
-  m_GameObject: {fileID: 1240}
-  m_Enabled: 1
-  m_Script: {fileID: 11500000, guid: 1344c3c82d62a2a41a3576d8abb8e3ea, type: 3}
-  m_Color: {r: 0.03, g: 0.96, b: 0.89, a: 1}
-  m_RaycastTarget: 0
-  m_Maskable: 1
-  m_Texture: {fileID: 0}
-  m_UVRect: {x: 0, y: 0, width: 1, height: 1}
+  m_Script: {fileID: 11500000, guid: b469bbf69e037bd6d804733eda557c10, type: 3}
+  major: 0
+  trim: {r: 0.02, g: 0.9, b: 0.87, a: 1}
 --- !u!1 &1260
 GameObject:
   serializedVersion: 6
@@ -604,6 +456,7 @@ GameObject:
   - component: {fileID: 1283}
   - component: {fileID: 1284}
   - component: {fileID: 1292}
+  - component: {fileID: 1295}
   m_Layer: 5
   m_Name: Btn_PLAY_ROUND
   m_TagString: Untagged
@@ -615,10 +468,6 @@ RectTransform:
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_Children:
-  - {fileID: 1301}
-  - {fileID: 1321}
-  - {fileID: 1341}
-  - {fileID: 1361}
   - {fileID: 1381}
   m_Father: {fileID: 1001}
   m_AnchorMin: {x: 0, y: 1}
@@ -657,158 +506,13 @@ MonoBehaviour:
   m_GameObject: {fileID: 1280}
   m_Enabled: 0
   m_Script: {fileID: 11500000, guid: e6075dbf73815b39989faddc85693fb1, type: 3}
---- !u!1 &1300
-GameObject:
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 1301}
-  - component: {fileID: 1302}
-  - component: {fileID: 1303}
-  m_Layer: 5
-  m_Name: Inset
-  m_TagString: Untagged
-  m_IsActive: 1
---- !u!224 &1301
-RectTransform:
-  m_GameObject: {fileID: 1300}
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_Children: []
-  m_Father: {fileID: 1281}
-  m_AnchorMin: {x: 0, y: 0}
-  m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: -10, y: -6}
-  m_Pivot: {x: 0.5, y: 0.5}
---- !u!222 &1302
-CanvasRenderer:
-  m_GameObject: {fileID: 1300}
-  m_CullTransparentMesh: 1
---- !u!114 &1303
+--- !u!114 &1295
 MonoBehaviour:
-  m_GameObject: {fileID: 1300}
+  m_GameObject: {fileID: 1280}
   m_Enabled: 1
-  m_Script: {fileID: 11500000, guid: 1344c3c82d62a2a41a3576d8abb8e3ea, type: 3}
-  m_Color: {r: 0.018, g: 0.06, b: 0.088, a: 1}
-  m_RaycastTarget: 0
-  m_Maskable: 1
-  m_Texture: {fileID: 0}
-  m_UVRect: {x: 0, y: 0, width: 1, height: 1}
---- !u!1 &1320
-GameObject:
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 1321}
-  - component: {fileID: 1322}
-  - component: {fileID: 1323}
-  m_Layer: 5
-  m_Name: Sheen
-  m_TagString: Untagged
-  m_IsActive: 1
---- !u!224 &1321
-RectTransform:
-  m_GameObject: {fileID: 1320}
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_Children: []
-  m_Father: {fileID: 1281}
-  m_AnchorMin: {x: 0, y: 0.62}
-  m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: 0, y: -2.5}
-  m_SizeDelta: {x: -24, y: -5}
-  m_Pivot: {x: 0.5, y: 0.5}
---- !u!222 &1322
-CanvasRenderer:
-  m_GameObject: {fileID: 1320}
-  m_CullTransparentMesh: 1
---- !u!114 &1323
-MonoBehaviour:
-  m_GameObject: {fileID: 1320}
-  m_Enabled: 1
-  m_Script: {fileID: 11500000, guid: 1344c3c82d62a2a41a3576d8abb8e3ea, type: 3}
-  m_Color: {r: 1, g: 1, b: 1, a: 0.075}
-  m_RaycastTarget: 0
-  m_Maskable: 1
-  m_Texture: {fileID: 0}
-  m_UVRect: {x: 0, y: 0, width: 1, height: 1}
---- !u!1 &1340
-GameObject:
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 1341}
-  - component: {fileID: 1342}
-  - component: {fileID: 1343}
-  m_Layer: 5
-  m_Name: Left
-  m_TagString: Untagged
-  m_IsActive: 1
---- !u!224 &1341
-RectTransform:
-  m_GameObject: {fileID: 1340}
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_Children: []
-  m_Father: {fileID: 1281}
-  m_AnchorMin: {x: 0.082, y: 0}
-  m_AnchorMax: {x: 0.082, y: 1}
-  m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 9, y: -12}
-  m_Pivot: {x: 0.5, y: 0.5}
---- !u!222 &1342
-CanvasRenderer:
-  m_GameObject: {fileID: 1340}
-  m_CullTransparentMesh: 1
---- !u!114 &1343
-MonoBehaviour:
-  m_GameObject: {fileID: 1340}
-  m_Enabled: 1
-  m_Script: {fileID: 11500000, guid: 1344c3c82d62a2a41a3576d8abb8e3ea, type: 3}
-  m_Color: {r: 0.03, g: 0.96, b: 0.89, a: 1}
-  m_RaycastTarget: 0
-  m_Maskable: 1
-  m_Texture: {fileID: 0}
-  m_UVRect: {x: 0, y: 0, width: 1, height: 1}
---- !u!1 &1360
-GameObject:
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 1361}
-  - component: {fileID: 1362}
-  - component: {fileID: 1363}
-  m_Layer: 5
-  m_Name: Right
-  m_TagString: Untagged
-  m_IsActive: 1
---- !u!224 &1361
-RectTransform:
-  m_GameObject: {fileID: 1360}
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_Children: []
-  m_Father: {fileID: 1281}
-  m_AnchorMin: {x: 0.914, y: 0}
-  m_AnchorMax: {x: 0.914, y: 1}
-  m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 9, y: -12}
-  m_Pivot: {x: 0.5, y: 0.5}
---- !u!222 &1362
-CanvasRenderer:
-  m_GameObject: {fileID: 1360}
-  m_CullTransparentMesh: 1
---- !u!114 &1363
-MonoBehaviour:
-  m_GameObject: {fileID: 1360}
-  m_Enabled: 1
-  m_Script: {fileID: 11500000, guid: 1344c3c82d62a2a41a3576d8abb8e3ea, type: 3}
-  m_Color: {r: 0.03, g: 0.96, b: 0.89, a: 1}
-  m_RaycastTarget: 0
-  m_Maskable: 1
-  m_Texture: {fileID: 0}
-  m_UVRect: {x: 0, y: 0, width: 1, height: 1}
+  m_Script: {fileID: 11500000, guid: b469bbf69e037bd6d804733eda557c10, type: 3}
+  major: 0
+  trim: {r: 0.02, g: 0.9, b: 0.87, a: 1}
 --- !u!1 &1380
 GameObject:
   serializedVersion: 6

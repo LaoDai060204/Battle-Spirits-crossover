@@ -39,6 +39,7 @@ namespace BattleSpiritsCrossover {
   readonly RectTransform source;
   readonly Vector2 offset,size;
   public float Width=>size.x;
+  public float Height=>size.y;
   public UiPart(RectTransform template,float x,float y,float w,float h){
    source=template;
    offset=new Vector2(x,-y);
@@ -82,21 +83,25 @@ namespace BattleSpiritsCrossover {
    if(!t.font)t.font=font;t.text=s;t.color=c??t.color;
    return t;
   }
+  MetalButton highlighted;
   RectTransform Btn(string label,UiPart slot,Action act,bool accent=false,Transform parent=null){
    var t=slot.Take(parent??root);t.name=label;
    var rim=t.GetComponent<RawImage>();rim.texture=plate;rim.color=accent?Gold:Teal;
-   foreach(Transform child in t){
-    var layer=child.GetComponent<RawImage>();
-    if(!layer)continue;
-    layer.texture=plate;
-    if(child.name=="Inset"&&accent)layer.color=new Color(.32f,.19f,.01f);
-    if(child.name=="Left"||child.name=="Right"){
-     layer.color=rim.color;child.localRotation=Quaternion.Euler(0,0,-29);
-    }
-   }
+   var metal=t.GetComponent<MetalButton>();
+   metal.accent=accent;
+   rim.SetVerticesDirty();
    var title=t.Find("Caption").GetComponent<Text>();
    if(!title.font)title.font=font;title.text=label;if(accent)title.color=Gold;
-   Bind(t,rim,act);return t;
+   var pulse=Bind(t,rim,act);
+   if(metal.major){
+    title.color=White;
+    if(accent)highlighted=metal;
+    pulse.onHover+=()=>{
+     if(highlighted&&highlighted!=metal)highlighted.Mark(false);
+     highlighted=metal;metal.Mark(true);
+    };
+   }
+   return t;
   }
   void Portrait(Transform p,int i,UiPart slot){
    Img(p,actors[i],slot).uvRect=new Rect(.285f,.67f,.43f,.29f);

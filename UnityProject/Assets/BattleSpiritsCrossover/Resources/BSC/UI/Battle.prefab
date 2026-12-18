@@ -16,6 +16,7 @@ RectTransform:
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_Children:
+  - {fileID: 8001}
   - {fileID: 1021}
   - {fileID: 1041}
   - {fileID: 1061}
@@ -451,8 +452,8 @@ RectTransform:
   m_Father: {fileID: 1001}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 1158.5, y: -57.5}
-  m_SizeDelta: {x: 453, y: 79}
+  m_AnchoredPosition: {x: 1163.5, y: -59.5}
+  m_SizeDelta: {x: 455, y: 79}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &1222
 CanvasRenderer:
@@ -513,3 +514,43 @@ MonoBehaviour:
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_RaycastTarget: 0
   m_Maskable: 1
+--- !u!1 &8000
+GameObject:
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 8001}
+  - component: {fileID: 8002}
+  - component: {fileID: 8003}
+  m_Layer: 5
+  m_Name: Lights
+  m_TagString: Untagged
+  m_IsActive: 1
+--- !u!224 &8001
+RectTransform:
+  m_GameObject: {fileID: 8000}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_Children: []
+  m_Father: {fileID: 1001}
+  m_AnchorMin: {x: 0, y: 1}
+  m_AnchorMax: {x: 0, y: 1}
+  m_AnchoredPosition: {x: 800.0, y: -450.0}
+  m_SizeDelta: {x: 1600, y: 900}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!222 &8002
+CanvasRenderer:
+  m_GameObject: {fileID: 8000}
+  m_CullTransparentMesh: 1
+--- !u!114 &8003
+MonoBehaviour:
+  m_GameObject: {fileID: 8000}
+  m_Enabled: 1
+  m_Script: {fileID: 11500000, guid: b9bd6617637511c1641f4ff62f0d4675, type: 3}
+  m_RaycastTarget: 0
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_Maskable: 1
+  surface: 3
+  light: {r: 0.025, g: 0.94, b: 0.89, a: 1}
+  rival: {r: 1, g: 0.28, b: 0.2, a: 1}
+  strength: 1

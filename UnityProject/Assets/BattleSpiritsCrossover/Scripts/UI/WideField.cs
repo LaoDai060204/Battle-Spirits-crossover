@@ -16,6 +16,8 @@ namespace BattleSpiritsCrossover {
    var seal=Node(root,"Playmat",U("Battle/Node_Playmat")).gameObject.GetComponent<FieldSigil>();
    seal.raycastTarget=false;seal.style=Get("mat");seal.tint=Silver;
    seal.danger=d.me.life<=2?1:d.bot.life<=2?0:-1;
+   var edges=Node(root,"Duel perimeter",U("Battle/Lights")).GetComponent<StageLines>();
+   edges.frozen=Get("backgroundQuality",1)==0;edges.enemyTurn=!mine;edges.attacking=d.attack;
    for(int k=0;k<3;k++){
     int y=129+285*k;
     Box(root,U("Battle/Box__2",y:y),Silver);
@@ -124,8 +126,10 @@ namespace BattleSpiritsCrossover {
     var card=Face(root,u.id,U("HandFan/Face",x:x,y:y),false,()=>Choose(u));
     if(focus==u)picked=card;
     card.localRotation=Quaternion.Euler(0,0,-a*4);
+    bool dealing=Time.unscaledTime-born<.035f&&!smoke;
+    if(dealing)StartCoroutine(Deal(card,i*.12f));
     var drag=card.GetComponent<HandDrag>();drag.enabled=true;
-    drag.zone=root;drag.allowed=()=>!busy&&modal==null&&d.Actor==d.me;
+    drag.zone=root;drag.allowed=()=>!busy&&!transitioning&&(!dealing||Time.unscaledTime-born>.58f)&&modal==null&&d.Actor==d.me;
     drag.drop=direction=>{
      if(direction!=0){if(n>8){offset+=direction;Refresh();}return;}
      AskEffect(u,d.flash);

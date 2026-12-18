@@ -31,9 +31,20 @@ public static class DuelChecks {
     Check(GameObjectUtility.GetMonoBehavioursWithMissingScriptCount(part.gameObject)==0,asset.name+"/"+part.name+" missing script");
     if(part.GetComponent<UnityEngine.UI.Graphic>())Check(part.GetComponent<CanvasRenderer>()!=null,asset.name+"/"+part.name+" renderer");
     if(part.name.StartsWith("Btn_",StringComparison.Ordinal)||part.name=="Btn")
-     Check(part.GetComponent<UnityEngine.UI.Button>()&&part.Find("Caption")&&part.Find("Caption").GetComponent<UnityEngine.UI.Text>(),asset.name+"/"+part.name+" button");
+     Check(part.GetComponent<MetalButton>()&&part.GetComponent<Pulse>()&&part.GetComponent<UnityEngine.UI.Button>()&&part.Find("Caption")&&part.Find("Caption").GetComponent<UnityEngine.UI.Text>(),asset.name+"/"+part.name+" button");
    }
   }
+  void CheckArt(string layout,string slot,StageLines.Surface kind){
+   var layer=layouts[layout].transform.Find(slot);
+   Check(layer&&layer.GetComponent<StageLines>()&&layer.GetComponent<StageLines>().surface==kind,layout+"/"+slot+" geometry");
+  }
+  CheckArt("MainMenu","Lights",StageLines.Surface.Menu);
+  CheckArt("DeckEditor","Lights",StageLines.Surface.Deck);
+  CheckArt("Edit","Lights",StageLines.Surface.Editor);
+  CheckArt("Battle","Lights",StageLines.Surface.Field);
+  CheckArt("Overlay","Curtain",StageLines.Surface.Curtain);
+  CheckArt("Chrome","Insignia",StageLines.Surface.Account);
+  Check(layouts["Hero"].GetComponentInChildren<PortraitBlend>(true)!=null,"Hero edge blend");
   int count=0;
   var binding=new System.Text.RegularExpressions.Regex(@"\bU\(""([A-Za-z0-9_]+)/([A-Za-z0-9_]+)""");
   foreach(string path in Directory.GetFiles(scripts,"*.cs",SearchOption.AllDirectories)){

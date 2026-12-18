@@ -58,9 +58,9 @@ namespace BattleSpiritsCrossover {
    int c=Mathf.FloorToInt(pos+.5f);
    for(int i=0;i<7;i++){
     var t=slots[i];float delta=c+i-3-pos;
-    t.anchoredPosition=new Vector2(525+delta*Step,-119-3*delta*delta);
-    t.localScale=Vector3.one*(1-.092f*Mathf.Min(3,Mathf.Abs(delta)));
-    t.localRotation=Quaternion.Euler(0,-delta*8,-delta*2);
+    t.anchoredPosition=new Vector2(525+delta*Step,-121-2.4f*delta*delta);
+    t.localScale=Vector3.one*(1.04f-.098f*Mathf.Min(3,Mathf.Abs(delta)));
+    t.localRotation=Quaternion.Euler(0,-delta*9,-delta*1.85f);
     if(c!=center)paint(i,ids[Index(c+i-3,ids.Length)]);
    }
    if(center!=c){center=c;selected(ids[Index(c,ids.Length)]);}
@@ -76,11 +76,12 @@ namespace BattleSpiritsCrossover {
    pick=id;
    if(preview!=null)Destroy(preview.gameObject);
    preview=Face(root,id,U("Edit/Face"),true,()=>Inspect(id));
+   StartCoroutine(PreviewIn(preview));
    detailLine.text=db.cards[id].title+"   /   "+db.cards[id].code+"   /   "+decks[side][id]+" OF 3";
   }
   void Rail(int[] ids,int y,bool upper){
    int[] d=decks[side];
-   Box(root,U("Rail/Box",y:y),upper?new Color(.01f,.34f,.34f,.86f):new Color(.02f,.05f,.09f,.94f));
+   Box(root,U("Rail/Box",y:y),upper?new Color(.01f,.34f,.34f,.32f):new Color(.02f,.05f,.09f,.56f));
    if(ids.Length==0){Txt(root,upper?"No matches. Change the type or collection.":"No cards in deck. Select a card above and press ADD.",U("Rail/Txt_No_matches_Change_the_type",y:y));return;}
    var clip=Node(root,"Card carousel",U("Rail/Node_Card_carousel",y:y));
    Box(clip,U("Rail/Box__2"),Color.clear).raycastTarget=true;
@@ -91,7 +92,7 @@ namespace BattleSpiritsCrossover {
     int k=i;
     var slot=rail.slots[i]=Node(clip,"Slot",U("Rail/Node_Slot"));
     var t=Node(slot,"Card",U("Rail/Node_Card"));
-    var edge=Box(t,U("Rail/Box__3"),i==3?Gold:Teal);
+    var edge=Box(t,U("Rail/Box__3"),i==3?Gold:new Color(.14f,.39f,.42f));
     faces[i]=Img(t,null,U("Rail/Img_null"));
     Img(t,plate,U("Rail/Img_plate"),Ink);
     tags[i]=Txt(t,"",U("Rail/Txt"));

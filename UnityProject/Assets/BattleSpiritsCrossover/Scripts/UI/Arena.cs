@@ -34,7 +34,7 @@ public sealed partial class Arena:MonoBehaviour {
   b.navigation=new Navigation{mode=Navigation.Mode.None};
   var pulse=t.GetComponent<Pulse>();pulse.enabled=true;pulse.rim=g;pulse.idle=g.color;pulse.card=card;
   pulse.onHover=()=>audioOut.PlayOneShot(tick,.16f);
-  b.onClick.AddListener(()=>{if(busy)return;audioOut.PlayOneShot(clickSample?clickSample:tick,.75f);Burst(t.position,false);action();});return pulse;
+  b.onClick.AddListener(()=>{if(busy||transitioning)return;audioOut.PlayOneShot(clickSample?clickSample:tick,.75f);Burst(t.position,false);action();});return pulse;
  }
  Texture2D Paint(int w,int h,Func<float,float,Color> fn){
   var t=new Texture2D(w,h,TextureFormat.RGBA32,false);t.wrapMode=TextureWrapMode.Clamp;
@@ -74,6 +74,8 @@ public sealed partial class Arena:MonoBehaviour {
 
   InitPlaymat();
   fx=Node(stage,"FX",U("Overlay/Node_FX"));SetupEffects();
+  curtain=Node(fx,"Page reveal",U("Overlay/Curtain")).GetComponent<StageLines>();
+  curtain.gameObject.SetActive(false);
   decks=new[]{Read(0),Read(1),Read(2),Read(3)};side=Get("side");
  }
  void OnDestroy(){if(smoke)Application.logMessageReceived-=WatchErrors;foreach(var sting in stingers.Values)if(sting!=null)Destroy(sting);foreach(var audio in effectSounds.Values)if(audio!=null)Destroy(audio);foreach(var clip in tracks)if(clip!=null)Destroy(clip);ReleasePlaymat();foreach(UnityEngine.Object o in new UnityEngine.Object[]{gate,plate,glow,tick,boom})if(o!=null)Destroy(o);}
@@ -81,6 +83,7 @@ public sealed partial class Arena:MonoBehaviour {
  void Update(){
   TickPlaymat();Mix();
   if(smoke){SmokeStep();return;}
+  if(transitioning)return;
 
 #if ENABLE_INPUT_SYSTEM
   if(!busy && ((Mouse.current!=null && Mouse.current.rightButton.wasPressedThisFrame)||(Keyboard.current!=null && Keyboard.current.escapeKey.wasPressedThisFrame)))Back();
@@ -98,13 +101,17 @@ public sealed partial class Arena:MonoBehaviour {
  void Open(string n){
   if(n=="DeckEditor")decks[side]=Read(side);
   if(page=="Battle"&&n!="Battle")ClearEffects();
-  page=n;born=Time.unscaledTime;focus=null;Refresh();
+  bool changed=page!=n;page=n;born=Time.unscaledTime;focus=null;Refresh();
+  if(changed)RevealPage();
  }
  void Refresh(){
   if(root!=null){root.gameObject.SetActive(false);Destroy(root.gameObject);}
   modal=null;
   root=views.Mount(page=="Main"?"MainMenu":page,stage);fx.SetAsLastSibling();
-  if(page!="Battle")  for(int k=0;k<7;k++){
+  if(page=="Main")Node(root,"Menu lights",U("MainMenu/Lights")).GetComponent<StageLines>().frozen=Get("backgroundQuality",1)==0;
+  if(page=="DeckEditor")Node(root,"Deck panels",U("DeckEditor/Lights"));
+  if(page=="Edit")Node(root,"Collection panels",U("Edit/Lights"));
+  if(page!="Battle"&&page!="Main"&&page!="Edit"&&page!="DeckEditor")for(int k=0;k<7;k++){
    var band=Img(root,plate,U("Chrome/Img_plate",x:k*256),new Color(.29f,1,1,.08f));
    band.rectTransform.localRotation=Quaternion.Euler(0,0,-31);
   }
@@ -112,12 +119,15 @@ public sealed partial class Arena:MonoBehaviour {
   if(page!="Battle"&&page!="Edit"){
    Img(root,plate,U("Chrome/Img_plate__2"),Teal);Img(root,plate,U("Chrome/Img_plate__3"),Ink);
    Portrait(root,avatar,U("Chrome/Portrait"));
-   Txt(root,names[avatar]+"    /    D"+Math.Max(1,5-Get("xp")/100),U("Chrome/Txt_D"));
+   Txt(root,names[avatar],U("Chrome/Txt_D"));
    Img(root,plate,U("Chrome/Img_plate__4"),Teal);Img(root,plate,U("Chrome/Img_plate__5"),Ink);
-   Txt(root,bc+" BC   /   "+gold+" G",U("Chrome/Txt_BC"),Gold);
+   Node(root,"Profile insignia",U("Chrome/Insignia"));
+   Txt(root,"D"+Math.Max(1,5-Get("xp")/100),U("Chrome/Rank"),White);
+   Txt(root,bc+" BC",U("Chrome/Txt_BC"),White);
+   Txt(root,gold+" G",U("Chrome/Coins"),Gold);
    if(page!="Main"&&page!="Result")Btn("BACK",U("Chrome/Btn_BACK"),Back);
   }
-  int room=page=="Shop"?4:page=="Result"?8:page=="Story"?11:page=="FreeBattle"?1:
+  int room=page=="Shop"?4:page=="Result"?8:page=="Story"?11:page=="FreeBattle"?1:page=="Main"?3:
    page=="Customization"||page=="Battle"?Get("mat"):page=="Ranked"?6:page=="Edit"||page=="DeckEditor"?5:2;
   SetPlaymat(room,page=="Battle");
   switch(page){

@@ -11,9 +11,15 @@ public sealed partial class Arena {
  Rect UV(Texture2D t,float x,float y,float w,float h)=>new Rect(x/t.width,1-(y+h)/t.height,w/t.width,h/t.height);
  void Hero(int id){
   Img(root,glow,U("Hero/Img_glow"),Teal);
-  Img(root,plate,U("Hero/Img_plate"),Teal);
-  Img(root,plate,U("Hero/Img_plate__2"),Ink);
+  if(page!="Main"){
+   Img(root,plate,U("Hero/Img_plate"),Teal);
+   Img(root,plate,U("Hero/Img_plate__2"),Ink);
+  }
   var a=Img(root,id==4?toya:actors[id],U("Hero/Img_id4toyaactorsid"));
+  if(page=="Main"){
+   var slot=U("MainMenu/Lead");
+   slot.Place(a.rectTransform,slot.Height);
+  }
   if(id!=4) {
    if(page!="FreeBattle"){Img(root,plate,U("Hero/Img_plate__3"),Ink);
    Txt(root,names[id],U("Hero/Txt_namesid"),Teal);}
@@ -78,13 +84,13 @@ public sealed partial class Arena {
  }
  void Home(){
   Hero(avatar);
-  Txt(root,"BATTLE SPIRITS   /   CROSSOVER",U("MainMenu/Txt_BATTLE_SPIRITS_CROSSO"),Teal);
-  StartCoroutine(Slide(Btn("STORY MODE",U("MainMenu/Btn_STORY_MODE"),()=>Open("Story"),true),0*.14f));
-  StartCoroutine(Slide(Btn("FREE BATTLE",U("MainMenu/Btn_FREE_BATTLE"),()=>Open("FreeBattle"),false),1*.14f));
-  StartCoroutine(Slide(Btn("LOCAL LEAGUE",U("MainMenu/Btn_LOCAL_LEAGUE"),()=>Open("Ranked"),false),2*.14f));
-  StartCoroutine(Slide(Btn("DECK BUILDER",U("MainMenu/Btn_DECK_BUILDER"),()=>Open("DeckEditor"),false),3*.14f));
-  StartCoroutine(Slide(Btn("CARD SHOP",U("MainMenu/Btn_CARD_SHOP"),()=>Open("Shop"),false),4*.14f));
-  StartCoroutine(Slide(Btn("CUSTOMIZATION",U("MainMenu/Btn_CUSTOMIZATION"),()=>Open("Customization"),false),5*.14f));
+  Txt(root,"BATTLE SPIRITS     /     CROSSOVER",U("MainMenu/Txt_BATTLE_SPIRITS_CROSSO"),Teal);
+  StartCoroutine(Slide(Btn("STORY MODE",U("MainMenu/Btn_STORY_MODE"),()=>Open("Story"),true),0*.22f));
+  StartCoroutine(Slide(Btn("FREE BATTLE",U("MainMenu/Btn_FREE_BATTLE"),()=>Open("FreeBattle"),false),1*.22f));
+  StartCoroutine(Slide(Btn("LOCAL LEAGUE",U("MainMenu/Btn_LOCAL_LEAGUE"),()=>Open("Ranked"),false),2*.22f));
+  StartCoroutine(Slide(Btn("DECK BUILDER",U("MainMenu/Btn_DECK_BUILDER"),()=>Open("DeckEditor"),false),3*.22f));
+  StartCoroutine(Slide(Btn("CARD SHOP",U("MainMenu/Btn_CARD_SHOP"),()=>Open("Shop"),false),4*.22f));
+  StartCoroutine(Slide(Btn("CUSTOMIZATION",U("MainMenu/Btn_CUSTOMIZATION"),()=>Open("Customization"),false),5*.22f));
   Box(root,U("MainMenu/Box"),Ink);
   Btn("HOW TO PLAY",U("MainMenu/Btn_HOW_TO_PLAY"),Guide);
   MusicButton();
