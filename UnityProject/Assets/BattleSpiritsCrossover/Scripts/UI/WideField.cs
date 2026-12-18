@@ -28,7 +28,7 @@ namespace BattleSpiritsCrossover {
    Img(root,plate,-38,-4,601,46,mine?Teal:Red);
    Img(root,plate,-35,-4,589,41,Ink);
    Txt(root,(mine?"PLAYER":"ENEMY")+" TURN   "+d.turn+"     /     "+step+" STEP",2,1,502,35,25,White,FontStyle.BoldAndItalic);
-   Txt(root,d.log,932,18,453,79,18,White);
+   Txt(root,(d.clubPlus?"CLUB+   /   ":"")+d.log,932,18,453,79,18,White);
    locations.Clear();
    for(int i=0;i<2;i++){
     var p=i==0?d.bot:d.me;
@@ -130,7 +130,7 @@ namespace BattleSpiritsCrossover {
     drag.zone=root;drag.allowed=()=>!busy&&modal==null&&d.Actor==d.me;
     drag.drop=direction=>{
      if(direction!=0){if(n>8){offset+=direction;Refresh();}return;}
-     if(d.flash?d.Flash(u):d.Play(u))CastFX(u);else Choose(u);
+     AskEffect(u,d.flash);
     };
    }
    if(picked!=null)picked.SetAsLastSibling();

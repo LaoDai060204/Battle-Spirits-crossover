@@ -10,7 +10,7 @@
 
 ## Implementation scope
 
-The supplied PDF is broader than this offline ruleset. Effects use automatic targets and simplified timing. Printed card text is preserved in the images. The simulator does not reproduce every printed condition, optional choice, cost substitution, protection, ordering or once-per-turn interaction. Soul payment, EX/Succession, summoning from Trash, level conditions and family checks are simplified. Some advanced effects including F Change and several optional activated effects are not implemented. Burst, Mirage, Brave fusion, Contract, Kourin, Tensei, Ultimate and ranked restrictions are not implemented. There is no network competition, paid shop or fully rigged character animation.
+The supplied PDF is broader than this offline ruleset. Selected skills now offer a first target picker. Other targets and timing remain simplified. See CardRules.md. Printed card text is preserved in the images. The simulator does not reproduce every printed condition, optional choice, cost substitution, protection, ordering or once-per-turn interaction. Soul payment, EX/Succession, summoning from Trash, level conditions and family checks are simplified. Some advanced effects including F Change and several optional activated effects are not implemented. Burst, Mirage, Brave fusion, Contract, Kourin, Tensei, Ultimate and ranked restrictions are not implemented. There is no network competition, paid shop or fully rigged character animation.
 
 ## Unity acceptance checklist
 

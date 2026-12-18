@@ -99,7 +99,11 @@ namespace BattleSpiritsCrossover {
    float bottom=y+(art!=null?65:h*.5f);
    Box(root,x-wide/2,bottom-42,wide,42,new Color(.02f,.03f,.04f,.87f));
    Txt(root,"Lv"+u.Level+"   "+(u==duel.me.soulHost||u==duel.bot.soulHost?"S":"C")+u.cores,x-wide*.5f,bottom-42,wide,18,16,tint);
-   Txt(root,bp>0?bp.ToString():"NEXUS",x-wide*.5f,bottom-25,wide,25,23,White);
+   Txt(root,u.card.bp>0?bp.ToString():"NEXUS",x-wide*.5f,bottom-25,wide,25,23,White);
+   if(u.boost!=0){
+    Img(root,plate,x-wide/2,y-14,wide,23,Ink);
+    Txt(root,u.boost.ToString("+0;-0;0"),x-wide/2,y-14,wide,23,17,u.boost>0?Teal:Red);
+   }
    if(symbols||u.tired||u==duel.blocker){
     string label=u==duel.blocker?"BLOCK":u.tired?"REST":"COST "+u.card.cost;
     Img(root,plate,x-wide/2,y-h*.5f,wide,20,Ink);

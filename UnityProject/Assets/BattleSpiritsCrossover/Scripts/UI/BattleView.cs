@@ -12,6 +12,7 @@ public sealed partial class Arena {
   league=ladder;
   story=campaign;
   duel=new Duel(db,Read(side),db.Recipe(Rival),System.Environment.TickCount);
+  duel.clubPlus=!campaign&&!ladder&&Get("clubPlus")==1;
   offset=0;next=Time.unscaledTime+.4f;Open("Battle");
  }
  int offset;
@@ -47,7 +48,7 @@ public sealed partial class Arena {
   Img(strip.transform,plate,8,6,1584,322,Ink);
   Art(strip.transform,u.id,121,10,436,313);
   Txt(strip.transform,(strike?"ATTACK   /   "+duel.Power+" BP":(u.card.kind=="Magic"?"CAST":"SUMMON")+"   /   "+u.card.kind)+"\n"+u.card.title,574,18,615,128,41,Gold);
-  Txt(strip.transform,strike?(block==null?"DIRECT HIT":"BLOCK   /   "+block.card.title):u.card.Rule,594,195,565,110,26);
+  Txt(strip.transform,strike?(block==null?"DIRECT HIT":"BLOCK   /   "+block.card.title):Ability(u.card),594,195,565,110,26);
   int who=mine?avatar:enemy;
   if(strike&&block!=null){
    Art(strip.transform,block.id,1168,9,290,251);

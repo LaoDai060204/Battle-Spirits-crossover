@@ -1,4 +1,4 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net8.0</TargetFramework></PropertyGroup>
-  <ItemGroup><Compile Include="../Assets/BattleSpiritsCrossover/Scripts/Battle/Duel.cs" Link="Duel.cs" /><Compile Include="../Assets/BattleSpiritsCrossover/Scripts/AI/ClubBot.cs" Link="ClubBot.cs" /><Compile Include="../Assets/BattleSpiritsCrossover/Scripts/Effects/ClubScore.cs" Link="ClubScore.cs" /></ItemGroup>
+  <ItemGroup><Compile Include="../Assets/BattleSpiritsCrossover/Scripts/Battle/*.cs" /><Compile Include="../Assets/BattleSpiritsCrossover/Scripts/AI/ClubBot.cs" Link="ClubBot.cs" /><Compile Include="../Assets/BattleSpiritsCrossover/Scripts/Effects/ClubScore.cs" Link="ClubScore.cs" /></ItemGroup>
 </Project>

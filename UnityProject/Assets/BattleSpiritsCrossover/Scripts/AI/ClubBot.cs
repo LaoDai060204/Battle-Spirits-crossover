@@ -64,6 +64,8 @@ namespace BattleSpiritsCrossover {
     return;
    }
    if(!d.attack){
+    var reef=p.field.FirstOrDefault(d.CanRecycle);
+    if(reef!=null&&d.Recycle(reef))return;
     var plan=p.hand.Where(d.CanPlay).Select(x=>(x,v:Plan(x,p,q))).OrderByDescending(t=>t.v).FirstOrDefault();
     if(plan.v>0&&d.Play(plan.x))return;
     var upgrade=p.field.Where(x=>!x.high&&x.card.bp>0&&x.card.level-x.cores<=p.reserve)

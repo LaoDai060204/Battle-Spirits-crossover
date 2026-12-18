@@ -12,7 +12,8 @@
       "skill": "-",
       "kind": "Spirit",
       "copies": 3,
-      "model": true
+      "model": true,
+      "effect": "No extra skill in Standard."
     },
     {
       "code": "26RBS01-019",
@@ -26,7 +27,8 @@
       "skill": "-",
       "kind": "Spirit",
       "copies": 3,
-      "model": true
+      "model": true,
+      "effect": "No extra skill in Standard."
     },
     {
       "code": "26RBS01-024",
@@ -40,7 +42,8 @@
       "skill": "revive",
       "kind": "Spirit",
       "copies": 2,
-      "model": true
+      "model": true,
+      "effect": "Summon a purple Spirit of cost 2 or less from Trash. Lv2 attack destroys an exhausted enemy of cost 3 or less."
     },
     {
       "code": "26RBS01-126",
@@ -54,7 +57,8 @@
       "skill": "strike",
       "kind": "Magic",
       "copies": 2,
-      "model": false
+      "model": false,
+      "effect": "Destroy an enemy Spirit costing up to 5. After losing Life this turn, also destroy one costing up to 3."
     },
     {
       "code": "26RBS01-X03",
@@ -68,7 +72,8 @@
       "skill": "challenge",
       "kind": "Spirit",
       "copies": 3,
-      "model": true
+      "model": true,
+      "effect": "Opponents must block if able. At Lv2, refresh after blocking against 5000 BP or less."
     },
     {
       "code": "26RBS01-X04",
@@ -82,7 +87,8 @@
       "skill": "seek",
       "kind": "Spirit",
       "copies": 3,
-      "model": true
+      "model": true,
+      "effect": "Reveal 3. Send a purple card to Trash and bottom the rest. Lv2 attack can repeat a revival effect."
     },
     {
       "code": "26RBS01-X06",
@@ -96,7 +102,8 @@
       "skill": "drain3",
       "kind": "Spirit",
       "copies": 2,
-      "model": true
+      "model": true,
+      "effect": "Summon: remove one core from up to 3 enemy Spirits."
     },
     {
       "code": "26RBS02-002",
@@ -110,7 +117,8 @@
       "skill": "-",
       "kind": "Spirit",
       "copies": 3,
-      "model": true
+      "model": true,
+      "effect": "No extra skill in Standard."
     },
     {
       "code": "26RBS02-033",
@@ -124,7 +132,8 @@
       "skill": "daisy",
       "kind": "Spirit",
       "copies": 3,
-      "model": true
+      "model": true,
+      "effect": "Exhaust an enemy Spirit or heavily exhaust it if already exhausted. Lv2 can heavily exhaust at end of turn."
     },
     {
       "code": "26RBS02-034",
@@ -138,7 +147,8 @@
       "skill": "void",
       "kind": "Spirit",
       "copies": 3,
-      "model": true
+      "model": true,
+      "effect": "Summon: gain a core from the Void. Lv2 destruction exhausts an enemy."
     },
     {
       "code": "26RBS02-087",
@@ -152,7 +162,8 @@
       "skill": "embers",
       "kind": "Magic",
       "copies": 3,
-      "model": false
+      "model": false,
+      "effect": "A red Spirit gains 3000 BP per exhausted allied Spirit this turn. On a direct hit, destroy an enemy Nexus costing up to 4."
     },
     {
       "code": "26RBS02-X09",
@@ -166,7 +177,8 @@
       "skill": "sea",
       "kind": "Spirit",
       "copies": 3,
-      "model": true
+      "model": true,
+      "effect": "Once per turn on attack, exhaust a ready enemy and refresh this Spirit."
     },
     {
       "code": "26RBS03-004",
@@ -180,7 +192,8 @@
       "skill": "lum",
       "kind": "Spirit",
       "copies": 3,
-      "model": true
+      "model": true,
+      "effect": "Destroy a Spirit up to 3000 BP, or 4000 if paid with the Soul Core."
     },
     {
       "code": "26RBS03-009",
@@ -194,7 +207,8 @@
       "skill": "assassin",
       "kind": "Spirit",
       "copies": 3,
-      "model": true
+      "model": true,
+      "effect": "Lv2: when defeated in combat, destroy the blocker if its cost is 6 or less."
     },
     {
       "code": "26RBS03-010",
@@ -208,7 +222,8 @@
       "skill": "draw",
       "kind": "Spirit",
       "copies": 3,
-      "model": true
+      "model": true,
+      "effect": "Draw 1 on summon."
     },
     {
       "code": "26RBS03-012",
@@ -222,7 +237,8 @@
       "skill": "strip",
       "kind": "Spirit",
       "copies": 3,
-      "model": true
+      "model": true,
+      "effect": "Reduce an enemy with 2 or 3 cores to 1 core."
     },
     {
       "code": "26RBS03-014",
@@ -236,7 +252,8 @@
       "skill": "legacy",
       "kind": "Spirit",
       "copies": 3,
-      "model": true
+      "model": true,
+      "effect": "Draw 1 when destroyed. Lv2: purple attacks strip a core from an enemy costing up to 6, leaving at least 1."
     },
     {
       "code": "26RBS03-087",
@@ -250,7 +267,8 @@
       "skill": "storm",
       "kind": "Magic",
       "copies": 2,
-      "model": false
+      "model": false,
+      "effect": "Destroy up to 3 enemy Spirits with combined BP up to 7000, or 10000 after losing Life this turn."
     },
     {
       "code": "26RBS03-089",
@@ -264,7 +282,8 @@
       "skill": "theft",
       "kind": "Magic",
       "copies": 2,
-      "model": false
+      "model": false,
+      "effect": "Destroy a Spirit with exactly 1 core. Destroy a second after losing Life this turn."
     },
     {
       "code": "26RBS03-091",
@@ -278,7 +297,8 @@
       "skill": "bubble",
       "kind": "Magic",
       "copies": 2,
-      "model": false
+      "model": false,
+      "effect": "Exhaust a Spirit. During the enemy attack step, also exhaust a ready enemy costing up to 3."
     },
     {
       "code": "26RBS03-097",
@@ -292,7 +312,8 @@
       "skill": "thorn",
       "kind": "Magic",
       "copies": 2,
-      "model": false
+      "model": false,
+      "effect": "Destroy a Spirit costing up to 4, or 7 after losing Life this turn."
     },
     {
       "code": "26RBS03-X01",
@@ -306,7 +327,8 @@
       "skill": "ritenia",
       "kind": "Spirit",
       "copies": 3,
-      "model": true
+      "model": true,
+      "effect": "Summon: destroy an enemy Spirit of 4000 BP or less."
     },
     {
       "code": "26RBS03-X03",
@@ -320,7 +342,8 @@
       "skill": "phoenix",
       "kind": "Spirit",
       "copies": 3,
-      "model": true
+      "model": true,
+      "effect": "Attack: use a reserve Soul Core to refresh once per turn. Lv2 can deal 1 extra Life damage once per turn."
     },
     {
       "code": "26RBS03-X04",
@@ -334,7 +357,8 @@
       "skill": "aster",
       "kind": "Spirit",
       "copies": 2,
-      "model": true
+      "model": true,
+      "effect": "Reveal 3, discard a Spirit and bottom the rest. If purple, remove a core from an enemy."
     },
     {
       "code": "26RBS03-X05",
@@ -348,7 +372,8 @@
       "skill": "revive",
       "kind": "Spirit",
       "copies": 2,
-      "model": true
+      "model": true,
+      "effect": "Revive a purple Spirit of cost 3 or less. Lv2 block removes one ordinary core from the attacker."
     },
     {
       "code": "26RBS03-X06",
@@ -362,7 +387,8 @@
       "skill": "despair",
       "kind": "Spirit",
       "copies": 2,
-      "model": true
+      "model": true,
+      "effect": "Remove 1 core from 3 other Spirits, enemies first. Gain a core if any deplete. Lv2 attack strips excess ordinary cores."
     },
     {
       "code": "26RCB01-039",
@@ -376,7 +402,8 @@
       "skill": "first",
       "kind": "Spirit",
       "copies": 3,
-      "model": true
+      "model": true,
+      "effect": "The first allied attack or block this turn counts as Lv2 for that battle."
     },
     {
       "code": "26RCB01-040",
@@ -390,7 +417,8 @@
       "skill": "-",
       "kind": "Spirit",
       "copies": 3,
-      "model": true
+      "model": true,
+      "effect": "No extra skill in Standard."
     },
     {
       "code": "26RCB01-041",
@@ -404,7 +432,8 @@
       "skill": "search",
       "kind": "Spirit",
       "copies": 3,
-      "model": true
+      "model": true,
+      "effect": "Reveal 3, add a differently named EX-AID Spirit to hand and return the rest to the bottom of your deck."
     },
     {
       "code": "26RCB01-043",
@@ -418,7 +447,8 @@
       "skill": "first",
       "kind": "Spirit",
       "copies": 3,
-      "model": true
+      "model": true,
+      "effect": "The first allied attack or block this turn counts as Lv2 for that battle."
     },
     {
       "code": "26RCB01-044",
@@ -432,7 +462,8 @@
       "skill": "-",
       "kind": "Spirit",
       "copies": 3,
-      "model": true
+      "model": true,
+      "effect": "No extra skill in Standard."
     },
     {
       "code": "26RCB01-046",
@@ -446,7 +477,8 @@
       "skill": "poppy",
       "kind": "Spirit",
       "copies": 3,
-      "model": true
+      "model": true,
+      "effect": "Once per turn, a different EX-AID Spirit hitting Life lets you draw 2 and bottom 1."
     },
     {
       "code": "26RCB01-047",
@@ -460,7 +492,8 @@
       "skill": "fantasy",
       "kind": "Spirit",
       "copies": 2,
-      "model": true
+      "model": true,
+      "effect": "First attack or block counts as Lv2. Lv2 attack with another EX-AID Spirit draws 2 then bottoms 2."
     },
     {
       "code": "26RCB01-051",
@@ -474,7 +507,8 @@
       "skill": "snipe",
       "kind": "Spirit",
       "copies": 2,
-      "model": true
+      "model": true,
+      "effect": "When another EX-AID Spirit attacks or blocks, exhaust this ready Spirit to destroy 2 enemies costing up to 4 each."
     },
     {
       "code": "26RCB01-052",
@@ -488,7 +522,8 @@
       "skill": "max",
       "kind": "Spirit",
       "copies": 2,
-      "model": true
+      "model": true,
+      "effect": "Lv2 attack with another EX-AID Spirit destroys an enemy Spirit costing up to 3."
     },
     {
       "code": "26RCB01-060",
@@ -502,7 +537,8 @@
       "skill": "genm",
       "kind": "Nexus",
       "copies": 2,
-      "model": false
+      "model": false,
+      "effect": "Cycle up to 2 EX-AID cards on deployment. Lv2 end step refreshes an EX-AID Spirit."
     },
     {
       "code": "26RCB01-071",
@@ -516,7 +552,8 @@
       "skill": "mighty",
       "kind": "Magic",
       "copies": 2,
-      "model": false
+      "model": false,
+      "effect": "With only EX-AID units on your field, destroy a Spirit costing up to 3 plus your field count."
     },
     {
       "code": "26RCB01-X06",
@@ -530,7 +567,8 @@
       "skill": "para",
       "kind": "Spirit",
       "copies": 2,
-      "model": true
+      "model": true,
+      "effect": "First attack or block counts as Lv2. Lv2 attack destroys a Spirit costing up to 5."
     },
     {
       "code": "26RCB01-X07",
@@ -544,7 +582,8 @@
       "skill": "muteki",
       "kind": "Spirit",
       "copies": 2,
-      "model": true
+      "model": true,
+      "effect": "Immune to enemy Magic during attack steps if all allied Spirits are EX-AID. Lv2 can exhaust an ally to refresh."
     },
     {
       "code": "26RSD01-012",
@@ -558,7 +597,8 @@
       "skill": "claw",
       "kind": "Magic",
       "copies": 3,
-      "model": false
+      "model": false,
+      "effect": "Main: destroy a non-Lv2 Nexus and recover a spent core if a red Spirit is exhausted. Flash: +3000 BP this turn."
     },
     {
       "code": "26RSD01-014",
@@ -572,7 +612,8 @@
       "skill": "hurricane",
       "kind": "Magic",
       "copies": 2,
-      "model": false
+      "model": false,
+      "effect": "Destroy an enemy Spirit of up to 7000 BP, or 10000 after losing Life this turn."
     },
     {
       "code": "26RSD02-001",
@@ -586,7 +627,8 @@
       "skill": "death",
       "kind": "Spirit",
       "copies": 3,
-      "model": true
+      "model": true,
+      "effect": "When destroyed, remove an ordinary core from an opposing Spirit."
     },
     {
       "code": "26RSD02-005",
@@ -600,7 +642,8 @@
       "skill": "-",
       "kind": "Spirit",
       "copies": 3,
-      "model": true
+      "model": true,
+      "effect": "No extra skill in Standard."
     },
     {
       "code": "26RSD02-014",
@@ -614,7 +657,8 @@
       "skill": "bite",
       "kind": "Magic",
       "copies": 2,
-      "model": false
+      "model": false,
+      "effect": "Move 2 cores from an enemy Spirit to its reserve."
     },
     {
       "code": "26RSD02-X01",
@@ -628,7 +672,8 @@
       "skill": "nurse",
       "kind": "Spirit",
       "copies": 2,
-      "model": true
+      "model": true,
+      "effect": "Reduce an enemy Spirit to 1 core. Lv2 attack removes a core and draws 1 if the target depletes."
     },
     {
       "code": "26RSD03-002",
@@ -642,7 +687,8 @@
       "skill": "stock",
       "kind": "Spirit",
       "copies": 3,
-      "model": true
+      "model": true,
+      "effect": "Place a core from the Void into your spent cores."
     },
     {
       "code": "26RSD03-003",
@@ -656,7 +702,8 @@
       "skill": "rush",
       "kind": "Spirit",
       "copies": 3,
-      "model": true
+      "model": true,
+      "effect": "Exhaust a ready enemy costing up to 4. Lv2: +2000 BP while attacking."
     },
     {
       "code": "26RSD03-005",
@@ -670,7 +717,8 @@
       "skill": "-",
       "kind": "Spirit",
       "copies": 3,
-      "model": true
+      "model": true,
+      "effect": "No extra skill in Standard."
     },
     {
       "code": "26RSD03-010",
@@ -684,7 +732,8 @@
       "skill": "reef",
       "kind": "Nexus",
       "copies": 3,
-      "model": false
+      "model": false,
+      "effect": "Armored Fish gain 1000 BP when attacking. Lv2 Main: bottom a Fish costing up to 4 to draw 1, once per turn."
     },
     {
       "code": "26RSD03-012",
@@ -698,7 +747,8 @@
       "skill": "molt",
       "kind": "Magic",
       "copies": 3,
-      "model": false
+      "model": false,
+      "effect": "Main: bottom your remaining hand and draw as many cards as your opponent holds. Flash: +2000 BP this turn."
     },
     {
       "code": "26RSD03-013",
@@ -712,7 +762,8 @@
       "skill": "vortex",
       "kind": "Magic",
       "copies": 3,
-      "model": false
+      "model": false,
+      "effect": "Exhaust one ready opposing Spirit."
     },
     {
       "code": "26RSD03-014",
@@ -726,7 +777,8 @@
       "skill": "heavy",
       "kind": "Magic",
       "copies": 2,
-      "model": false
+      "model": false,
+      "effect": "Heavily exhaust an opposing Spirit."
     },
     {
       "code": "26RSD03-X02",
@@ -740,7 +792,8 @@
       "skill": "nest",
       "kind": "Spirit",
       "copies": 3,
-      "model": true
+      "model": true,
+      "effect": "Give up to 2 allied Armored Fish +3000 BP this turn. Lv2 attack can refresh another Fish once per turn."
     },
     {
       "code": "26RSD06-012",
@@ -754,7 +807,8 @@
       "skill": "feed",
       "kind": "Magic",
       "copies": 2,
-      "model": false
+      "model": false,
+      "effect": "Main: draw 3, bottom 2. Flash: give a Spirit +3000 BP this turn."
     },
     {
       "code": "26RSD06-013",
@@ -768,7 +822,8 @@
       "skill": "lance",
       "kind": "Magic",
       "copies": 2,
-      "model": false
+      "model": false,
+      "effect": "Destroy an enemy Spirit of cost 4 or less."
     },
     {
       "code": "26RSD09-001",
@@ -782,7 +837,8 @@
       "skill": "raraia",
       "kind": "Spirit",
       "copies": 3,
-      "model": true
+      "model": true,
+      "effect": "Requires the Soul Core to attack."
     },
     {
       "code": "26RSD09-004",
@@ -796,7 +852,8 @@
       "skill": "fang",
       "kind": "Spirit",
       "copies": 3,
-      "model": true
+      "model": true,
+      "effect": "Gain 2000 BP while attacking. Lv2 attack draws 1 if holding 5 cards or fewer."
     },
     {
       "code": "26RSD09-011",
@@ -810,7 +867,8 @@
       "skill": "gorge",
       "kind": "Nexus",
       "copies": 3,
-      "model": false
+      "model": false,
+      "effect": "Attacking red Spirits gain 2000 BP. Lv2 destruction destroys a Spirit of up to 5000 BP."
     },
     {
       "code": "26RSD09-012",
@@ -824,7 +882,8 @@
       "skill": "blaze",
       "kind": "Magic",
       "copies": 3,
-      "model": false
+      "model": false,
+      "effect": "Main: draw 2. Flash: give a Spirit +2000 BP this turn."
     },
     {
       "code": "26RSD10-003",
@@ -838,7 +897,8 @@
       "skill": "shark",
       "kind": "Spirit",
       "copies": 3,
-      "model": true
+      "model": true,
+      "effect": "Gain 1 reserve core from the Void."
     },
     {
       "code": "26RSD10-004",
@@ -852,7 +912,8 @@
       "skill": "mono",
       "kind": "Spirit",
       "copies": 3,
-      "model": true
+      "model": true,
+      "effect": "Lv2: +2000 BP while attacking."
     }
   ]
 }

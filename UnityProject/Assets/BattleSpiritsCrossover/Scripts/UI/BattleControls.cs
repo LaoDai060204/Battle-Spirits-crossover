@@ -19,7 +19,7 @@ namespace BattleSpiritsCrossover {
    if(showTerms){
     Box(panel,6,395,width-12,337,Ink);
     Txt(panel,u.card.title,18,406,width-36,45,23,Gold);
-    Txt(panel,u.card.Rule,25,451,width-50,117,20);
+    Txt(panel,Ability(u.card),25,451,width-50,117,20);
     Txt(panel,"BP   /   Battle power. Tied units both fall.\nLV   /   Level depends on cores assigned.\nREST   /   Cannot attack or block while exhausted.\nFLASH   /   Respond before or after a block.",19,576,width-38,144,19,Teal);
    }
   }
@@ -100,7 +100,7 @@ namespace BattleSpiritsCrossover {
      if((!hideTray||u!=null)&&list.Contains(choice)){
       Btn(blocking?"CONFIRM BLOCK":"USE FLASH",723,843,296,49,()=>{
        if(blocking){if(d.Defend(choice)){next=Time.unscaledTime+.42f;ClearPick();}}
-       else if(d.Flash(choice))CastFX(choice);
+       else AskEffect(choice,true);
       },true);
      }
      if(!hideTray)Btn("SWITCH",1024,843,217,49,()=>Cycle(list,1));
@@ -112,11 +112,12 @@ namespace BattleSpiritsCrossover {
     return;
    }
    if(control&&d.window==0&&d.active==d.me){
-    if(u!=null&&d.CanPlay(u))Btn("PLAY   /   "+(d.me.Fee(u)+u.card.Minimum),511,843,310,49,()=>{if(d.Play(u))CastFX(u);},true);
+    if(u!=null&&d.CanPlay(u))Btn("PLAY   /   "+(d.me.Fee(u)+u.card.Minimum),511,843,310,49,()=>AskEffect(u,false),true);
     else if(u!=null&&d.CanAttack(u))Btn("ATTACK",511,843,310,49,()=>{
      if(d.Declare(u)){next=Time.unscaledTime+.6f;ClearPick();}
     },true);
     else if(u!=null&&!d.attack&&d.me.field.Contains(u)){
+     if(d.CanRecycle(u))Btn("RECYCLE",920,843,250,49,()=>{if(d.Recycle(u))ClearPick();},true);
      if(u.cores<u.card.level&&d.me.reserve>0)Btn("+ CORE",500,843,197,49,()=>{d.Core(u,1);Refresh();});
      if(u.cores>0)Btn(u.cores==u.card.Minimum?"RECALL":"- CORE",704,843,205,49,()=>RemoveCore(u));
     }else if(u!=null&&d.me.hand.Contains(u)){

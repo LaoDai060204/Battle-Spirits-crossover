@@ -7,6 +7,7 @@ static class Simulation {
  static void Assert(bool b,string m){if(!b)throw new Exception(m);}
  static void Main(string[] args){
   var db=JsonSerializer.Deserialize<Catalog>(File.ReadAllText(args[0]),new JsonSerializerOptions{IncludeFields=true});
+  CardEffectChecks.Run(db);
   var recipe=db.Recipe(0);
   Assert(db.cards.Length==61&&db.cards.Count(x=>x.model)==42,"art mapping");
   var large=Enumerable.Repeat(1,61).ToArray();
