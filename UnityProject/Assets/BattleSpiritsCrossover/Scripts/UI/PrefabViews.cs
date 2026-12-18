@@ -73,9 +73,19 @@ namespace BattleSpiritsCrossover {
   RectTransform Node(Transform p,string label,UiPart slot){
    var t=slot.Take(p);t.name=label;return t;
   }
+  // Start with the full texture on every view, including Inspection, the
+  // zoom reader and the Spirit render target. Atlas callers crop afterwards.
+  static void BindImage(RawImage target,Texture texture,Color? tint=null){
+   target.material=null;
+   target.color=tint??White;
+   target.canvasRenderer.SetColor(Color.white);
+   target.uvRect=new Rect(0,0,1,1);
+   target.texture=texture;
+   target.enabled=true;
+  }
   RawImage Img(Transform p,Texture texture,UiPart slot,Color? tint=null){
    var g=slot.Take(p).GetComponent<RawImage>();
-   g.texture=texture;g.color=tint??White;return g;
+   BindImage(g,texture,tint);return g;
   }
   RawImage Box(Transform p,UiPart slot,Color color)=>Img(p,Texture2D.whiteTexture,slot,color);
   Text Txt(Transform p,string s,UiPart slot,Color? c=null){

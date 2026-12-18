@@ -99,7 +99,7 @@ namespace BattleSpiritsCrossover {
     Bind(t,edge,()=>{if(k==3)Preview(shown[k]);else rail.Shift(k-3);},true);
    }
    rail.paint=(slot,id)=>{
-    shown[slot]=id;BindPrint(faces[slot],CardImage(id));
+    shown[slot]=id;BindImage(faces[slot],CardImage(id));
     tags[slot].text=(id==draftKey?"KEY  ":Get("foil"+id)>0?"FOIL  ":"")+"× "+d[id];
     tags[slot].color=id==draftKey?Gold:White;
    };

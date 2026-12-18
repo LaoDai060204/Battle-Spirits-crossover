@@ -45,14 +45,6 @@ public sealed partial class Arena {
   Debug.LogError("Missing card print: BSC/Cards/"+code+".png");
   return Texture2D.whiteTexture;
  }
- static void BindPrint(RawImage target,Texture2D texture){
-  target.material=null;
-  target.color=Color.white;
-  target.canvasRenderer.SetColor(Color.white);
-  target.uvRect=new Rect(0,0,1,1);
-  target.texture=texture;
-  target.enabled=true;
- }
  RectTransform Face(Transform p,int id,UiPart slot,bool detail=false,Action click=null){
   var c=db.cards[id];var image=CardImage(id);float w=slot.Width,h=w*image.height/image.width;
   var r=Instantiate(cardTemplate,p,false);
@@ -61,7 +53,7 @@ public sealed partial class Arena {
   var edge=r.Find("Border").GetComponent<RawImage>();
   edge.color=foil?Gold:tones[c.side];
   var print=r.Find("Print").GetComponent<RawImage>();
-  BindPrint(print,image);
+  BindImage(print,image);
   if(foil||detail){
    var prism=r.Find("Prism").GetComponent<Prism>();prism.gameObject.SetActive(true);
    prism.raycastTarget=false;prism.strength=foil?.52f:.16f;
