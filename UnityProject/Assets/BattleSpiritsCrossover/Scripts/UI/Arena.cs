@@ -99,10 +99,10 @@ public sealed partial class Arena:MonoBehaviour {
   for(int i=0;i<6;i++)actors[i]=Load("Actors/"+files[i]);
   plate=Paint(1536,256,(x,y)=>x<.105f*y||x>.895f+.105f*y?Color.clear:new Color(.78f+.22f*y,.78f+.22f*y,1,1));
   glow=Paint(384,384,(x,y)=>new Color(1,1,1,Mathf.Pow(Mathf.Max(0,1-2*Vector2.Distance(new Vector2(x,y),Vector2.one*.5f)),3)));
-  fx=Node(stage,"FX",0,0,1600,900);
+  fx=Node(stage,"FX",0,0,1600,900);SetupEffects();
   decks=new[]{Read(0),Read(1),Read(2),Read(3)};side=Get("side");
  }
- void OnDestroy(){foreach(var clip in tracks)if(clip!=null)Destroy(clip);ReleaseMotion();foreach(UnityEngine.Object o in new UnityEngine.Object[]{gate,plate,glow,tick,boom})if(o!=null)Destroy(o);}
+ void OnDestroy(){foreach(var audio in effectSounds.Values)if(audio!=null)Destroy(audio);foreach(var clip in tracks)if(clip!=null)Destroy(clip);ReleaseMotion();foreach(UnityEngine.Object o in new UnityEngine.Object[]{gate,plate,glow,tick,boom})if(o!=null)Destroy(o);}
  void Start(){Open("Main");}
  void Update(){
   Animate();Mix();
@@ -122,6 +122,7 @@ public sealed partial class Arena:MonoBehaviour {
  }
  void Open(string n){
   if(n=="DeckEditor")decks[side]=Read(side);
+  if(page=="Battle"&&n!="Battle")ClearEffects();
   page=n;born=Time.unscaledTime;focus=null;Refresh();
  }
  void Refresh(){
@@ -157,25 +158,7 @@ public sealed partial class Arena:MonoBehaviour {
  }
  void Burst(Vector3 world,bool hit){
   var local=fx.InverseTransformPoint(world);
-  StartCoroutine(Sparks(new Vector2(local.x+800,450-local.y),hit));
- }
- IEnumerator Sparks(Vector2 p,bool hit){
-  int n=hit?24:10;
-  var group=Node(fx,"Burst",p.x,p.y,1,1);
-  var halo=Img(group,glow,-160,-160,320,320,hit?Gold:Teal);
-  var shards=new RawImage[n];
-  for(int i=0;i<n;i++){
-   shards[i]=Box(group,0,0,hit?32:12,3,i%3==0?White:hit?Gold:Teal);
-   shards[i].transform.localRotation=Quaternion.Euler(0,0,i*360f/n);
-  }
-  for(float u=0;u<1;u+=Time.unscaledDeltaTime/(hit ? 0.54f:.33f)){
-   halo.transform.localScale=Vector3.one*(1-u);
-   for(int i=0;i<n;i++){
-    float angle=6.283f*i/n;
-    shards[i].rectTransform.anchoredPosition=new Vector2(Mathf.Cos(angle),Mathf.Sin(angle))*(hit?180:75)*(2*u-u*u)*(.7f+.15f*(i%3));
-    shards[i].transform.localScale=Vector3.one*(1-u);
-   }yield return null;
-  }Destroy(group.gameObject);
+  Emit(hit?DuelCue.Hit:DuelCue.Tap,new Vector2(local.x+800,450-local.y),hit?Gold:Teal);
  }
 }
 }

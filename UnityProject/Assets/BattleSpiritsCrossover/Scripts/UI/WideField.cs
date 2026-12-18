@@ -54,6 +54,7 @@ namespace BattleSpiritsCrossover {
     var ray=Node(root,"Attack path",0,0,1600,900).gameObject.AddComponent<AttackPath>();
     ray.raycastTarget=false;ray.source=from;ray.destination=target;ray.hue=mine?Teal:Red;ray.guarded=d.blocker!=null;
    }
+   ObserveBoard();
    bool prompt=control&&(blocking||d.flash);
    if(!prompt)hideTray=false;
    if(prompt&&!hideTray)Reactions(blocking);

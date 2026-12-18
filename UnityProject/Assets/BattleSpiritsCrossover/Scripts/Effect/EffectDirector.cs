@@ -1,0 +1,88 @@
+using System.Collections.Generic;
+using UnityEngine;
+namespace BattleSpiritsCrossover {
+ public sealed partial class Arena {
+  DuelEffectLayer effects;
+  readonly Dictionary<DuelCue,AudioClip> effectSounds=new Dictionary<DuelCue,AudioClip>();
+  readonly Dictionary<Piece,FieldMark> marks=new Dictionary<Piece,FieldMark>();
+  readonly List<Piece> departed=new List<Piece>();
+  struct FieldMark {public Vector2 at;public bool mine;public int cores,boost;}
+  Piece aimed,guarding,highlight,deferredSummon;
+  int myLife,theirLife;
+  float lastEffectSound;
+  void SetupEffects(){
+   effects=Node(fx,"Duel effects",0,0,1600,900).gameObject.AddComponent<DuelEffectLayer>();
+   effects.Configure(Resources.Load<DuelEffectLibrary>("BSC/DuelEffects"));
+   effects.light=Get("liteFx")==1;
+  }
+  void ClearEffects(){
+   effects.ClearAll();marks.Clear();departed.Clear();
+   aimed=guarding=highlight=null;myLife=theirLife=5;
+  }
+  void Emit(DuelCue cue,Vector2 at,Color team,Vector2? target=null){
+   var style=effects.Profile(cue);
+   if(!style)return;
+   effects.Play(cue,at,target??at,team,Get("fast")==1);
+   if(style.volume<=0||Time.unscaledTime<lastEffectSound)return;
+   if(!effectSounds.TryGetValue(cue,out var clip)){
+    clip=Sound(Mathf.Clamp(style.pitch,80,1400),Mathf.Clamp(style.duration*.6f,.08f,.42f));
+    effectSounds[cue]=clip;
+   }
+   lastEffectSound=Time.unscaledTime+.07f;
+   audioOut.PlayOneShot(clip,Mathf.Clamp01(style.volume));
+  }
+  void ObserveBoard(){
+   // Capture values, not the mutable pieces' old stats. UI-only rebuilds must not replay summons.
+   departed.Clear();
+   foreach(var pair in marks){
+    if(locations.ContainsKey(pair.Key))continue;
+    var old=pair.Value;
+    var tint=old.mine?Teal:Red;
+    Emit(DuelCue.Break,old.at,tint);
+    if((old.mine?duel.me:duel.bot).trash.Contains(pair.Key))
+     Emit(DuelCue.Grave,old.at,tint,new Vector2(1476,old.mine?677:130));
+    departed.Add(pair.Key);
+   }
+   foreach(var u in departed){marks.Remove(u);arrivals.Remove(u);}
+   foreach(var pair in locations){
+    var u=pair.Key;var at=pair.Value;
+    bool mine=duel.me.field.Contains(u);
+    if(!marks.TryGetValue(u,out var old)){
+     if(u!=deferredSummon)Emit(DuelCue.Summon,at,tones[u.card.side]);
+    }
+    else if(old.cores!=u.cores||old.boost!=u.boost)
+     Emit(DuelCue.Buff,at,u.cores<old.cores||u.boost<old.boost?Red:Teal);
+    marks[u]=new FieldMark{at=at,mine=mine,cores=u.cores,boost=u.boost};
+   }
+   if(myLife>duel.me.life)Emit(DuelCue.Life,new Vector2(48,733),Red);
+   if(theirLife>duel.bot.life)Emit(DuelCue.Life,new Vector2(48,158),Red);
+   myLife=duel.me.life;theirLife=duel.bot.life;
+   if(aimed!=duel.pending&&duel.pending!=null&&locations.TryGetValue(duel.pending,out var origin)){
+    bool mine=duel.active==duel.me;
+    Emit(DuelCue.Attack,origin,mine?Teal:Red,TargetPoint(null,mine));
+   }
+   if(guarding!=duel.blocker&&duel.blocker!=null&&locations.TryGetValue(duel.blocker,out var block))
+    Emit(DuelCue.Guard,block,Teal);
+   if(highlight!=focus&&focus!=null&&locations.TryGetValue(focus,out var selected))
+    Emit(DuelCue.Highlight,selected,Gold);
+   aimed=duel.pending;guarding=duel.blocker;highlight=focus;
+  }
+  void PreviewEffects(){
+   Close();
+   var p=Panel();
+   Txt(p,"EFFECT GALLERY",250,33,1100,74,43,Gold);
+   Txt(p,"Select an effect to preview it. The match stays paused.",220,116,1160,44,22);
+   for(int i=0;i<12;i++){
+    var cue=(DuelCue)i;
+    Btn(cue.ToString().ToUpperInvariant(),i<6?95:1156,189+(i%6)*91,349,68,()=>{
+     var a=new Vector2(800,444);
+     if(cue==DuelCue.Trail||cue==DuelCue.Grave)Emit(cue,new Vector2(565,559),Teal,new Vector2(1035,320));
+     else Emit(cue,a,Teal,new Vector2(800,150));
+    },false,p);
+   }
+   Btn(effects.light?"VFX   /   LIGHT":"VFX   /   FULL",544,763,512,77,()=>{
+    effects.light=!effects.light;Set("liteFx",effects.light?1:0);PreviewEffects();
+   },true,p);
+  }
+ }
+}

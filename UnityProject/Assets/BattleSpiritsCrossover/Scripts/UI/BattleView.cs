@@ -8,7 +8,7 @@ public sealed partial class Arena {
  float next;
  bool won;
  void Launch(bool campaign,bool ladder=false){
-  arrivals.Clear();candidate=0;hideTray=flipped=showTerms=false;
+  ClearEffects();arrivals.Clear();candidate=0;hideTray=flipped=showTerms=false;
   league=ladder;
   story=campaign;
   duel=new Duel(db,Read(side),db.Recipe(Rival),System.Environment.TickCount);
@@ -27,11 +27,18 @@ public sealed partial class Arena {
   Btn(Get("standees",1)==1?"SPIRITS   /   2.5D":"SPIRITS   /   FLAT",507,752,584,66,()=>{
    Set("standees",1-Get("standees",1));Close();Refresh();
   },false,p);
+  Btn("EFFECTS",166,752,310,66,PreviewEffects,false,p);
   Btn("RESUME",170,650,385,73,Close,true,p);
   Btn("GUIDE",596,650,385,73,()=>{Close();Guide();},false,p);
   Btn("CONCEDE",1020,650,385,73,()=>{duel.me.life=0;Finish();},false,p);
  }
- void CastFX(Piece u){focus=null;Refresh();StartCoroutine(ShowMove(u,false,null));}
+ void CastFX(Piece u){
+  focus=null;
+  deferredSummon=u;
+  Refresh();
+  deferredSummon=null;
+  StartCoroutine(ShowMove(u,false,null));
+ }
  IEnumerator ShowMove(Piece u,bool strike,Piece block){
   busy=true;audioOut.PlayOneShot(boom,.75f);
   bool mine=strike?duel.active==duel.me:duel.me.field.Contains(u)||duel.me.trash.Contains(u);
@@ -51,7 +58,7 @@ public sealed partial class Arena {
   var trail=Img(pane,glow,0,0,128,128,Gold);
   Vector2 src=strike&&locations.TryGetValue(u,out var pos0)?pos0:new Vector2(mine?1280:425,mine?780:40);
   Vector2 dst=strike?TargetPoint(block,mine):locations.TryGetValue(u,out var pos1)?pos1:new Vector2(800,414);
-  Vector2 dir=dst-src;
+  Vector2 dir=dst-src;bool sent=false;
   var line=Box(pane,0,0,5,8,mine?Teal:Red);
   line.rectTransform.localRotation=Quaternion.Euler(0,0,Mathf.Atan2(-dir.y,dir.x)*Mathf.Rad2Deg);
   float duration=Get("fast")==1 ? 0.48f:1.06f;
@@ -59,18 +66,28 @@ public sealed partial class Arena {
    float off=t<.18f?-1+Mathf.SmoothStep(0,1,t/.18f):Mathf.SmoothStep(0,1,(t-.54f)/.23f);
    strip.rectTransform.anchoredPosition=new Vector2(800+off*1750,-413);
    float k=Mathf.Clamp01((t-.68f)/.32f);
+   if(!sent&&k>0){
+    sent=true;
+    Emit(DuelCue.Trail,src,mine?Teal:Red,dst);
+   }
    Vector2 pos=Vector2.Lerp(src,dst,k*k);
    trail.rectTransform.anchoredPosition=new Vector2(pos.x,-pos.y);
    line.rectTransform.sizeDelta=new Vector2(Vector2.Distance(src,pos),7);
    line.rectTransform.anchoredPosition=new Vector2((src.x+pos.x)/2,-(src.y+pos.y)/2);
    yield return null;
   }
-  StartCoroutine(Sparks(dst,true));Destroy(pane.gameObject);
+  Destroy(pane.gameObject);
+  var cue=strike?(block!=null?DuelCue.Guard:DuelCue.Hit)
+    :(u.card.kind=="Magic"?DuelCue.Flash:DuelCue.Summon);
+  Emit(cue,dst,tones[u.card.side]);
   yield return Impact(dst,strike,block!=null,strike?(mine?Teal:Red):new Color(1,.25f,.95f));
   if(strike)duel.Resolve();
   next=Time.unscaledTime+(Get("fast")==1 ? 0.19f:.59f);
   focus=null;busy=false;
-  if(duel.over)Finish();else Refresh();
+  if(duel.over){
+   if(strike){Refresh();busy=true;yield return new WaitForSecondsRealtime(.38f);busy=false;}
+   Finish();
+  }else Refresh();
  }
  void BotTick(){
   var d=duel;

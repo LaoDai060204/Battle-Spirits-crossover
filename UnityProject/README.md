@@ -1,5 +1,7 @@
 # Battle Spirits Crossover | Club edition
 
+[Thư mục hiệu ứng và hướng dẫn chỉnh trong Unity](Docs/Effects.md)
+
 [Hướng dẫn giao diện 4K, tra mã và thay ảnh thẻ](Docs/Art4K.md)
 
 [Hướng dẫn tiếng Việt](Docs/MotionHD.md) • Unity **6000.0.24f1**
