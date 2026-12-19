@@ -1,6 +1,6 @@
 # Stability gate · 2026-12-19
 
-See [QA_VALIDATION.json](QA_VALIDATION.json) for the latest checks and [Windows.md](Windows.md) for the full command. Keep the feature freeze until the Editor and Win64 logs pass and the visual checks are complete. Record hardware, resolution, commit and measured FPS with the logs before tagging.
+See [QA_VALIDATION.json](QA_VALIDATION.json) for the latest checks and [Windows.md](Windows.md) for the full command. The Windows console transcript confirms successful Editor validation, Play Mode, Win64 build and standalone smoke test. Raw logs and the exact local commit were not supplied. Keep the feature freeze until visual checks are complete. Record hardware, resolution, commit and measured FPS with the logs before tagging.
 
 ## Fault checks on a disposable copy
 

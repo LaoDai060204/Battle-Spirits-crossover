@@ -1,6 +1,6 @@
 # Battle Spirits Crossover | Club edition
 
-[Trạng thái kiểm chứng](Docs/QA_VALIDATION.json) · Tạm dừng tính năng đến khi kiểm tra xong Win64. Chạy `.\PlayCheck.ps1` từ UnityProject trên Windows. [Gói phim tùy chọn](Video/Art/README.md).
+[Trạng thái kiểm chứng](Docs/QA_VALIDATION.json) · Ngày 19/12/2026, máy Windows của người dùng đã qua kiểm tra tự động trong Editor và bản Win64. Còn chờ kiểm tra trực quan và đo hiệu năng. Chạy `.\PlayCheck.ps1` từ UnityProject trên Windows. [Gói phim tùy chọn](Video/Art/README.md).
 
 [Build và kiểm tra Windows](Docs/Windows.md) · [Âm thanh](Docs/Sound.md)
 

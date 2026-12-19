@@ -1,9 +1,9 @@
 {
   "date": "2026-12-19",
   "base_commit": "8a2b8d8271838d307964569314be9c4ab67984bf",
-  "scope": "Stabilization changes in the commit containing this report",
+  "scope": "Offline checks from 52b9182 plus user-reported Windows run on 2026-12-19",
   "target": "Unity 6000.0.24f1 / StandaloneWindows64",
-  "release_status": "blocked_pending_windows_validation",
+  "release_status": "win64_smoke_passed_manual_checks_pending",
   "linux_checks": {
     "roslyn": "Passed C# 9 runtime (both input paths) and editor checks using Unity 2021 reference DLLs, local uGUI and API stand-ins for Editor, Input and Addressables. Not a Unity build.",
     "runtime_scripts": 49,
@@ -34,13 +34,22 @@
   },
   "windows": {
     "command": ".\\PlayCheck.ps1",
-    "unity_compilation": "not_run",
-    "play_mode": "not_run",
-    "win64_build": "not_run",
-    "exe_smoke": "not_run",
+    "unity_compilation": "passed",
+    "play_mode": "passed",
+    "win64_build": "passed",
+    "exe_smoke": "passed",
     "fps": null,
     "peak_ram_mb": null,
-    "reason": "No Windows host, PowerShell or Unity Editor in the execution environment."
+    "source": "User-provided PlayCheck.ps1 console output. Raw logs and local Git revision not supplied.",
+    "tested_commit": null,
+    "editor": "6000.0.24f1",
+    "executable": "Builds/Windows-20261219-120359/Crossover.exe",
+    "logs": [
+      "Compilation-20261219-190239-895.log",
+      "Play-20261219-190255.log",
+      "Build-20261219-190353.log",
+      "Smoke-20261219-190353.log"
+    ]
   },
   "manual_checks_pending": [
     "DX11 shader rendering, actual card pixels in deck edit and battle, Prism clipping, fonts and pointer hit areas at 1080p and 4K",
