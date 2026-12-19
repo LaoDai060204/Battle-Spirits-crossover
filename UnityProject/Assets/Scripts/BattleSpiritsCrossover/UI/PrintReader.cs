@@ -10,7 +10,7 @@ namespace BattleSpiritsCrossover {
   float zoom,previousScale=-1;
   RectTransform View=>(RectTransform)transform;
   float Fit=>Mathf.Min(View.rect.width/source.width,View.rect.height/source.height);
-  float Scale=>Mathf.Max(.01f,screen.scaleFactor);
+  float Scale=>Mathf.Max(.01f,View.lossyScale.x);
   void LateUpdate(){if(!Mathf.Approximately(Scale,previousScale))SetZoom(zoom);}
   public void SetZoom(float factor){
    previousScale=Scale;

@@ -11,7 +11,7 @@ namespace BattleSpiritsCrossover {
   IEnumerator Benchmark(RectTransform panel,int[] recipe){
    var progress=Txt(panel,"Starting",U("Benchmark/Txt_Starting"),Gold);
    var timer=System.Diagnostics.Stopwatch.StartNew();
-   int wins=0,turns=0;
+   int wins=0,turns=0;var stuck=new int[recipe.Length];
    for(int i=0;i<4;i++){
     var opponent=db.Recipe(i);
     int row=0,y=232+i*103;
@@ -35,6 +35,7 @@ namespace BattleSpiritsCrossover {
      }
      if(!d.over){progress.text="Stopped at action limit";yield break;}
      if(first==(d.deckOut?d.active==d.bot:d.me.life>0)){wins++;row++;}
+     foreach(var item in (first?d.me:d.bot).hand)stuck[item.id]++;
      turns+=d.turn;
      int count=i*25+j+1;
      bar.rectTransform.localScale=new Vector3(row/25f,1,1);
@@ -42,7 +43,7 @@ namespace BattleSpiritsCrossover {
      progress.text=count+" / 100    •    "+wins+" wins    •    "+(turns/(float)count).ToString("0.0")+" turns per match";
     }
    }
-   Txt(panel,"Training only. No rewards or league progress.",U("Benchmark/Txt_Training_only_No_rewards_o"),Teal);
+   Txt(panel,"MOST LEFT IN HAND   /   "+db.cards[System.Array.IndexOf(stuck,System.Linq.Enumerable.Max(stuck))].title,U("Benchmark/Txt_Training_only_No_rewards_o"),Teal);
   }
  }
 }

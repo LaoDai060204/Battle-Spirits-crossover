@@ -30,6 +30,9 @@ namespace BattleSpiritsCrossover {
    if(!style)return;
    effects.Play(cue,at,target??at,team,Get("fast")==1);
    if(style.volume<=0)return;
+   if(cue==DuelCue.Flash)PlaySample("cardFan1",1.45f,.52f);
+   if(cue==DuelCue.Break)PlaySample("chipsCollide1",1.55f,.72f);
+   if(cue==DuelCue.Life)PlaySample("chipsHandle2",.57f,.82f);
    var sample=cue==DuelCue.Summon?summonSample:cue==DuelCue.Life?lifeSample:
     cue==DuelCue.Hit||cue==DuelCue.Guard?impactSample:null;
    if(sample){audioOut.PlayOneShot(sample,Mathf.Clamp01(style.volume));return;}

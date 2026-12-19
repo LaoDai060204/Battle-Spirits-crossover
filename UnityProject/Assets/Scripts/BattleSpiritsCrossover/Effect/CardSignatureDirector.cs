@@ -53,13 +53,26 @@ namespace BattleSpiritsCrossover {
    signatures.lite=effects.light;
    signatures.Play(spec,at,top,Get("fast")==1,scale);
   }
+  int galleryMode;
+  bool foilGallery;
+  bool InCollection(int id)=>foilGallery?Get("foil"+id)>0:Owned(id)>0;
   void GalleryCard(int id){
    Close();signatures.ResetLayer();
+   int direction=id<galleryIndex?-1:1;
    galleryIndex=CardRail.Index(id,db.cards.Length);
+   int collected=0;
+   for(int i=0;i<db.cards.Length;i++)if(InCollection(i))collected++;
+   if(galleryMode==1&&collected==0||galleryMode==2&&collected==db.cards.Length)galleryMode=0;
+   for(int i=0;i<db.cards.Length&&galleryMode!=0&&InCollection(galleryIndex)!=(galleryMode==1);i++)
+    galleryIndex=CardRail.Index(galleryIndex+direction,db.cards.Length);
    var card=db.cards[galleryIndex];
    var p=Panel();
    Txt(p,"CARD EFFECTS     /     "+(galleryIndex+1)+" OF "+db.cards.Length,U("SignatureGallery/Txt_CARD_EFFECTS"),Teal);
-   Face(p,galleryIndex,U("SignatureGallery/Face"));
+   var print=Face(p,galleryIndex,U("SignatureGallery/Face"),false,()=>GalleryCard(galleryIndex));
+   if(!InCollection(galleryIndex))print.gameObject.AddComponent<CanvasGroup>().alpha=.42f;
+   ActionKey(p,new[]{"ALL","OWNED","MISSING"}[galleryMode]+"   "+collected+" / "+db.cards.Length,271,61,355,()=>{galleryMode=(galleryMode+1)%3;GalleryCard(galleryIndex);});
+   ActionKey(p,foilGallery?"FOIL":"NORMAL",269,742,268,()=>{foilGallery=!foilGallery;galleryMode=0;GalleryCard(galleryIndex);});
+   MediaLabel(p,"x"+Owned(galleryIndex)+"   /   "+new[]{"STARTER","FIXED SET","STORY","PACK"}[Get("source."+galleryIndex)],1311,63,434,45,Gold);
    Txt(p,card.title,U("SignatureGallery/Txt_cardtitle"),Gold);
    Txt(p,card.code+"   /   "+card.kind,U("SignatureGallery/Txt"));
    var center=new Vector2(1030,453);

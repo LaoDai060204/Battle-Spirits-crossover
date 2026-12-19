@@ -7,14 +7,16 @@ namespace BattleSpiritsCrossover {
   bool flipped,showTerms,symbols,hideTray;
   int candidate;
   static readonly Color Silver=new Color(.8f,.86f,.9f,.32f);
+  readonly List<System.Action> hudPass=new List<System.Action>();
   void Board(){
+   hudPass.Clear();
    var d=duel;
    bool mine=d.active==d.me,control=d.Actor==d.me,blocking=control&&d.window==2;
    string step=d.flash?"FLASH "+(d.window==1?"I":"II"):d.window==2?"BLOCK":d.attack?"ATTACK":"MAIN";
    Box(root,U("Battle/Box"),new Color(.105f,.105f,.112f,.48f));
    Img(root,glow,U("Battle/Img_glow"),new Color(.62f,.61f,.58f,.32f));
    var seal=Node(root,"Playmat",U("Battle/Node_Playmat")).gameObject.GetComponent<FieldSigil>();
-   seal.raycastTarget=false;seal.style=Get("mat");seal.tint=Silver;
+   seal.raycastTarget=false;seal.style=Look("mat");seal.tint=Silver;
    seal.danger=d.me.life<=2?1:d.bot.life<=2?0:-1;
    var edges=Node(root,"Duel perimeter",U("Battle/Lights")).GetComponent<StageLines>();
    edges.frozen=Get("backgroundQuality",1)==0;edges.enemyTurn=!mine;edges.attacking=d.attack;
@@ -54,15 +56,24 @@ namespace BattleSpiritsCrossover {
     var ray=Node(root,"Attack path",U("Battle/Node_Attack_path")).gameObject.GetComponent<AttackPath>();
     ray.raycastTarget=false;ray.source=from;ray.destination=target;ray.hue=mine?Teal:Red;ray.guarded=d.blocker!=null;
    }
+   foreach(var draw in hudPass)draw();hudPass.Clear();
    if(viewing!=null){HandFan();ReplayControls();return;}
    RecordBoard();ObserveBoard();
    bool prompt=control&&(blocking||d.flash);
    if(!prompt)hideTray=false;
+   if(d.flash&&!hideTray){
+    Tile(root,800,450,1600,900,new Color(0,0,.04f,.65f));
+    MediaLabel(root,control?"YOUR FLASH":"OPPONENT FLASH",800,164,700,66,control?Teal:Red);
+   }
    if(prompt&&!hideTray)Reactions(blocking);
    else HandFan();
    if(focus!=null)InPlayPrint(focus);
    else if(d.pending!=null)EffectPanel();
    Commands(control,blocking,prompt);
+   if(quiz!=null){
+    MediaLabel(root,quiz.goal,800,137,860,42,Gold);
+    ActionKey(root,"RESET",1377,140,200,()=>StartQuiz(quiz));
+   }
   }
   Vector2 TargetPoint(Piece block,bool mine){
    if(block!=null&&locations.TryGetValue(block,out var pt))return pt;
@@ -98,7 +109,7 @@ namespace BattleSpiritsCrossover {
    Img(root,Gate(),U("SideHud/Img_Gate",y:deckY-31),Silver);
    var pile=Node(root,"Deck",U("SideHud/Node_Deck",y:deckY));
    pile.localRotation=Quaternion.Euler(0,0,top?-38:38);
-   Sleeve(pile,top?0:Get("skin"),U("SideHud/Sleeve"));
+   Sleeve(pile,top?0:Look("skin"),U("SideHud/Sleeve"));
    Txt(root,p.deck.Count.ToString(),U("SideHud/Txt_pdeckCountToString",y:deckY+29));
    int ty=top?53:600;
    Box(root,U("SideHud/Box__3",y:ty),new Color(0,0,0,.38f));
@@ -123,8 +134,16 @@ namespace BattleSpiritsCrossover {
     var u=d.me.hand[(offset+i)%n];float x=1450-(limit-1-i)*inc;
     float a=i-(limit-1)*.5f;
     float y=(u==focus?637:714)+a*a*2;
-    if(viewing==null&&d.Actor==d.me&&(d.CanFlash(u)||d.CanPlay(u)))Img(root,glow,U("HandFan/Img_glow",x:x-54,y:y-60),Teal);
+    if(viewing==null&&d.Actor==d.me&&(d.CanFlash(u)||Payable(u)))Img(root,glow,U("HandFan/Img_glow",x:x-54,y:y-60),Teal);
     var card=Face(root,u.id,U("HandFan/Face",x:x,y:y),false,()=>Choose(u));
+    if(viewing==null&&!smoke){
+     var pulse=card.GetComponent<Pulse>();
+     var hint=MediaLabel(root,"COST "+u.card.cost+"  >  "+d.me.Fee(u),(int)x+58,605,227,42,Gold);
+     hint.gameObject.SetActive(false);
+     pulse.onHover+=()=>{if(!hint||busy)return;hint.gameObject.SetActive(true);hint.transform.SetAsLastSibling();};
+     pulse.leave=()=>{if(hint)hint.gameObject.SetActive(false);};
+     pulse.liftHand=true;
+    }
     if(focus==u)picked=card;
     card.localRotation=Quaternion.Euler(0,0,-a*4);
     bool dealing=Time.unscaledTime-born<.035f&&!smoke;

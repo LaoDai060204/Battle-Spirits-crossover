@@ -60,7 +60,7 @@ public sealed partial class Arena {
   Txt(p,c.Rule,U("Inspect/Txt_cRule"));
   Txt(p,c.code+"   /   FOIL × "+Get("foil"+id),U("Inspect/Txt_FOIL"),Teal);
   Btn("ZOOM ART",U("Inspect/Btn_ZOOM_ART"),()=>{Close();var m=Panel();Art(m,id,U("Inspect/Art__2"));Btn("DETAILS",U("Inspect/Btn_DETAILS"),()=>{Close();Inspect(id);},true,m);},false,p);
-  Btn("FLIP",U("Inspect/Btn_FLIP"),()=>{Close();var m=Panel();Sleeve(m,Get("skin"),U("Inspect/Sleeve"));Btn("FRONT",U("Inspect/Btn_FRONT"),()=>{Close();Inspect(id);},false,m);},false,p);
+  Btn("FLIP",U("Inspect/Btn_FLIP"),()=>{Close();var m=Panel();Sleeve(m,Look("skin"),U("Inspect/Sleeve"));Btn("FRONT",U("Inspect/Btn_FRONT"),()=>{Close();Inspect(id);},false,m);},false,p);
  }
  int Key(){
   int id=Get("key"+side,keys[side]);
@@ -126,13 +126,17 @@ public sealed partial class Arena {
   Btn("KEY CARD",U("Edit/Btn_KEY_CARD"),()=>{if(d[pick]>0){Checkpoint();draftKey=pick;Refresh();}});
   Btn("DETAILS",U("Edit/Btn_DETAILS"),()=>Inspect(pick));
   Btn("SAVE   /   "+total+" CARDS",U("Edit/Btn_SAVE"),()=>{
+   SaveDesk(d);
+  },true);
+  ActionKey(root,"GRID",218,739,228,()=>{classic=false;Refresh();});
+ }
+ void SaveDesk(int[] d){
    if(!db.Legal(d)){Txt(Panel(),"Use 40 to 60 cards, up to 3 copies each",U("Edit/Txt_Use_40_to_60_cards_up_to_3"));return;}
    Set("key"+side,draftKey>=0&&d[draftKey]>0?draftKey:Key());
    if(!smoke&&!files.Write("Deck/"+DeckFile.Names[side]+".bscdeck",DeckFile.Encode(db,d))){
     Txt(Panel(),"Cannot save deck. Check Deck folder permissions.",U("Edit/Txt_Use_40_to_60_cards_up_to_3"));return;
    }
    PlayerPrefs.SetString("club1.deck"+side,string.Concat(d));Set("side",side);Open("DeckEditor");
-  },true);
  }
 }
 }

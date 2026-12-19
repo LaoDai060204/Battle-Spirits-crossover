@@ -19,6 +19,7 @@ static class Simulation {
   broken.cards[0]=new Card{code="../outside",title="Test",kind="Spirit",copies=db.cards[0].copies};
   Assert(!Catalog.ValidCatalog(broken),"invalid card path");
   Console.WriteLine("Catalog guards passed");
+  StudioChecks.Run(db,Path.GetFullPath(Path.Combine(Path.GetDirectoryName(Path.GetFullPath(args[0])),"../../..")));
   CardEffectChecks.Run(db);
   ReplayChecks.Run(db,args.Length==3&&args[1]=="--write-demo"?args[2]:null);
   DeckFiles.Verify(db,Path.GetFullPath(Path.Combine(Path.GetDirectoryName(Path.GetFullPath(args[0])),"../../..")));

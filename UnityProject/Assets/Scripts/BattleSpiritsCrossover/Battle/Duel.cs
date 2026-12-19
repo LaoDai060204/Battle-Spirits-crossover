@@ -44,6 +44,7 @@ public class Piece {
 public class Player {
  internal Player(){}
  public int life=5,stock=4,reserve=4,count;
+ public bool keepSoul;
  public bool soul=true,hurt,acted,phoenixHit,poppyDraw;
  public Piece soulHost;
  public List<Piece> deck=new List<Piece>(),hand=new List<Piece>(),field=new List<Piece>(),trash=new List<Piece>();
@@ -59,12 +60,12 @@ public class Player {
  public int BP(Piece u)=>Math.Max(0,(u.high?u.card.high:u.card.bp)+u.boost);
  public int Fee(Piece u){
   int n=field.Count(v=>v.card.side==u.card.side);
-  if(u.card.SoulMagic&&n>0&&soul)return 1;
+  if(!keepSoul&&u.card.SoulMagic&&n>0&&soul)return 1;
   return Math.Max(0,u.card.cost-Math.Min(u.card.reduce,n));
  }
  public void Spend(Piece u){
   int fee=Fee(u);
-  if((u.card.SoulMagic&&field.Any(v=>v.card.side==u.card.side))||fee==reserve)soul=false;
+  if((!keepSoul&&u.card.SoulMagic&&field.Any(v=>v.card.side==u.card.side))||fee==reserve)soul=false;
   reserve-=fee;
  }
  public void Leave(Piece u){
@@ -91,17 +92,17 @@ public partial class Duel {
  public bool CanPlay(Piece u)=>!over&&u!=null&&!attack&&active.hand.Contains(u)
   &&(u.card.kind=="Magic"||active.field.Count<20)&&active.reserve>=active.Fee(u)+u.card.Minimum;
  public bool CanFlash(Piece u)=>!over&&flash&&u!=null&&priority.hand.Contains(u)&&u.card.kind=="Magic"&&priority.reserve>=priority.Fee(u);
- public bool Play(Piece u,Piece pick=null){
+ public bool Play(Piece u,Piece pick=null,bool skipOptional=false){
   if(!CanPlay(u)||pick!=null&&!Choices(u,false).Contains(pick))return false;
   var p=active;
-  bool paySoul=u.skill=="lum"&&p.soul&&p.Fee(u)>0&&other.field.Any(v=>Fighter(v)&&other.BP(v)>3000&&other.BP(v)<=4000);
+  bool paySoul=!p.keepSoul&&u.skill=="lum"&&p.soul&&p.Fee(u)>0&&other.field.Any(v=>Fighter(v)&&other.BP(v)>3000&&other.BP(v)<=4000);
   p.Spend(u);if(paySoul)p.soul=false;p.hand.Remove(u);
   Report(u.card.title+"   /   "+u.card.kind);
   if(u.card.kind=="Magic"){p.trash.Add(u);Magic(p,other,u,false,pick);}
   else {
    u.cores=u.card.Minimum;p.reserve-=u.cores;p.field.Add(u);
-   if(u.cores>0&&p.soul&&(p.reserve==0||u.skill=="raraia")){p.soulHost=u;p.soul=false;}
-   Summon(p,other,u,pick,paySoul);
+   if(u.cores>0&&p.soul&&(p.reserve==0||!p.keepSoul&&u.skill=="raraia")){p.soulHost=u;p.soul=false;}
+   Summon(p,other,u,pick,paySoul,skipOptional);
   }
   return true;
  }
@@ -126,8 +127,8 @@ public partial class Duel {
  void Bottom(Player p,int n){
   for(int i=0;i<n&&p.hand.Count>0;i++){var x=p.hand.OrderByDescending(z=>z.card.cost).First();p.hand.Remove(x);p.deck.Add(x);}
  }
- void Summon(Player p,Player q,Piece u,Piece pick=null,bool paySoul=false){
-  ClubSummon(p,q,u,pick);
+ void Summon(Player p,Player q,Piece u,Piece pick=null,bool paySoul=false,bool skipOptional=false){
+  if(!skipOptional)ClubSummon(p,q,u,pick);
   switch(u.skill){
    case "draw":DrawCards(p,1);break;
    case "seek":case "search":case "aster":RevealThree(p,q,u);break;

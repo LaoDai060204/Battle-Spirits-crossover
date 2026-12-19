@@ -44,10 +44,10 @@ namespace BattleSpiritsCrossover {
    Plate(0,0,span,h,silver,new Color(.23f,.32f,.41f));
    Plate(0,h*.54f,span,h,Color.Lerp(silver,shade,.6f),silver);
    Plate(rail,1,span-rail,h-1,rim,Color.Lerp(shade,rim,.58f));
-   Color upper=Color.Lerp(new Color(.09f,.14f,.17f),new Color(.35f,.205f,.01f),energy);
+   Color upper=Color.Lerp(new Color(.09f,.14f,.17f),new Color(1,.79f,.29f),energy);
    float border=major?5:2;
-   Plate(rail+4,border,span-rail-4,h-border,upper,shade);
-   Plate(rail+4,h*.47f,span-rail-4,h-border,shade,Color.Lerp(shade,rim,.12f));
+   Plate(rail+4,border,span-rail-4,h-border,upper,Color.Lerp(shade,new Color(1,.48f,.1f),energy));
+   Plate(rail+4,h*.47f,span-rail-4,h-border,Color.Lerp(shade,new Color(.68f,.22f,.03f),energy),Color.Lerp(shade,rim,.56f*energy));
    Plate(rail,0,span-rail,1,ice,ice);
    if(major){
     Plate(3,4,rail-2,h*.48f,ice,silver);

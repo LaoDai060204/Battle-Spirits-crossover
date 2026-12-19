@@ -1,0 +1,136 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Linq;
+using UnityEngine;
+using UnityEngine.UI;
+using UnityEngine.EventSystems;
+namespace BattleSpiritsCrossover {
+ public sealed partial class Arena {
+  RawImage Tile(Transform p,int x,int y,int w,int h,Color c,Texture image=null){
+   var t=Img(p,image?image:Texture2D.whiteTexture,U("Modal/Box"),c);
+   PlaceUI(t.rectTransform,x,y,w,h);t.raycastTarget=false;return t;
+  }
+  RectTransform Mini(Transform p,int id,int x,int y,int w,Action click=null){
+   var r=Face(p,id,U("SignatureGallery/Face"),false,click);
+   var pic=CardImage(id);
+   return PlaceUI(r,x,y,w,Mathf.RoundToInt(w*(float)pic.height/pic.width));
+  }
+  static bool Rare(Card c)=>PackRules.Rare(c);
+  int Owned(int id){
+   return Mathf.Clamp(acquired[id],0,3);
+  }
+  string Grant(int id,string origin){
+   int copies=Owned(id);
+   if(copies>=3){Set("gold",gold+30);return "+30 G";}
+   acquired[id]=copies+1;Set("owned."+db.cards[id].code,copies+1);Set("source."+id,origin=="Story"?2:origin=="Set"?1:3);
+   return copies==0?"NEW":"x"+(copies+1);
+  }
+  int shopTab;
+  void Market(){
+   for(int i=0;i<3;i++){
+    int k=i;ActionKey(root,new[]{"BOOSTER PACKS","FIXED SETS","COSMETICS"}[i],370+430*i,170,406,()=>{shopTab=k;Refresh();},i==shopTab);
+   }
+   if(shopTab==0){
+    for(int i=0;i<4;i++){
+     int k=i,x=260+i*360;
+     Tile(root,x,431,315,386,pack==i?Gold:tones[i]);
+     Tile(root,x,431,308,379,Ink);
+     Mini(root,keys[i],x,394,185,()=>{pack=k;Refresh();});
+     ActionKey(root,Title(i),x,574,297,()=>{pack=k;Refresh();},pack==i);
+    }
+    MediaLabel(root,"5 CARDS   /   5% X-RARE PER DRAW   /   GUARANTEED BY PACK 10   /   "+Get("pity")+" OF 10",800,666,1420,42,White);
+    Tile(root,800,704,800,6,Ink);int width=Get("pity")*80;if(width>0)Tile(root,400+width/2,704,width,6,Gold);
+    ActionKey(root,"x1   /   300 G",580,766,387,()=>BuyPacks(1),true);
+    ActionKey(root,"x5   /   1,500 G",1020,766,387,()=>BuyPacks(5));
+    if(Get("bonusPacks")>0)ActionKey(root,"FREE PACK  x"+Get("bonusPacks"),222,762,280,()=>BuyPacks(1,true));
+    ActionKey(root,"COLLECTION",220,846,305,()=>GalleryCard(keys[pack]));
+   }else if(shopTab==1){
+    for(int i=0;i<4;i++){
+     int k=i,y=299+i*141;
+     Tile(root,800,y,1360,128,Ink);Mini(root,keys[i],208,y,79);
+     MediaLabel(root,Title(i)+"   /   "+Pool(i).Length+" TYPES   x3",537,y,520,50,White);
+     void Bundle(bool coins){
+      if(Pool(k).All(id=>Owned(id)>=3)){Notice("Set complete");return;}
+      if(coins?gold<6000:bc<600){Notice("Insufficient funds");return;}
+      if(coins)Set("gold",gold-6000);else Set("bc",bc-600);
+      foreach(int id in Pool(k))for(int left=3-Owned(id);left>0;left--)Grant(id,"Set");
+      Refresh();Notice(Title(k)+"   /   COMPLETE");
+     }
+     ActionKey(root,"6,000 G",999,y,284,()=>Bundle(true));ActionKey(root,"600 BC",1303,y,270,()=>Bundle(false),true);
+    }
+   }else{
+    string[] labels={"PLAYMAT","SLEEVE","AVATAR","VOICE"};
+    for(int i=0;i<4;i++){
+     int k=i,y=292+i*139;
+     Tile(root,800,y,1320,120,Ink);
+     MediaLabel(root,labels[i]+"    /    PRISM EDITION",475,y,570,50,Teal);
+     if(i==3&&Get("prism3")==1)
+      ActionKey(root,names[Get("voicePack")%6]+"  >",758,y,195,()=>{Set("voicePack",(Get("voicePack")+1)%6);Refresh();});
+
+     bool paid=Get("prism"+i)>0;
+     ActionKey(root,paid?(Get("style"+i)>0?"EQUIPPED":"EQUIP"):"UNLOCK   /   150 BC",1110,y,454,()=>{
+      if(!paid){if(bc<150){Notice("Insufficient BC");return;}Set("bc",bc-150);Set("prism"+k,1);}
+      Set("style"+k,1-Get("style"+k));Refresh();
+     },paid);
+    }
+   }
+  }
+  void Notice(string message){MediaLabel(Panel(),message,800,421,1200,130,Gold);}
+  void BuyPacks(int count,bool reward=false){
+   if(!reward&&gold<PackRules.Price*count){Notice("Insufficient gold");return;}
+   int pity=Get("pity");
+   var cards=PackRules.Draw(db.cards,pack,count,ref pity,n=>UnityEngine.Random.Range(0,n));
+   if(cards.Length==0){Notice("Check pack data");return;}
+   if(reward)Set("bonusPacks",Get("bonusPacks")-1);else Set("gold",gold-PackRules.Price*count);
+   var draws=new List<(int id,string badge)>();
+   foreach(int id in cards){
+    string label=Grant(id,"Pack");
+    int past=Get("foil"+id);
+    draws.Add((id,(past==0?"NEW FOIL   ":"")+label));
+    Set("foil"+id,past+1);
+   }
+   Set("pity",pity);Refresh();
+   void Show(int index,bool opened){
+    Close();var p=Panel();
+    MediaLabel(p,Title(pack)+"    /    PACK "+(index+1)+" OF "+count,800,150,1170,65,Gold);
+    if(!opened){
+     Tile(p,800,431,284,410,tones[pack]);
+     Mini(p,keys[pack],800,431,266,()=>Show(index,true));
+     ActionKey(p,"TEAR OPEN",800,728,390,()=>Show(index,true),true);return;
+    }
+    var flips=new List<Action>();
+    for(int i=0;i<5;i++){
+     var row=draws[index*5+i];int x=238+i*281;
+     var back=Tile(p,x,427,234,340,White,skins);back.uvRect=UV(skins,423,286,326,469);
+     void Flip(){
+      if(!back||!back.enabled)return;
+      back.enabled=false;
+      bool rareCard=Rare(db.cards[row.id]);
+      if(rareCard){Tile(p,x,427,244,355,Gold);audioOut.PlayOneShot(chime?chime:tick);}
+      var front=Mini(p,row.id,x,427,234);
+      StartCoroutine(FlipIn(front));
+      MediaLabel(p,(rareCard?"X-RARE    ":"")+row.badge,x,643,250,48,rareCard?Gold:Teal);
+     }
+     flips.Add(Flip);
+     back.raycastTarget=true;
+     back.gameObject.AddComponent<Button>().onClick.AddListener(Flip);
+     StartCoroutine(Fly(back.rectTransform,x,427,i*.045f));
+    }
+    ActionKey(p,"REVEAL ALL",584,749,343,()=>flips.ForEach(f=>f()),true);
+    ActionKey(p,index+1<count?"NEXT PACK":"DONE",1005,749,343,()=>{if(index+1<count)Show(index+1,false);else Close();});
+   }
+   Show(0,false);
+  }
+  IEnumerator Fly(RectTransform r,float x,float y,float delay){
+   for(float t=-delay;r&&t<1;t+=Time.unscaledDeltaTime*3){
+    r.anchoredPosition=Vector2.Lerp(new Vector2(800,-450),new Vector2(x,-y),Mathf.SmoothStep(0,1,t));yield return null;
+   }
+   if(r)r.anchoredPosition=new Vector2(x,-y);
+  }
+  IEnumerator FlipIn(RectTransform r){
+   for(float t=0;r&&t<1;t+=Time.unscaledDeltaTime*5){r.localScale=new Vector3(Mathf.Sin(t*1.57f),1,1);yield return null;}
+   if(r)r.localScale=Vector3.one;
+  }
+ }
+}

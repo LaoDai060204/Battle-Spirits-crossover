@@ -8,7 +8,7 @@ namespace BattleSpiritsCrossover {
    float width=748f*tex.width/tex.height;
    var panel=Node(root,"Inspection",U("Inspection/Node_Inspection",w:width));
    Box(panel,U("Inspection/Box",w:width+8),Gold).raycastTarget=true;
-   if(flipped)Sleeve(panel,duel.bot.field.Contains(u)||duel.bot.trash.Contains(u)?0:Get("skin"),U("Inspection/Sleeve",w:width));
+   if(flipped)Sleeve(panel,duel.bot.field.Contains(u)||duel.bot.trash.Contains(u)?0:Look("skin"),U("Inspection/Sleeve",w:width));
    else Img(panel,tex,U("Inspection/Img_tex",w:width));
    Btn("ZOOM ART",U("Inspection/Btn_ZOOM_ART"),()=>{
     var m=Panel();Art(m,id,U("Inspection/Art"));
@@ -69,7 +69,7 @@ namespace BattleSpiritsCrossover {
    for(int j=0;j<count;j++){
     int k=j+start;
     var u=list[k];float x=1030+(j-(count-1)*.5f)*144-52;
-    if(candidate==k&&(focus==null||focus==u))Box(root,U("Reactions/Box__3",x:x-5),Gold);
+    Box(root,U("Reactions/Box__3",x:x-5),candidate==k?Gold:Teal);
     Face(root,u.id,U("Reactions/Face",x:x),false,()=>{candidate=k;Choose(u);});
     Img(root,plate,U("Reactions/Img_plate",x:x),Ink);
     Txt(root,blocking?duel.me.BP(u)+" BP":"COST "+duel.me.Fee(u),U("Reactions/Txt_BP",x:x),White);
@@ -112,13 +112,13 @@ namespace BattleSpiritsCrossover {
     return;
    }
    if(control&&d.window==0&&d.active==d.me){
-    if(u!=null&&d.CanPlay(u))Btn("PLAY   /   "+(d.me.Fee(u)+u.card.Minimum),U("Commands/Btn_PLAY"),()=>AskEffect(u,false),true);
+    if(u!=null&&Payable(u))Btn("PLAY   /   "+(d.me.Fee(u)+u.card.Minimum),U("Commands/Btn_PLAY"),()=>AskEffect(u,false),true);
     else if(u!=null&&d.CanAttack(u))Btn("ATTACK",U("Commands/Btn_ATTACK"),()=>{
      if(d.Declare(u)){next=Time.unscaledTime+.6f;ClearPick();}
     },true);
     else if(u!=null&&!d.attack&&d.me.field.Contains(u)){
      if(d.CanRecycle(u))Btn("RECYCLE",U("Commands/Btn_RECYCLE"),()=>{if(d.Recycle(u))ClearPick();},true);
-     if(u.cores<u.card.level&&d.me.reserve>0)Btn("+ CORE",U("Commands/Btn_CORE"),()=>{d.Core(u,1);Refresh();});
+     if(u.cores<u.card.level&&d.me.reserve>0)Btn("+ CORE",U("Commands/Btn_CORE"),()=>{if(d.Core(u,1))PlaySample("chipsHandle2",1+.12f*u.cores,.65f);Refresh();});
      if(u.cores>0)Btn(u.cores==u.card.Minimum?"RECALL":"- CORE",U("Commands/Btn_RECALL"),()=>RemoveCore(u));
     }else if(u!=null&&d.me.hand.Contains(u)){
      Txt(root,d.attack?"Main Step only":d.me.field.Count>=20&&u.card.kind!="Magic"?"Field full":"Need "+(d.me.Fee(u)+u.card.Minimum)+" cores",U("Commands/Txt_Main_Step_only"),Gold);
@@ -129,9 +129,13 @@ namespace BattleSpiritsCrossover {
     },true);
    }else Txt(root,u==null?"RESOLVING":"Close card to resume",U("Commands/Txt_RESOLVING"),Teal);
   }
+  System.Collections.IEnumerator Blink(UnityEngine.UI.Text warning){
+   while(warning){warning.color=Color.Lerp(Red,White,.43f+.43f*Mathf.Sin(Time.unscaledTime*8));yield return null;}
+  }
   void RemoveCore(Piece u){
    if(u.cores!=u.card.Minimum){duel.Core(u,-1);Refresh();return;}
-   var p=Panel();Txt(p,"Deplete "+u.card.title+" and send it to Trash?",U("RemoveCore/Txt_Deplete"));
+   var p=Panel();var warn=Txt(p,"LAST CORE   /   Send "+u.card.title+" to Trash?",U("RemoveCore/Txt_Deplete"),Red);
+   StartCoroutine(Blink(warn));
    Btn("CONFIRM",U("RemoveCore/Btn_CONFIRM"),()=>{duel.Core(u,-1);ClearPick();},true,p);
   }
  }

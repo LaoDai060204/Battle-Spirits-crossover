@@ -1,6 +1,6 @@
 # Stability gate · 2026-12-19
 
-See [QA_VALIDATION.json](QA_VALIDATION.json) for the latest checks and [Windows.md](Windows.md) for the full command. The Windows console transcript confirms successful Editor validation, Play Mode, Win64 build and standalone smoke test. Raw logs and the exact local commit were not supplied. Keep the feature freeze until visual checks are complete. Record hardware, resolution, commit and measured FPS with the logs before tagging.
+[Checklist33.md](Checklist33.md) records the new scope. The previous laptop run predates these changes. Repeat [Windows.md](Windows.md) before declaring the updated player verified.
 
 ## Fault checks on a disposable copy
 

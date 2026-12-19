@@ -83,7 +83,7 @@ namespace BattleSpiritsCrossover {
    backgroundMaterial.SetFloat("_Theme",id);
    backgroundMaterial.SetFloat("_Field",battle?1:0);
    backgroundMaterial.SetColor("_Tone",tone);
-   backgroundMaterial.SetColor("_Rim",rim);
+   backgroundMaterial.SetColor("_Rim",Get("style0")==1?Gold:rim);
    nextDraw=0;
    TickPlaymat();
   }

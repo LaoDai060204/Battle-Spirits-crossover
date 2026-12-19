@@ -43,7 +43,7 @@ namespace BattleSpiritsCrossover {
   IEnumerator Deal(RectTransform face,float delay){
    Vector2 end=face.anchoredPosition;
    Quaternion rot=face.localRotation;
-   for(float p=-delay;p<1&&face;p+=Time.unscaledDeltaTime*3.6f){
+   for(float p=-delay;p<1&&face;p+=Time.unscaledDeltaTime/.15f){
     float q=Mathf.Pow(1-Mathf.Max(0,p),3);
     face.anchoredPosition=end+new Vector2(125,-238)*q;
     face.localRotation=rot*Quaternion.Euler(0,0,-25*q);

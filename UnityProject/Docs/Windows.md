@@ -17,7 +17,7 @@ Dùng Unity Hub cài **6000.0.24f1**, Windows Build Support và kích hoạt Edi
 
 PlayCheck gọi CheckCompilation.ps1, chạy Play Mode trong Boot rồi gọi BuildCheck.ps1 để build và mở Crossover.exe. Đóng Editor trước. Nếu cần gói video, chạy `python Tools/Media/restore_movies.py` trước khi build.
 
-Hai lượt kiểm tra chờ Addressables, đọc Spine và kiểm tra 42 mesh. Luồng tự động gọi sự kiện nút ở Menu, Deck Builder, Edit Deck, Free Battle, Start Battle, Rematch và Customization. Hai bot dùng bộ mẫu. Replay dùng hai khung đầu của Demo.json qua hàm Jump. Không ghi tiến độ. Bài kiểm tra bỏ qua thoại, phim và thao tác chuột vật lý.
+Hai lượt kiểm tra chờ Addressables, đọc Spine và kiểm tra 42 mesh. Luồng tự động gọi sự kiện nút ở Menu, Deck Builder, Edit Deck, Free Battle, Start Battle, Rematch và Customization. Kiểm tra thêm TEST HAND, REDRAW, mở gói, REVEAL ALL và RESET trong Battle Suki Quiz. Hai bot dùng bộ mẫu. Replay dùng hai khung đầu của Demo.json qua hàm Jump. Không ghi tiến độ. Bài kiểm tra bỏ qua thoại, phim và thao tác chuột vật lý.
 
 Đọc Logs/Play-*.log và Logs/Smoke-*.log. Mỗi lượt cần mã thoát 0 và CLUB_SMOKE_PASS. CLUB_SMOKE_AVG_FPS đo trung bình toàn luồng kể cả tải, không phải FPS riêng trong trận. Thời gian chờ cho Editor là 15 phút, cho game là 5 phút. Các bản build nằm trong Builds/Windows-*/Crossover.exe.
 

@@ -20,7 +20,7 @@ namespace BattleSpiritsCrossover.EditorTools {
     Directory.CreateDirectory(Path.GetDirectoryName(path));
     File.Copy(Path.Combine(root,file),path,true);
    }
-   foreach(string file in new[]{"replay/Demo.json","Data/config.conf","Data/cards_Alt.json","Data/DuelLinks_NPC_NAME.json","Data/DuelLinks_Profile.json","Data/pack/Catalog.json","Data/locales/en-US/cards.json",
+   foreach(string file in new[]{"Data/Windbot/Profiles.json","Puzzle/CardEffect/Challenges.json","replay/Demo.json","Data/config.conf","Data/cards_Alt.json","Data/DuelLinks_NPC_NAME.json","Data/DuelLinks_Profile.json","Data/pack/Catalog.json","Data/locales/en-US/cards.json",
      "specials/CardSignatures.json","Platforms/StandaloneWindows64/MonsterCutin/index.json"})Copy(file);
    foreach(string name in DeckFile.Names){
     Copy("Deck/Starter/"+name+".bscdeck");

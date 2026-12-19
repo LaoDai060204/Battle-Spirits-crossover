@@ -2,6 +2,10 @@ using System;
 using System.Linq;
 namespace BattleSpiritsCrossover {
  // Plans from visible pieces, own hand and public counts. No deck-order queries.
+ [Serializable] public sealed class BotProfile {
+  public string name="Standard";
+  public int stars=1,rush,guard,removal,bank,ramp,tempo,adaptive;
+ }
  public static class ClubBot {
   static int Removal(Piece u,Player p,Player q){
    int cap=u.skill=="strike"?5:u.skill=="mighty"?3+p.field.Count(v=>v.card.code.StartsWith("26RCB")):u.skill=="thorn"&&p.hurt?7:4;
@@ -39,14 +43,14 @@ namespace BattleSpiritsCrossover {
    }
    return value+best*9/10+left;
   }
-  public static void Act(Duel d){
+  public static void Act(Duel d,BotProfile style=null){
    if(d.over)return;
    if(d.window==4){d.Resolve();return;}
    var p=d.Actor;var q=p==d.me?d.bot:d.me;
    if(d.window==2){
     var legal=p.field.Where(d.Ready).OrderBy(p.BP).ToArray();
     var guard=legal.FirstOrDefault(x=>p.BP(x)>d.Power)??legal.FirstOrDefault(x=>p.BP(x)==d.Power);
-    if(guard==null&&(d.Forced||p.life<=1+q.field.Count(d.Ready)))guard=legal.FirstOrDefault();
+    if(guard==null&&(style?.guard==1||d.Forced||p.life<=1+q.field.Count(d.Ready)))guard=legal.FirstOrDefault();
     d.Defend(guard);return;
    }
    if(d.flash){
@@ -66,11 +70,26 @@ namespace BattleSpiritsCrossover {
    if(!d.attack){
     var reef=p.field.FirstOrDefault(d.CanRecycle);
     if(reef!=null&&d.Recycle(reef))return;
-    var plan=p.hand.Where(d.CanPlay).Select(x=>(x,v:Plan(x,p,q))).OrderByDescending(t=>t.v).FirstOrDefault();
+    int Score(Piece x){
+     int value=Plan(x,p,q);
+     if(style==null||value<=0)return value;
+     bool remove=Removal(x,p,q)>0;
+     bool clear=style.adaptive==1&&q.field.Count>=p.field.Count&&q.life>1;
+     if(remove)value+=style.removal+(clear?95:0);
+     if(x.card.bp>0)value+=style.rush*Math.Max(0,6-x.card.cost)+style.ramp*(x.card.cost-p.Fee(x)+x.card.reduce)+(style.adaptive==1&&!clear?60:0);
+     if(x.skill=="sea"||x.card.clubSkill=="readyGreen"||x.card.clubSkill=="boostEx")value+=style.tempo;
+     if(style.bank>0&&p.reserve<=p.Fee(x)+x.card.Minimum&&p.field.Count>0&&p.hand.Any(v=>v!=x&&v.card.kind=="Magic"))return 0;
+     return value;
+    }
+    if(style?.guard==1&&p.reserve>0){
+     var ready=p.field.FirstOrDefault(x=>x.card.bp>0&&!x.high&&x.card.level-x.cores<=p.reserve);
+     if(ready!=null&&d.Core(ready,1))return;
+    }
+    var plan=p.hand.Where(d.CanPlay).Select(x=>(x,v:Score(x))).OrderByDescending(t=>t.v).FirstOrDefault();
     if(plan.v>0&&d.Play(plan.x))return;
     var upgrade=p.field.Where(x=>!x.high&&x.card.bp>0&&x.card.level-x.cores<=p.reserve)
      .OrderByDescending(x=>(x.card.high-x.card.bp)/(x.card.level-x.cores)).FirstOrDefault();
-    if(upgrade!=null&&d.Core(upgrade,1))return;
+    if(upgrade!=null&&p.reserve>(style?.bank??0)&&d.Core(upgrade,1))return;
     d.attack=true;
    }
    var fighters=p.field.Where(d.CanAttack).ToArray();
@@ -78,7 +97,7 @@ namespace BattleSpiritsCrossover {
    bool lethal=fighters.Length>=guards+q.life;
    var a=fighters.OrderByDescending(x=>(x.skill=="sea"&&!x.used?50000:0)+(x.skill=="phoenix"&&x.high?30000:0)+p.BP(x)).FirstOrDefault();
    bool hold=!lethal&&fighters.Length==1&&p.life<=guards&&guards>0&&a!=null&&p.BP(a)<=q.field.Where(d.Ready).Max(q.BP)&&d.turn<16;
-   if(hold||a==null||!d.Declare(a))d.End();
+   if((hold&&(style?.rush??0)==0)||a==null||!d.Declare(a))d.End();
   }
  }
 }

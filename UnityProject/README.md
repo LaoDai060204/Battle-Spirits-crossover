@@ -1,6 +1,6 @@
 # Battle Spirits Crossover | Club edition
 
-[Trạng thái kiểm chứng](Docs/QA_VALIDATION.json) · Ngày 19/12/2026, máy Windows của người dùng đã qua kiểm tra tự động trong Editor và bản Win64. Còn chờ kiểm tra trực quan và đo hiệu năng. Chạy `.\PlayCheck.ps1` từ UnityProject trên Windows. [Gói phim tùy chọn](Video/Art/README.md).
+[33 mục cần kiểm tra](Docs/Checklist33.md) · [Báo cáo QA](Docs/QA_VALIDATION.json) · [Phim triệu hồi](Video/Art/README.md). Bản nâng cấp cần chạy lại `.\PlayCheck.ps1` trên Windows.
 
 [Build và kiểm tra Windows](Docs/Windows.md) · [Âm thanh](Docs/Sound.md)
 
@@ -49,7 +49,7 @@ Select **Free Battle**, choose one of six opponents, cycle your deck name and st
 
 In Attack Step, select a ready Spirit and ATTACK. In Flash windows pick an eligible Magic or pass. Two consecutive passes end a window. The defender can choose a blocker or take damage. A declared block starts a second window. If the player has no legal Flash or blocker the game advances automatically. Right-click or Escape cancels selection or opens the battle menu. Select a card twice for the full printed face.
 
-Story has three short chapters. Local League has six consecutive CPU opponents and saves round progress between wins. Customize changes sleeves, playmat color, avatar and AI speed. All cards are available from the outset. The shop awards cosmetic foil duplicates for local BC only.
+Story has three short chapters. Local League has six consecutive CPU opponents and saves round progress between wins. Customize changes sleeves, playmat color, avatar and AI speed. All cards are available from the outset. The shop offers five-card packs for 300 G, fixed sets and cosmetic upgrades. The starter recipes cover all 61 card codes. Foil progress is tracked separately.
 
 ## Decks and data
 

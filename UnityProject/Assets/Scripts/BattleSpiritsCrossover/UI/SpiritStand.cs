@@ -105,6 +105,7 @@ namespace BattleSpiritsCrossover {
     if(!arrivals.TryGetValue(u,out var bornAt))arrivals[u]=bornAt=Time.unscaledTime;
     var stand=pad.gameObject.GetComponent<SpiritStand>();
     stand.relief=Surface(sculpture,u.id,false,false,true);
+    outline.raycastTarget=aura.raycastTarget=sculpture.raycastTarget=false;
     if(stand.relief.figure){
      outline.enabled=aura.enabled=false;
      // The pedestal is foreshortened. Compensate so the camera image stays square.
@@ -119,20 +120,38 @@ namespace BattleSpiritsCrossover {
     stand.figure=rig;stand.shadow=shadow.rectTransform;stand.rise=bornAt;
     stand.button=button;stand.phase=x*.013f;stand.selected=selected;stand.spent=u.tired;
    }
+   var target=root.GetChild(root.childCount-1);
+   var pulse=target.GetComponent<Pulse>();
+   if(pulse&&u.card.bp>0&&!u.high){
+    var tip=MediaLabel(root,"+"+(u.card.level-u.cores)+" CORE   >   "+(u.card.high+u.boost)+" BP",(int)x,(int)y-102,327,38,Gold);
+    tip.gameObject.SetActive(false);
+    pulse.onHover+=()=>{if(tip){tip.gameObject.SetActive(true);tip.transform.SetAsLastSibling();}};
+    pulse.leave=()=>{if(tip)tip.gameObject.SetActive(false);};
+   }
+   bool shield=duel.bot.field.Contains(u)&&duel.flash&&duel.Protected(duel.bot,u);
+   if(shield){
+    var group=target.gameObject.AddComponent<CanvasGroup>();group.alpha=.46f;group.blocksRaycasts=false;
+   }
+   hudPass.Add(()=>{
    float wide=art!=null?Mathf.Min(110,span-3):breadth;
    float bottom=y+(art!=null?65:h*.5f);
    Box(root,U("FieldSpirit/Box__6",x:x-wide/2,y:bottom-42,w:wide),new Color(.02f,.03f,.04f,.87f));
    Txt(root,"Lv"+u.Level+"   "+(u==duel.me.soulHost||u==duel.bot.soulHost?"S":"C")+u.cores,U("FieldSpirit/Txt_Lv",x:x-wide*.5f,y:bottom-42,w:wide),tint);
-   Txt(root,u.card.bp>0?bp.ToString():"NEXUS",U("FieldSpirit/Txt_NEXUS",x:x-wide*.5f,y:bottom-25,w:wide),White);
+   Txt(root,u.card.bp>0?bp.ToString():"NEXUS",U("FieldSpirit/Txt_NEXUS",x:x-wide*.5f,y:bottom-25,w:wide),bp>(u.high?u.card.high:u.card.bp)?Color.green:bp<(u.high?u.card.high:u.card.bp)?Red:White);
    if(u.boost!=0){
     Img(root,plate,U("FieldSpirit/Img_plate",x:x-wide/2,y:y-14,w:wide),Ink);
     Txt(root,u.boost.ToString("+0;-0;0"),U("FieldSpirit/Txt_000",x:x-wide/2,y:y-14,w:wide),u.boost>0?Teal:Red);
    }
-   if(symbols||u.tired||u==duel.blocker){
-    string label=u==duel.blocker?"BLOCK":u.tired?"REST":"COST "+u.card.cost;
+   if(u==duel.me.soulHost||u==duel.bot.soulHost){
+    var soul=Tile(root,(int)(x-wide*.41f),(int)bottom-33,11,11,Gold);
+    soul.rectTransform.localRotation=Quaternion.Euler(0,0,45);
+   }
+   if(shield||symbols||u.tired||u==duel.blocker){
+    string label=shield?"PROTECTED":u==duel.blocker?"BLOCK":u.tired?"REST":"COST "+u.card.cost;
     Img(root,plate,U("FieldSpirit/Img_plate__2",x:x-wide/2,y:y-h*.5f,w:wide),Ink);
     Txt(root,label,U("FieldSpirit/Txt_label",x:x-wide/2,y:y-h*.5f,w:wide),Gold);
    }
+   });
   }
  }
 }

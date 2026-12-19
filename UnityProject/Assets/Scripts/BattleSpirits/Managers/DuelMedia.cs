@@ -20,6 +20,7 @@ namespace BattleSpiritsCrossover {
   }
   void Speak(int who,string cue){
    if(smoke||viewing!=null||Get("voice",1)==0||Get("fast")==1)return;
+   if(Get("style3")==1&&who==avatar)who=Get("voicePack")%6;
    Silence();StartCoroutine(Say(who,cue,serial));
   }
   IEnumerator Say(int who,string cue,int ticket){
@@ -86,10 +87,10 @@ namespace BattleSpiritsCrossover {
    player.loopPointReached+=v=>done=true;
     Accent(ClashLayer.Mode.Gate,.26f);
     player.Prepare();float deadline=Time.unscaledTime+1.4f;
-    while(player&&!failed&&!player.isPrepared&&Time.unscaledTime<deadline)yield return null;
-    if(!player||failed||!player.isPrepared)yield break;
+    while(!skipScene&&player&&!failed&&!player.isPrepared&&Time.unscaledTime<deadline)yield return null;
+    if(skipScene||!player||failed||!player.isPrepared)yield break;
     player.Play();float started=Time.unscaledTime;
-    while(player&&!failed&&!done&&Time.unscaledTime-started<4){
+    while(!skipScene&&player&&!failed&&!done&&Time.unscaledTime-started<4){
      if(player.frame>=0){
       screen.enabled=true;
       float t=(float)player.time;

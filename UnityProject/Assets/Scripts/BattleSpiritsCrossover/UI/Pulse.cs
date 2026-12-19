@@ -2,8 +2,13 @@ using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.EventSystems;
 namespace BattleSpiritsCrossover {
- public class Pulse:MonoBehaviour,IPointerEnterHandler,IPointerExitHandler,IPointerDownHandler,IPointerUpHandler {
-  public bool hover,down,card;
+ public class Pulse:MonoBehaviour,IPointerEnterHandler,IPointerExitHandler,IPointerDownHandler,IPointerUpHandler,IPointerClickHandler,IScrollHandler {
+  public System.Action right,leave;
+  public System.Action<int> wheel;
+  public void OnPointerClick(PointerEventData e){if(e.button==PointerEventData.InputButton.Right)right?.Invoke();}
+  public void OnScroll(PointerEventData e){if(wheel!=null)wheel(e.scrollDelta.y>0?-1:1);else if(transform.parent)ExecuteEvents.ExecuteHierarchy(transform.parent.gameObject,e,ExecuteEvents.scrollHandler);}
+  public bool hover,down,card,liftHand;
+  float lifted;
   public Graphic rim;
   public Color idle;
   public System.Action onHover;
@@ -14,7 +19,7 @@ namespace BattleSpiritsCrossover {
   public void OnPointerEnter(PointerEventData e){
    hover=settling=true;travel=0;onHover?.Invoke();
   }
-  public void OnPointerExit(PointerEventData e){hover=down=false;settling=true;}
+  public void OnPointerExit(PointerEventData e){leave?.Invoke();hover=down=false;settling=true;}
   public void OnPointerDown(PointerEventData e){
    if(e.button!=PointerEventData.InputButton.Left)return;
    down=settling=true;compression=.62f;release=0;
@@ -33,6 +38,10 @@ namespace BattleSpiritsCrossover {
    float bounce=release*Mathf.Sin((1-release)*7.8f);
    float lift=card?.072f:metal&&metal.major?.044f:.024f;
    transform.localScale=Vector3.one*(1+heat*lift-compression*.052f+bounce*.034f);
+   if(liftHand){
+    float y=down?0:heat*18;var rect=(RectTransform)transform;
+    rect.anchoredPosition+=Vector2.up*(y-lifted);lifted=y;
+   }
    if(metal)metal.Paint(heat,travel,compression);
    else rim.color=Color.Lerp(Color.Lerp(idle,new Color(1,.83f,.15f),heat),Color.white,compression);
    settling=release>0||travel<1||heat!=(hover?1:0)||compression!=(down?1:0);

@@ -90,7 +90,7 @@ namespace BattleSpiritsCrossover {
   RawImage Box(Transform p,UiPart slot,Color color)=>Img(p,Texture2D.whiteTexture,slot,color);
   Text Txt(Transform p,string s,UiPart slot,Color? c=null){
    var t=slot.Take(p).GetComponent<Text>();
-   if(!t.font)t.font=font;t.text=s;t.color=c??t.color;
+   if(!t.font)t.font=s!=null&&s.Length>45?reading:font;t.text=s;t.color=c??t.color;
    return t;
   }
   MetalButton highlighted;
@@ -101,6 +101,11 @@ namespace BattleSpiritsCrossover {
    metal.accent=accent;
    rim.SetVerticesDirty();
    var title=t.Find("Caption").GetComponent<Text>();
+   if(t.sizeDelta.x>=160){
+    title.rectTransform.offsetMin=new Vector2(16,title.rectTransform.offsetMin.y);
+    title.rectTransform.offsetMax=new Vector2(-16,title.rectTransform.offsetMax.y);
+    title.resizeTextForBestFit=true;title.resizeTextMinSize=11;title.resizeTextMaxSize=Mathf.Max(16,title.fontSize);
+   }
    if(!title.font)title.font=font;title.text=label;if(accent)title.color=Gold;
    var pulse=Bind(t,rim,act);
    if(metal.major){
@@ -114,10 +119,10 @@ namespace BattleSpiritsCrossover {
    return t;
   }
   void Portrait(Transform p,int i,UiPart slot){
-   Img(p,actors[i],slot).uvRect=new Rect(.285f,.67f,.43f,.29f);
+   Img(p,actors[i],slot,Get("style2")==1?new Color(.86f,1,.98f):White).uvRect=new Rect(.285f,.67f,.43f,.29f);
   }
   void Sleeve(Transform p,int i,UiPart slot){
-   Img(p,skins,slot).uvRect=i==0?UV(skins,423,286,326,469):UV(skins,873+189*(i%4),266+187*(i/4),147,162);
+   Img(p,skins,slot,Get("style1")==1?Gold:White).uvRect=i==0?UV(skins,423,286,326,469):UV(skins,873+189*(i%4),266+187*(i/4),147,162);
   }
   void Art(Transform parent,int id,UiPart slot){
    var image=Raised(id)?Model(id):null;

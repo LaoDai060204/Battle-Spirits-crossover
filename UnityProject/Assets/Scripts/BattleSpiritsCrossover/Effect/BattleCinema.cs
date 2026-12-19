@@ -83,7 +83,7 @@ namespace BattleSpiritsCrossover {
    if(!secondary&&!preview&&!smoke&&!effects.light&&Get("fast")==0&&Presentation==2){
     var state=new FilmState();
     yield return Film(layer,id,new Vector2(800,417),state);
-    if(!layer||layer!=movieLayer)yield break;
+    if(!layer||layer!=movieLayer||skipScene){RevealStand();yield break;}
     if(state.complete){
      Emit(DuelCue.Summon,at,Hue(id));
      RevealStand();
@@ -105,7 +105,7 @@ namespace BattleSpiritsCrossover {
    float tall=((RectTransform)mesh.transform).sizeDelta.y;
    float duration=(compact?.58f:mesh.figure?1.46f:1.07f)*(Get("fast")==1?.54f:1);
    var hero=preview?at:secondary?at+Vector2.up*66:Vector2.Lerp(at,new Vector2(800,393),.79f);
-   for(float t=0;t<1&&mesh&&gate;t+=Time.unscaledDeltaTime/duration){
+   for(float t=0;t<1&&!skipScene&&mesh&&gate;t+=Time.unscaledDeltaTime/duration){
     float rise=1-Mathf.Pow(1-Mathf.Clamp01(t/.44f),3);
     float land=Mathf.SmoothStep(0,1,(t-.62f)/.38f);
     float size=Mathf.Lerp(.055f,1,rise)*(1+.065f*Mathf.Sin(t*Mathf.PI*3));

@@ -46,7 +46,9 @@ namespace BattleSpiritsCrossover {
      if(page!="Edit"||!CardImage(pick)||CardImage(pick)==Texture2D.whiteTexture){
       Debug.LogError("Deck art missing");return;
      }
-     Open("Main");phase++;frames=0;break;
+     ClickTest("TEST HAND");phase=21;break;
+    case 21: ClickTest("REDRAW");break;
+    case 22: Close();Open("Main");phase=3;frames=0;break;
     case 3:
      if(page!="Main"||!surface.enabled){Debug.LogError("Main or live shader unavailable");return;}
      ClickTest("FREE BATTLE");break;
@@ -74,6 +76,21 @@ namespace BattleSpiritsCrossover {
     case 9: ClickTest("CUSTOMIZATION");break;
     case 10:
      if(page!="Customization"){Debug.LogError("Customization failed");return;}
+     Open("Main");phase++;frames=0;break;
+    case 11: ClickTest("CARD SHOP");break;
+    case 12: ClickTest("x1   /   300 G");break;
+    case 13: ClickTest("TEAR OPEN");break;
+    case 14: ClickTest("REVEAL ALL");break;
+    case 15: ClickTest("DONE");break;
+    case 16: Open("Story");phase++;frames=0;break;
+    case 17: ClickTest("BATTLE SUKI QUIZ");break;
+    case 18:
+     var item=files.Json<Challenges>("Puzzle/CardEffect/Challenges.json");
+     if(item?.challenges==null||item.challenges.Length!=3){Debug.LogError("Training data missing");return;}
+     StartQuiz(item.challenges[0]);phase++;frames=0;break;
+    case 19: ClickTest("RESET");break;
+    case 20:
+     if(quiz==null||duel.me.field.Count!=1||duel.bot.life!=1){Debug.LogError("Quiz reset failed");return;}
      Canvas.ForceUpdateCanvases();
      var elapsed=Time.realtimeSinceStartup-startedSmoke;
      Debug.Log("CLUB_SMOKE_AVG_FPS "+((Time.frameCount-startFrame)/elapsed).ToString("F2",System.Globalization.CultureInfo.InvariantCulture));

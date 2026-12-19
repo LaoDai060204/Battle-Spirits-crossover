@@ -25,19 +25,26 @@ namespace BattleSpiritsCrossover {
    }
   }
   void Mix(){
+   audioOut.volume=Gain(0)*Gain(2);
+   if(speaker){speaker.volume=.87f*Gain(0)*Gain(3);speaker.pitch=Get("style3")==1?1.08f:1;}
+
    int id=page=="Battle"?(duel.me.life<=2||duel.bot.life<=2?2:1):page=="Result"&&won?3:0;
    if(id!=current&&tracks[id]!=null){
     current=id;channel=1-channel;
     var src=output[channel];src.Stop();src.clip=tracks[id];src.volume=0;src.Play();
    }
    for(int i=0;i<2;i++){
-    var src=output[i];float target=i==channel?volume*(busy?.042f:.098f):0;
+    var src=output[i];float target=i==channel?Gain(0)*Gain(1)*volume*(busy?.042f:.098f):0;
     src.volume=Mathf.MoveTowards(src.volume,target,Time.unscaledDeltaTime*.47f);
     if(src.volume==0&&i!=channel&&src.isPlaying)src.Stop();
    }
   }
   void MusicButton(){
-   Btn("MUSIC   /   "+(volume==0?"OFF":volume+" OF 3"),U("MainMenu/Btn_MUSIC"),()=>{volume=(volume+1)%4;Set("volume",volume);Refresh();});
+   void Change(int d){volume=(volume+4+d)%4;Set("volume",volume);Refresh();}
+   ActionKey(root,"<",409,860,65,()=>Change(-1));
+   ActionKey(root,volume==0?"MUTE":volume+" / 3",535,860,137,()=>Change(1));
+   ActionKey(root,">",652,860,65,()=>Change(1));
+   Tile(root,460,866,13,10,Teal);Tile(root,465,855,3,22,Teal);Tile(root,471,845,15,4,Teal);
   }
  }
 }

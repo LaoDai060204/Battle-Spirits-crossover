@@ -1,0 +1,5 @@
+{"challenges":[
+ {"goal":"Attack with Scud Beast to take the last Life.","allies":["26RBS01-003"],"life":1},
+ {"goal":"Win this turn with two direct attacks.","allies":["26RBS01-003","26RBS02-002"],"life":2},
+ {"goal":"Break the guard and land a direct hit this turn.","allies":["26RBS01-003","26RBS02-002"],"guard":"26RBS01-003","life":1}
+]}

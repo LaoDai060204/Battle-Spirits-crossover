@@ -25,6 +25,14 @@ namespace BattleSpiritsCrossover {
    vh.Clear();
    Vector2 a=ScreenPoint(source),b=ScreenPoint(destination),dir=(b-a).normalized;
    var normal=new Vector2(-dir.y,dir.x);
+   if(gameObject.name=="Choose path"){
+    var control=(a+b)*.5f+normal*86;var prev=a;
+    for(int j=1;j<=32;j++){
+     float t=j/32f;var pt=(1-t)*(1-t)*a+2*t*(1-t)*control+t*t*b;
+     Bar(vh,prev,pt,5,hue);prev=pt;
+    }
+    return;
+   }
    a+=dir*30;b-=dir*27;
    float length=(b-a).magnitude;
    var c=hue;
