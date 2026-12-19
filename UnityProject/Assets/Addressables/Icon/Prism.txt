@@ -1,0 +1,5 @@
+{
+  "points": 6,
+  "inner": 0.33,
+  "stretch": 1.45
+}

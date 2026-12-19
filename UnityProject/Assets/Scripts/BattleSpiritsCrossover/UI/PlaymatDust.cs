@@ -1,0 +1,76 @@
+using UnityEngine;
+using UnityEngine.UI;
+namespace BattleSpiritsCrossover {
+ // Simulate in Unity. Submit the whole particle cloud as one masked UI mesh.
+ [RequireComponent(typeof(CanvasRenderer))]
+ public sealed class PlaymatDust:MaskableGraphic {
+  readonly ParticleSystem.Particle[] buffer=new ParticleSystem.Particle[72];
+  ParticleSystem systemFx;
+  Texture halo;
+  int count;
+  public override Texture mainTexture=>halo?halo:Texture2D.whiteTexture;
+  public void Init(Texture sprite){
+   raycastTarget=false;
+   halo=sprite;
+   var host=new GameObject("Drift simulation");
+   host.transform.SetParent(transform,false);
+   systemFx=host.AddComponent<ParticleSystem>();
+   systemFx.Stop(true,ParticleSystemStopBehavior.StopEmittingAndClear);
+   host.GetComponent<ParticleSystemRenderer>().enabled=false;
+   var main=systemFx.main;
+   main.playOnAwake=false;main.loop=true;main.useUnscaledTime=true;
+   main.simulationSpace=ParticleSystemSimulationSpace.Local;
+   main.cullingMode=ParticleSystemCullingMode.AlwaysSimulate;
+   main.startLifetime=new ParticleSystem.MinMaxCurve(4f,8f);
+   main.startSpeed=0;main.startSize=new ParticleSystem.MinMaxCurve(7,24);
+   var shape=systemFx.shape;shape.enabled=true;shape.shapeType=ParticleSystemShapeType.Box;
+   shape.scale=new Vector3(1560,820,1);
+   var drift=systemFx.velocityOverLifetime;drift.enabled=true;drift.space=ParticleSystemSimulationSpace.Local;
+   drift.x=new ParticleSystem.MinMaxCurve(-14,14);
+   drift.y=new ParticleSystem.MinMaxCurve(13,46);
+   drift.z=new ParticleSystem.MinMaxCurve(0,0);
+  }
+  public void Configure(Color tint,int quality,bool battle){
+   systemFx.Stop(true,ParticleSystemStopBehavior.StopEmittingAndClear);
+   count=0;SetVerticesDirty();
+   if(quality==0)return;
+   var main=systemFx.main;
+   main.maxParticles=quality==1?24:72;
+   tint.a=battle?.38f:.85f;
+   main.startColor=tint;
+   var emission=systemFx.emission;
+   emission.rateOverTime=quality==1?4:12;
+   systemFx.Play();systemFx.Emit(main.maxParticles/2);
+  }
+  public void Sample(){
+   count=systemFx.GetParticles(buffer);
+   SetVerticesDirty();
+  }
+  protected override void OnPopulateMesh(VertexHelper vh){
+   vh.Clear();
+   for(int i=0;i<count;i++){
+    var item=buffer[i];
+    Vector2 p=item.position;
+    float life=1-item.remainingLifetime/item.startLifetime;
+    float w=item.startSize*(.74f+.26f*Mathf.Sin(life*14));
+    Color c=item.startColor;c.a*=Mathf.Clamp01(6*Mathf.Min(life,1-life));
+    Quad(vh,p,w,w,c);
+    if(item.startSize>17){
+     c.a*=.84f;
+     Quad(vh,p,w*1.45f,2,c);Quad(vh,p,2,w*1.45f,c);
+    }
+   }
+  }
+  static void Quad(VertexHelper v,Vector2 p,float w,float h,Color c){
+   int i=v.currentVertCount;
+   v.AddVert(p+new Vector2(-w,-h),c,Vector2.zero);
+   v.AddVert(p+new Vector2(-w,h),c,Vector2.up);
+   v.AddVert(p+new Vector2(w,h),c,Vector2.one);
+   v.AddVert(p+new Vector2(w,-h),c,Vector2.right);
+   v.AddTriangle(i,i+1,i+2);v.AddTriangle(i,i+2,i+3);
+  }
+  protected override void OnDisable(){
+   count=0;base.OnDisable();
+  }
+ }
+}

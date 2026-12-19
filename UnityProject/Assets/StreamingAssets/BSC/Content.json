@@ -1,0 +1,13 @@
+{
+  "schema": 1,
+  "resources": {
+    "Animation": 2,
+    "Materials": 1,
+    "Prefabs": 42,
+    "Resources": 9,
+    "Shaders": 2,
+    "Texture": 112
+  },
+  "cards": 61,
+  "spirits": 42
+}

@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 11c43731713d844f69927efa6f69f640, type: 3}
+  m_Name: DuelEffects
+  m_EditorClassIdentifier:
+  profiles:
+  - {fileID: 11400000, guid: 7b29fc281033e0816b4765032cddc7da, type: 2}
+  - {fileID: 11400000, guid: 89ff89cb531d00274469209543db5bdf, type: 2}
+  - {fileID: 11400000, guid: 630e5401b21665f1646a86c512c98975, type: 2}
+  - {fileID: 11400000, guid: 33268bcd6755be49d9c78a927b17dbcc, type: 2}
+  - {fileID: 11400000, guid: 465290bc143208a90523af4b8f5592be, type: 2}
+  - {fileID: 11400000, guid: 8240abba45d99835fd74200283256d95, type: 2}
+  - {fileID: 11400000, guid: 08a46206c2f94470215014a958993c0a, type: 2}
+  - {fileID: 11400000, guid: b4e4e7fadef8c20092c30048b2a3da0c, type: 2}
+  - {fileID: 11400000, guid: 834fad9514b589676c2e90a884155d0e, type: 2}
+  - {fileID: 11400000, guid: 6a36923e795985422bb31466190ba203, type: 2}
+  - {fileID: 11400000, guid: 0f1ed47664bd1c857814d056194287c7, type: 2}
+  - {fileID: 11400000, guid: e56c3ee5d1d6c664e8594bd68117a88e, type: 2}

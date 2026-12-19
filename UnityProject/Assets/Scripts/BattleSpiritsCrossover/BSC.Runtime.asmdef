@@ -1,0 +1,11 @@
+{
+  "name": "BSC.Runtime",
+  "references": [
+    "UnityEngine.UI",
+    "Unity.InputSystem",
+    "Unity.Addressables",
+    "Unity.ResourceManager",
+    "spine-csharp"
+  ],
+  "autoReferenced": false
+}

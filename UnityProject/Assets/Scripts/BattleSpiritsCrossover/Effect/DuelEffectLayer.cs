@@ -1,0 +1,133 @@
+using UnityEngine;
+using UnityEngine.UI;
+namespace BattleSpiritsCrossover {
+ // One non-interactive overlay, one fixed pool. Coordinates enter in board space.
+ [RequireComponent(typeof(CanvasRenderer))]
+ public sealed class DuelEffectLayer:MaskableGraphic {
+  struct Shot {
+   public DuelEffectProfile style;
+   public Vector2 start,end;
+   public Color tint;
+   public float born,length;
+  }
+  const int Capacity=24;
+  readonly Shot[] pool=new Shot[Capacity];
+  readonly DuelEffectProfile[] profiles=new DuelEffectProfile[12];
+  int cursor,lastTick;
+  bool activeShots;
+  public bool light;
+  public void Configure(DuelEffectLibrary data){
+   raycastTarget=false;
+   if(data==null||data.profiles==null){Debug.LogWarning("Duel effects library missing");return;}
+   foreach(var profile in data.profiles)
+    if(profile!=null&&(uint)profile.cue<profiles.Length)profiles[(int)profile.cue]=profile;
+  }
+  public DuelEffectProfile Profile(DuelCue cue)=>profiles[(int)cue];
+  static Vector2 ToLocal(Vector2 p)=>new Vector2(p.x-800,450-p.y);
+  public void Play(DuelCue cue,Vector2 start,Vector2 end,Color team,bool fast){
+   var p=Profile(cue);if(!p)return;
+   int index=cursor;
+   for(int i=0;i<Capacity;i++){
+    int slot=(cursor+i)%Capacity;
+    if(!pool[slot].style||Time.unscaledTime-pool[slot].born>=pool[slot].length){index=slot;break;}
+   }
+   pool[index]=new Shot{style=p,start=ToLocal(start),end=ToLocal(end),tint=Color.Lerp(p.tint,team,p.teamBlend),
+    born=Time.unscaledTime,length=Mathf.Clamp(p.duration,.1f,2f)*(fast?.55f:1f)};
+   cursor=(index+1)%Capacity;activeShots=true;SetVerticesDirty();
+  }
+  public void ClearAll(){
+   System.Array.Clear(pool,0,pool.Length);activeShots=false;cursor=0;SetVerticesDirty();
+  }
+  void Update(){
+   if(!activeShots)return;
+   int tick=Mathf.FloorToInt(Time.unscaledTime*(light?30:60));
+   if(tick==lastTick)return;
+   lastTick=tick;SetVerticesDirty();
+  }
+  static Vector2 Rad(float angle)=>new Vector2(Mathf.Cos(angle),Mathf.Sin(angle));
+  static Color Fade(Color c,float f){c.a*=Mathf.Clamp01(f);return c;}
+  static void Line(VertexHelper v,Vector2 a,Vector2 b,float width,Color c){
+   Vector2 dir=(b-a).normalized,n=new Vector2(-dir.y,dir.x)*(width*.5f);
+   int k=v.currentVertCount;
+   v.AddVert(a-n,c,Vector2.zero);v.AddVert(a+n,c,Vector2.zero);
+   v.AddVert(b+n,c,Vector2.zero);v.AddVert(b-n,c,Vector2.zero);
+   v.AddTriangle(k,k+1,k+2);v.AddTriangle(k,k+2,k+3);
+  }
+  void Ring(VertexHelper v,Vector2 p,float r,float flat,float phase,float width,Color c,int sides=40){
+   if(light&&sides>12)sides/=2;
+   Vector2 last=p+Vector2.Scale(Rad(phase),new Vector2(r,r*flat));
+   for(int i=1;i<=sides;i++){
+    Vector2 next=p+Vector2.Scale(Rad(phase+i*6.2831853f/sides),new Vector2(r,r*flat));
+    Line(v,last,next,width,c);last=next;
+   }
+  }
+  protected override void OnPopulateMesh(VertexHelper v){
+   v.Clear();activeShots=false;
+   for(int j=0;j<Capacity;j++){
+    var s=pool[j];if(!s.style)continue;
+    float t=Mathf.Clamp01((Time.unscaledTime-s.born)/s.length);
+    if(t>=1){pool[j]=default;continue;}
+    activeShots=true;Draw(v,s,t);
+   }
+  }
+  void Draw(VertexHelper v,Shot s,float t){
+   var kind=s.style.cue;
+   float f=1-t,travel=1-f*f,r=Mathf.Clamp(s.style.radius,8,200);
+   Color c=Fade(s.tint,1-t*t),white=Fade(Color.white,f);
+   int count=Mathf.Clamp(s.style.count,3,36);
+   if(light)count=Mathf.Max(3,count/2);
+   Vector2 p=s.start;
+   if(kind==DuelCue.Trail||kind==DuelCue.Grave){
+    bool grave=kind==DuelCue.Grave;
+    Vector2 At(float q)=>Vector2.Lerp(s.start,s.end,q)+Vector2.up*(4*q*(1-q)*(grave?85:16));
+    p=At(t);
+    for(int i=0;i<count;i++){
+     float q=Mathf.Max(0,t-i*.36f/count),k=1-i/(float)count;
+     var a=At(q);var b=At(Mathf.Max(0,q-.36f/count));
+     Line(v,a,b,k*r*.45f,Fade(c,.24f*k));Line(v,a,b,k*r*.16f,Fade(c,k));
+    }
+    Ring(v,p,r*f*.42f,1,t*6,3,white,grave?4:10);return;
+   }
+   if(kind==DuelCue.Guard){
+    Ring(v,p,r*(.6f+.4f*travel),1,.52f,8,Fade(c,.4f),6);
+    Ring(v,p,r*(.6f+.4f*travel),1,.52f,2,white,6);
+    for(int i=0;i<6;i++)Ring(v,p+Rad(i*1.0472f)*(r*.5f),r*.26f,1,.52f,2,c,6);
+    return;
+   }
+   if(kind==DuelCue.Highlight){
+    float d=r*(1.28f-.28f*travel);
+    for(int i=0;i<4;i++){
+     Vector2 a=Rad(i*1.570796f),b=Rad((i+1)*1.570796f),q=p+(a+b)*d;
+     Line(v,q,q-a*r*.42f,4,c);Line(v,q,q-b*r*.42f,4,c);
+    }
+    return;
+   }
+   bool summon=kind==DuelCue.Summon,up=summon||kind==DuelCue.Buff;
+   if(summon)p.y-=43;
+   if(kind==DuelCue.Flash){
+    Ring(v,p,r*travel,1,3*t,4,c,4);Ring(v,p,r*f,1,-3*t,3,white,4);
+    Line(v,p+Vector2.up*420,p,18*f,Fade(c,.45f));Line(v,p+Vector2.up*420,p,4*f,white);
+   }
+   if(kind==DuelCue.Attack||kind==DuelCue.Hit){
+    Vector2 d=(s.end-s.start).normalized;
+    if(d.sqrMagnitude<.01f)d=new Vector2(.72f,.69f);
+    Line(v,p-d*r*f,p+d*r*travel,20*f,c);
+    Line(v,p-d*r*f,p+d*r*travel,5*f,white);
+   }
+   if(kind!=DuelCue.Break)Ring(v,p,r*(.25f+.75f*travel),up?.33f:1,t,4*f,c);
+   if(up)Ring(v,p,r*(.4f+.6f*travel),.33f,t*4,2,white,6);
+   for(int i=0;i<count;i++){
+    float phase=i*6.283185f/count,seed=Mathf.Repeat(i*.618034f+.32f,1);
+    Vector2 dir=Rad(phase),a=p+dir*r*travel*(.45f+.6f*seed);
+    if(up){
+     a=p+new Vector2(dir.x*r*.84f,dir.y*r*.2f+travel*r*(.3f+seed));
+     dir=Vector2.up;
+    }
+    if(kind==DuelCue.Break){a.y-=r*t*t*1.24f;dir=Rad(phase+7*t);}
+    if(kind==DuelCue.Life)a.y-=r*.5f*t*t;
+    float width=kind==DuelCue.Break?11:3;
+    Line(v,a,a+dir*(r*.31f*f),width*f,i%4==0?white:c);
+   }
+  }
+ }
+}

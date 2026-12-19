@@ -1,0 +1,12 @@
+{
+  "deckMin": 40,
+  "deckMax": 60,
+  "maxPerTitle": 3,
+  "decks": [
+    "CrimsonWings",
+    "DarkPurple",
+    "GreenAbyss",
+    "ExAid"
+  ],
+  "locale": "en-US"
+}

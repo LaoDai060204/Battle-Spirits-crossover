@@ -1,0 +1,111 @@
+using System.Collections.Generic;
+using UnityEngine;
+namespace BattleSpiritsCrossover {
+ public sealed partial class Arena {
+  DuelEffectLayer effects;
+  readonly Dictionary<DuelCue,AudioClip> effectSounds=new Dictionary<DuelCue,AudioClip>();
+  readonly Dictionary<Piece,FieldMark> marks=new Dictionary<Piece,FieldMark>();
+  readonly List<Piece> departed=new List<Piece>();
+  struct FieldMark {public Vector2 at;public bool mine;public int cores,boost,rotation;}
+  Piece aimed,guarding,highlight,deferredSummon;
+  int myLife,theirLife;
+  float lastEffectSound;
+  int observedDraws=-1;
+  AudioClip drawSample,placement,summonSample,impactSample,lifeSample;
+  void SetupEffects(){
+   effects=Node(fx,"Duel effects",U("SetupEffects/Node_Duel_effects")).gameObject.GetComponent<DuelEffectLayer>();
+   effects.Configure(Resources.Load<DuelEffectLibrary>("BSC/DuelEffects"));
+   effects.light=Get("liteFx")==1;
+   AudioClip Clip(string file)=>Resources.Load<AudioClip>("BSC/Sfx/"+file);
+   drawSample=Clip("cardSlide1");placement=Clip("cardPlace1");summonSample=Clip("cardFan1");
+   impactSample=Clip("chipsCollide1");lifeSample=Clip("chipsHandle2");
+   LoadSignatures();InitCinema();
+  }
+  void ClearEffects(){
+   StopCinema();observedDraws=-1;effects.ClearAll();signatures.ResetLayer();marks.Clear();departed.Clear();
+   aimed=guarding=highlight=null;myLife=theirLife=5;
+  }
+  void Emit(DuelCue cue,Vector2 at,Color team,Vector2? target=null){
+   var style=effects.Profile(cue);
+   if(!style)return;
+   effects.Play(cue,at,target??at,team,Get("fast")==1);
+   if(style.volume<=0)return;
+   var sample=cue==DuelCue.Summon?summonSample:cue==DuelCue.Life?lifeSample:
+    cue==DuelCue.Hit||cue==DuelCue.Guard?impactSample:null;
+   if(sample){audioOut.PlayOneShot(sample,Mathf.Clamp01(style.volume));return;}
+   if(Time.unscaledTime<lastEffectSound)return;
+   if(!effectSounds.TryGetValue(cue,out var clip)){
+    clip=Sound(Mathf.Clamp(style.pitch,80,1400),Mathf.Clamp(style.duration*.6f,.08f,.42f));
+    effectSounds[cue]=clip;
+   }
+   lastEffectSound=Time.unscaledTime+.07f;
+   audioOut.PlayOneShot(clip,Mathf.Clamp01(style.volume));
+  }
+  void ObserveBoard(){
+   // Capture values, not the mutable pieces' old stats. UI-only rebuilds must not replay summons.
+   int draws=duel.me.drawCount+duel.bot.drawCount;
+   if(observedDraws>=0&&draws>observedDraws&&drawSample)audioOut.PlayOneShot(drawSample,.55f);
+   observedDraws=draws;
+   departed.Clear();
+   foreach(var pair in marks){
+    if(locations.ContainsKey(pair.Key))continue;
+    var old=pair.Value;
+    var tint=old.mine?Teal:Red;
+    if((old.mine?duel.me:duel.bot).trash.Contains(pair.Key)){
+     Emit(DuelCue.Break,old.at,tint);
+     StartCoroutine(Fracture(pair.Key.id,old.at,old.rotation));
+     Emit(DuelCue.Grave,old.at,tint,new Vector2(1476,old.mine?677:130));
+    }
+    departed.Add(pair.Key);
+   }
+   foreach(var u in departed){marks.Remove(u);arrivals.Remove(u);}
+   foreach(var pair in locations){
+    var u=pair.Key;var at=pair.Value;
+    bool mine=duel.me.field.Contains(u);
+    if(!marks.TryGetValue(u,out var old)){
+     if(u!=deferredSummon){Emit(DuelCue.Summon,at,tones[u.card.side]);Signature(u.id,at,!mine);StartCoroutine(SummonScene(u.id,at,false,true));}
+    }
+    else if(old.cores!=u.cores||old.boost!=u.boost)
+     Emit(DuelCue.Buff,at,u.cores<old.cores||u.boost<old.boost?Red:Teal);
+    marks[u]=new FieldMark{at=at,mine=mine,cores=u.cores,boost=u.boost,rotation=u.exhaustion*90};
+   }
+   if(myLife>duel.me.life)Emit(DuelCue.Life,new Vector2(48,733),Red);
+   if(theirLife>duel.bot.life)Emit(DuelCue.Life,new Vector2(48,158),Red);
+   myLife=duel.me.life;theirLife=duel.bot.life;
+   if(aimed!=duel.pending&&duel.pending!=null&&locations.TryGetValue(duel.pending,out var origin)){
+    bool mine=duel.active==duel.me;
+    Speak(mine?avatar:enemy,"attack");
+    Emit(DuelCue.Attack,origin,mine?Teal:Red,TargetPoint(null,mine));
+   }
+   if(guarding!=duel.blocker&&duel.blocker!=null&&locations.TryGetValue(duel.blocker,out var block))
+    {Speak(duel.other==duel.me?avatar:enemy,"guard");StartCoroutine(Deflect(duel.blocker.id,block,Get("fast")==1?.32f:.62f));Emit(DuelCue.Guard,block,Teal);Signature(duel.blocker.id,block,duel.other==duel.bot,.7f);}
+   if(highlight!=focus&&focus!=null&&locations.TryGetValue(focus,out var selected))
+    Emit(DuelCue.Highlight,selected,Gold);
+   aimed=duel.pending;guarding=duel.blocker;highlight=focus;
+  }
+  void PreviewEffects(){
+   Close();
+   var p=Panel();
+   Txt(p,"EFFECT GALLERY",U("EffectGallery/Txt_EFFECT_GALLERY"),Gold);
+   Txt(p,"Select an effect to preview it. The match stays paused.",U("EffectGallery/Txt_Select_an_effect_to_previe"));
+   for(int i=0;i<12;i++){
+    var cue=(DuelCue)i;
+    Btn(cue.ToString().ToUpperInvariant(),U("EffectGallery/Btn",x:i<6?95:1156,y:(i%6)*91),()=>{
+     StopCinema();
+     var a=new Vector2(800,444);
+     int id=db.cards[galleryIndex].model?galleryIndex:System.Array.FindIndex(db.cards,c=>c.model);
+     if(cue==DuelCue.Summon)StartCoroutine(SummonScene(id,a,true));
+     if(cue==DuelCue.Attack)StartCoroutine(Charge(id,new Vector2(710,654),new Vector2(913,213),.72f,false));
+     if(cue==DuelCue.Guard)StartCoroutine(Deflect(id,a,1.05f));
+     if(cue==DuelCue.Break)StartCoroutine(Fracture(id,a,0));
+     if(cue==DuelCue.Trail||cue==DuelCue.Grave)Emit(cue,new Vector2(565,559),Teal,new Vector2(1035,320));
+     else Emit(cue,a,Teal,new Vector2(800,150));
+    },false,p);
+   }
+   Btn("CARD EFFECTS",U("EffectGallery/Btn_CARD_EFFECTS"),()=>GalleryCard(galleryIndex),true,p);
+   Btn(effects.light?"VFX   /   LIGHT":"VFX   /   FULL",U("EffectGallery/Btn_VFX_LIGHT"),()=>{
+    effects.light=!effects.light;Set("liteFx",effects.light?1:0);PreviewEffects();
+   },true,p);
+  }
+ }
+}

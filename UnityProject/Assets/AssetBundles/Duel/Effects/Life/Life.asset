@@ -1,0 +1,22 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 38c9f8b9fa3f27e2866e4c0344ccd060, type: 3}
+  m_Name: Life
+  m_EditorClassIdentifier:
+  cue: 9
+  tint: {r: 1.0, g: 0.22353, b: 0.35686, a: 1}
+  duration: 0.65
+  radius: 94
+  count: 23
+  teamBlend: 0.08
+  volume: 0.32
+  pitch: 99

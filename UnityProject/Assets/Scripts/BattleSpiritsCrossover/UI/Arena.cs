@@ -1,0 +1,152 @@
+#if ENABLE_INPUT_SYSTEM
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.UI;
+#endif
+using System;
+using System.Collections;
+using System.Linq;
+using UnityEngine;
+using UnityEngine.UI;
+
+using UnityEngine.EventSystems;
+namespace BattleSpiritsCrossover {
+public sealed partial class Arena:MonoBehaviour {
+ static readonly Color Teal=new Color(.03f,.96f,.89f), Gold=new Color(1,.83f,.19f),Ink=new Color(.018f,.06f,.088f),White=Color.white, Red=new Color(1,.28f,.22f);
+ RectTransform stage,root,fx,cardTemplate;
+ Font font;
+ Texture2D plate,glow,skins,toya;
+ AudioSource audioOut;
+ AudioClip tick,boom,clickSample;
+ Catalog db;
+ Texture2D[] actors=new Texture2D[6];
+ string page;
+ float born;
+ bool busy;
+ readonly string[] actorFiles={"Hime","Rei","Shion","Akuto","Toya","Miyabi"};
+ readonly int[] rivalDecks={2,3,0,1,0,1};
+ string[] names={"HIME","REI","SHION","AKUTO","TOYA","MIYABI"};
+ int Get(string key,int def=0)=>smoke?def:PlayerPrefs.GetInt("club1."+key,def);
+ void Set(string key,int v){if(smoke)return;PlayerPrefs.SetInt("club1."+key,v);PlayerPrefs.Save();}
+ int avatar=>Get("avatar",4);
+ int bc=>Get("bc",3000);
+ int gold=>Get("gold",300000);
+ Pulse Bind(RectTransform t,RawImage g,Action action,bool card=false){
+  g.raycastTarget=true;
+  var b=t.GetComponent<Button>();b.targetGraphic=g;b.transition=Selectable.Transition.None;
+  b.navigation=new Navigation{mode=Navigation.Mode.None};
+  var pulse=t.GetComponent<Pulse>();pulse.enabled=true;pulse.rim=g;pulse.idle=g.color;pulse.card=card;
+  pulse.onHover=()=>audioOut.PlayOneShot(tick,.16f);
+  b.onClick.AddListener(()=>{if(busy||transitioning)return;audioOut.PlayOneShot(clickSample?clickSample:tick,.75f);Burst(t.position,false);action();});return pulse;
+ }
+ Texture2D Paint(int w,int h,Func<float,float,Color> fn){
+  var t=new Texture2D(w,h,TextureFormat.RGBA32,false);t.wrapMode=TextureWrapMode.Clamp;
+  Color[] pixels=new Color[w*h];
+  for(int i=0;i<w*h;i++)pixels[i]=fn((i%w)/(float)w,(i/w)/(float)h);
+  t.SetPixels(pixels);t.Apply(false,true);return t;
+ }
+ AudioClip Sound(float hz,float duration){
+  var a=new float[(int)(44100*duration)];
+  for(int i=0;i<a.Length;i++){float t=i/44100f; a[i]=Mathf.Sin(6.283f*hz*t*(1-.42f*t/duration))*Mathf.Exp(-5*t/duration)*.45f;}
+  var clip=AudioClip.Create("Pulse",a.Length,1,44100,false);clip.SetData(a,0);return clip;
+ }
+ void Awake(){
+  BeginSmoke();files=new ContentFiles();
+  var cam=gameObject.AddComponent<Camera>();cam.clearFlags=CameraClearFlags.SolidColor;cam.backgroundColor=Color.black;
+  gameObject.AddComponent<AudioListener>();audioOut=gameObject.AddComponent<AudioSource>();
+  clickSample=Resources.Load<AudioClip>("BSC/Sfx/chipLay1");
+  tick=Sound(970,.11f);boom=Sound(185,.47f);
+  MusicInit();
+  var canvas=views.Spawn("Canvas",null);
+  stage=(RectTransform)canvas.Find("Viewport");
+  var input=canvas.Find("EventSystem").gameObject;
+#if ENABLE_INPUT_SYSTEM
+  input.AddComponent<InputSystemUIInputModule>();
+#else
+  input.AddComponent<StandaloneInputModule>();
+#endif
+  font=Resources.Load<Font>("BSC/InterfaceFont");
+  if(!font)font=Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+  db=JsonUtility.FromJson<Catalog>(Resources.Load<TextAsset>("BSC/Catalog").text);
+  if(!smoke)files.ApplyLanguage(db);
+  Texture2D Load(string n)=>Resources.Load<Texture2D>("BSC/"+n);
+  skins=Load("Skins");toya=Load("Hero");
+  if(!smoke)files.ApplyRoster(actorFiles,names,rivalDecks);
+  for(int i=0;i<6;i++)actors[i]=Load("Actors/"+actorFiles[i]);
+  plate=Paint(1536,256,(x,y)=>x<.105f*y||x>.895f+.105f*y?Color.clear:new Color(.78f+.22f*y,.78f+.22f*y,1,1));
+  glow=Paint(384,384,(x,y)=>new Color(1,1,1,Mathf.Pow(Mathf.Max(0,1-2*Vector2.Distance(new Vector2(x,y),Vector2.one*.5f)),3)));
+  cardTemplate=Resources.Load<GameObject>("BSC/CardView").GetComponent<RectTransform>();
+
+  InitPlaymat();
+  fx=Node(stage,"FX",U("Overlay/Node_FX"));SetupEffects();StartCoroutine(LoadSounds());
+  curtain=Node(fx,"Page reveal",U("Overlay/Curtain")).GetComponent<StageLines>();
+  curtain.gameObject.SetActive(false);
+  decks=new[]{Read(0),Read(1),Read(2),Read(3)};side=Get("side");
+ }
+ void OnDestroy(){ReleasePresentation();Silence();foreach(var sound in looseSounds)if(sound)Destroy(sound);foreach(var texture in decodedPrints)if(texture)Destroy(texture);SpiritFigure.Release();foreach(var c in cinemaClips)if(c)Destroy(c);if(smoke)Application.logMessageReceived-=WatchErrors;foreach(var sting in stingers.Values)if(sting!=null)Destroy(sting);foreach(var audio in effectSounds.Values)if(audio!=null)Destroy(audio);foreach(var clip in tracks)if(clip!=null)Destroy(clip);ReleasePlaymat();foreach(UnityEngine.Object o in new UnityEngine.Object[]{gate,plate,glow,tick,boom})if(o!=null)Destroy(o);}
+ void Start(){Open("Main");if(!smoke)LoadPresentation();}
+ void Update(){
+  TickPlaymat();Mix();
+  if(smoke){SmokeStep();return;}
+  if(transitioning)return;
+
+#if ENABLE_INPUT_SYSTEM
+  if(!busy && ((Mouse.current!=null && Mouse.current.rightButton.wasPressedThisFrame)||(Keyboard.current!=null && Keyboard.current.escapeKey.wasPressedThisFrame)))Back();
+#else
+  if(!busy&&(Input.GetMouseButtonDown(1)||Input.GetKeyDown(KeyCode.Escape)))Back();
+#endif
+  if(viewing!=null){if(playing&&Time.unscaledTime>=advanceAt)Jump(frameIndex+1);return;}
+  if(page=="Battle"&&!busy&&modal==null)BotTick();
+ }
+ void Back(){
+  if(viewing!=null){ExitReplay();return;}
+  if(modal!=null){Close();return;}
+  if(page=="Battle"){if(focus!=null){focus=null;Refresh();}else Pause();return;}
+  if(page=="Edit"){decks[side]=Read(side);Open("DeckEditor");return;}
+  if(page!="Main")Open("Main");
+ }
+ void Open(string n){
+  Silence();
+  if(n=="DeckEditor")decks[side]=Read(side);
+  if(page=="Battle"&&n!="Battle")ClearEffects();
+  bool changed=page!=n;page=n;born=Time.unscaledTime;focus=null;Refresh();
+  if(changed)RevealPage();
+ }
+ void Refresh(){
+  if(root!=null){root.gameObject.SetActive(false);Destroy(root.gameObject);}
+  modal=null;
+  root=views.Mount(page=="Main"?"MainMenu":page,stage);fx.SetAsLastSibling();
+  if(page=="Main")Node(root,"Menu lights",U("MainMenu/Lights")).GetComponent<StageLines>().frozen=Get("backgroundQuality",1)==0;
+  if(page=="DeckEditor")Node(root,"Deck panels",U("DeckEditor/Lights"));
+  if(page=="Edit")Node(root,"Collection panels",U("Edit/Lights"));
+  if(page!="Battle"&&page!="Main"&&page!="Edit"&&page!="DeckEditor")for(int k=0;k<7;k++){
+   var band=Img(root,plate,U("Chrome/Img_plate",x:k*256),new Color(.29f,1,1,.08f));
+   band.rectTransform.localRotation=Quaternion.Euler(0,0,-31);
+  }
+  Box(root,U("Chrome/Box"),Teal);Box(root,U("Chrome/Box__2"),Teal);
+  if(page!="Battle"&&page!="Edit"){
+   Img(root,plate,U("Chrome/Img_plate__2"),Teal);Img(root,plate,U("Chrome/Img_plate__3"),Ink);
+   Portrait(root,avatar,U("Chrome/Portrait"));
+   Txt(root,names[avatar],U("Chrome/Txt_D"));
+   Img(root,plate,U("Chrome/Img_plate__4"),Teal);Img(root,plate,U("Chrome/Img_plate__5"),Ink);
+   Node(root,"Profile insignia",U("Chrome/Insignia"));
+   Txt(root,"D"+Math.Max(1,5-Get("xp")/100),U("Chrome/Rank"),White);
+   Txt(root,bc+" BC",U("Chrome/Txt_BC"),White);
+   Txt(root,gold+" G",U("Chrome/Coins"),Gold);
+   if(page!="Main"&&page!="Result")Btn("BACK",U("Chrome/Btn_BACK"),Back);
+  }
+  int room=page=="Shop"?4:page=="Result"?8:page=="Story"?11:page=="FreeBattle"?1:page=="Main"?3:
+   page=="Customization"||page=="Battle"?Get("mat"):page=="Ranked"?6:page=="Edit"||page=="DeckEditor"?5:2;
+  SetPlaymat(room,page=="Battle");
+  switch(page){
+   case "Main":Home();break;case "FreeBattle":Opponents();break;case "Story":Story();break;
+   case "Customization":Customize();break;case "DeckEditor":Decks();break;case "Edit":Edit();break;
+   case "Shop":Shop();break;case "Battle":Board();break;case "Result":Result();break;
+   case "Ranked":League();break;
+  }
+ }
+ void Burst(Vector3 world,bool hit){
+  var local=fx.InverseTransformPoint(world);
+  Emit(hit?DuelCue.Hit:DuelCue.Tap,new Vector2(local.x+800,450-local.y),hit?Gold:Teal);
+ }
+}
+}

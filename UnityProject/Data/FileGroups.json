@@ -1,0 +1,21 @@
+{
+  "resources": {
+    "Animation": 2,
+    "Materials": 1,
+    "Prefabs": 42,
+    "Resources": 9,
+    "Shaders": 2,
+    "Texture": 112
+  },
+  "external": [
+    "Data",
+    "Deck",
+    "Picture",
+    "Sound",
+    "Video",
+    "specials",
+    "expansions",
+    "replay",
+    "Platforms"
+  ]
+}
