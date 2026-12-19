@@ -3,6 +3,7 @@ using System.Linq;
 using System.IO;
 using UnityEditor;
 using UnityEditor.SceneManagement;
+using UnityEditor.Compilation;
 using UnityEditor.Build.Reporting;
 using UnityEngine;
 
@@ -10,9 +11,39 @@ namespace BattleSpiritsCrossover.EditorTools {
 public static class DuelChecks {
  const string Boot="Assets/Scenes/Boot.unity";
  static void Check(bool ok,string msg){if(!ok)throw new InvalidOperationException(msg);}
+ static readonly string[] SourceRoots={"Assets/BattleSpiritsCrossover/Scripts","Assets/Scripts/BattleSpirits"};
+ static string[] Sources()=>SourceRoots.SelectMany(dir=>Directory.GetFiles(dir,"*.cs",SearchOption.AllDirectories))
+  .Select(path=>path.Replace('\\','/')).ToArray();
+
+ // Query Unity's resolved assemblies, including asmref folders, instead of inferring
+ // references solely from directory names or a standalone C# compilation.
+ [MenuItem("Crossover/Check script assemblies")]
+ public static void CheckCompilation(){
+  VersionGuard.Require();
+  var paths=Sources();
+  foreach(var target in new[]{AssembliesType.Editor,AssembliesType.Player}){
+   var assemblies=CompilationPipeline.GetAssemblies(target);
+   foreach(var name in new[]{"BSC.Runtime","BSC.Editor"}){
+    var assembly=assemblies.SingleOrDefault(item=>item.name==name);
+    bool editorOnly=name=="BSC.Editor";
+    if(editorOnly&&target==AssembliesType.Player){
+     Check(assembly==null,"BSC.Editor must not be compiled into the player");
+     continue;
+    }
+    Check(assembly!=null,"Missing "+name+" for "+target);
+    var files=new System.Collections.Generic.HashSet<string>(
+     assembly.sourceFiles.Select(path=>Path.GetFullPath(path)),StringComparer.OrdinalIgnoreCase);
+    foreach(var path in paths){
+     bool expected=path.Contains("/Editor/")==editorOnly;
+     Check(files.Contains(Path.GetFullPath(path))==expected,target+" / "+name+" / "+path);
+    }
+   }
+  }
+  Debug.Log("BSC_ASSEMBLIES_OK "+paths.Length+" scripts / Unity "+Application.unityVersion);
+ }
+
  [MenuItem("Crossover/Validate UI prefabs")]
  public static void CheckLayouts(){
-  const string scripts="Assets/BattleSpiritsCrossover/Scripts";
   var layouts=Resources.LoadAll<GameObject>("BSC/UI").ToDictionary(x=>x.name);
   foreach(var name in new[]{"MainMenu","CardView"}){
    var asset=Resources.Load<GameObject>("BSC/"+name);
@@ -47,7 +78,7 @@ public static class DuelChecks {
   Check(layouts["Hero"].GetComponentInChildren<PortraitBlend>(true)!=null,"Hero edge blend");
   int count=0;
   var binding=new System.Text.RegularExpressions.Regex(@"\bU\(""([A-Za-z0-9_]+)/([A-Za-z0-9_]+)""");
-  foreach(string path in Directory.GetFiles(scripts,"*.cs",SearchOption.AllDirectories)){
+  foreach(string path in Sources()){
    foreach(System.Text.RegularExpressions.Match match in binding.Matches(File.ReadAllText(path))){
     string id=match.Groups[1].Value,part=match.Groups[2].Value;
     Check(layouts.TryGetValue(id,out var asset)&&asset.transform.Find(part)!=null,"Missing "+id+"/"+part);
@@ -63,7 +94,7 @@ public static class DuelChecks {
  }
  [MenuItem("Crossover/Validate assets and simulate 320 matches")]
  public static void Run(){
-  VersionGuard.Require();
+  CheckCompilation();
   EffectValidation.Validate();
   var shader=Resources.Load<Shader>("BSC/LivePlaymat");
   Check(shader!=null&&!ShaderUtil.ShaderHasError(shader),"LivePlaymat shader");

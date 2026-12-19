@@ -1,40 +1,82 @@
-"""Verify ownership of project scripts across the two source roots before compiling."""
+"""Check project assembly boundaries without relying on a hand-picked list of scripts."""
+import argparse
 import json
 from pathlib import Path
-import sys
 
 root = Path(__file__).resolve().parents[2]
 assets = root / "Assets"
 sources = [assets / "BattleSpiritsCrossover/Scripts", assets / "Scripts/BattleSpirits"]
-definitions = {}
-by_guid = {}
-owners = {}
+runtime, editor = "BSC.Runtime", "BSC.Editor"
+parser = argparse.ArgumentParser(description=__doc__)
+mode = parser.add_mutually_exclusive_group()
+mode.add_argument("--runtime", action="store_true")
+mode.add_argument("--editor", action="store_true")
+args = parser.parse_args()
+
+
+def check(ok, message):
+    if not ok:
+        raise SystemExit(message)
+
+
+def read(path):
+    return json.loads(path.read_text(encoding="utf-8-sig"))
+
+
+def guid(path):
+    meta = Path(str(path) + ".meta")
+    check(meta.is_file(), f"Missing {meta}")
+    value = next((line.partition(":")[2].strip() for line in meta.read_text().splitlines()
+                  if line.startswith("guid:")), "")
+    check(len(value) == 32 and all(c in "0123456789abcdef" for c in value), f"Invalid GUID in {meta}")
+    return "GUID:" + value
+
+
+definitions, by_guid, owners = {}, {}, {}
 for path in assets.rglob("*.asmdef"):
-    data = json.loads(path.read_text(encoding="utf-8-sig"))
+    data = read(path)
     name = data["name"]
-    guid = next(line.split()[1] for line in Path(str(path)+".meta").read_text().splitlines() if line.startswith("guid:"))
-    by_guid["GUID:"+guid] = name
+    key = guid(path)
+    check(name not in definitions and key not in by_guid and path.parent not in owners,
+          f"Conflicting definition: {path}")
+    by_guid[key] = name
     definitions[name] = data
     owners[path.parent] = name
 for path in assets.rglob("*.asmref"):
-    ref = json.loads(path.read_text(encoding="utf-8-sig"))["reference"]
+    guid(path)
+    ref = read(path)["reference"]
     name = by_guid.get(ref, ref)
-    if name not in definitions or path.parent in owners:
-        sys.exit(f"Invalid or conflicting reference: {path}")
+    check(name in definitions and path.parent not in owners, f"Invalid or conflicting reference: {path}")
     owners[path.parent] = name
-editor = definitions["BSC.Editor"]
-if editor["includePlatforms"] != ["Editor"] or "BSC.Runtime" not in editor["references"]:
-    sys.exit("BSC.Editor must target Editor only and reference BSC.Runtime")
-groups = {"BSC.Runtime": [], "BSC.Editor": []}
-for source in sources:
-    for path in sorted(source.rglob("*.cs")):
-        owner = next((owners[d] for d in path.parents if d in owners), "Assembly-CSharp")
-        expected = "BSC.Editor" if "Editor" in path.relative_to(source).parts else "BSC.Runtime"
-        if owner != expected:
-            sys.exit(f"{path.name}: expected {expected}, found {owner}")
-        groups[owner].append(path)
-if "--runtime" in sys.argv:
-    print(*groups["BSC.Runtime"], sep="\n")
-else:
-    for name, paths in groups.items():
+
+packages = read(root / "Packages/manifest.json")["dependencies"]
+for dependency in ("com.unity.inputsystem", "com.unity.ugui", "com.unity.modules.video",
+                   "com.unity.modules.unitywebrequestaudio", "com.unity.modules.imageconversion",
+                   "com.unity.modules.audio", "com.unity.modules.animation", "com.unity.modules.particlesystem"):
+    check(dependency in packages, f"Missing {dependency}")
+for name, required in [(runtime, {"UnityEngine.UI", "Unity.InputSystem"}), (editor, {runtime, "UnityEngine.UI"})]:
+    check(name in definitions, f"Missing {name}")
+    data = definitions[name]
+    refs = {by_guid.get(x, x) for x in data["references"]}
+    check(required <= refs, f"{name} missing {required - refs}")
+    check(data.get("includePlatforms", []) == (["Editor"] if name == editor else []),
+          f"Incorrect platforms in {name}")
+    if name == runtime:
+        check(editor not in refs, "Editor assembly referenced from runtime")
+
+groups = {runtime: [], editor: []}
+for path in sorted(assets.rglob("*.cs")):
+    owner = next((owners[d] for d in path.parents if d in owners), "Assembly-CSharp")
+    if owner not in groups and not any(source in path.parents for source in sources):
+        continue
+    expected = editor if "Editor" in path.relative_to(assets).parts else runtime
+    check(owner == expected, f"{path.name}: expected {expected}, found {owner}")
+    guid(path)
+    groups[owner].append(path)
+for name, paths in groups.items():
+    check(paths, f"No scripts found for {name}")
+    if args.runtime or args.editor:
+        if name == (runtime if args.runtime else editor):
+            print(*paths, sep="\n")
+    else:
         print(name, len(paths), "scripts")

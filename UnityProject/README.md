@@ -89,3 +89,17 @@ The runtime uses the same recipes directly. To change them, edit Tools/Forge.py 
 - [Spirit summon movies](Video/Art/README.md)
 
 The Win64 publisher includes the demo and default media. Custom voices and personal recordings stay local.
+
+## Compile and check the Windows target
+
+Close this project in Unity first. From UnityProject in PowerShell run
+`powershell -NoProfile -File .\CheckCompilation.ps1`. For a custom installation
+pass `-Editor "D:\Unity\6000.0.24f1\Editor\Unity.exe"`. The script starts Unity
+6000.0.24f1 in batch mode, checks both assembly graphs, prefab bindings, shader
+import, assets and 320 CPU simulations. Logs go to `Logs/Compilation-*.log`.
+It does not enter Play Mode or create an executable. Use BuildCheck.ps1 for a player build.
+
+In the Editor, **Crossover → Check script assemblies** checks ownership alone.
+Outside Unity, `python Tools/Tests/verify_assemblies.py` checks the assembly
+definitions, references and direct package requirements. Its `--runtime` and
+`--editor` options list the two source sets for independent C# checks.
