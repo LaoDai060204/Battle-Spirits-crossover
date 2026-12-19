@@ -32,13 +32,18 @@ namespace BattleSpiritsCrossover {
    public Piece[] cards,display;
    public string[] labels;
    public int min,max;
-   public bool ordered;
+   public bool ordered,trigger;
   }
   sealed class NeedChoice:Exception { public Decision prompt; }
   public sealed class Command {
    readonly Duel duel;
    readonly Action operation,restore;
    readonly List<Piece[]> answers=new List<Piece[]>();
+   readonly List<int> indexes=new List<int>();
+   internal int AskIndex(Decision request){
+    if(cursor<answers.Count)return indexes[cursor++];
+    throw new NeedChoice{prompt=request};
+   }
    int cursor;
    public Decision Prompt {get;private set;}
    public bool Done {get;private set;}
@@ -70,6 +75,7 @@ namespace BattleSpiritsCrossover {
    public bool Answer(params Piece[] selection){
     if(Done||selection==null||selection.Length<Prompt.min||selection.Length>Prompt.max||
        selection.Distinct().Count()!=selection.Length||selection.Except(Prompt.cards).Any())return false;
+    indexes.Add(selection.Length==0?-1:Array.IndexOf(Prompt.cards,selection[0]));
     answers.Add(selection.ToArray());Run();return true;
    }
   }

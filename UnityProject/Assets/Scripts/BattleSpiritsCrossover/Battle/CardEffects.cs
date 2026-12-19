@@ -87,15 +87,17 @@ namespace BattleSpiritsCrossover {
    Report(v.card.title+"   Trash > Field");
    SecondarySummon(p,q,v,RevivalFee(p,source,v));
   }
-  void Snipe(Player p,Player q,Piece triggering){
+  void Snipe(Timing group,Player p,Player q,Piece triggering){
    if(!Ex(triggering))return;
-   foreach(var sniper in p.field.Where(x=>x.skill=="snipe"&&x!=triggering&&Ready(x)).ToArray()){
-    var eligible=q.field.Where(x=>Fighter(x)&&x.card.cost<=4).OrderByDescending(q.BP).ToArray();
-    if(eligible.Length==0||!p.field.Contains(sniper))break;
-    if(!Decide(p,sniper,"SNIPE   /   Exhaust this Spirit to destroy up to two eligible enemies?"))continue;
-    var targets=Pick(p,"SNIPE   /   Destroy enemy Spirits",eligible,2,2);
-    EffectTap(p,sniper);Report(sniper.card.title+"   double shot");
-    foreach(var target in targets)Kill(q,target);
+   bool Eligible(Piece v)=>Fighter(v)&&v.card.cost<=4;
+   foreach(var sniper in p.field.Where(x=>x.skill=="snipe"&&x!=triggering)){
+    group.Add(p,sniper,"Snipe",()=>Ready(sniper)&&(Manual(p)||q.field.Any(Eligible)),()=>{
+     var eligible=q.field.Where(Eligible).OrderByDescending(q.BP).ToArray();
+     if(!Decide(p,sniper,"SNIPE   /   Exhaust to destroy two if possible?   Eligible: "+eligible.Length))return;
+     var targets=Pick(p,"SNIPE   /   Destroy enemy Spirits",eligible,2,2);
+     EffectTap(p,sniper);Report(sniper.card.title+"   double shot");
+     DestroyAll(q,targets);
+    });
    }
   }
   void ClubSummon(Player p,Player q,Piece u,Piece pick){

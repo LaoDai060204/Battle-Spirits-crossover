@@ -1,0 +1,67 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace BattleSpiritsCrossover {
+ public partial class Duel {
+  // Standard 9-4. A nested event gets its own frame on the call stack.
+  // Never persist actions across a Command rollback.
+  sealed class Timing {
+   readonly Duel d;
+   readonly string phase;
+   readonly List<(Player owner,Piece source,string name,Func<bool> valid,Action run)> entries =
+    new List<(Player,Piece,string,Func<bool>,Action)>();
+   public Timing(Duel game,string eventName){d=game;phase=eventName;}
+   public void Add(Player owner,Piece source,string name,Func<bool> valid,Action run){
+    entries.Add((owner,source,name,valid,run));
+   }
+   public void Resolve(){
+    while(entries.Count!=0&&!d.over){
+     // Leave unsatisfied conditions in the frame. Another effect may enable them.
+     var live=entries.Where(e=>e.owner.field.Contains(e.source)&&e.valid()).ToArray();
+     if(live.Length==0)return;
+     int index=0;
+     if(live.Length>1&&d.Manual(d.active)){
+      var seen=new HashSet<Piece>();
+      index=d.command.AskIndex(new Decision{
+       title=phase+"    /    Choose the next effect",trigger=true,min=1,max=1,
+       cards=live.Select(e=>seen.Add(e.source)?e.source:new Piece{id=e.source.id,card=e.source.card}).ToArray(),
+       labels=live.Select(e=>(e.owner==d.me?"ALLY":"FOE")+" #"+(1+e.owner.field.IndexOf(e.source))+"   "+e.name).ToArray()
+      });
+     }
+     var next=live[index];
+     entries.Remove(next);
+     if(live.Length>1)d.Report(phase+"   "+(next.owner==d.me?"ALLY":"FOE")+" #"+(1+next.owner.field.IndexOf(next.source))+"   "+next.name+"   "+next.source.card.title);
+     next.run();
+    }
+   }
+  }
+
+  // Standard 10-2-2. Keep all destroyed cards and cores on the field until
+  // this batch finishes. Depletion can change the waiting state meanwhile.
+  readonly HashSet<Piece> destroying=new HashSet<Piece>();
+  void Kill(Player p,Piece u)=>DestroyTogether((p,u));
+  void DestroyAll(Player p,IEnumerable<Piece> victims)=>DestroyTogether(victims.Select(v=>(p,v)).ToArray());
+  void DestroyTogether(params (Player owner,Piece unit)[] victims){
+   var group=new Timing(this,"DESTRUCTION");
+   var waiting=new List<(Player,Piece)>();
+   try{
+    foreach(var (p,u) in victims){
+     if(u==null||!p.field.Contains(u)||!destroying.Add(u))continue;
+     waiting.Add((p,u));
+     var q=p==me?bot:me;
+     Report("Destroyed   "+u.card.title);
+     switch(u.skill){
+      case "legacy":group.Add(p,u,"Draw",()=>true,()=>DrawCards(p,1));break;
+      case "assassin":group.Add(p,u,"Destroy blocker",()=>u.high&&u==pending&&blocker!=null&&blocker.card.cost<=6&&q.field.Contains(blocker)&&!destroying.Contains(blocker),()=>Kill(q,blocker));break;
+      case "death":group.Add(p,u,"Return core",()=>u.high,()=>Drain(q,Aim(p,q,"DESTRUCTION   /   Remove an ordinary core",x=>Ordinary(q,x)>0),1,ordinaryOnly:true));break;
+      case "void":group.Add(p,u,"Exhaust",()=>u.high,()=>EffectTap(p,Aim(p,q,"DESTRUCTION   /   Exhaust a Spirit",x=>!x.tired,true)));break;
+      case "gorge":group.Add(p,u,"Destroy",()=>u.high,()=>Kill(q,Aim(p,q,"GORGE   /   Destroy up to 5000 BP",x=>q.BP(x)<=5000&&!destroying.Contains(x))));break;
+     }
+    }
+    group.Resolve();
+    foreach(var (p,u) in waiting)p.Leave(u);
+   }finally{foreach(var pair in waiting)destroying.Remove(pair.Item2);}
+  }
+ }
+}

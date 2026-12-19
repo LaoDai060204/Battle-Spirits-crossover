@@ -46,7 +46,7 @@ namespace BattleSpiritsCrossover {
   void SelectCards(string title,List<Piece> pool,List<Piece> chosen,int max,int min,int offset,System.Action done,Duel.Decision request=null){
    Close();var p=Panel();
    MediaLabel(p,title,800,122,1250,60,Gold);
-   MediaLabel(p,(request?.ordered==true?"DRAW ORDER    ":"SELECTED    ")+chosen.Count+" / "+max+"      PAGE    "+(1+offset/6)+" / "+((pool.Count+5)/6),800,196,920,54,Teal);
+   MediaLabel(p,(request?.trigger==true?"EFFECT ORDER    ":request?.ordered==true?"DRAW ORDER    ":"SELECTED    ")+chosen.Count+" / "+max+"      PAGE    "+(1+offset/6)+" / "+((pool.Count+5)/6),800,196,920,54,Teal);
    void Redraw(int first)=>SelectCards(title,pool,chosen,max,min,first,done,request);
    for(int i=offset;i<Mathf.Min(offset+6,pool.Count);i++){
     int x=800+(i-offset)*232-(Mathf.Min(6,pool.Count-offset)-1)*116;
@@ -69,13 +69,13 @@ namespace BattleSpiritsCrossover {
      var owner=side=="ALLY"?duel.me:duel.bot;
      side+=" #"+(owner.field.IndexOf(unit)+1)+"   "+unit.cores+"C"+(owner.soulHost==unit?" (S)":"");
     }else if(side=="TRASH")side+=" #"+(duel.me.trash.IndexOf(unit)+1);
-    MediaLabel(p,side+"   "+unit.card.title,x,574,211,70,White);
+    MediaLabel(p,side+(request?.trigger==true?"\n":"   ")+unit.card.title,x,574,211,70,White);
     if(!legal)MediaLabel(p,"INELIGIBLE",x,655,196,48,Color.gray);
     else ActionKey(p,on?"#"+(chosen.IndexOf(unit)+1)+"   UNDO":"CHOOSE",x,655,200,Toggle,on);
    }
    if(offset>0)ActionKey(p,"PREVIOUS",320,759,260,()=>Redraw(offset-6));
    if(offset+6<pool.Count)ActionKey(p,"NEXT",1280,759,260,()=>Redraw(offset+6));
-   if(chosen.Count>=min)ActionKey(p,chosen.Count==0&&max>0?"SKIP":"CONTINUE",800,759,382,done,true);
+   if(chosen.Count>=min)ActionKey(p,chosen.Count==0&&max>0?"SKIP":request?.trigger==true?"RESOLVE NEXT":"CONTINUE",800,759,382,done,true);
   }
   void PickOne(string title,IEnumerable<Piece> pool,System.Action<Piece> done){
    var chosen=new List<Piece>();

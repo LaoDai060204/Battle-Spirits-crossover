@@ -249,6 +249,60 @@ static class CardEffectChecks {
    }
    Check(stagedPayment&&played&&!trial.me.Prepared(unit)&&trial.me.Spent==unit.card.cost+(unit.skill=="stock"?1:0),"Interactive payment "+unit.card.code);
   }
+  // Standard 9-4. Order, optional activation and target choice are separate decisions.
+  d=New();d.turn=3;d.attack=true;hero=Add(d.me,38,6);sniper=Add(d.me,33);x=Add(d.bot,7);
+  cmd=d.Interactive(()=>d.Declare(hero));
+  Check(cmd.Prompt.trigger&&!cmd.Answer()&&!cmd.Answer(x)&&!cmd.Answer(hero,sniper)&&!hero.tired,"Order requires one pending source");
+  Check(cmd.Answer(hero)&&cmd.Answer(sniper)&&cmd.Done&&sniper.tired&&!hero.tired&&d.bot.field.Contains(x),"Refresh first exhausts Snipe source");
+  d=New();d.turn=3;d.attack=true;hero=Add(d.me,38,6);sniper=Add(d.me,33);x=Add(d.bot,7);
+  cmd=d.Interactive(()=>d.Declare(hero));
+  Check(cmd.Answer(sniper)&&cmd.Prompt.yes!=null&&cmd.Answer(sniper)&&cmd.Done&&hero.tired&&sniper.tired&&d.bot.trash.Single()==x,"Snipe first leaves no refresh helper");
+
+  d=New();d.turn=3;d.attack=true;hero=Add(d.me,37);sniper=Add(d.me,33);x=Add(d.bot,7);y=Add(d.bot,0);
+  cmd=d.Interactive(()=>d.Declare(hero));
+  Check(cmd.Prompt.trigger&&cmd.Prompt.labels[0].Contains("Level Up")&&cmd.Prompt.cards.Length==2,"Lv2 text initially unavailable");
+  Check(cmd.Answer(hero)&&cmd.Prompt.title.Contains("Destroy")&&cmd.Answer(x)&&cmd.Answer()&&cmd.Done&&d.Power==hero.card.high,"Newly enabled Lv2 precedes old Snipe");
+  d=New();d.turn=3;d.attack=true;hero=Add(d.me,37,3);sniper=Add(d.me,33);x=Add(d.bot,7);y=Add(d.bot,0);
+  cmd=d.Interactive(()=>d.Declare(hero));
+  Check(cmd.Prompt.cards.Distinct().Count()==3&&cmd.Answer(cmd.Prompt.cards[1])&&cmd.Answer(x)&&cmd.Prompt.trigger&&cmd.Answer(hero)&&cmd.Answer()&&cmd.Done&&d.bot.trash.Single()==x,"Two different texts on one physical card survive rollback");
+
+  d=New();d.turn=3;d.attack=true;hero=Add(d.me,34,4);sniper=Add(d.me,33,2);var secondShot=Add(d.me,33,2);
+  x=Add(d.bot,16);y=Add(d.bot,41,2);z=Add(d.bot,7);d.bot.deck.Add(U(0,0));
+  cmd=d.Interactive(()=>d.Declare(hero));
+  Check(cmd.Answer(secondShot)&&cmd.Answer(secondShot)&&cmd.Answer(x,y)&&cmd.Answer(y)&&cmd.Prompt.yes!=null&&cmd.Answer()&&cmd.Done&&hero.Level==1&&d.bot.field.Single()==z,"Lv2 attack lost after nested core removal");
+  d=New();hero=Add(d.me,11,4);var sea2=Add(d.me,11,4);x=Add(d.bot,0);
+  var vortex=U(50,0);d.me.hand.Add(vortex);
+  cmd=d.Interactive(()=>d.Play(vortex,x));
+  Check(cmd.Prompt.trigger&&cmd.Answer(sea2)&&cmd.Answer(x)&&cmd.Done&&sea2.seaTriggered&&!hero.seaTriggered&&x.exhaustion==2,"Second Sea resolves first and consumes only eligible target");
+
+  d=New();d.turn=3;d.attack=true;hero=Add(d.me,34,5);sniper=Add(d.me,33,2);var sniper2=Add(d.me,33,2);
+  x=Add(d.bot,16);y=Add(d.bot,41,2);z=Add(d.bot,7);d.bot.deck.Add(U(0,0));
+  cmd=d.Interactive(()=>d.Declare(hero));
+  Check(cmd.Answer(sniper2)&&cmd.Answer(sniper2)&&cmd.Answer(x,y)&&cmd.Prompt.trigger&&cmd.Prompt.title.StartsWith("DESTRUCTION"),"Destruction before remaining attacker triggers");
+  Check(cmd.Answer(y)&&cmd.Prompt.trigger&&cmd.Prompt.title.StartsWith("ATTACK")&&!cmd.Prompt.cards.Contains(sniper2)&&d.bot.trash.Count==0,"Resume parent frame with original state uncommitted");
+  Check(cmd.Answer(hero)&&cmd.Answer()&&cmd.Done&&d.bot.hand.Count==1&&d.bot.trash.Count==3&&d.history.Count(t=>t.Contains("double shot"))==1,"Nested resolution commits exactly once");
+
+  d=New();x=Add(d.me,21,3);y=Add(d.me,21,3);d.me.reserve--;d.bot.deck.Add(U(0,0));
+  cmd=d.Interactive(d.End);
+  Check(cmd.Prompt.trigger&&cmd.Prompt.labels.Distinct().Count()==2&&cmd.Answer(y)&&cmd.Answer(y)&&cmd.Done&&x.cores==3&&y.cores==4&&d.me.Spent==0,"Last ordinary core assigned to chosen copy");
+  d=New();x=Add(d.me,21,3);y=Add(d.me,21,3);d.me.reserve--;d.bot.deck.Add(U(0,0));
+  cmd=d.Interactive(d.End);
+  Check(cmd.Answer(y)&&cmd.Answer()&&cmd.Answer(x)&&cmd.Done&&x.cores==4&&y.cores==3,"Decline first optional without skipping second");
+
+  d=New();d.turn=3;d.attack=true;d.pending=Add(d.me,16);d.blocker=Add(d.bot,41,2);d.blocker.boost=1000;d.window=4;d.me.deck.Add(U(0,0));
+  cmd=d.Interactive(d.Resolve);
+  Check(cmd.Prompt.trigger&&cmd.Prompt.labels[1].StartsWith("FOE")&&cmd.Answer(d.blocker)&&cmd.Done&&d.me.hand.Count==0&&d.me.trash.Count==1&&d.bot.trash.Count==1,"Depletion cancels unresolved destruction in a BP tie");
+  d=New();d.turn=3;d.attack=true;d.pending=Add(d.me,16);d.blocker=Add(d.bot,41,2);d.blocker.boost=1000;d.window=4;d.me.deck.Add(U(0,0));
+  cmd=d.Interactive(d.Resolve);
+  Check(cmd.Answer(d.pending)&&cmd.Done&&d.me.hand.Count==1&&d.me.reserve==30,"Active player may draw before foe depletes waiting Spirit");
+
+  d=New();d.active=d.bot;d.other=d.me;d.turn=2;d.attack=true;d.pending=Add(d.bot,7);d.window=2;
+  hero=Add(d.me,38,6);sniper=Add(d.me,33);
+  cmd=d.Interactive(()=>d.Defend(hero));
+  Check(!cmd.Prompt.trigger&&cmd.Prompt.cards.Single()==sniper&&cmd.Answer()&&cmd.Answer(sniper)&&cmd.Done&&d.window==4,"Bot orders block, human controls optional effects");
+  d=New();d.turn=3;d.attack=true;d.pending=Add(d.me,7);d.window=2;hero=Add(d.bot,38,6);sniper=Add(d.bot,33);
+  cmd=d.Interactive(()=>d.Defend(hero));
+  Check(cmd.Prompt.trigger&&cmd.Answer(sniper)&&cmd.Done&&d.window==4,"Human orders enemy block triggers");
   int prompts=0;
   for(int i=0;i<128;i++){
    var game=new Duel(db,db.Recipe(i%4),db.Recipe(i/4%4),451+i);

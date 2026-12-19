@@ -56,7 +56,15 @@ Chạy `python Tools/Tests/verify_card_prints.py` từ UnityProject để so b�
 
 ## Phạm vi
 
-Bản offline áp dụng cho 61 mã trong bảng nguồn. Các hiệu ứng đồng thời được xét theo trình tự có sẵn trong lõi. Không có trình biên tập thứ tự toàn bộ chuỗi kích hoạt. Thay chữ trong Catalog chỉ đổi mô tả. Mã xử lý nằm trong Assets/Scripts/BattleSpiritsCrossover/Battle ở Duel.cs, CardEffects.cs và Decisions.cs.
+Bản offline áp dụng cho 61 mã trong bảng nguồn. Thay chữ trong Catalog chỉ đổi mô tả. Mã xử lý nằm trong Assets/Scripts/BattleSpiritsCrossover/Battle.
+
+### Chọn thứ tự hiệu ứng
+
+Theo [luật Standard](https://www.battlespirits.com/pdf/comprehensive-rules-standard.pdf?v2=) mục 9-4 và 10-2-2, người đang có lượt chọn hiệu ứng kế tiếp của cả hai bên. Khi có nhiều lựa chọn, chọn lá theo nhãn ALLY hoặc FOE, số vị trí và tên hiệu ứng rồi bấm RESOLVE NEXT. Không cần chọn trước thứ tự cả chuỗi. Trong lượt bot, bot chọn thứ tự theo danh sách cố định. Quyết định có dùng hiệu ứng tùy chọn và chọn mục tiêu vẫn thuộc về bên được chỉ định.
+
+Triggers.cs giữ riêng từng nhóm khi tấn công, chặn, mất Life, kiệt sức do hiệu ứng, phá hủy và End Step. Xử lý nhóm mới trước khi tiếp tục nhóm cũ. Kiểm tra lại vị trí, cấp và điều kiện sau từng lần. Chỉ chuyển nhóm thẻ đang chờ phá hủy vào Trash sau khi xử lý. Nếu thẻ bị mất hết Core trong lúc chờ thì hủy hiệu ứng phá hủy chưa giải quyết của nó. Các chỉ dẫn nối tiếp trong cùng một hiệu ứng vẫn theo văn bản lá bài.
+
+Kiểm tra thủ công trong Unity với Muteki Lv2 và Snipe đang sẵn sàng. Cho Muteki tấn công rồi chọn hồi phục bằng cách làm kiệt sức Snipe. Snipe không còn được bắn. Ở một trận khác chọn Snipe trước, kiểm tra chọn mục tiêu và quay lại nhóm ban đầu nếu còn hiệu ứng hợp lệ. Thử thêm hai Ritenia Lv2 cuối lượt với một Core thường trong Trash, chọn bản thứ hai và xác nhận chỉ bản đó nhận Core.
 
 ## Club+ metadata
 

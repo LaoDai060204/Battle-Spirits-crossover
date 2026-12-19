@@ -156,5 +156,25 @@
     "static_bindings": 329,
     "roslyn_with_reference_stubs": "passed, 58 runtime and 7 editor scripts",
     "Unity_6000_0_24f1": "not run. Verify mouse selection, card order, Flash payment and effect prompts during combat on device."
+  },
+  "effect_order": {
+    "base_commit": "53162ef534c66f46077adc5a66ba40f247eca161",
+    "date": "2026-12-19",
+    "rules": [
+      "Standard 9-4-1 through 9-4-1-3",
+      "Standard 10-2-2"
+    ],
+    "catalog_prints": 61,
+    "isolated_checks": 247,
+    "new_order_checks": 17,
+    "simulated_matches": 9600,
+    "profile_matches": 384,
+    "interactive_matches": 128,
+    "interactive_answers": 190,
+    "replay_frames": 1887,
+    "prefabs": 42,
+    "bindings": 329,
+    "roslyn": "59 runtime and 7 editor scripts, stand-in API references, warnings as errors",
+    "Unity_6000_0_24f1": "Not run on this revision. Check the order picker and nested choices on device."
   }
 }

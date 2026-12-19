@@ -201,17 +201,6 @@ public partial class Duel {
   return true;
  }
  Piece Target(Player p,Func<Piece,bool> check=null)=>p.field.Where(x=>x.card.bp>0&&(check==null||check(x))).OrderByDescending(p.BP).FirstOrDefault();
- void Kill(Player p,Piece u){
-  if(u==null||!p.field.Contains(u))return;
-  var q=p==me?bot:me;
-  Report("Destroyed   "+u.card.title);
-  if(u.skill=="legacy")DrawCards(p,1);
-  if(u.skill=="assassin"&&u.high&&u==pending&&blocker!=null&&blocker.card.cost<=6)Kill(q,blocker);
-  if(u.skill=="death"&&u.high)Drain(q,Aim(p,q,"DESTRUCTION   /   Remove an ordinary core",x=>Ordinary(q,x)>0),1,ordinaryOnly:true);
-  if(u.skill=="void"&&u.high)EffectTap(p,Aim(p,q,"DESTRUCTION   /   Exhaust a Spirit",x=>!x.tired,true));
-  if(u.skill=="gorge"&&u.high)Kill(q,Aim(p,q,"GORGE   /   Destroy up to 5000 BP",x=>q.BP(x)<=5000));
-  p.Leave(u);
- }
  void Drain(Player p,Piece u,int n,bool self=false,bool ordinaryOnly=false){
   if(u==null)return;
   int take=Math.Min(n,ordinaryOnly?Ordinary(p,u):u.cores);
@@ -227,12 +216,19 @@ public partial class Duel {
  void EffectTap(Player owner,Piece target){
   if(target==null||target.tired)return;
   Tap(target);
+  OnEffectExhaust(owner);
+ }
+ void OnEffectExhaust(Player owner){
   if(owner!=active)return;
-  foreach(var sea in owner.field.Where(v=>v.skill=="sea"&&v.high&&!v.seaTriggered)){
-   var victim=Aim(owner,other,"SEA   /   Heavy exhaust",v=>v.exhaustion==1,true);
-   if(victim==null)break;
-   Tap(victim,2);sea.seaTriggered=true;
+  var group=new Timing(this,"EXHAUST");
+  foreach(var sea in owner.field.Where(v=>v.skill=="sea"&&!destroying.Contains(v))){
+   group.Add(owner,sea,"Heavy exhaust",()=>sea.high&&!sea.seaTriggered&&other.field.Any(v=>Fighter(v)&&v.exhaustion==1),()=>{
+    var victim=Aim(owner,other,"SEA   /   Heavy exhaust",v=>v.exhaustion==1,true);
+    if(victim==null)return;
+    Tap(victim,2);sea.seaTriggered=true;
+   });
   }
+  group.Resolve();
  }
  void Tap(Piece u,int amount=1){if(u!=null){u.exhaustion=Math.Min(2,u.exhaustion+amount);Report(u.card.title+(u.exhaustion==2?"   Heavy Exhaust":"   Exhaust"));}}
  void Bottom(Player p,int n){
@@ -293,7 +289,7 @@ public partial class Duel {
      if(x==null)break;
      cap-=q.BP(x);victims.Add(x);
     }
-    foreach(var x in victims)Kill(q,x);
+    DestroyAll(q,victims);
     break;
    }
    case "hurricane":Kill(q,pick??Enemy(v=>q.BP(v)<=(p.hurt?10000:7000)));break;
@@ -301,7 +297,7 @@ public partial class Duel {
    case "theft":{
     var first=pick??Enemy(v=>v.cores==1);
     var second=p.hurt?Enemy(v=>v!=first&&v.cores==1):null;
-    Kill(q,first);Kill(q,second);break;
+    DestroyAll(q,new[]{first,second});break;
    }
    case "vortex":case "bubble":case "heavy":
     if(u.skill=="heavy")Tap(pick??Enemy(),2);else EffectTap(p,pick??Enemy(v=>!v.tired));
@@ -335,7 +331,8 @@ public partial class Duel {
  public bool Ready(Piece u)=>u!=null&&!u.tired&&u.card.bp>0;
  public bool CanAttack(Piece u)=>!over&&attack&&turn>1&&pending==null&&active.field.Contains(u)&&Ready(u)&&(u.skill!="raraia"||active.soulHost==u);
  bool firstAttack,firstBlock;
- int Bonus(Piece x,bool first)=>first&&(x.skill=="first"||x.skill=="fantasy"||x.skill=="para")&&!x.high?x.card.high-x.card.bp:0;
+ bool LevelUp(Piece x)=>x.skill=="first"||x.skill=="fantasy"||x.skill=="para";
+ int Bonus(Piece x,bool first)=>first&&LevelUp(x)&&!x.high?x.card.high-x.card.bp:0;
  public int Power=>pending==null?0:active.BP(pending)+Bonus(pending,firstAttack)+
   (pending.skill=="fang"||pending.high&&(pending.skill=="rush"||pending.skill=="mono")?2000:0)+
   active.field.Sum(x=>x.skill=="gorge"&&pending.card.side==0?2000:x.skill=="reef"&&Fish(pending)?1000:0);
@@ -347,25 +344,64 @@ public partial class Duel {
  public bool Declare(Piece u)=>Declare(u,null,false);
  public bool Declare(Piece u,Piece pick,bool skipOptional){
   if(!CanAttack(u)||pick!=null&&(skipOptional||!AttackOption(u)||!AttackTarget(u,pick)))return false;
-  firstAttack=!active.acted;active.acted=true;pending=u;Tap(u);
-  if(u.skill=="sea"&&!u.used&&Decide(active,u,"SEA   /   Use attack ability?")){
+  bool first=!active.acted;firstAttack=false;active.acted=true;pending=u;Tap(u);
+  var group=new Timing(this,"ATTACK");
+  if(u.skill=="sea")group.Add(active,u,"Exhaust / refresh",()=>!u.used,()=>{
+   if(!Decide(active,u,"SEA   /   Use attack ability?"))return;
    u.used=true;
-   EffectTap(active,Aim(active,other,"SEA   /   Exhaust an opponent",x=>!x.tired,true));
+   var exhausted=Aim(active,other,"SEA   /   Exhaust an opponent",x=>!x.tired,true);
+   Tap(exhausted);
    RefreshUnit(Manual(active)?Aim(active,active,"SEA   /   Refresh a friendly Spirit",x=>x.tired,true):u);
-  }
-  if(u.skill=="phoenix"&&!u.used&&active.CanAwaken(u)&&Decide(active,u,"PHOENIX   /   Move the Soul Core here to refresh?")){
+   if(exhausted!=null)OnEffectExhaust(active);
+  });
+  if(u.skill=="phoenix")group.Add(active,u,"Soul refresh",()=>!u.used&&active.CanAwaken(u),()=>{
+   if(!Decide(active,u,"PHOENIX   /   Move the Soul Core here to refresh?"))return;
    var host=active.soulHost;
    active.soulHost=u;
    if(host!=null&&--host.cores<host.card.Minimum)active.Leave(host);
    u.cores++;u.exhaustion=0;u.used=true;
+  });
+  if(clubPlus&&!skipOptional){
+   if(u.card.clubSkill=="attackBoost")group.Add(active,u,"BP up",()=>u.high,()=>ChangeBP(u,u.card.clubValue));
+   if(u.card.clubSkill=="attackDestroy")group.Add(active,u,"Destroy",()=>u.high,()=>Kill(other,pick??Target(other,x=>AttackTarget(u,x))));
   }
-  if(clubPlus&&u.high&&!skipOptional){
-   if(u.card.clubSkill=="attackBoost")ChangeBP(u,u.card.clubValue);
-   if(u.card.clubSkill=="attackDestroy")Kill(other,pick??Target(other,x=>AttackTarget(u,x)));
+  if(u.card.Family("暗紫"))foreach(var source in active.field.Where(v=>v.skill=="legacy"))
+   group.Add(active,source,"Return core",()=>source.high,()=>Drain(other,Aim(active,other,"LEGACY   /   Return a core, leave at least one",x=>x.card.cost<=6&&x.cores>1),1));
+  // A Lv1 attacker may not choose its Lv2 text before Level Up (9-4-1-3).
+  bool unlock=first&&LevelUp(u)&&!u.high;
+  if(first&&LevelUp(u))group.Add(active,u,"Level Up",()=>true,()=>{
+   firstAttack=true;
+   if(unlock&&AttackName(u)!=null&&AttackEnabled(u))AttackSkill(u);
+  });
+  if(!unlock&&AttackName(u)!=null)group.Add(active,u,AttackName(u),()=>AttackEnabled(u),()=>AttackSkill(u));
+  Snipe(group,active,other,u);
+  group.Resolve();
+  Report(u.card.title+" attacks");
+  if(active.field.Contains(u))OpenWindow(1);else window=4;
+  return true;
+ }
+ string AttackName(Piece u){
+  switch(u.skill){
+   case "seek":return "Revive";
+   case "despair":case "nurse":return "Return core";
+   case "fang":case "fantasy":return "Draw";
+   case "revive":return u.card.freeRevival?null:"Destroy";
+   case "max":case "para":return "Destroy";
+   case "muteki":return "Refresh";
+   default:return null;
   }
-  if(u.card.Family("暗紫"))foreach(var source in active.field.Where(v=>v.high&&v.skill=="legacy").ToList())
-   Drain(other,Aim(active,other,"LEGACY   /   Return a core, leave at least one",x=>x.card.cost<=6&&x.cores>1),1);
-  if(u.high||firstAttack&&(u.skill=="para"||u.skill=="fantasy")){
+ }
+ bool AttackEnabled(Piece u){
+  if(!u.high&&!(firstAttack&&(u.skill=="para"||u.skill=="fantasy")))return false;
+  switch(u.skill){
+   case "seek":return active.field.Any(x=>x.skill=="revive"&&!x.card.freeRevival);
+   case "fang":return active.hand.Count<=5;
+   case "fantasy":case "max":return active.field.Any(x=>x!=u&&Fighter(x)&&Ex(x));
+   case "muteki":return active.field.Any(x=>x!=u&&!x.tired&&Fighter(x)&&Ex(x));
+   default:return true;
+  }
+ }
+ void AttackSkill(Piece u){
    switch(u.skill){
     case "seek":var handler=active.field.FirstOrDefault(x=>x.skill=="revive"&&!x.card.freeRevival);
      if(handler!=null)Revive(active,other,handler);break;
@@ -377,11 +413,9 @@ public partial class Duel {
     case "nurse":var target=Aim(active,other,"ATTACK   /   Remove one ordinary core",v=>Ordinary(other,v)>0);if(target!=null){Drain(other,target,1,ordinaryOnly:true);if(target.cores==0)DrawCards(active,1);}break;
     case "muteki":
      var helper=Aim(active,active,"MUTEKI   /   Exhaust an ally to refresh",v=>v!=u&&!v.tired&&Ex(v),true);
-     if(helper!=null){EffectTap(active,helper);u.exhaustion=0;}
+     if(helper!=null){Tap(helper);RefreshUnit(u);OnEffectExhaust(active);}
      break;
    }
-  }
-  Snipe(active,other,u);Report(u.card.title+" attacks");OpenWindow(1);return true;
  }
  void OpenWindow(int stage){window=stage;priority=other;passes=0;}
  public void Pass(){
@@ -405,14 +439,18 @@ public partial class Duel {
  public bool Defend(Piece unit){
   if(window!=2||unit==null&&Forced||unit!=null&&(!other.field.Contains(unit)||!Ready(unit)))return false;
   blocker=unit;
-  if(unit!=null){firstBlock=!other.acted;other.acted=true;Tap(unit);
-   if(pending.skill=="challenge"&&pending.high&&Defense<=5000)pending.exhaustion=0;
-   if(unit.high&&unit.skill=="revive"&&unit.card.freeRevival&&Ordinary(active,pending)>0)Drain(active,pending,1,ordinaryOnly:true);
-   if(unit.high&&unit.skill=="muteki"){
+  if(unit!=null){bool first=!other.acted;firstBlock=false;other.acted=true;Tap(unit);
+   var group=new Timing(this,"BLOCK");
+   if(first&&LevelUp(unit))group.Add(other,unit,"Level Up",()=>true,()=>firstBlock=true);
+   if(pending.skill=="challenge")group.Add(active,pending,"Refresh",()=>pending.high&&other.field.Contains(unit)&&Defense<=5000,()=>pending.exhaustion=0);
+   if(unit.skill=="revive"&&unit.card.freeRevival)
+    group.Add(other,unit,"Return core",()=>unit.high&&active.field.Contains(pending)&&Ordinary(active,pending)>0,()=>Drain(active,pending,1,ordinaryOnly:true));
+   if(unit.skill=="muteki")group.Add(other,unit,"Refresh",()=>unit.high&&other.field.Any(x=>x!=unit&&Fighter(x)&&Ex(x)&&!x.tired),()=>{
     var helper=Aim(other,other,"MUTEKI   /   Exhaust an ally to refresh",x=>x!=unit&&Ex(x)&&!x.tired,true);
     if(helper!=null){Tap(helper);RefreshUnit(unit);}
-   }
-   Snipe(other,active,unit);
+   });
+   Snipe(group,other,active,unit);
+   group.Resolve();
    if(active.field.Contains(pending)&&other.field.Contains(unit))OpenWindow(3);else window=4;}
   else window=4;
   return true;
@@ -424,13 +462,14 @@ public partial class Duel {
    if(b==null){
     other.Damage();Report(a.card.title+"   /   LIFE -1");
     if(a.skill=="drain3"&&a.high&&active.depletedEnemy&&other.life>0){other.Damage();Report("Depletion bonus   LIFE -1");}
-    if(a.embers)Kill(other,One(active,"EMBERS   /   Destroy an enemy Nexus",other.field.Where(v=>v.card.kind=="Nexus"&&v.card.cost<=4)));
+    var group=new Timing(this,"LIFE HIT");
+    if(a.embers)group.Add(active,a,"Destroy Nexus",()=>true,()=>Kill(other,One(active,"EMBERS   /   Destroy an enemy Nexus",other.field.Where(v=>v.card.kind=="Nexus"&&v.card.cost<=4))));
     var pop=active.field.FirstOrDefault(v=>v.skill=="poppy"&&v.card.title!=a.card.title&&!active.poppyDraw);
-    if(pop!=null&&a.card.code.StartsWith("26RCB")){active.poppyDraw=true;DrawCards(active,2);Bottom(active,1);}
+    if(pop!=null&&Ex(a))group.Add(active,pop,"Draw / bottom",()=>!active.poppyDraw,()=>{active.poppyDraw=true;DrawCards(active,2);Bottom(active,1);});
+    group.Resolve();
    }else if(other.field.Contains(b)){
     int x=Power,y=Defense;
-    if(y>=x)Kill(active,a);
-    if(x>=y)Kill(other,b);Report(x+" BP   vs   "+y+" BP");
+    DestroyTogether((active,y>=x?a:null),(other,x>=y?b:null));Report(x+" BP   vs   "+y+" BP");
    }
    if(a.skill=="phoenix"&&a.high&&!active.phoenixHit&&active.field.Contains(a)&&other.life>0){active.phoenixHit=true;other.Damage();Report("Phoenix   LIFE -1");}
   }
@@ -440,11 +479,19 @@ public partial class Duel {
  public void End(){
   if(over||pending!=null)return;
   if(turn>0){
-   foreach(var u in active.field.ToArray()){
-    if(u.high&&u.skill=="ritenia"&&active.Spent>(!active.soul&&active.soulHost==null?1:0)&&Decide(active,u,"RITENIA   /   Recover an ordinary core here?"))u.cores++;
-    if(u.high&&u.skill=="genm"){var v=Aim(active,active,"GENM   /   Refresh EX-AID",x=>x.tired&&Ex(x),true);if(v!=null)v.exhaustion=0;}
-    if(u.high&&u.skill=="daisy"&&other.field.Count(x=>Ready(x))<=1){var v=One(other,"DAISY   /   Choose your Spirit to heavily exhaust",other.field.Where(x=>Fighter(x)&&x.exhaustion<2).OrderBy(other.BP));if(v!=null)Tap(v,2);}
+   var group=new Timing(this,"END STEP");
+   foreach(var u in active.field){
+    if(u.skill=="ritenia")group.Add(active,u,"Recover core",()=>u.high&&active.Spent>(!active.soul&&active.soulHost==null?1:0),()=>{
+     if(Decide(active,u,"RITENIA   /   Recover an ordinary core here?"))u.cores++;
+    });
+    if(u.skill=="genm")group.Add(active,u,"Refresh",()=>u.high&&active.field.Any(x=>Fighter(x)&&x.tired&&Ex(x)),()=>{
+     var v=Aim(active,active,"GENM   /   Refresh EX-AID",x=>x.tired&&Ex(x),true);if(v!=null)v.exhaustion=0;
+    });
+    if(u.skill=="daisy")group.Add(active,u,"Heavy exhaust",()=>u.high&&other.field.Count(Ready)<=1,()=>{
+     var v=One(other,"DAISY   /   Choose your Spirit to heavily exhaust",other.field.Where(x=>Fighter(x)&&x.exhaustion<2).OrderBy(other.BP));if(v!=null)Tap(v,2);
+    });
    }
+   group.Resolve();
   }
   active.converted.Clear();active.ClearEx();
   var tmp=other;other=active;active=tmp;turn++;attack=false;
