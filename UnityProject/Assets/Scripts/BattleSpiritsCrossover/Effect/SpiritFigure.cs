@@ -36,7 +36,7 @@ namespace BattleSpiritsCrossover {
    }
   }
   public string code,form;
-  public int bpm;
+  public int bpm,contact,arc;
   public string[] colors;
   public Joint[] bones;
   public int[] parts;
@@ -76,6 +76,22 @@ namespace BattleSpiritsCrossover {
     var weight=new BoneWeight{boneIndex0=bone,weight0=1};
     Vector3 a=new Vector3(parts[i+2],parts[i+3],parts[i+4])*.001f;
     Vector3 b=new Vector3(parts[i+5],parts[i+6],parts[i+7])*.001f;
+    // A raised triangular panel with a shallow ridge on both sides.
+    // Independent face vertices keep armour creases sharp after RecalculateNormals.
+    if(parts[i+11]==2000){
+     Vector3 c=new Vector3(parts[i+8],parts[i+9],parts[i+10])*.001f;
+     Vector3 axis=Vector3.Cross(b-a,c-a);
+     if(axis.sqrMagnitude<1e-14f)continue;
+     Vector3 mid=(a+b+c)/3f,offset=axis.normalized*Mathf.Min(.038f,Mathf.Sqrt(axis.magnitude)*.12f);
+     void Panel(Vector3 u,Vector3 v,Vector3 apex){
+      int start=verts.Count;
+      verts.Add(u);verts.Add(v);verts.Add(apex);
+      for(int j=0;j<3;j++){faces.Add(start+j);weights.Add(weight);paint.Add(color);}
+     }
+     Panel(a,b,mid+offset);Panel(b,c,mid+offset);Panel(c,a,mid+offset);
+     Panel(b,a,mid-offset);Panel(c,b,mid-offset);Panel(a,c,mid-offset);
+     continue;
+    }
     bool rod=parts[i+11]!=0;
     Quaternion q=rod?Quaternion.FromToRotation(Vector3.up,b-a):Quaternion.identity;
     int rings=rod?2:7;
@@ -146,6 +162,8 @@ namespace BattleSpiritsCrossover {
    Play(FigureMove.Idle,Mathf.Repeat(elapsed/Period,1));
    actor.transform.rotation=Quaternion.Euler(-7,20+elapsed*43,0);
   }
+  public float Contact=>recipe.contact>0?recipe.contact/12f:.75f;
+  public float Arc=>recipe.arc;
   public float Period=>60f/recipe.bpm;
   public static void Release(){
    if(lens)Destroy(lens.gameObject);

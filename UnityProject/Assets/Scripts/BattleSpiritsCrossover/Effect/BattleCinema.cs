@@ -120,22 +120,34 @@ namespace BattleSpiritsCrossover {
    var art=ProjectionArt(id);
    var mesh=art?Project(layer,id,art,290,254):null;
    if(mesh)mesh.move=FigureMove.Attack;
+   var figure=mesh?mesh.figure:null;
+   float arc=figure?figure.Arc:56f;
+   float contact=figure?figure.Contact:1f;
    var dir=(dst-src).normalized;var side=new Vector2(-dir.y,dir.x);
    Color tint=Hue(id);
    for(float t=0;t<1&&slash;t+=Time.unscaledDeltaTime/duration){
     float k=Mathf.Clamp01((t-.2f)/.8f);
     float lunge=k*k;
     var spot=Vector2.Lerp(src,dst-dir*(guarded?55:0),lunge)
-     +side*(Mathf.Sin(k*Mathf.PI)*56)-dir*(Mathf.Sin(Mathf.Min(1,t*5)*Mathf.PI)*28);
+     +side*(Mathf.Sin(k*Mathf.PI)*arc)-dir*(Mathf.Sin(Mathf.Min(1,t*5)*Mathf.PI)*28);
     if(mesh){
      Put(mesh,spot,.54f+.65f*Mathf.Sin(t*Mathf.PI),-dir.y*15*Mathf.Sin(t*Mathf.PI));
-     mesh.Pose(28-54*t,14*Mathf.Sin(t*Mathf.PI),1,t);
+     mesh.Pose(28-54*t,14*Mathf.Sin(t*Mathf.PI),1,t*contact);
     }
     slash.Frame(ClashLayer.Mode.Rush,src,spot,t,tint,effects.light);
     yield return null;
    }
-   if(mesh)Destroy(mesh.gameObject);
    if(slash)Destroy(slash.gameObject);
+   // Hit exactly at the end of travel. Finish the recovery over the impact flash.
+   if(figure&&mesh&&contact<1){
+    float recovery=duration*(1-contact);
+    for(float t=0;t<1&&mesh;t+=Time.unscaledDeltaTime/recovery){
+     Put(mesh,dst-dir*(guarded?55:0),.54f*(1-t*t));
+     mesh.Pose(0,0,0,Mathf.Lerp(contact,1,t));
+     yield return null;
+    }
+   }
+   if(mesh)Destroy(mesh.gameObject);
   }
   IEnumerator Deflect(int id,Vector2 at,float duration){
    var layer=Cinema();var art=ProjectionArt(id);

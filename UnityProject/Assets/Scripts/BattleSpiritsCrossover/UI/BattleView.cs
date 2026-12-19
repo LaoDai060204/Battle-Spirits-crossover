@@ -70,16 +70,22 @@ public sealed partial class Arena {
   var line=Box(pane,U("CutIn/Box"),mine?Teal:Red);
   line.rectTransform.localRotation=Quaternion.Euler(0,0,Mathf.Atan2(-dir.y,dir.x)*Mathf.Rad2Deg);
   float duration=Get("fast")==1 ? 0.48f:1.06f;
+  float travel=duration*.32f;
+  if(strike&&Raised(u.id)&&Get("fast")!=1){
+   duration=duration-travel+.72f;
+   travel=.72f;
+  }
   for(float t=0;t<1;t+=Time.unscaledDeltaTime/duration){
-   float off=t<.18f?-1+Mathf.SmoothStep(0,1,t/.18f):Mathf.SmoothStep(0,1,(t-.54f)/.23f);
+   float intro=t*duration/(duration-travel)*.68f;
+   float off=intro<.18f?-1+Mathf.SmoothStep(0,1,intro/.18f):Mathf.SmoothStep(0,1,(intro-.54f)/.23f);
    strip.rectTransform.anchoredPosition=new Vector2(800+off*1750,-413);
-   float k=Mathf.Clamp01((t-.68f)/.32f);
+   float k=Mathf.Clamp01(1-(1-t)*duration/travel);
    if(!sent&&k>0){
     sent=true;
     Emit(DuelCue.Trail,src,accent,dst);
     if(strike){
      Signature(u.id,src,!mine,.69f);
-     StartCoroutine(Charge(u.id,src,dst,duration*.32f,block!=null));
+     StartCoroutine(Charge(u.id,src,dst,travel,block!=null));
      if(block!=null)StartCoroutine(Deflect(block.id,dst,duration*.77f));
     }
    }

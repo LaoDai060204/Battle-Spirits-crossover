@@ -4,7 +4,7 @@ silhouette, armour, face, three enamel colours and four choreography tracks.
 Motion columns: entrance yaw, idle beats/min, strike, brace, dominant side.
 """
 from pathlib import Path
-from math import sin,cos,pi
+from math import sin,cos,pi,tau
 import base64,gzip,json
 res=Path(__file__).resolve().parents[1]/'Assets/Resources/BSC'
 designs="""003 hound comet 352468 ff5522 ffc84a -295 51 pounce roll 1
@@ -59,15 +59,39 @@ def orb(b,c,x,y,z,w,h,d):
 def rod(b,c,a,end,r,tip=0,flat=1):
     # A capped tapered limb or blade with elliptical radial sections.
     parts.append([b,c,*a,*end,r,tip,flat,1])
+def panel(b,c,a,d,e):
+    parts.append([b,c,*a,*d,*e,2])
 def wing(root,s,x,y,z,length,feathers=6):
     b=joint('Wing',root,s*x,y,z)
     k=joint('Fan',b,s*(x+.42*length),y+.36*length,z+.12)
     rod(b,0,(s*x,y,z),(s*(x+.54*length),y+.43*length,z+.14),.095,.055)
+    if f in ('moth','fairy','mask','drake','kelp'):
+        # Lobes on separate folding spars, with an inset cell or membrane.
+        for j,(dx,dy) in enumerate([(1,.94),(.85,.28),(.66,-.5)]):
+            if f=='drake':dx*=.73
+            pivot=(s*x,y,z)
+            tip=(s*(x+dx*length),y+dy*length,z+.33)
+            a=(s*(x+dx*.6*length),y+(dy*.64+.25)*length,z+.11)
+            d=(s*(x+dx*.74*length),y+(dy*.67-.35)*length,z+.21)
+            bone=k if j<2 else b
+            panel(bone,1,pivot,a,tip);panel(bone,0,pivot,tip,d)
+            rod(bone,6,pivot,tip,.037,.011)
+            rod(bone,6,a,tip,.031,.009)
+            if f in ('fairy','moth'):
+                cx=s*(x+.65*dx*length);cy=y+.63*dy*length
+                orb(bone,3,cx,cy,z+.09,.106,.14,.034)
+                orb(bone,7,cx,cy,z+.053,.066,.098,.02)
+                orb(bone,4,cx,cy+.03,z+.028,.026,.054,.01)
+        return
     for j in range(feathers):
         u=j/(feathers-1)
         a=(s*(x+(.39-.27*u)*length),y+(.34-.26*u)*length,z+.13)
         end=(s*(x+length*(1-.34*u*u)),y+length*(.86-1.22*u),z+.32+.19*u)
-        rod(k if u<.6 else b,1 if j%2 else 0,a,end,.18,.018,.45)
+        bone=k if u<.6 else b
+        if f=='fire':end=(end[0]*1.21,end[1]+.29*cos(5*u),end[2])
+        for side in sides:
+            panel(bone,1 if side<0 else 0,a,(a[0]*.4+end[0]*.6,a[1]*.4+end[1]*.6+.17*side,end[2]-.16),end)
+        rod(bone,6,a,end,.055,.012,.45)
         rod(k if u<.6 else b,2,a,(end[0]*1.05,end[1]+.04,end[2]),.041)
 def face(b,y,z,r,mask=False):
     orb(b,0,0,y,z,r,r*.96,r*.91)
@@ -115,7 +139,7 @@ def warrior(root):
         cape=joint('Mantle',chest,0,1.62,.18)
         for j in range(-3,4):
             rod(cape,1 if j in (-3,3) else 0,(j*.085,1.61,.17),(j*.22,.3+.08*abs(j),.58),.09,.175,.5)
-    if f in ('punk','gold','heart','club','tank','crown'):
+    if f in ('punk','gold','tank','crown'):
         for j in range(6):
             rod(head,1 if f!='punk' else 0,(0,2.12,-.2+.08*j),(0,2.6-.04*j,-.1+.135*j),.124)
     for s in sides:
@@ -127,10 +151,10 @@ def warrior(root):
             for j in range(3):
                 rod(hair,1,(s*.22,2.08,.12*j),(s*(.36+j*.115),.95+j*.155,.25+j*.12),.13,.025)
             rod(head,1,(0,2.19,-.18),(s*.28,1.95,-.28),.13,.03)
-        if f not in ('hood','harp','nurse','katana','rifle','club'):
+        if f in ('duke','moth','claw','royal'):
             rod(head,1,(s*.18,2.08,0),(s*(.39 if heavy else .33),2.45,.22),.102)
-        if f in ('moth','fairy','gold','lily'):wing(chest,s,.19,1.54,.16,1.25 if f!='gold' else .95)
-        if f in ('cannon','tank','claw'):
+        if f in ('moth','fairy'):wing(chest,s,.19,1.54,.16,1.25 if f!='gold' else .95)
+        if f in ('cannon','tank'):
             rod(chest,3,(s*.42,1.77,.42),(s*.42,1.86,-.42),.125,.105)
             orb(chest,2,s*.42,1.86,-.43,.08,.08,.03)
         leg=joint('Hip',root,s*.166,.94,0)
@@ -149,7 +173,7 @@ def warrior(root):
         if f=='rifle' and s==hand:
             rod(elbow,3,(x,1.1,-.18),(x,.66,-1.04),.11,.073)
             rod(elbow,2,(x,1.18,-.22),(x,.93,-.71),.06,.049)
-        if s==hand and f in ('katana','duke','blade','lily','harp','cape','club','claw','royal'):
+        if s==hand and f in ('katana','duke','blade','lily','harp','cape','club'):
             rod(elbow,3,(x,.78,-.21),(x,1.24,-.46),.045,.045)
             rod(elbow,2,(x-.2,1.16,-.42),(x+.2,1.16,-.42),.043,.043)
             rod(elbow,1,(x,1.16,-.42),(x+s*.29,2.19,-.86),.095,.23 if f=='club' else .008,.68)
@@ -200,7 +224,7 @@ def creature(root):
         for s in sides:
             orb(head,3,s*.254,y+.08,z-.086,.113,.11,.077)
             orb(head,2,s*.254,y+.084,z-.14,.079,.074,.04)
-        if f in ('drill','saw'):
+        if f=='drill':
             rod(head,1,(0,y,z),(0,y,-1.82),.26)
             for i in range(6):
                 r=.25-i*.035
@@ -224,17 +248,17 @@ def creature(root):
             u=(j+.5)/16-1;a=j*2.4
             v=[(1-u*u)**.5*cos(a),u,(1-u*u)**.5*sin(a)]
             rod(root,1,[.55*v[0],1.2+.55*u,.56*v[2]],[v[0],1.2+u,v[2]],.099)
-    if f!='eye':
+    if f in ('falcon','drake','kelp','comet','bone','skull','shark'):
         for i in range(4):
             rod(root,1,(0,1.22 if beast or bird else 1.5,i*.147),(0,1.65+.06*(i%2) if beast or bird else 1.94,i*.147+.22),.125)
     b,h,d=tail(root,1 if beast or bird else 1.2,depth*.62,6 if serpent else 3,.26 if serpent else .16,.32 if serpent else .23)
     for s in sides:
         if fish or bird or serpent:
             rod(b,1,(0,h,d),(s*(.11 if fish else .43),h+s*.45,d+.42),.15)
-        if bird or f in ('mask','drake','kelp','rabbit'):
+        if bird or f in ('mask','drake','kelp'):
             wing(root,s,.275,1.23,.05,.82 if f in ('rabbit','chick') else 1.39)
-        if f in ('bull','skull','bone','drake','kelp','rabbit','falcon','eye','abyss','pug','comet'):
-            rod(head,1,(s*.231,y+.176,z),(s*(.75 if f=='bull' else .38),y+(.95 if f=='rabbit' else -.23 if f=='pug' else .62),z+.21),.14,.066 if f in ('rabbit','pug') else .01)
+        if f in ('drake','kelp','falcon','abyss','comet'):
+            rod(head,1,(s*.231,y+.176,z),(s*.38,y+.62,z+.21),.14)
         if fish or f=='abyss':
             fin=joint('Wing',root,s*.32,1.22,0)
             rod(fin,1,(s*.34,1.22,-.12),(s*1.02,.88,.59),.21,.008,.44)
@@ -301,17 +325,307 @@ def key(b,t,mode,idx):
     if name=='Knee':return [(-42 if guard else -22)*abs(k),0,0]
     raise ValueError(name)
 
+# Per-form art direction. Two secondary enamels, entry flare, counterturn,
+# anticipation, contact (out of 12), torso pitch, follow-through, limb accent.
+profiles={}
+for line in """comet ff361b ffa11c 39 -24 2 8 -27 18 38
+bull 201624 e7d8ae 18 27 5 10 -32 -9 25
+fairy 80eaff f476bf 62 32 4 8 14 29 42
+drake 6e1430 ffa72f 45 -48 3 9 -24 25 44
+moth 221a43 c8c6ff 79 26 3 7 -18 32 38
+duke 513447 ff2333 23 -52 5 9 -22 46 54
+rabbit fff1c6 ff9428 31 14 3 8 -15 11 29
+lily 664035 ffdb84 42 21 5 10 13 -29 48
+saw 192834 43ffd2 28 -19 3 9 -12 18 36
+kelp c5ef5d 14dfe3 66 47 4 8 -19 38 28
+ruby 700525 ffcb61 72 -28 2 7 -25 14 52
+hood 372749 987f94 16 37 5 8 -26 42 31
+bone 3b0e54 d362fc 34 22 3 8 -32 -25 45
+pug 2d1a4e c2a2fc 12 -18 4 10 -19 14 19
+skull e8d8ac b41930 27 31 3 9 -29 23 52
+katana 472739 ff4160 21 56 5 8 -17 54 51
+fire ffc43c f71443 88 -35 4 9 12 41 62
+harp c287e1 292440 48 26 5 9 18 22 46
+royal ffcc64 8b1a3b 33 -29 6 10 16 -34 36
+mask ecd8ae 7916c9 55 39 3 7 -22 -28 43
+rifle cbe1f0 d5fc25 24 -30 4 8 17 11 34
+turbo 211832 ef3943 18 45 3 9 -18 32 28
+punk 61fa56 f72d7c 32 -37 3 8 23 36 54
+claw d6f755 0bd5ef 46 46 5 9 -21 48 58
+blade b7d8ef 20d1ee 35 -31 4 7 -24 33 41
+heart f8d238 eefbff 58 22 3 9 17 -38 47
+cape 31253a 11cde9 41 -44 5 8 -25 28 39
+cannon d73227 e2d33a 29 19 6 10 24 18 41
+tank ffae15 eef8ff 13 -25 5 9 -28 26 26
+crown eb2635 ffce27 36 43 3 7 -27 48 44
+gold ffe47a da4a24 64 -59 4 9 28 40 58
+eye f9d5fd 81dcff 47 17 5 9 21 23 25
+club 773127 723452 14 43 6 10 -36 57 63
+nurse 652383 d49be1 61 32 5 8 18 -42 51
+puffer 686951 b2e52e 22 -18 4 9 -15 17 32
+bulb fe873e 59ee7e 32 38 5 10 25 -26 33
+mola 112f21 55fc67 46 -28 4 7 -21 19 47
+abyss 0b232c 369baf 49 53 5 10 -32 51 36
+chick fff0bd ff6437 53 -16 3 8 -19 22 43
+falcon 462454 f2c2c3 67 39 2 8 -37 28 57
+shark 820a35 ef1654 26 -37 3 8 -26 -22 52
+drill 23252d a0e04f 38 21 4 10 -14 35 37""".splitlines():
+    form,edge,accent,*values=line.split()
+    profiles[form]=edge,accent,tuple(map(int,values))
+
+def details(root):
+    head=next((i for i,b in enumerate(bones) if b['name']=='Head'),root)
+    if style in ('knight','mage'):
+        chest=1
+        mage=style=='mage'
+        width=.49 if f in ('tank','club','cannon','claw') else .34
+        for s in sides:
+            def p(x,y,z):return (s*x,y,z)
+            if mage:
+                # Eyeliner, iris, sidelocks and floating skirt gores.
+                orb(head,5,s*.11,1.92,-.291,.127,.117,.052)
+                orb(head,3,s*.115,1.937,-.342,.061,.061,.015)
+                orb(head,2,s*.115,1.929,-.354,.041,.052,.012)
+                orb(head,3,s*.115,1.937,-.366,.019,.036,.009)
+                orb(head,4,s*.098,1.957,-.375,.012,.012,.007)
+                rod(head,3,p(.07,1.976,-.352),p(.205,2,-.325),.016)
+                rod(head,6,p(.012,1.812,-.313),p(.059,1.823,-.307),.009)
+                for j in range(4):
+                    x=.082*j
+                    panel(head,1,p(x,2.233,-.19),p(x+.109,2.162,-.23),p(x+.01,2.016-.025*j,-.369+.018*j))
+                    panel(root,6 if j%2 else 1,p(.09*j,.98,-.22+.07*j),p(.13*j,.16,-.55+.11*j),p(.18*(j+1),.065+.045*j,-.41+.113*j))
+                if f in ('lily','nurse','royal','fairy'):
+                    for j in range(6):
+                        a=j*pi/3
+                        orb(head,7,s*(.271+.089*cos(a)),2.094+.089*sin(a),-.202,.045,.051,.031)
+                    orb(head,2,s*.271,2.094,-.24,.062,.062,.04)
+                if f=='nurse':
+                    for j in range(3):
+                        w=joint('Ribbon',head,*p(.25,2,.14*j))
+                        rod(w,1,p(.26,2,.14*j),p(.73+j*.14,1.67-.21*j,.2),.093,.05)
+                        rod(w,6,p(.73+j*.14,1.67-.21*j,.2),p(.6+j*.18,1.13-.21*j,.16),.055)
+            else:
+                # Faceted visor and jaw with a separate colour break on the temple.
+                brow=.21 if f in ('punk','blade','tank','gold','crown') else .14
+                panel(head,3,p(.01,1.82,-.354),p(.315,2.112,-.257),p(.293,1.847,-.291))
+                panel(head,7 if f in ('rifle','gold','claw') else 4,p(.023,1.983,-.373),p(.289,1.94+brow*.57,-.31),p(.116,1.856,-.369))
+                panel(head,2,p(.062,1.967,-.382),p(.241,2.01,-.343),p(.122,1.885,-.383))
+                panel(head,6,p(0,1.98,-.384),p(.347,2.169,-.236),p(.293,2.017,-.319))
+                panel(head,1,p(0,1.668,-.231),p(.232,1.81,-.293),p(0,1.863,-.369))
+                for j in range(3):
+                    rod(head,3,p(.048+j*.03,1.78,-.331+j*.01),p(.103+j*.03,1.815,-.314+j*.01),.009,.009)
+                orb(head,6,s*.315,1.942,0,.063,.118,.12)
+                orb(head,2,s*.359,1.942,0,.03,.078,.076)
+            if f=='katana':
+                panel(head,6,p(.04,2.266,-.148),p(.279,2.063,-.283),p(.18,1.971,-.413))
+                rod(head,0,p(.24,2.06,-.103),p(.418,2.444,.04),.068)
+            if f=='harp':
+                for j in range(3):
+                    panel(head,1,p(.1*j,2.23,-.17),p(.098+.1*j,2.123,-.324),p(.054+j*.106,1.961,-.385))
+            if f=='royal':
+                for j in range(3):
+                    rod(head,6,p(.097*j,2.165,-.197),p(.158*j,2.49-.065*j,-.14),.052)
+            if f=='hood':
+                panel(head,0,p(0,2.5,.01),p(.44,1.86,-.1),p(0,2.043,-.437))
+                rod(head,6,p(0,1.887,-.367),p(.32,1.954,-.238),.061,.074)
+            if f=='duke':
+                for j in range(3):panel(head,4,p(.06*j,2.25,-.148),p(.14+.07*j,2.19,-.196),p(.05+.14*j,1.91-.095*j,-.398+.073*j))
+            if f in ('gold','crown','blade','turbo','punk','heart','tank','claw','moth'):
+                for j in range(3):
+                    panel(head,6 if j%2 else 0,p(.02,2.07,-.318+j*.065),p(.235,2.04,-.241+j*.062),p(.21+j*.108,2.54-j*.108,.06*j))
+            # Layered breastplate with an inset edge and a rear spine.
+            for j in range(3):
+                y=1.27+j*.103
+                panel(chest,6 if j==2 else 0,p(0,y,-.305),p(width+.036,y+.205,-.155),p(.13,y+.035,-.311))
+                rod(chest,1,p(.02,y,-.314),p(width,y+.167,-.185),.017,.011)
+                panel(chest,6,p(.03,y,.244),p(width,y+.13,.108),p(.06,y+.146,.237))
+            arm=next(i for i,b in enumerate(bones) if b['name']=='Arm' and b['p'][0]*s>0)
+            if not mage:
+                for j in range(3):
+                    reach=(.37 if f in ('duke','crown','claw','club','tank') else .24)-.028*j
+                    panel(arm,6 if j==0 else 0,p(width-.13,1.63-j*.071,-.11),p(width+reach,1.86-.162*j,.038),p(width+.116,1.444-.062*j,-.173))
+                    rod(arm,1,p(width+.116,1.444-.062*j,-.178),p(width+reach,1.86-.162*j,.038),.025,.006)
+                for j in range(3):
+                    panel(arm+1,6,p(width+.036,1.24-j*.075,-.138-j*.07),p(width+.364,1.29-j*.075,-.116-j*.08),p(width+.2,1.068-j*.07,-.286-j*.052))
+                if f in ('cannon','tank'):
+                    rod(chest,6,p(.49,1.55,.26),p(.75,2.15,.46),.128,.104)
+                    rod(chest,3,p(.75,2.15,.46),p(.83,2.32,.51),.075,.075)
+                if f=='claw':
+                    for j in range(4):rod(arm+1,7 if s==hand else 6,p(.68,.98,-.32),p(.44+j*.148,.74,-.96),.071)
+                if f in ('rifle','hood','cannon') and s==hand:
+                    rod(arm+1,3,p(.52,1,-.3),p(.57,1.06,-1.18),.077,.05)
+                    orb(arm+1,7,s*.57,1.06,-1.19,.044,.044,.015)
+            if f in ('punk','blade','tank','claw','cape','rifle','heart','gold','crown','cannon'):
+                # Belt cartridges and inset greaves.
+                orb(chest,7,s*.134,1.047,-.25,.066,.079,.047)
+                for j in range(2):
+                    rod(chest,6,p(.17+j*.059,.982,-.245),p(.17+j*.059,1.132,-.222),.03,.03)
+                shin=next(i for i,b in enumerate(bones) if b['name']=='Knee' and b['p'][0]*s>0)
+                panel(shin,6,p(.193,.51,-.135),p(.38,.527,-.137),p(.345,.118,-.151))
+                rod(shin,1,p(.298,.526,-.17),p(.345,.118,-.161),.035,.018)
+                if f=='tank':orb(arm+1,0,s*.65,1,-.302,.235,.22,.203)
+            if f in ('gold','katana','harp'):
+                for j in range(4):
+                    k=joint('Ribbon',chest,*p(.19,1.55,.19))
+                    rod(k,1,p(.19,1.55,.19),p(.66+j*.124,1.87-.438*j,.91),.04 if f=='gold' else .086,.01)
+        return
+    if style=='bike':
+        for s in sides:
+            panel(root,1,(0,1.4,-.58),(s*.416,.9,-.391),(0,.685,-.997))
+            panel(root,6,(0,1.292,-.707),(s*.272,1.14,-.758),(0,.908,-.971))
+            rod(root,7,(0,1.258,-.798),(s*.219,1.084,-.844),.043,.02)
+            rod(root,6,(s*.28,.69,.31),(s*.37,.778,1.38),.086,.054)
+        return
+    creature_details(root,head)
+
+def creature_details(root,head):
+    _,y,z=bones[head]['p']
+    z=-.69 if style=='wyrm' else z-.18
+    fish=style=='fish'
+    bird=style=='bird'
+    if f=='saw':
+        rod(head,6,(0,1.3,-.56),(0,1.52,-1.223),.287,.098)
+        for j in range(8):
+            rod(head,4,(0,1.199+.036*j,-.741-.069*j),(0,1.104+.036*j,-.757-.069*j),.039)
+    if f=='eye':
+        tip=root
+        for i in range(9):
+            a=i*.34
+            start=(-.78*sin(a),1.2-.64*cos(a),.23)
+            tip=joint('Tail',tip,*start)
+            rod(tip,1,start,(-.78*sin(a+.34),1.2-.64*cos(a+.34),.23),.039-.003*i,.035-.003*i)
+        orb(head,7,0,y-.42,-.558,.083,.115,.074)
+        orb(head,4,.062,y+.076,-.679,.042,.044,.02)
+    if f=='saw':
+        disc=joint('Wheel',root,0,.85,-.94)
+        for j in range(16):
+            a=tau*j/16
+            def ring(t,r):return (0,.85+r*sin(t),-.94+r*cos(t))
+            panel(disc,6,ring(a,.11),ring(a,.387),ring(a+.4,.39))
+            panel(disc,1,ring(a,.37),ring(a+.25,.49),ring(a+.4,.37))
+            rod(disc,7,ring(a,.263),ring(a+.4,.263),.018,.018)
+        rod(disc,1,(-.11,.85,-.94),(.11,.85,-.94),.118,.118)
+    for s in sides:
+        def p(x,h,d):return (s*x,y+h,z+d)
+        if f=='eye':
+            orb(head,0,s*.378,y+.48,.02,.163,.188,.13)
+            orb(head,1,s*.378,y+.48,-.081,.122,.149,.062)
+            continue
+        eye=.254 if fish else .145 if bird else .177
+        ey=.084 if fish else .012
+        ez=-.193 if fish else -.353 if bird else -.442
+        orb(head,3,*p(eye,ey,ez),.052,.067,.025)
+        orb(head,4,*p(eye-.014,ey+.028,ez-.021),.019,.021,.009)
+        if f not in ('rabbit','pug','chick','mask'):
+            panel(head,6,p(eye-.118,ey+.02,ez-.02),p(eye+.19,ey+.174,ez+.093),p(eye,ey+.154,ez+.035))
+        if f in ('bull','bone','skull'):
+            panel(head,1,p(0,.368,-.246),p(.243,.108,-.437),p(0,-.158,-.658))
+            rod(head,6,p(.251,.185,-.132),p(.68,.297,-.077),.115,.072)
+            rod(head,6,p(.68,.297,-.077),p(.557,.62,-.048),.077)
+            for j in range(5):
+                rod(root,1,(s*.15,1.41,.16*j-.37),(s*.46,.97,.16*j-.37),.043,.018)
+            if f=='skull':
+                orb(root,1,s*.386,1.098,-.23,.19,.235,.194)
+                orb(root,3,s*.491,1.13,-.376,.088,.1,.054)
+                orb(root,7,s*.508,1.145,-.408,.05,.06,.032)
+        if f=='pug':
+            rod(head,6,p(.234,.199,-.065),p(.467,-.126,.038),.153,.107)
+            for j in range(5):
+                orb(head,6,*p(.061*j,-.176+.011*j,-.629+.017*j),.019,.046,.025)
+        if f in ('rabbit','chick'):
+            orb(head,4,*p(.118,-.118,-.32),.178,.126,.089)
+            if f=='rabbit':
+                orb(head,4,*p(.386,.309,.003),.209,.106,.114)
+                rod(head,4,p(.198,.217,-.047),p(.96,.459,.23),.103,.097)
+                rod(head,7,p(.241,.244,-.14),p(.942,.46,.147),.053,.031)
+        if f=='mask':
+            panel(head,6,p(0,.498,-.25),p(.418,.182,-.235),p(0,-.418,-.469))
+            rod(head,3,p(.067,0,-.439),p(.284,.1,-.349),.033,.014)
+        if f in ('comet','ruby','fire','falcon','kelp','drake','abyss'):
+            for j in range(4):
+                panel(head,6 if j%2 else 1,p(.04,.29-.085*j,-.2),p(.28,.035-.112*j,-.29),p(.405+.09*j,.654-.191*j,.35))
+            for j in range(5):
+                b=joint('Ribbon',root,s*.1,1.23,.35)
+                rod(b,7 if j%2 else 6,(s*.105,1.235,.32),(s*(.15+.15*j),1.65-.147*j,1.485+.236*j),.093,.006)
+        if style in ('hound','wyrm') or f=='shark':
+            for j in range(4):
+                zz=-.59+.094*j if not fish else -.37+.068*j
+                rod(head,4,p(.176+.014*j,-.137,zz),p(.187+.014*j,-.244-.026*(j%2),zz),.03)
+            for j in range(3):
+                panel(root,6 if j==0 else 0,(s*.19,1.43,.21*j-.46),(s*.457,1.02,.21*j-.367),(s*.604,1.534,.212*j-.02))
+        if fish:
+            for j in range(4):
+                rod(root,6,(s*.327,1.453,.121*j-.34),(s*.43,1.136,.128*j-.43),.032,.013)
+            if f=='puffer':
+                for j in range(6):
+                    a=j*pi/3
+                    panel(root,6,(s*.48,1.2+.23*sin(a),.37*cos(a)),(s*.48,1.2+.33*sin(a+.82),.42*cos(a+.82)),(s*.882,1.2+.56*sin(a),.68*cos(a)))
+            if f in ('shark','mola','bulb'):
+                panel(root,6,(0,1.56,-.15),(0,1.55,.48),(0,2.114,.32))
+                for j in range(3):
+                    panel(root,7,(s*.24,1.54,.152*j-.33),(s*.415,1.21,.152*j-.266),(s*.274,1.35,.152*j+.066))
+            if f=='drill':
+                for j in range(7):
+                    a=j*.139
+                    rod(head,6,p(.225-a*.18,0,-a),p(0,.22-a*.18,-a-.095),.035,.027)
+        if bird:
+            for j in range(3):
+                panel(root,1,(s*.27,1.228-.134*j,-.25),(0,1.139-.11*j,-.491),(s*.195,.926-.134*j,-.403))
+                rod(root,6,(s*.19,.12,-.064),(s*(.082+.107*j),.057,-.366),.043,.006)
+
+def pose(b,t,mode,idx):
+    v=key(b,t,mode,idx) if b['name']!='Ribbon' else [0,0,0]
+    flare,twist,prep,impact,pitch,cut,accent=profile
+    n=b['name'];x,y,z=b['p'];s=1 if x>=0 else -1
+    frame=t*12
+    def pulse(start,peak,end):
+        if frame<=start or frame>=end:return 0
+        u=(frame-start)/(peak-start) if frame<=peak else (end-frame)/(end-peak)
+        return u*u*(3-2*u)
+    if n=='Ribbon':
+        wave=sin(2*pi*t+z*2+x)
+        v=[8*wave,10*s*wave,5*wave]
+    # Wind-up and contact are authored in the same 12-frame space as the clips.
+    if mode==0:
+        bloom=pulse(0,prep+1,impact+1)
+        land=pulse(prep+1,impact,12)
+        if n=='Body':v=[v[0]+.55*pitch*land,v[1]+twist*bloom,v[2]*.55]
+        if n=='Head':v[0]+=flare*.41*(bloom-land)
+        if n in ('Wing','Arm','Ribbon'):v[2]+=s*flare*(bloom-.42*land)
+        if n in ('Knee','Mantle'):v[0]-=accent*.59*land
+    if mode==2:
+        wind=pulse(0,prep,impact)
+        hit=pulse(prep,impact,12)
+        snap=hit-.66*wind
+        follow=pulse(prep+1,min(11,impact+1),12)
+        if n=='Body':
+            v=[pitch*snap,hand*cut*snap,hand*(360*t if strike=='drill' else .39*twist*snap)]
+        elif n=='Arm':
+            drive=1 if s==hand or strike in ('cast','shoot','gust') else -.38
+            v=[(56+accent*.65)*snap*drive,s*cut*(wind-hit*.54),s*accent*(wind if strike!='cast' else hit)]
+        elif n=='Elbow':v=[-accent*wind+20*hit,hand*cut*follow,hand*accent*.47*hit]
+        elif n=='Hip' and strike=='kick' and s==hand:v=[102*hit-24*wind,hand*22*hit,hand*15*hit]
+        elif n=='Knee' and strike=='kick' and s==hand:v=[-76*wind+7*hit,0,0]
+        elif n=='Jaw':v=[-accent*wind-18*hit,0,0]
+        elif n=='Head':v=[-.53*pitch*hit+14*wind,-.65*hand*cut*snap,-.17*twist*hit]
+        elif n in ('Wing','Fan'):v=[9*wind,s*accent*snap,s*flare*(wind-.49*hit)*(.45 if n=='Fan' else 1)]
+        elif n in ('Tail','Ribbon','Mantle'):v=[v[0]+accent*.31*follow,v[1]-hand*cut*.37*follow,s*accent*.41*wind]
+        elif n=='Neck':v=[pitch*.32*snap,cut*.18*wind,0]
+    return v
+
 def build(idx,row,c):
-    global bones,parts,style,f,hand,spin,strike,brace
+    global bones,parts,style,f,hand,spin,strike,brace,profile
     code,style,f,dye,trim,light,spin,bpm,strike,brace,hand=row.split()
     assert c['code'].endswith('-'+code)
     spin=int(spin);hand=int(hand)
+    edge,accent,profile=profiles[f]
     bones=[];parts=[]
     root=joint('Body',-1,0,1,0)
     (warrior if style in ('mage','knight') else creature)(root)
+    details(root)
     for bone in bones:
-        bone['keys']=[round(d*10) for mode in range(4) for j in range(13) for d in key(bone,j/12,mode,idx)]
-    return dict(code=c['code'],form=f,bpm=int(bpm),colors=[dye,trim,light,'171528','fffdfa','f4b9a5'],
+        bone['keys']=[round(d*10) for mode in range(4) for j in range(13) for d in pose(bone,j/12,mode,idx)]
+    return dict(code=c['code'],form=f,bpm=int(bpm),contact=profile[3],arc=profile[5],colors=[dye,trim,light,'171528','fffdfa','f4b9a5',edge,accent],
         bones=bones,parts=[round(v*1000) for part in parts for v in part])
 def library():
     cards=[c for c in json.loads((res/'Catalog.json').read_text())['cards'] if c['model']]

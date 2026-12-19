@@ -115,3 +115,9 @@ Open UnityProject with Unity 6000.0.24f1. The first import needs Git on PATH and
 ```powershell
 .\Tools\Tests\VerifyUnity.ps1
 ```
+
+### Spirit roster preview
+
+[Compare the 42 models in bind pose](Docs/SpiritRoster.jpg). This Blender contact sheet uses the mesh recipes in catalog order, six figures per row. Unity uses its own enamel shader, camera and animated poses.
+
+In Tools/Forge.py, each form has two secondary colours, a summon flare and twist, wind-up and contact frames, pitch, travel arc and limb accent. The field uses the contact frame at the end of the charge and plays recovery during impact. A triangular panel (type 2000 in the packed data) uses three bind-space vertices and one joint. Keep the generator, Figurines.txt and SpiritFigure.cs together when updating. Run `python Tools/Tests/verify_figures.py` after regeneration. Re-export any previously generated SpiritExports prefabs to get updated geometry and tracks.
