@@ -38,6 +38,11 @@ public static class DuelChecks {
  [MenuItem("Crossover/Check script assemblies")]
  public static void CheckCompilation(){
   VersionGuard.Require();
+  foreach(ClubCue cue in Enum.GetValues(typeof(ClubCue))){
+   string path="Assets/Resources/BSC/Sfx/Club/"+cue+".ogg";
+   var clip=Resources.Load<AudioClip>("BSC/Sfx/Club/"+cue);
+   if(!clip||clip.channels!=1||clip.length<.08f)throw new InvalidOperationException("Missing or invalid SFX "+path);
+  }
   var paths=Sources();
   foreach(var target in new[]{AssembliesType.Editor,AssembliesType.Player}){
    var assemblies=CompilationPipeline.GetAssemblies(target);

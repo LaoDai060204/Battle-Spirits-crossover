@@ -53,14 +53,19 @@ namespace BattleSpiritsCrossover {
    if(smoke||!files.Enabled("externalSound"))yield break;
    string[] keys={"chipLay1","cardSlide1","cardPlace1","cardFan1","chipsCollide1","chipsHandle2"};
    Action<AudioClip>[] assign={c=>clickSample=c,c=>drawSample=c,c=>placement=c,c=>summonSample=c,c=>impactSample=c,c=>lifeSample=c};
-   for(int i=0;i<keys.Length;i++){
-    var path=files.PathOf("Sound/SFX/"+keys[i]+".ogg");
+   for(int i=0;i<keys.Length+bank.Length;i++){
+    int slot=i-keys.Length;
+    string key=slot<0?keys[i]:"Club/"+(ClubCue)slot;
+    var path=files.PathOf("Sound/SFX/"+key+".ogg");
     if(!File.Exists(path))continue;
     using(var request=UnityWebRequestMultimedia.GetAudioClip(new Uri(path).AbsoluteUri,AudioType.OGGVORBIS)){
      yield return request.SendWebRequest();
      if(request.result!=UnityWebRequest.Result.Success){Debug.LogWarning(request.error);continue;}
      var clip=DownloadHandlerAudioClip.GetContent(request);
-     if(clip){looseSounds.Add(clip);assign[i](clip);}
+     if(!clip)continue;
+     if(clip.length<.04f||clip.length>5){Destroy(clip);continue;}
+     looseSounds.Add(clip);
+     if(slot<0)assign[i](clip);else bank[slot]=clip;
     }
    }
   }

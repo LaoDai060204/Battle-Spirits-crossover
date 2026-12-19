@@ -26,6 +26,7 @@ namespace BattleSpiritsCrossover {
   }
   void Mix(){
    audioOut.volume=Gain(0)*Gain(2);
+   foreach(var voice in voices)if(voice)voice.volume=audioOut.volume;
    if(speaker){speaker.volume=.87f*Gain(0)*Gain(3);speaker.pitch=Get("style3")==1?1.08f:1;}
 
    int id=page=="Battle"?(duel.me.life<=2||duel.bot.life<=2?2:1):page=="Result"&&won?3:0;

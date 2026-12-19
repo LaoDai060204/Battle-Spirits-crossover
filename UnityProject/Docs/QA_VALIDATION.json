@@ -1,12 +1,12 @@
 {
   "date": "2026-12-19",
-  "base_commit": "d13297d03963a7799ee3355d979c21cd61e3a823",
-  "scope": "Three-stage checklist implementation. See Docs/Checklist33.md",
+  "base_commit": "d4b44dbed9d9d18017471c346f6a39b78fb2b82e",
+  "scope": "Checklist follow-up. Sound bank, collection, pack reveal, quiz and input. See Docs/Checklist33.md",
   "target": "Unity 6000.0.24f1 / StandaloneWindows64",
   "release_status": "pending_unity_6000_0_24f1",
   "linux_checks": {
     "roslyn": "Passed C# 9 runtime (both input paths) and editor checks using Unity 2021 reference DLLs, local uGUI and API stand-ins for Editor, Input and Addressables. Not a Unity build.",
-    "runtime_scripts": 56,
+    "runtime_scripts": 57,
     "editor_scripts": 7,
     "dotnet8": {
       "catalog_guards": "passed",
@@ -24,7 +24,19 @@
     "layout_bindings_static": 329,
     "rig_checks": 42,
     "sculpt_checks": 42,
-    "card_prints": 61
+    "card_prints": 61,
+    "club_audio": {
+      "groups": 8,
+      "distinct_vorbis_clips": 9,
+      "sample_rate": 48000,
+      "channels": 1,
+      "peak_range": [
+        0.637,
+        0.679
+      ],
+      "decoded_voice_clips": 36,
+      "unity_playback": "pending"
+    }
   },
   "distribution": {
     "baseline_project_bytes": 500507971,
@@ -46,7 +58,8 @@
     "DX11 shader rendering, actual card pixels in deck edit and battle, Prism clipping, fonts and pointer hit areas at 1080p and 4K",
     "Addressables and Spine in player, voice and optional video playback",
     "Missing or corrupt sculpt, unsupported video, corrupt catalog and fallback paths in Unity",
-    "Measure frame rates and memory on the target laptop. Smoke logs give whole-run average only."
+    "Measure frame rates and memory on the target laptop. Smoke logs give whole-run average only.",
+    "Customization > Sound Test, master and SFX mute, overlap of Core, Flash, Clash, SpiritBreak and LifeBreak. See Docs/Sound.md."
   ],
   "historical_windows_before_checklist": {
     "command": ".\\PlayCheck.ps1",

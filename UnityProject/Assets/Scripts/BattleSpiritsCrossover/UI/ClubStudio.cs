@@ -96,17 +96,30 @@ namespace BattleSpiritsCrossover {
     MediaLabel(p,Title(pack)+"    /    PACK "+(index+1)+" OF "+count,800,150,1170,65,Gold);
     if(!opened){
      Tile(p,800,431,284,410,tones[pack]);
-     Mini(p,keys[pack],800,431,266,()=>Show(index,true));
-     ActionKey(p,"TEAR OPEN",800,728,390,()=>Show(index,true),true);return;
+     bool tearing=false;
+     void Tear(){
+      if(tearing)return;
+      tearing=true;
+      PlayCue(ClubCue.Draw,.65f,.82f);
+      StartCoroutine(TearSeal(p,()=>Show(index,true)));
+     }
+     Mini(p,keys[pack],800,431,266,Tear);
+     Tile(p,800,244,294,13,Ink);
+     ActionKey(p,"TEAR OPEN",800,728,390,Tear,true);return;
     }
     var flips=new List<Action>();
     for(int i=0;i<5;i++){
      var row=draws[index*5+i];int x=238+i*281;
-     var back=Tile(p,x,427,234,340,White,skins);back.uvRect=UV(skins,423,286,326,469);
+     bool rareCard=Rare(db.cards[row.id]);
+     var back=Tile(p,x,427,234,340,White,skins);
+     if(rareCard){
+      var edge=back.gameObject.AddComponent<Outline>();
+      edge.effectColor=Gold;edge.effectDistance=new Vector2(4,4);
+     }back.uvRect=UV(skins,423,286,326,469);
      void Flip(){
       if(!back||!back.enabled)return;
       back.enabled=false;
-      bool rareCard=Rare(db.cards[row.id]);
+      PlayCue(ClubCue.Place,.36f,1.12f);
       if(rareCard){Tile(p,x,427,244,355,Gold);audioOut.PlayOneShot(chime?chime:tick);}
       var front=Mini(p,row.id,x,427,234);
       StartCoroutine(FlipIn(front));
@@ -121,6 +134,19 @@ namespace BattleSpiritsCrossover {
     ActionKey(p,index+1<count?"NEXT PACK":"DONE",1005,749,343,()=>{if(index+1<count)Show(index+1,false);else Close();});
    }
    Show(0,false);
+  }
+  IEnumerator TearSeal(RectTransform panel,Action complete){
+   var strip=Tile(panel,800,244,294,23,Gold).rectTransform;
+   var flash=Tile(panel,650,244,69,69,White,glow).rectTransform;
+   for(float t=0;t<1;t+=Time.unscaledDeltaTime*3.6f){
+    if(!panel||panel!=modal)yield break;
+    float lift=Mathf.Max(0,t*2-1);
+    flash.anchoredPosition=new Vector2(650+300*Mathf.Min(1,t*2),-244);
+    strip.anchoredPosition=new Vector2(800+220*lift,-244+145*lift);
+    strip.localRotation=Quaternion.Euler(0,0,34*lift);
+    yield return null;
+   }
+   if(panel&&panel==modal)complete();
   }
   IEnumerator Fly(RectTransform r,float x,float y,float delay){
    for(float t=-delay;r&&t<1;t+=Time.unscaledDeltaTime*3){

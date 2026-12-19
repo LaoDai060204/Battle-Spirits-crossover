@@ -118,7 +118,7 @@ namespace BattleSpiritsCrossover {
     },true);
     else if(u!=null&&!d.attack&&d.me.field.Contains(u)){
      if(d.CanRecycle(u))Btn("RECYCLE",U("Commands/Btn_RECYCLE"),()=>{if(d.Recycle(u))ClearPick();},true);
-     if(u.cores<u.card.level&&d.me.reserve>0)Btn("+ CORE",U("Commands/Btn_CORE"),()=>{if(d.Core(u,1))PlaySample("chipsHandle2",1+.12f*u.cores,.65f);Refresh();});
+     if(u.cores<u.card.level&&d.me.reserve>0)Btn("+ CORE",U("Commands/Btn_CORE"),()=>{d.Core(u,1);Refresh();});
      if(u.cores>0)Btn(u.cores==u.card.Minimum?"RECALL":"- CORE",U("Commands/Btn_RECALL"),()=>RemoveCore(u));
     }else if(u!=null&&d.me.hand.Contains(u)){
      Txt(root,d.attack?"Main Step only":d.me.field.Count>=20&&u.card.kind!="Magic"?"Field full":"Need "+(d.me.Fee(u)+u.card.Minimum)+" cores",U("Commands/Txt_Main_Step_only"),Gold);
@@ -136,7 +136,7 @@ namespace BattleSpiritsCrossover {
    if(u.cores!=u.card.Minimum){duel.Core(u,-1);Refresh();return;}
    var p=Panel();var warn=Txt(p,"LAST CORE   /   Send "+u.card.title+" to Trash?",U("RemoveCore/Txt_Deplete"),Red);
    StartCoroutine(Blink(warn));
-   Btn("CONFIRM",U("RemoveCore/Btn_CONFIRM"),()=>{duel.Core(u,-1);ClearPick();},true,p);
+   Btn("CONFIRM",U("RemoveCore/Btn_CONFIRM"),()=>{if(duel.Core(u,-1))PlayCue(ClubCue.Core,.42f,.8f);ClearPick();},true,p);
   }
  }
 }

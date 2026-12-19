@@ -35,11 +35,11 @@ public sealed partial class Arena {
   Debug.LogError("Missing card print: BSC/Cards/"+code+".png");
   return Texture2D.whiteTexture;
  }
- RectTransform Face(Transform p,int id,UiPart slot,bool detail=false,Action click=null){
+ RectTransform Face(Transform p,int id,UiPart slot,bool detail=false,Action click=null,bool? finish=null){
   var c=db.cards[id];var image=CardImage(id);float w=slot.Width,h=w*image.height/image.width;
   var r=Instantiate(cardTemplate,p,false);
   r.name=c.code;slot.Place(r,h);
-  bool foil=Get("foil"+id)>0;
+  bool foil=finish??(Get("foil"+id)>0);
   var edge=r.Find("Border").GetComponent<RawImage>();
   edge.color=foil?Gold:tones[c.side];
   var print=r.Find("Print").GetComponent<RawImage>();

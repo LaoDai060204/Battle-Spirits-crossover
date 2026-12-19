@@ -46,7 +46,8 @@ public sealed partial class Arena {
   int pace=Get("pace",1);
   bool first=!strike&&seen.Add(u.id);
   bool full=pace==0||pace==1&&(strike||first||Rare(u.card));
-  busy=true;audioOut.PlayOneShot(!strike&&placement?placement:boom,.75f);
+  busy=true;
+  if(strike)audioOut.PlayOneShot(boom,.32f);else PlayCue(ClubCue.Place,.56f);
   bool mine=strike?duel.active==duel.me:duel.me.field.Contains(u)||duel.me.trash.Contains(u);
   if(!strike&&u.card.model&&(!league||Rare(u.card)))Speak(mine?avatar:enemy,"summon");
   var pane=Node(fx,"Cut-in",U("CutIn/Node_Cutin"));
@@ -122,7 +123,7 @@ public sealed partial class Arena {
   next=Time.unscaledTime+(Get("fast")==1 ? 0.19f:.59f);
   focus=null;busy=false;skipScene=false;
   if(duel.over){
-   if(strike){Refresh();busy=true;yield return new WaitForSecondsRealtime(.38f);busy=false;}
+   Refresh();busy=true;yield return new WaitForSecondsRealtime(.50f);busy=false;
    Finish();
   }else Refresh();
  }

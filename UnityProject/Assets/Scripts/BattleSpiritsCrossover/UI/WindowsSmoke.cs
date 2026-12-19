@@ -75,12 +75,18 @@ namespace BattleSpiritsCrossover {
      ExitReplay();phase++;frames=0;break;
     case 9: ClickTest("CUSTOMIZATION");break;
     case 10:
+     for(int i=0;i<bank.Length;i++)
+      if(!bank[i]||bank[i].length<.08f||bank[i].channels!=1){Debug.LogError("Invalid SFX "+(ClubCue)i);return;}
+     if(bank.Distinct().Count()!=bank.Length){Debug.LogError("Duplicate audio clips");return;}
      if(page!="Customization"){Debug.LogError("Customization failed");return;}
-     Open("Main");phase++;frames=0;break;
+     ClickTest("SOUND TEST");phase=30;break;
+    case 30: ClickTest("CORE");break;
+    case 31:
+     Close();Open("Main");phase=11;frames=0;break;
     case 11: ClickTest("CARD SHOP");break;
     case 12: ClickTest("x1   /   300 G");break;
     case 13: ClickTest("TEAR OPEN");break;
-    case 14: ClickTest("REVEAL ALL");break;
+    case 14: if(root.GetComponentsInChildren<Button>().Any(b=>b.name=="REVEAL ALL"))ClickTest("REVEAL ALL");break;
     case 15: ClickTest("DONE");break;
     case 16: Open("Story");phase++;frames=0;break;
     case 17: ClickTest("BATTLE SUKI QUIZ");break;

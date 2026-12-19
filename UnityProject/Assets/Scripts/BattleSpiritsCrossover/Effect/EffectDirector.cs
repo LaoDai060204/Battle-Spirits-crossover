@@ -19,10 +19,10 @@ namespace BattleSpiritsCrossover {
    AudioClip Clip(string file)=>Resources.Load<AudioClip>("BSC/Sfx/"+file);
    drawSample=Clip("cardSlide1");placement=Clip("cardPlace1");summonSample=Clip("cardFan1");
    impactSample=Clip("chipsCollide1");lifeSample=Clip("chipsHandle2");
-   LoadSignatures();InitCinema();
+   LoadBank();LoadSignatures();InitCinema();
   }
   void ClearEffects(){
-   StopCinema();observedDraws=-1;effects.ClearAll();signatures.ResetLayer();marks.Clear();departed.Clear();
+   coreSequence++;StopCinema();observedDraws=-1;effects.ClearAll();signatures.ResetLayer();marks.Clear();departed.Clear();
    aimed=guarding=highlight=null;myLife=theirLife=5;
   }
   void Emit(DuelCue cue,Vector2 at,Color team,Vector2? target=null){
@@ -30,12 +30,16 @@ namespace BattleSpiritsCrossover {
    if(!style)return;
    effects.Play(cue,at,target??at,team,Get("fast")==1);
    if(style.volume<=0)return;
-   if(cue==DuelCue.Flash)PlaySample("cardFan1",1.45f,.52f);
-   if(cue==DuelCue.Break)PlaySample("chipsCollide1",1.55f,.72f);
-   if(cue==DuelCue.Life)PlaySample("chipsHandle2",.57f,.82f);
-   var sample=cue==DuelCue.Summon?summonSample:cue==DuelCue.Life?lifeSample:
-    cue==DuelCue.Hit||cue==DuelCue.Guard?impactSample:null;
-   if(sample){audioOut.PlayOneShot(sample,Mathf.Clamp01(style.volume));return;}
+   float level=Mathf.Clamp01(style.volume);
+   switch(cue){
+    case DuelCue.Tap:return; // Bind already played the UI click.
+    case DuelCue.Flash:PlayCue(ClubCue.Flash,level);return;
+    case DuelCue.Break:PlayCue(ClubCue.SpiritBreak,level);return;
+    case DuelCue.Life:PlayCue(ClubCue.LifeBreak,level);return;
+    case DuelCue.Hit:PlayCue(ClubCue.Clash,level);return;
+    case DuelCue.Guard:PlayCue(ClubCue.Clash,level,.87f);return;
+    case DuelCue.Summon:if(summonSample){audioOut.PlayOneShot(summonSample,level);return;}break;
+   }
    if(Time.unscaledTime<lastEffectSound)return;
    if(!effectSounds.TryGetValue(cue,out var clip)){
     clip=Sound(Mathf.Clamp(style.pitch,80,1400),Mathf.Clamp(style.duration*.6f,.08f,.42f));
@@ -44,10 +48,20 @@ namespace BattleSpiritsCrossover {
    lastEffectSound=Time.unscaledTime+.07f;
    audioOut.PlayOneShot(clip,Mathf.Clamp01(style.volume));
   }
+  int coreSequence;
+  System.Collections.IEnumerator CoreTransfer(Vector2 at,int before,int after,int sequence){
+   int delta=after-before;
+   int amount=Mathf.Min(8,Mathf.Abs(delta));
+   for(int i=0;i<amount&&sequence==coreSequence&&page=="Battle";i++){
+    PlayCue(ClubCue.Core,.53f,delta>0?1+.12f*(before+i):.92f-.04f*i);
+    effects.Play(DuelCue.Buff,at,at,delta>0?Teal:Red,Get("fast")==1);
+    if(i+1<amount)yield return new WaitForSecondsRealtime(.08f);
+   }
+  }
   void ObserveBoard(){
    // Capture values, not the mutable pieces' old stats. UI-only rebuilds must not replay summons.
    int draws=duel.me.drawCount+duel.bot.drawCount;
-   if(observedDraws>=0&&draws>observedDraws&&drawSample)audioOut.PlayOneShot(drawSample,.55f);
+   if(observedDraws>=0&&draws>observedDraws)PlayCue(ClubCue.Draw,.48f);
    observedDraws=draws;
    departed.Clear();
    foreach(var pair in marks){
@@ -68,7 +82,10 @@ namespace BattleSpiritsCrossover {
     if(!marks.TryGetValue(u,out var old)){
      if(u!=deferredSummon){Emit(DuelCue.Summon,at,tones[u.card.side]);Signature(u.id,at,!mine);StartCoroutine(SummonScene(u.id,at,false,true));}
     }
-    else if(old.cores!=u.cores||old.boost!=u.boost)
+    else if(old.cores!=u.cores){
+     StartCoroutine(CoreTransfer(at,old.cores,u.cores,coreSequence));
+    }
+    else if(old.boost!=u.boost)
      Emit(DuelCue.Buff,at,u.cores<old.cores||u.boost<old.boost?Red:Teal);
     marks[u]=new FieldMark{at=at,mine=mine,cores=u.cores,boost=u.boost,rotation=u.exhaustion*90};
    }

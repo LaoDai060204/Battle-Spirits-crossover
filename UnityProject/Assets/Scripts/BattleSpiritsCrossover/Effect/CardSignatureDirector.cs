@@ -62,17 +62,24 @@ namespace BattleSpiritsCrossover {
    galleryIndex=CardRail.Index(id,db.cards.Length);
    int collected=0;
    for(int i=0;i<db.cards.Length;i++)if(InCollection(i))collected++;
-   if(galleryMode==1&&collected==0||galleryMode==2&&collected==db.cards.Length)galleryMode=0;
-   for(int i=0;i<db.cards.Length&&galleryMode!=0&&InCollection(galleryIndex)!=(galleryMode==1);i++)
+   bool empty=galleryMode==1&&collected==0||galleryMode==2&&collected==db.cards.Length;
+   for(int i=0;!empty&&i<db.cards.Length&&galleryMode!=0&&InCollection(galleryIndex)!=(galleryMode==1);i++)
     galleryIndex=CardRail.Index(galleryIndex+direction,db.cards.Length);
    var card=db.cards[galleryIndex];
    var p=Panel();
-   Txt(p,"CARD EFFECTS     /     "+(galleryIndex+1)+" OF "+db.cards.Length,U("SignatureGallery/Txt_CARD_EFFECTS"),Teal);
-   var print=Face(p,galleryIndex,U("SignatureGallery/Face"),false,()=>GalleryCard(galleryIndex));
-   if(!InCollection(galleryIndex))print.gameObject.AddComponent<CanvasGroup>().alpha=.42f;
    ActionKey(p,new[]{"ALL","OWNED","MISSING"}[galleryMode]+"   "+collected+" / "+db.cards.Length,271,61,355,()=>{galleryMode=(galleryMode+1)%3;GalleryCard(galleryIndex);});
    ActionKey(p,foilGallery?"FOIL":"NORMAL",269,742,268,()=>{foilGallery=!foilGallery;galleryMode=0;GalleryCard(galleryIndex);});
-   MediaLabel(p,"x"+Owned(galleryIndex)+"   /   "+new[]{"STARTER","FIXED SET","STORY","PACK"}[Get("source."+galleryIndex)],1311,63,434,45,Gold);
+   if(empty){
+    MediaLabel(p,galleryMode==1?"NO CARDS OWNED IN THIS FINISH":"COLLECTION COMPLETE",800,410,1170,80,Gold);
+    ActionKey(p,"SHOW ALL",800,535,320,()=>{galleryMode=0;GalleryCard(galleryIndex);},true);
+    return;
+   }
+   Txt(p,"CARD EFFECTS     /     "+(galleryIndex+1)+" OF "+db.cards.Length,U("SignatureGallery/Txt_CARD_EFFECTS"),Teal);
+   var print=Face(p,galleryIndex,U("SignatureGallery/Face"),false,()=>GalleryCard(galleryIndex),foilGallery&&InCollection(galleryIndex));
+   if(!InCollection(galleryIndex))print.gameObject.AddComponent<CanvasGroup>().alpha=.42f;
+   int copies=foilGallery?Get("foil"+galleryIndex):Owned(galleryIndex);
+   string origin=foilGallery?"PACK":new[]{"STARTER","FIXED SET","STORY","PACK"}[Mathf.Clamp(Get("source."+galleryIndex),0,3)];
+   MediaLabel(p,copies==0?"NOT OWNED":"x"+copies+"   /   "+origin,1311,63,434,45,Gold);
    Txt(p,card.title,U("SignatureGallery/Txt_cardtitle"),Gold);
    Txt(p,card.code+"   /   "+card.kind,U("SignatureGallery/Txt"));
    var center=new Vector2(1030,453);

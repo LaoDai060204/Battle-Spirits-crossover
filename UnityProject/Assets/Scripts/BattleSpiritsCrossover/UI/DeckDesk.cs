@@ -10,7 +10,8 @@ namespace BattleSpiritsCrossover {
   void Inventory(){
    acquired=new int[db.cards.Length];
    for(int i=0;i<acquired.Length;i++){
-    int floor=Math.Max(db.cards[i].copies,decks.Max(deck=>deck[i]));
+    // A saved deck is a recipe, not a purchase.
+    int floor=db.cards[i].copies;
     acquired[i]=Math.Max(floor,Get("owned."+db.cards[i].code,Math.Min(3,floor+Get("foil"+i))));
    }
   }
@@ -48,7 +49,7 @@ namespace BattleSpiritsCrossover {
    PreviewDesk(pick);
    image.raycastTarget=true;
    image.gameObject.AddComponent<Button>().onClick.AddListener(()=>ReadPrint(pick));
-   ActionKey(root,"SIGNATURE PREVIEW",213,762,369,()=>GalleryCard(pick),true);
+   ActionKey(root,"SIGNATURE PREVIEW",213,762,369,()=>{galleryMode=0;foilGallery=Get("foil"+pick)>0;GalleryCard(pick);},true);
    ActionKey(root,"DETAILS",114,836,182,()=>Inspect(pick));
    ActionKey(root,"KEY CARD",312,836,189,()=>{if(d[pick]>0){Checkpoint();draftKey=pick;Refresh();}});
    MediaLabel(root,Title(side)+"    /    "+total+" OF 60    /    "+(db.Legal(d)?"READY":"INVALID"),768,53,646,54,db.Legal(d)?Teal:Red);

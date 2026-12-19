@@ -5,18 +5,7 @@ using UnityEngine.EventSystems;
 namespace BattleSpiritsCrossover {
  public sealed partial class Arena {
   readonly string[] channels={"Master","Music","SFX","Voice"};
-  readonly AudioSource[] poolAudio=new AudioSource[8];
-  int poolCursor;
-  readonly System.Collections.Generic.Dictionary<string,AudioClip> samples=new System.Collections.Generic.Dictionary<string,AudioClip>();
   float Gain(int i)=>Get("mix"+i,100)*.01f;
-  void PlaySample(string name,float pitch,float gain){
-   if(!samples.TryGetValue(name,out var clip))samples[name]=clip=Resources.Load<AudioClip>("BSC/Sfx/"+name);
-   if(!clip)return;
-   int n=poolCursor++%poolAudio.Length;
-   var src=poolAudio[n];
-   if(!src)src=poolAudio[n]=gameObject.AddComponent<AudioSource>();
-   src.Stop();src.pitch=pitch;src.volume=Gain(2)*Gain(0);src.PlayOneShot(clip,gain);
-  }
   void Fader(Transform p,int i,int y){
    var title=MediaLabel(p,channels[i],940,y,200,46,Teal);
    var track=Tile(p,1280,y,440,32,new Color(.11f,.16f,.25f));track.raycastTarget=true;
@@ -88,6 +77,7 @@ namespace BattleSpiritsCrossover {
     Assign("skin",trialSkin);Assign("mat",trialMat);Assign("avatar",trialAvatar);
     if(!smoke)PlayerPrefs.Save();Close();Refresh();
    }
+   if(!fromDeck)ActionKey(p,"SOUND TEST",335,846,445,SoundTest);
    ActionKey(p,"APPLY GLOBAL",818,846,291,()=>Save(true));
    ActionKey(p,"SAVE TO DECK",1130,846,300,()=>Save(false),true);
   }

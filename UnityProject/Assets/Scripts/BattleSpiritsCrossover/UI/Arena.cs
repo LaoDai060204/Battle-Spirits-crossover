@@ -35,8 +35,8 @@ public sealed partial class Arena:MonoBehaviour {
   var b=t.GetComponent<Button>();b.targetGraphic=g;b.transition=Selectable.Transition.None;
   b.navigation=new Navigation{mode=Navigation.Mode.None};
   var pulse=t.GetComponent<Pulse>();pulse.enabled=true;pulse.rim=g;pulse.idle=g.color;pulse.card=card;
-  pulse.onHover=()=>PlaySample("chipLay1",1.6f,.2f);
-  b.onClick.AddListener(()=>{if(busy||transitioning)return;audioOut.PlayOneShot(clickSample?clickSample:tick,.75f);Burst(t.position,false);action();});return pulse;
+  pulse.onHover=()=>PlayCue(ClubCue.Hover,.16f);
+  b.onClick.AddListener(()=>{if(busy||transitioning)return;PlayCue(ClubCue.Click,.43f);Burst(t.position,false);action();});return pulse;
  }
  Texture2D Paint(int w,int h,Func<float,float,Color> fn){
   var t=new Texture2D(w,h,TextureFormat.RGBA32,false);t.wrapMode=TextureWrapMode.Clamp;
@@ -111,16 +111,22 @@ public sealed partial class Arena:MonoBehaviour {
   if(transitioning)return;
 
 #if ENABLE_INPUT_SYSTEM
-  if(!busy && ((!(page=="Edit"&&!classic&&!modal)&&Mouse.current!=null && Mouse.current.rightButton.wasPressedThisFrame)||(Keyboard.current!=null && Keyboard.current.escapeKey.wasPressedThisFrame)))Back();
+  if(!busy && ((Mouse.current!=null && Mouse.current.rightButton.wasPressedThisFrame&&CanBackAt(Pointer()))||(Keyboard.current!=null && Keyboard.current.escapeKey.wasPressedThisFrame)))Back();
 #else
-  if(!busy&&((!(page=="Edit"&&!classic&&!modal)&&Input.GetMouseButtonDown(1))||Input.GetKeyDown(KeyCode.Escape)))Back();
+  if(!busy&&((Input.GetMouseButtonDown(1)&&CanBackAt(Pointer()))||Input.GetKeyDown(KeyCode.Escape)))Back();
 #endif
   if(viewing!=null){if(playing&&Time.unscaledTime>=advanceAt)Jump(frameIndex+1);return;}
   if(page=="Battle"&&!busy&&modal==null)BotTick();
  }
+ bool CanBackAt(Vector2 position){
+  if(page!="Edit"||classic||modal||!EventSystem.current)return true;
+  var hits=new System.Collections.Generic.List<RaycastResult>();
+  EventSystem.current.RaycastAll(new PointerEventData(EventSystem.current){position=position},hits);
+  return hits.Count==0||hits[0].gameObject.GetComponentInParent<Pulse>()?.right==null;
+ }
  void Back(){
   if(viewing!=null){ExitReplay();return;}
-  if(modal!=null){CancelPayment();Close();return;}
+  if(modal!=null){CancelPayment();Close();if(quiz!=null&&(duel.over||duel.turn!=3))Open("Story");return;}
   if(page=="Battle"){if(focus!=null){focus=null;Refresh();}else Pause();return;}
   if(page=="Edit"){decks[side]=Read(side);Open("DeckEditor");return;}
   if(page!="Main")Open("Main");

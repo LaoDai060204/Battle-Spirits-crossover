@@ -26,7 +26,7 @@ namespace BattleSpiritsCrossover {
    if(i==0)MediaLabel(p,"Restore Puzzle/CardEffect/Challenges.json",800,410,900,53,Red);
   }
   void StartQuiz(Challenge item){
-   Close();ClearEffects();arrivals.Clear();seen.Clear();quiz=item;story=league=false;enemy=1;
+   Close();ClearEffects();arrivals.Clear();seen.Clear();focus=null;skipScene=false;quiz=item;story=league=false;enemy=1;
    matchLog=null;duel=new Duel(db,db.Recipe(0),db.Recipe(1),937);
    duel.turn=3;duel.attack=true;duel.bot.life=item.life;duel.me.hand.Clear();duel.bot.hand.Clear();
    void Spawn(Player owner,string code){
@@ -39,6 +39,9 @@ namespace BattleSpiritsCrossover {
   }
   void QuizDone(){
    Close();var p=Panel();focus=null;
+   var back=p.GetComponentsInChildren<UnityEngine.UI.Button>().First(b=>b.name=="BACK");
+   back.onClick.RemoveAllListeners();
+   back.onClick.AddListener(()=>Open("Story"));
    MediaLabel(p,duel.bot.life<=0?"SOLVED":"TRY AGAIN",800,327,960,100,Gold);
    ActionKey(p,"RESET",588,530,300,()=>StartQuiz(quiz));
    ActionKey(p,"CHAPTERS",1012,530,300,()=>Open("Story"));
