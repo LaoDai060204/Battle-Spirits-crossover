@@ -16,7 +16,8 @@
       "effect": "No extra skill in Standard.",
       "clubSkill": "weaken",
       "clubValue": 2000,
-      "clubText": "Summon: one enemy Spirit loses 2000 BP this turn."
+      "clubText": "Summon: one enemy Spirit loses 2000 BP this turn.",
+      "families": "紅雲・東雲"
     },
     {
       "code": "26RBS01-019",
@@ -34,7 +35,8 @@
       "effect": "No extra skill in Standard.",
       "clubSkill": "recoverPurple",
       "clubValue": 2,
-      "clubText": "Summon: return a purple Spirit costing 2 or less from Trash to hand."
+      "clubText": "Summon: return a purple Spirit costing 2 or less from Trash to hand.",
+      "families": "暗紫・屍骸"
     },
     {
       "code": "26RBS02-002",
@@ -52,7 +54,8 @@
       "effect": "No extra skill in Standard.",
       "clubSkill": "attackBoost",
       "clubValue": 1000,
-      "clubText": "Lv2 attack: gain 1000 BP for this turn."
+      "clubText": "Lv2 attack: gain 1000 BP for this turn.",
+      "families": "紅雲・風炎"
     },
     {
       "code": "26RCB01-040",
@@ -70,7 +73,9 @@
       "effect": "No extra skill in Standard.",
       "clubSkill": "boostEx",
       "clubValue": 2000,
-      "clubText": "Summon: give another EX-AID Spirit 2000 BP this turn."
+      "clubText": "Summon: give another EX-AID Spirit 2000 BP this turn.",
+      "families": "EX-AID・仮面",
+      "releaseLv2": true
     },
     {
       "code": "26RCB01-044",
@@ -88,14 +93,15 @@
       "effect": "No extra skill in Standard.",
       "clubSkill": "attackDestroy",
       "clubValue": 3,
-      "clubText": "Lv2 attack: destroy an exhausted enemy Spirit costing 3 or less."
+      "clubText": "Lv2 attack: destroy an exhausted enemy Spirit costing 3 or less.",
+      "families": "EX-AID・仮面"
     },
     {
       "code": "26RSD02-005",
       "title": "Bugiruga",
       "side": 1,
       "cost": 4,
-      "reduce": 2,
+      "reduce": 3,
       "bp": 5000,
       "high": 8000,
       "level": 3,
@@ -106,7 +112,8 @@
       "effect": "No extra skill in Standard.",
       "clubSkill": "weaken",
       "clubValue": 3000,
-      "clubText": "Summon: one enemy Spirit loses 3000 BP this turn."
+      "clubText": "Summon: one enemy Spirit loses 3000 BP this turn.",
+      "families": "暗紫・血醒"
     },
     {
       "code": "26RSD03-005",
@@ -124,7 +131,8 @@
       "effect": "No extra skill in Standard.",
       "clubSkill": "readyGreen",
       "clubValue": 0,
-      "clubText": "Summon: refresh another exhausted green Spirit."
+      "clubText": "Summon: refresh another exhausted green Spirit.",
+      "families": "海緑・甲魚"
     }
   ]
 }

@@ -6,7 +6,10 @@
       "kind": "Spirit",
       "side": 0,
       "cost": 3,
+      "reduce": 2,
       "bp": 4000,
+      "level": 2,
+      "high": 6000,
       "model": true
     },
     {
@@ -15,7 +18,10 @@
       "kind": "Spirit",
       "side": 1,
       "cost": 3,
+      "reduce": 2,
       "bp": 4000,
+      "level": 2,
+      "high": 6000,
       "model": true
     },
     {
@@ -24,7 +30,10 @@
       "kind": "Spirit",
       "side": 1,
       "cost": 5,
+      "reduce": 3,
       "bp": 5000,
+      "level": 2,
+      "high": 6000,
       "model": true
     },
     {
@@ -33,7 +42,10 @@
       "kind": "Magic",
       "side": 3,
       "cost": 6,
+      "reduce": 3,
       "bp": 0,
+      "level": 0,
+      "high": 0,
       "model": false
     },
     {
@@ -42,7 +54,10 @@
       "kind": "Spirit",
       "side": 0,
       "cost": 7,
+      "reduce": 4,
       "bp": 7000,
+      "level": 4,
+      "high": 10000,
       "model": true
     },
     {
@@ -51,7 +66,10 @@
       "kind": "Spirit",
       "side": 1,
       "cost": 4,
+      "reduce": 2,
       "bp": 4000,
+      "level": 3,
+      "high": 6000,
       "model": true
     },
     {
@@ -60,7 +78,10 @@
       "kind": "Spirit",
       "side": 1,
       "cost": 8,
+      "reduce": 3,
       "bp": 8000,
+      "level": 4,
+      "high": 11000,
       "model": true
     },
     {
@@ -69,7 +90,10 @@
       "kind": "Spirit",
       "side": 0,
       "cost": 2,
+      "reduce": 1,
       "bp": 2000,
+      "level": 2,
+      "high": 3000,
       "model": true
     },
     {
@@ -78,7 +102,10 @@
       "kind": "Spirit",
       "side": 2,
       "cost": 6,
+      "reduce": 2,
       "bp": 5000,
+      "level": 4,
+      "high": 7000,
       "model": true
     },
     {
@@ -87,7 +114,10 @@
       "kind": "Spirit",
       "side": 2,
       "cost": 6,
+      "reduce": 3,
       "bp": 5000,
+      "level": 3,
+      "high": 8000,
       "model": true
     },
     {
@@ -96,7 +126,10 @@
       "kind": "Magic",
       "side": 0,
       "cost": 4,
+      "reduce": 2,
       "bp": 0,
+      "level": 0,
+      "high": 0,
       "model": false
     },
     {
@@ -105,7 +138,10 @@
       "kind": "Spirit",
       "side": 2,
       "cost": 8,
+      "reduce": 3,
       "bp": 8000,
+      "level": 4,
+      "high": 11000,
       "model": true
     },
     {
@@ -114,7 +150,10 @@
       "kind": "Spirit",
       "side": 0,
       "cost": 4,
+      "reduce": 1,
       "bp": 4000,
+      "level": 2,
+      "high": 5000,
       "model": true
     },
     {
@@ -123,7 +162,10 @@
       "kind": "Spirit",
       "side": 1,
       "cost": 2,
+      "reduce": 1,
       "bp": 2000,
+      "level": 3,
+      "high": 3000,
       "model": true
     },
     {
@@ -132,7 +174,10 @@
       "kind": "Spirit",
       "side": 1,
       "cost": 3,
+      "reduce": 0,
       "bp": 1000,
+      "level": 3,
+      "high": 3000,
       "model": true
     },
     {
@@ -141,7 +186,10 @@
       "kind": "Spirit",
       "side": 1,
       "cost": 3,
+      "reduce": 2,
       "bp": 2000,
+      "level": 2,
+      "high": 3000,
       "model": true
     },
     {
@@ -150,7 +198,10 @@
       "kind": "Spirit",
       "side": 1,
       "cost": 4,
+      "reduce": 2,
       "bp": 3000,
+      "level": 3,
+      "high": 5000,
       "model": true
     },
     {
@@ -159,7 +210,10 @@
       "kind": "Magic",
       "side": 0,
       "cost": 6,
+      "reduce": 2,
       "bp": 0,
+      "level": 0,
+      "high": 0,
       "model": false
     },
     {
@@ -168,7 +222,10 @@
       "kind": "Magic",
       "side": 1,
       "cost": 7,
+      "reduce": 4,
       "bp": 0,
+      "level": 0,
+      "high": 0,
       "model": false
     },
     {
@@ -177,7 +234,10 @@
       "kind": "Magic",
       "side": 2,
       "cost": 6,
+      "reduce": 3,
       "bp": 0,
+      "level": 0,
+      "high": 0,
       "model": false
     },
     {
@@ -186,7 +246,10 @@
       "kind": "Magic",
       "side": 3,
       "cost": 5,
+      "reduce": 2,
       "bp": 0,
+      "level": 0,
+      "high": 0,
       "model": false
     },
     {
@@ -195,7 +258,10 @@
       "kind": "Spirit",
       "side": 0,
       "cost": 6,
+      "reduce": 2,
       "bp": 6000,
+      "level": 3,
+      "high": 8000,
       "model": true
     },
     {
@@ -204,7 +270,10 @@
       "kind": "Spirit",
       "side": 0,
       "cost": 7,
+      "reduce": 4,
       "bp": 8000,
+      "level": 5,
+      "high": 11000,
       "model": true
     },
     {
@@ -213,7 +282,10 @@
       "kind": "Spirit",
       "side": 1,
       "cost": 5,
+      "reduce": 2,
       "bp": 4000,
+      "level": 3,
+      "high": 7000,
       "model": true
     },
     {
@@ -222,7 +294,10 @@
       "kind": "Spirit",
       "side": 1,
       "cost": 7,
+      "reduce": 4,
       "bp": 6000,
+      "level": 3,
+      "high": 9000,
       "model": true
     },
     {
@@ -231,7 +306,10 @@
       "kind": "Spirit",
       "side": 1,
       "cost": 8,
+      "reduce": 3,
       "bp": 6000,
+      "level": 4,
+      "high": 9000,
       "model": true
     },
     {
@@ -240,7 +318,10 @@
       "kind": "Spirit",
       "side": 3,
       "cost": 2,
+      "reduce": 1,
       "bp": 1000,
+      "level": 4,
+      "high": 4000,
       "model": true
     },
     {
@@ -249,7 +330,10 @@
       "kind": "Spirit",
       "side": 3,
       "cost": 2,
+      "reduce": 1,
       "bp": 2000,
+      "level": 3,
+      "high": 4000,
       "model": true
     },
     {
@@ -258,7 +342,10 @@
       "kind": "Spirit",
       "side": 3,
       "cost": 3,
+      "reduce": 1,
       "bp": 1000,
+      "level": 3,
+      "high": 3000,
       "model": true
     },
     {
@@ -267,7 +354,10 @@
       "kind": "Spirit",
       "side": 3,
       "cost": 3,
+      "reduce": 2,
       "bp": 3000,
+      "level": 4,
+      "high": 6000,
       "model": true
     },
     {
@@ -276,7 +366,10 @@
       "kind": "Spirit",
       "side": 3,
       "cost": 3,
+      "reduce": 2,
       "bp": 4000,
+      "level": 3,
+      "high": 7000,
       "model": true
     },
     {
@@ -285,7 +378,10 @@
       "kind": "Spirit",
       "side": 3,
       "cost": 4,
+      "reduce": 2,
       "bp": 3000,
+      "level": 4,
+      "high": 6000,
       "model": true
     },
     {
@@ -294,7 +390,10 @@
       "kind": "Spirit",
       "side": 3,
       "cost": 4,
+      "reduce": 3,
       "bp": 3000,
+      "level": 5,
+      "high": 7000,
       "model": true
     },
     {
@@ -303,7 +402,10 @@
       "kind": "Spirit",
       "side": 3,
       "cost": 6,
+      "reduce": 2,
       "bp": 7000,
+      "level": 3,
+      "high": 9000,
       "model": true
     },
     {
@@ -312,7 +414,10 @@
       "kind": "Spirit",
       "side": 3,
       "cost": 6,
+      "reduce": 3,
       "bp": 6000,
+      "level": 4,
+      "high": 9000,
       "model": true
     },
     {
@@ -321,7 +426,10 @@
       "kind": "Nexus",
       "side": 3,
       "cost": 4,
+      "reduce": 2,
       "bp": 0,
+      "level": 2,
+      "high": 0,
       "model": false
     },
     {
@@ -330,7 +438,10 @@
       "kind": "Magic",
       "side": 3,
       "cost": 6,
+      "reduce": 3,
       "bp": 0,
+      "level": 0,
+      "high": 0,
       "model": false
     },
     {
@@ -339,7 +450,10 @@
       "kind": "Spirit",
       "side": 3,
       "cost": 7,
+      "reduce": 3,
       "bp": 8000,
+      "level": 3,
+      "high": 10000,
       "model": true
     },
     {
@@ -348,7 +462,10 @@
       "kind": "Spirit",
       "side": 3,
       "cost": 7,
+      "reduce": 4,
       "bp": 7000,
+      "level": 6,
+      "high": 12000,
       "model": true
     },
     {
@@ -357,7 +474,10 @@
       "kind": "Magic",
       "side": 0,
       "cost": 3,
+      "reduce": 2,
       "bp": 0,
+      "level": 0,
+      "high": 0,
       "model": false
     },
     {
@@ -366,7 +486,10 @@
       "kind": "Magic",
       "side": 0,
       "cost": 6,
+      "reduce": 3,
       "bp": 0,
+      "level": 0,
+      "high": 0,
       "model": false
     },
     {
@@ -375,7 +498,10 @@
       "kind": "Spirit",
       "side": 1,
       "cost": 2,
+      "reduce": 1,
       "bp": 1000,
+      "level": 2,
+      "high": 2000,
       "model": true
     },
     {
@@ -384,7 +510,10 @@
       "kind": "Spirit",
       "side": 1,
       "cost": 4,
+      "reduce": 3,
       "bp": 5000,
+      "level": 3,
+      "high": 8000,
       "model": true
     },
     {
@@ -393,7 +522,10 @@
       "kind": "Magic",
       "side": 1,
       "cost": 6,
+      "reduce": 3,
       "bp": 0,
+      "level": 0,
+      "high": 0,
       "model": false
     },
     {
@@ -402,7 +534,10 @@
       "kind": "Spirit",
       "side": 1,
       "cost": 7,
+      "reduce": 3,
       "bp": 7000,
+      "level": 3,
+      "high": 9000,
       "model": true
     },
     {
@@ -411,7 +546,10 @@
       "kind": "Spirit",
       "side": 2,
       "cost": 3,
+      "reduce": 1,
       "bp": 2000,
+      "level": 2,
+      "high": 3000,
       "model": true
     },
     {
@@ -420,7 +558,10 @@
       "kind": "Spirit",
       "side": 2,
       "cost": 3,
+      "reduce": 1,
       "bp": 3000,
+      "level": 3,
+      "high": 5000,
       "model": true
     },
     {
@@ -429,7 +570,10 @@
       "kind": "Spirit",
       "side": 2,
       "cost": 4,
+      "reduce": 3,
       "bp": 5000,
+      "level": 3,
+      "high": 8000,
       "model": true
     },
     {
@@ -438,7 +582,10 @@
       "kind": "Nexus",
       "side": 2,
       "cost": 3,
+      "reduce": 2,
       "bp": 0,
+      "level": 3,
+      "high": 0,
       "model": false
     },
     {
@@ -447,7 +594,10 @@
       "kind": "Magic",
       "side": 2,
       "cost": 4,
+      "reduce": 2,
       "bp": 0,
+      "level": 0,
+      "high": 0,
       "model": false
     },
     {
@@ -456,7 +606,10 @@
       "kind": "Magic",
       "side": 2,
       "cost": 4,
+      "reduce": 3,
       "bp": 0,
+      "level": 0,
+      "high": 0,
       "model": false
     },
     {
@@ -465,7 +618,10 @@
       "kind": "Magic",
       "side": 2,
       "cost": 6,
+      "reduce": 3,
       "bp": 0,
+      "level": 0,
+      "high": 0,
       "model": false
     },
     {
@@ -474,7 +630,10 @@
       "kind": "Spirit",
       "side": 2,
       "cost": 6,
+      "reduce": 3,
       "bp": 6000,
+      "level": 4,
+      "high": 9000,
       "model": true
     },
     {
@@ -483,7 +642,10 @@
       "kind": "Magic",
       "side": 3,
       "cost": 3,
+      "reduce": 2,
       "bp": 0,
+      "level": 0,
+      "high": 0,
       "model": false
     },
     {
@@ -492,7 +654,10 @@
       "kind": "Magic",
       "side": 3,
       "cost": 5,
+      "reduce": 3,
       "bp": 0,
+      "level": 0,
+      "high": 0,
       "model": false
     },
     {
@@ -501,7 +666,10 @@
       "kind": "Spirit",
       "side": 0,
       "cost": 0,
+      "reduce": 0,
       "bp": 1000,
+      "level": 3,
+      "high": 2000,
       "model": true
     },
     {
@@ -510,7 +678,10 @@
       "kind": "Spirit",
       "side": 0,
       "cost": 3,
+      "reduce": 2,
       "bp": 3000,
+      "level": 3,
+      "high": 4000,
       "model": true
     },
     {
@@ -519,7 +690,10 @@
       "kind": "Nexus",
       "side": 0,
       "cost": 4,
+      "reduce": 2,
       "bp": 0,
+      "level": 2,
+      "high": 0,
       "model": false
     },
     {
@@ -528,7 +702,10 @@
       "kind": "Magic",
       "side": 0,
       "cost": 4,
+      "reduce": 2,
       "bp": 0,
+      "level": 0,
+      "high": 0,
       "model": false
     },
     {
@@ -537,7 +714,10 @@
       "kind": "Spirit",
       "side": 2,
       "cost": 3,
+      "reduce": 0,
       "bp": 2000,
+      "level": 3,
+      "high": 3000,
       "model": true
     },
     {
@@ -546,7 +726,10 @@
       "kind": "Spirit",
       "side": 2,
       "cost": 3,
+      "reduce": 2,
       "bp": 3000,
+      "level": 3,
+      "high": 5000,
       "model": true
     }
   ]

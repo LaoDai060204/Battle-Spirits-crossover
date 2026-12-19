@@ -6,7 +6,9 @@ namespace BattleSpiritsCrossover {
 [Serializable] public class Card {
  public string code,title,skill,kind,effect;
  public int side,cost,reduce,bp,high,level,copies;
- public bool model;
+ public bool model,releaseLv2,inherit,freeRevival;
+ public string families;
+ public bool Family(string name)=>families!=null&&("・"+families+"・").Contains("・"+name+"・");
  // Absent in two-level catalogs. Never extrapolate BP from the picture.
  public int lv3Cores,lv3BP;
  public bool HasLv3=>kind=="Spirit"&&lv3Cores>level&&lv3BP>0;
@@ -16,8 +18,11 @@ namespace BattleSpiritsCrossover {
  public int Minimum=>kind=="Spirit"?1:0;
  public bool SoulMagic=>new[]{"flame","storm","theft","bubble","thorn","mighty","hurricane","bite","heavy","lance","embers"}.Contains(skill);
  public string Rule=>kind+"   /   COST "+cost+"   /   REDUCE "+reduce+
-   (bp>0?"\nLv1   "+bp+" BP     Lv2   "+high+" BP ("+level+" cores)":"")+
+   (bp>0?"\nLv1 (1 core)   "+bp+" BP     Lv2   "+high+" BP ("+level+" cores)":kind=="Nexus"?"\nLv1 (0 cores)     Lv2 ("+level+" cores)":"")+
    (HasLv3?"\nLv3   "+lv3BP+" BP ("+lv3Cores+" cores)":"")+
+   (releaseLv2?"   True Release at Lv2":"")+
+   (inherit?"\nMay banish matching EX symbols from Trash for reduction.":"")+
+   (SoulMagic?"\nSoul Magic: with a matching symbol, pay only the Soul Core.":"")+
    "\n"+(effect??"No additional effect.");
 }
 [Serializable] public class Catalog {
@@ -39,12 +44,12 @@ namespace BattleSpiritsCrossover {
 }
 public class Piece {
  public int id,cores,exhaustion,boost;
- public bool used,embers;
+ public bool used,embers,seaTriggered;
  public Card card;
  public bool tired=>exhaustion>0;
- public bool high=>cores>=card.level;
+ public bool high=>card.kind!="Magic"&&cores>=card.level;
  public string skill=>card.skill;
- public int Level=>card.HasLv3&&cores>=card.lv3Cores?3:high?2:1;
+ public int Level=>card.kind=="Magic"?0:card.HasLv3&&cores>=card.lv3Cores?3:high?2:1;
  public int BaseBP=>Level==3?card.lv3BP:high?card.high:card.bp;
  public int ToNext=>(high?card.MaxCores:card.level)-cores;
  public int NextBP=>high?card.lv3BP:card.high;
@@ -53,7 +58,7 @@ public class Player {
  internal Player(){}
  public int life=5,stock=4,reserve=4,count;
  public bool keepSoul;
- public bool soul=true,hurt,acted,phoenixHit,poppyDraw;
+ public bool soul=true,hurt,depletedEnemy,changed,acted,phoenixHit,poppyDraw;
  public Piece soulHost;
  public List<Piece> deck=new List<Piece>(),hand=new List<Piece>(),field=new List<Piece>(),trash=new List<Piece>();
  public int Spent=>stock-reserve-field.Sum(x=>x.cores);
@@ -91,7 +96,7 @@ public class Player {
  public void Leave(Piece u){
   if(!field.Remove(u))return;
   if(soulHost==u){soulHost=null;soul=true;}
-  reserve+=u.cores;u.cores=u.boost=u.exhaustion=0;u.used=u.embers=false;trash.Add(u);
+  reserve+=u.cores;u.cores=u.boost=u.exhaustion=0;u.seaTriggered=u.used=u.embers=false;trash.Add(u);
  }
  public void Damage(){life--;hurt=true;stock++;reserve++;}
 }
@@ -132,16 +137,27 @@ public partial class Duel {
   var q=p==me?bot:me;
   Report("Destroyed   "+u.card.title);
   if(u.skill=="legacy")DrawCards(p,1);
-  if(u.skill=="death")Drain(q,Target(q,x=>Ordinary(q,x)>0),1);
-  if(u.skill=="void"&&u.high)Tap(Target(q));
+  if(u.skill=="assassin"&&u.high&&u==pending&&blocker!=null&&blocker.card.cost<=6)Kill(q,blocker);
+  if(u.skill=="death"&&u.high)Drain(q,Target(q,x=>Ordinary(q,x)>0),1);
+  if(u.skill=="void"&&u.high)EffectTap(p,Target(q,x=>!x.tired));
   if(u.skill=="gorge"&&u.high)Kill(q,Target(q,x=>q.BP(x)<=5000));
   p.Leave(u);
  }
- void Drain(Player p,Piece u,int n){
+ void Drain(Player p,Piece u,int n,bool self=false){
   if(u==null)return;
   int take=Math.Min(n,u.cores);p.reserve+=take;u.cores-=take;
   if(take>0)Report(u.card.title+"   Core -"+take);
-  if(u.cores==0){Report("Depleted   "+u.card.title);p.Leave(u);}
+  if(u.cores==0){if(!self)(p==me?bot:me).depletedEnemy=true;Report("Depleted   "+u.card.title);p.Leave(u);}
+ }
+ void EffectTap(Player owner,Piece target){
+  if(target==null||target.tired)return;
+  Tap(target);
+  if(owner!=active)return;
+  foreach(var sea in owner.field.Where(v=>v.skill=="sea"&&v.high&&!v.seaTriggered)){
+   var victim=Target(other,v=>v.exhaustion==1);
+   if(victim==null)break;
+   Tap(victim,2);sea.seaTriggered=true;
+  }
  }
  void Tap(Piece u,int amount=1){if(u!=null){u.exhaustion=Math.Min(2,u.exhaustion+amount);Report(u.card.title+(u.exhaustion==2?"   Heavy Exhaust":"   Exhaust"));}}
  void Bottom(Player p,int n){
@@ -152,13 +168,14 @@ public partial class Duel {
   switch(u.skill){
    case "draw":DrawCards(p,1);break;
    case "seek":case "search":case "aster":RevealThree(p,q,u);break;
-   case "revive":Revive(p,q,ReviveCap(u),pick);break;
+   case "revive":Revive(p,q,u,pick);break;
    case "drain3":
     foreach(var x in q.field.Where(Fighter).OrderBy(v=>v.cores).Take(3).ToList())Drain(q,x,1);break;
    case "despair":{
     var chosen=q.field.Where(Fighter).OrderBy(v=>v.cores).Concat(p.field.Where(v=>v!=u&&Fighter(v)).OrderByDescending(v=>v.cores)).Take(3).ToArray();
+    if(chosen.Length!=3)break;
     bool depleted=chosen.Any(x=>x.cores==1);
-    foreach(var x in chosen)Drain(q.field.Contains(x)?q:p,x,1);
+    foreach(var x in chosen)Drain(q.field.Contains(x)?q:p,x,1,p.field.Contains(x));
     if(depleted){p.stock++;u.cores++;Report(u.card.title+"   Void > Core +1");}
     break;}
    case "lum":case "ritenia":Kill(q,pick??Target(q,v=>q.BP(v)<=(u.skill=="lum"&&!paySoul?3000:4000)));break;
@@ -166,14 +183,14 @@ public partial class Duel {
    case "void":p.stock++;u.cores++;break;
    case "shark":p.stock++;p.reserve++;break;
    case "stock":p.stock++;break;
-   case "rush":Tap(pick??Target(q,x=>!x.tired&&x.card.cost<=4));break;
-   case "daisy":Tap(pick??Target(q));break;
+   case "rush":EffectTap(p,pick??Target(q,x=>!x.tired&&x.card.cost<=4));break;
+   case "daisy":var daisy=pick??Target(q);if(daisy!=null&&daisy.tired)Tap(daisy,2);else EffectTap(p,daisy);break;
    case "nest":foreach(var x in p.field.Where(Fish).Take(2))ChangeBP(x,3000);break;
    case "genm":var group=p.hand.Where(Ex).OrderByDescending(v=>v.card.cost).Take(2).ToList();
     foreach(var v in group){p.hand.Remove(v);p.deck.Add(v);}DrawCards(p,group.Count);break;
   }
  }
- bool Fish(Piece u)=>u.card.bp>0&&u.card.side==2&&u.skill!="mono"&&u.skill!="shark";
+ bool Fish(Piece u)=>Fighter(u)&&u.card.Family("甲魚");
  void Magic(Player p,Player q,Piece u,bool quick,Piece pick){
   Piece Enemy(Func<Piece,bool> filter=null)=>Target(q,x=>!Protected(q,x)&&(filter==null||filter(x)));
   var ally=pick??(p==active?pending:blocker)??Target(p);
@@ -183,7 +200,7 @@ public partial class Duel {
     else if(!quick&&u.skill=="blaze")DrawCards(p,2);
     else if(!quick&&u.skill=="molt"){if(p.hand.Count>0){Bottom(p,p.hand.Count);DrawCards(p,q.hand.Count);}}
     else if(!quick&&u.skill=="claw"){
-     Kill(q,pick??q.field.FirstOrDefault(v=>v.card.kind=="Nexus"&&!v.high));
+     Kill(q,pick??q.field.FirstOrDefault(v=>v.card.kind=="Nexus"&&!(v.high&&v.card.releaseLv2)));
      if(p.Spent>(!p.soul&&p.soulHost==null?1:0)&&p.field.Any(v=>Fighter(v)&&v.tired&&v.card.side==0)){p.reserve++;Report("Break Claw   Reserve +1");}
     }else if(u.skill=="embers"){
      if(ally==null||ally.card.side!=0)ally=Target(p,v=>v.card.side==0);
@@ -196,11 +213,16 @@ public partial class Duel {
    case "bite":Drain(q,pick??Enemy(),2);break;
    case "theft":Kill(q,pick??Enemy(v=>v.cores==1));if(p.hurt)Kill(q,Enemy(v=>v.cores==1));break;
    case "vortex":case "bubble":case "heavy":
-    Tap(pick??Enemy(v=>!v.tired)??(u.skill=="heavy"?Enemy():null),u.skill=="heavy"?2:1);
-    if(u.skill=="bubble"&&p!=active)Tap(Enemy(v=>!v.tired&&v.card.cost<=3));break;
+    if(u.skill=="heavy")Tap(pick??Enemy(),2);else EffectTap(p,pick??Enemy(v=>!v.tired));
+    if(u.skill=="bubble"&&p!=active)EffectTap(p,Enemy(v=>!v.tired&&v.card.cost<=3));break;
    case "strike":case "thorn":case "lance":case "mighty":
     if(u.skill=="mighty"&&!p.field.All(Ex)){Report("Mighty Critical Strike   EX-AID field required");break;}
     int lim=u.skill=="strike"?5:u.skill=="mighty"?3+p.field.Count:u.skill=="thorn"&&p.hurt?7:4;
+    if(u.skill=="lance"&&pick!=null&&pick.card.cost>lim){
+     var sacrifice=p.field.Where(v=>v.card.kind=="Nexus"&&v.card.cost+lim>=pick.card.cost).OrderBy(v=>v.card.cost).FirstOrDefault();
+     if(sacrifice==null)break;
+     Kill(p,sacrifice);
+    }
     Kill(q,pick??Enemy(v=>v.card.cost<=lim));
     if(p.hurt&&u.skill=="strike")Kill(q,Enemy(v=>v.card.cost<=3));break;
   }
@@ -229,25 +251,33 @@ public partial class Duel {
  public bool Declare(Piece u,Piece pick,bool skipOptional){
   if(!CanAttack(u)||pick!=null&&(skipOptional||!AttackOption(u)||!AttackTarget(u,pick)))return false;
   firstAttack=!active.acted;active.acted=true;pending=u;Tap(u);
-  if(u.skill=="sea"&&!u.used){Tap(Target(other,x=>!x.tired));u.exhaustion=0;u.used=true;}
-  if(u.skill=="phoenix"&&!u.used&&active.soul){active.soul=false;active.soulHost=u;active.reserve--;u.cores++;u.exhaustion=0;u.used=true;}
+  if(u.skill=="sea"&&!u.used){EffectTap(active,Target(other,x=>!x.tired));u.exhaustion=0;u.used=true;}
+  if(u.skill=="phoenix"&&!u.used&&!active.soul&&active.soulHost!=u&&(active.soulHost!=null||active.Spent>0)){
+   var host=active.soulHost;
+   active.soulHost=u;
+   if(host!=null&&--host.cores<host.card.Minimum)active.Leave(host);
+   u.cores++;u.exhaustion=0;u.used=true;
+  }
   if(clubPlus&&u.high&&!skipOptional){
    if(u.card.clubSkill=="attackBoost")ChangeBP(u,u.card.clubValue);
    if(u.card.clubSkill=="attackDestroy")Kill(other,pick??Target(other,x=>AttackTarget(u,x)));
   }
-  if(Purple(u))foreach(var source in active.field.Where(v=>v.high&&v.skill=="legacy").ToList())
+  if(u.card.Family("暗紫"))foreach(var source in active.field.Where(v=>v.high&&v.skill=="legacy").ToList())
    Drain(other,Target(other,x=>x.card.cost<=6&&x.cores>1),1);
   if(u.high||firstAttack&&(u.skill=="para"||u.skill=="fantasy")){
    switch(u.skill){
-    case "seek":var handler=active.field.Where(x=>x.skill=="revive").OrderByDescending(ReviveCap).FirstOrDefault();
-     if(handler!=null)Revive(active,other,ReviveCap(handler));break;
+    case "seek":var handler=active.field.Where(x=>x.skill=="revive").OrderByDescending(x=>x.card.freeRevival).FirstOrDefault();
+     if(handler!=null)Revive(active,other,handler);break;
     case "despair":var victim=Target(other,x=>x.card.cost<=5&&Ordinary(other,x)>1);
      if(victim!=null)Drain(other,victim,Ordinary(other,victim)-1);break;
     case "fang":if(active.hand.Count<=5)DrawCards(active,1);break;
     case "fantasy":if(active.field.Count(v=>Fighter(v)&&Ex(v))>1){DrawCards(active,2);Bottom(active,2);}break;
-    case "para":case "revive":case "max":if(u.skill=="revive"&&ReviveCap(u)==3||u.skill=="max"&&!active.field.Any(v=>v!=u&&Fighter(v)&&Ex(v)))break;int limit=u.skill=="para"?5:3;Kill(other,Target(other,v=>v.card.cost<=limit&&(u.skill!="revive"||v.tired)));break;
-    case "nurse":var target=Target(other);if(target!=null){Drain(other,target,1);if(target.cores==0)DrawCards(active,1);}break;
-    case "muteki":case "nest":if(!u.used){var x=Target(active,v=>v!=u&&(u.skill=="nest"?v.tired&&Fish(v):!v.tired&&v.card.code.StartsWith("26RCB")));if(x!=null){if(u.skill=="nest")x.exhaustion=0;else{Tap(x);u.exhaustion=0;}u.used=true;}}break;
+    case "para":case "revive":case "max":if(u.skill=="revive"&&u.card.freeRevival||u.skill=="max"&&!active.field.Any(v=>v!=u&&Fighter(v)&&Ex(v)))break;int limit=u.skill=="para"?5:3;Kill(other,Target(other,v=>v.card.cost<=limit&&(u.skill!="revive"||v.tired)));break;
+    case "nurse":var target=Target(other,v=>Ordinary(other,v)>0);if(target!=null){Drain(other,target,1);if(target.cores==0)DrawCards(active,1);}break;
+    case "muteki":
+     var helper=Target(active,v=>v!=u&&!v.tired&&Ex(v));
+     if(helper!=null){EffectTap(active,helper);u.exhaustion=0;}
+     break;
    }
   }
   Snipe(active,other,u);Report(u.card.title+" attacks");OpenWindow(1);return true;
@@ -275,10 +305,11 @@ public partial class Duel {
   if(window!=2||unit==null&&Forced||unit!=null&&(!other.field.Contains(unit)||!Ready(unit)))return false;
   blocker=unit;
   if(unit!=null){firstBlock=!other.acted;other.acted=true;Tap(unit);
-   if(unit.high&&unit.skill=="revive"&&ReviveCap(unit)==3&&Ordinary(active,pending)>0)Drain(active,pending,1);
-   if(unit.high&&unit.skill=="muteki"&&!unit.used){
+   if(pending.skill=="challenge"&&pending.high&&Defense<=5000)pending.exhaustion=0;
+   if(unit.high&&unit.skill=="revive"&&unit.card.freeRevival&&Ordinary(active,pending)>0)Drain(active,pending,1);
+   if(unit.high&&unit.skill=="muteki"){
     var helper=Target(other,x=>x!=unit&&Ex(x)&&!x.tired);
-    if(helper!=null){Tap(helper);RefreshUnit(unit);unit.used=true;}
+    if(helper!=null){Tap(helper);RefreshUnit(unit);}
    }
    Snipe(other,active,unit);
    if(active.field.Contains(pending)&&other.field.Contains(unit))OpenWindow(3);else window=4;}
@@ -291,13 +322,13 @@ public partial class Duel {
   if(active.field.Contains(a)){
    if(b==null){
     other.Damage();Report(a.card.title+"   /   LIFE -1");
+    if(a.skill=="drain3"&&a.high&&active.depletedEnemy&&other.life>0){other.Damage();Report("Depletion bonus   LIFE -1");}
     if(a.embers)Kill(other,other.field.FirstOrDefault(v=>v.card.kind=="Nexus"&&v.card.cost<=4));
     var pop=active.field.FirstOrDefault(v=>v.skill=="poppy"&&v.card.title!=a.card.title&&!active.poppyDraw);
     if(pop!=null&&a.card.code.StartsWith("26RCB")){active.poppyDraw=true;DrawCards(active,2);Bottom(active,1);}
    }else if(other.field.Contains(b)){
     int x=Power,y=Defense;
-    if(a.skill=="challenge"&&a.high&&y<=5000)a.exhaustion=0;
-    if(y>=x){if(a.skill=="assassin"&&a.high&&b.card.cost<=6)Kill(other,b);Kill(active,a);}
+    if(y>=x)Kill(active,a);
     if(x>=y)Kill(other,b);Report(x+" BP   vs   "+y+" BP");
    }
    if(a.skill=="phoenix"&&a.high&&!active.phoenixHit&&active.field.Contains(a)&&other.life>0){active.phoenixHit=true;other.Damage();Report("Phoenix   LIFE -1");}
@@ -309,12 +340,13 @@ public partial class Duel {
   if(over||pending!=null)return;
   if(turn>0){
    foreach(var u in active.field.ToArray()){
+    if(u.high&&u.skill=="ritenia"&&active.Spent>(!active.soul&&active.soulHost==null?1:0))u.cores++;
     if(u.high&&u.skill=="genm"){var v=Target(active,x=>x.tired&&x.card.code.StartsWith("26RCB"));if(v!=null)v.exhaustion=0;}
-    if(u.high&&u.skill=="daisy"&&other.field.Count(x=>Ready(x))<=1){var v=Target(other,x=>x.exhaustion==1);if(v!=null)Tap(v);}
+    if(u.high&&u.skill=="daisy"&&other.field.Count(x=>Ready(x))<=1){var v=other.field.Where(x=>Fighter(x)&&x.exhaustion<2).OrderBy(other.BP).FirstOrDefault();if(v!=null)Tap(v,2);}
    }
   }
   var tmp=other;other=active;active=tmp;turn++;attack=false;
-  foreach(var s in new[]{me,bot}){s.hurt=s.acted=s.phoenixHit=s.poppyDraw=false;foreach(var v in s.field){v.used=v.embers=false;v.boost=0;}}
+  foreach(var s in new[]{me,bot}){s.changed=s.depletedEnemy=s.hurt=s.acted=s.phoenixHit=s.poppyDraw=false;foreach(var v in s.field){v.seaTriggered=v.used=v.embers=false;v.boost=0;}}
   if(active.deck.Count==0){deckOut=true;Report("Deck empty at Start");return;}
   if(turn>1)active.stock++;
   active.Draw();active.reserve=active.stock-active.field.Sum(v=>v.cores);
@@ -326,7 +358,7 @@ public partial class Duel {
   if(over)return;
   if(window==4){Resolve();return;}
   if(window==2){Defend(Block());return;}
-  if(flash){var magic=priority.hand.FirstOrDefault(CanFlash);if(magic!=null)Flash(magic);else Pass();return;}
+  if(flash){var nest=priority.field.FirstOrDefault(CanNest);if(nest!=null){NestFlash(nest);return;}var magic=priority.hand.FirstOrDefault(CanFlash);if(magic!=null)Flash(magic);else Pass();return;}
   if(!attack){
    var reef=active.field.FirstOrDefault(CanRecycle);
    if(reef!=null&&Recycle(reef))return;

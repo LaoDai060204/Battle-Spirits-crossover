@@ -26,13 +26,14 @@ namespace BattleSpiritsCrossover {
   string SkillLine(Piece u){
    switch(u.skill){
     case "challenge":return "A ready defender must block.";
-    case "sea":return "First attack can exhaust a rival and ready this Spirit.";
+    case "drain3":return u.high&&duel.active.depletedEnemy?"Direct hit deals +1 Life damage.":"Lv2 bonus requires depletion this turn.";
+    case "sea":return "Once per turn, exhaust a rival and refresh a Spirit.";
     case "phoenix":return "At Lv2, can deal an extra Life hit after combat.";
     case "fang":return "Attack bonus +2000 BP. At Lv2, draw if holding 5 or fewer.";
     case "rush":case "mono":return u.high?"Lv2 attack bonus +2000 BP.":"Lv2 grants +2000 BP when attacking.";
     case "para":return "Lv2 attack can destroy a Spirit costing 5 or less.";
     case "max":return "Lv2 attack can destroy a Spirit costing 3 or less.";
-    case "nurse":return "Lv2 drains a core. Draw if the target is depleted.";
+    case "nurse":return "Lv2 drains an ordinary core. Draw if the target is depleted.";
     case "assassin":return "Lv2 can destroy a blocker costing up to 6 when defeated.";
     case "legacy":return "Draw a card when destroyed.";
     default:return "After a block, compare BP. Equal BP destroys both.";
@@ -55,7 +56,7 @@ namespace BattleSpiritsCrossover {
    Txt(p,result,U("EffectPanel/Txt_result"));
    Txt(p,d.flash?"FLASH    /    "+(d.priority==d.me?"YOUR MOVE":"CPU"):d.window==2?"DEFENSE":"RESOLVING",U("EffectPanel/Txt_FLASH"),hue);
   }
-  Piece[] Options(bool blocking)=>blocking?duel.me.field.Where(duel.Ready).ToArray():duel.me.hand.Where(duel.CanFlash).ToArray();
+  Piece[] Options(bool blocking)=>blocking?duel.me.field.Where(duel.Ready).ToArray():duel.me.hand.Where(duel.CanFlash).Concat(duel.me.field.Where(duel.CanNest)).ToArray();
   void Reactions(bool blocking){
    var list=Options(blocking);if(list.Length==0)return;
    candidate=CardRail.Index(candidate,list.Length);
@@ -72,7 +73,7 @@ namespace BattleSpiritsCrossover {
     Box(root,U("Reactions/Box__3",x:x-5),candidate==k?Gold:Teal);
     Face(root,u.id,U("Reactions/Face",x:x),false,()=>{candidate=k;Choose(u);});
     Img(root,plate,U("Reactions/Img_plate",x:x),Ink);
-    Txt(root,blocking?duel.me.BP(u)+" BP":"COST "+duel.me.Quote(u,true).fee,U("Reactions/Txt_BP",x:x),White);
+    Txt(root,blocking?duel.me.BP(u)+" BP":duel.CanNest(u)?"REFRESH":"COST "+duel.me.Quote(u,true).fee,U("Reactions/Txt_BP",x:x),White);
    }
    if(list.Length>1){
     Btn("<",U("Reactions/Btn"),()=>Cycle(list,-1));
@@ -131,6 +132,7 @@ namespace BattleSpiritsCrossover {
      if((!hideTray||u!=null)&&list.Contains(choice)){
       Btn(blocking?"CONFIRM BLOCK":"USE FLASH",U("Commands/Btn_CONFIRM_BLOCK"),()=>{
        if(blocking){if(d.Defend(choice)){next=Time.unscaledTime+.42f;ClearPick();}}
+       else if(d.NestFlash(choice))ClearPick();
        else AskEffect(choice,true);
       },true);
      }
@@ -146,7 +148,7 @@ namespace BattleSpiritsCrossover {
     if(u!=null&&Payable(u))Btn("PLAY   /   "+(d.me.Quote(u,false).fee+u.card.Minimum),U("Commands/Btn_PLAY"),()=>AskEffect(u,false),true);
     else if(u!=null&&d.CanAttack(u))Btn("ATTACK",U("Commands/Btn_ATTACK"),()=>AttackPrompt(u),true);
     else if(u!=null&&!d.attack&&d.me.field.Contains(u)){
-     if(d.CanRecycle(u))Btn("RECYCLE",U("Commands/Btn_RECYCLE"),()=>{if(d.Recycle(u))ClearPick();},true);
+     if(d.CanRecycle(u)||d.CanChange(u))Btn(d.CanChange(u)?"F-CHANGE":"RECYCLE",U("Commands/Btn_RECYCLE"),()=>{if(d.ChangeForm(u)||d.Recycle(u))ClearPick();},true);
      if(u.cores<u.card.MaxCores&&d.me.reserve>0)Btn("+ CORE",U("Commands/Btn_CORE"),()=>{d.Core(u,1);Refresh();});
      if(u.cores>0)Btn(u.cores==u.card.Minimum?"RECALL":"- CORE",U("Commands/Btn_RECALL"),()=>RemoveCore(u));
     }else if(u!=null&&d.me.hand.Contains(u)){

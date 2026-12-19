@@ -141,7 +141,7 @@ public sealed partial class Arena {
    StartCoroutine(ShowMove(d.pending,true,d.blocker));return;
   }
   if(d.Actor==d.me){
-   if(d.flash&&!d.me.hand.Any(d.CanFlash)){d.Pass();Refresh();}
+   if(d.flash&&!d.me.hand.Any(d.CanFlash)&&!d.me.field.Any(d.CanNest)){d.Pass();Refresh();}
    else if(d.window==2&&!d.me.field.Any(d.Ready)){d.Defend(null);Refresh();}
    return;
   }

@@ -73,6 +73,40 @@ static class CardEffectChecks {
   Check(d.me.SpareCores==1,"Only ordinary spare cores");
   d.me.soulHost=x;d.me.soul=false;
   Check(d.me.SpareCores==0,"Do not move a Soul host");
+  Check(db.cards.All(v=>!v.HasLv3),"No invented Lv3 in Standard 61");
+  Check(db.cards.Select((v,i)=>U(i,0)).Where(v=>v.card.kind=="Magic").All(v=>v.Level==0&&!v.high),"Magic has no levels");
+  Check(U(31,3).BaseBP==3000&&U(31,4).BaseBP==6000,"Poppy Lv2");
+  Check(U(37,2).BaseBP==8000&&U(37,3).BaseBP==10000,"Para-DX Lv2");
+  Check(U(35,0).Level==1&&U(35,2).Level==2&&U(35,2).BaseBP==0,"Nexus levels");
+  foreach(int id in new[]{2,24}){
+   d=New();y=U(14,0);d.me.trash.Add(y);reserve=d.me.reserve;
+   Check(Cast(d,id,y)&&d.me.field.Contains(y)&&reserve-d.me.reserve==db.cards[id].cost+2+(id==2?3:0),"Cost 3 revival payment "+id);
+  }
+  foreach(int cores in new[]{1,2}){
+   d=New();x=Add(d.me,0,2);y=Add(d.bot,41,cores);
+   Check(Cast(d,3,y)&&x.cores==3-cores,"Sukurusu destruction Lv"+cores);
+  }
+  d=New();d.turn=3;Add(d.bot,0);Check(Cast(d,6)&&d.me.depletedEnemy,"Depletion marker");
+  x=d.me.field.Single();for(int i=0;i<3;i++)d.Core(x,1);
+  d.attack=true;d.Declare(x);d.Pass();d.Pass();d.Defend(null);d.Resolve();
+  Check(d.bot.life==3,"Duke Lv2 unblocked damage");
+  d.bot.deck.Add(a);d.End();Check(!d.me.depletedEnemy,"Depletion marker expires");
+  d=New();x=Add(d.me,11,4);y=Add(d.bot,7);d.turn=3;d.attack=true;
+  Check(d.Declare(x)&&!x.tired&&y.exhaustion==2,"Sea Lv2 heavy exhaustion");
+  d=New();x=Add(d.me,21,3);d.me.reserve--;d.bot.deck.Add(a);d.End();
+  Check(x.cores==4&&d.me.Spent==0,"Ritenia end step");
+  d=New();x=Add(d.me,48,0);y=Add(d.bot,4);
+  Check(Cast(d,54,y)&&d.me.trash.Contains(x)&&d.bot.trash.Contains(y),"Lance extended target");
+  d=New();x=Add(d.me,48,3);d.me.hand.Add(U(49,0));d.me.deck.Add(a);
+  Check(d.Recycle(x)&&d.me.hand.Contains(a),"Reef accepts Armored Fish Magic");
+  d=New();x=Add(d.me,34);x.exhaustion=1;d.me.hand.Add(U(37,0));y=U(38,0);d.me.hand.Add(y);reserve=d.me.reserve;
+  Check(d.ChangeForm(x)&&d.me.field.Contains(y)&&y.cores==1&&d.me.hand.Contains(x)&&d.me.reserve==reserve,"F-Change cost and name");
+  x=Add(d.me,34);x.exhaustion=1;d.me.hand.Add(U(38,0));
+  Check(!d.ChangeForm(x),"F-Change once per name");
+  d=New();d.turn=3;d.attack=true;x=Add(d.me,52,4);y=Add(d.me,45);
+  d.Declare(y);Check(y.tired&&!d.NestFlash(x),"No Nest before priority");
+  d.Pass();Check(d.NestFlash(x)&&!y.tired&&d.priority==d.bot,"Nest Flash priority and refresh");
+  y.exhaustion=1;d.Pass();Check(!d.NestFlash(x),"Nest once per turn");
   d=New();var third=new Piece{card=new Card{kind="Spirit",level=2,bp=1000,high=3000,lv3Cores=4,lv3BP=7000},cores=1};
   d.me.field.Add(third);
   Check(third.Level==1&&third.ToNext==1&&d.Core(third,1)&&third.Level==2&&third.ToNext==2,"Lv1 to Lv2");

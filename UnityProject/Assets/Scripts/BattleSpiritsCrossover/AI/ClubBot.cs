@@ -54,6 +54,8 @@ namespace BattleSpiritsCrossover {
     d.Defend(guard);return;
    }
    if(d.flash){
+    var nest=p.field.FirstOrDefault(d.CanNest);
+    if(nest!=null&&d.NestFlash(nest))return;
     int gap=p==d.active?d.Defense-d.Power:d.Power-d.Defense;
     Piece choice=null,target=null;int best=0;
     foreach(var u in p.hand.Where(d.CanFlash)){
@@ -76,6 +78,8 @@ namespace BattleSpiritsCrossover {
     return;
    }
    if(!d.attack){
+    var form=p.field.FirstOrDefault(d.CanChange);
+    if(form!=null&&d.ChangeForm(form))return;
     var reef=p.field.FirstOrDefault(d.CanRecycle);
     if(reef!=null&&d.Recycle(reef))return;
     int Score(Piece x){

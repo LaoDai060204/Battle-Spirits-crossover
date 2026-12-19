@@ -41,8 +41,9 @@ namespace BattleSpiritsCrossover {
    void PreviewDesk(int id){
     pick=id;var c=db.cards[id];name.text=c.title;var tex=CardImage(id);image.texture=tex;
     image.rectTransform.sizeDelta=new Vector2(519f*tex.width/tex.height,519);
-    stats.text="COST "+c.cost+"    /    "+c.kind+"   x"+Owned(id)+"\n"+
+    stats.text="COST "+c.cost+"    REDUCE "+c.reduce+"    /    "+c.kind+"   x"+Owned(id)+"\n"+
      (c.bp>0?"<color=#2BE4FF>Lv1</color>    1 CORE      "+c.bp+" BP\n<color=#FFC94A>Lv2</color>    "+c.level+" CORES    "+c.high+" BP\n":"")+
+     (c.kind=="Nexus"?"Lv1    0 CORES     Lv2    "+c.level+" CORES\n":"")+
      (c.HasLv3?"<color=#DAA4FF>Lv3</color>    "+c.lv3Cores+" CORES    "+c.lv3BP+" BP\n":"")+
      (c.kind=="Magic"?"<color=#FFC94A>FLASH</color>  ":"")+(c.SoulMagic?"<color=#2BE4FF>SOUL MAGIC</color>  ":"")+
      (!string.IsNullOrEmpty(c.clubSkill)?"<color=#DAA4FF>CLUB+</color>":"");

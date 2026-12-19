@@ -22,7 +22,7 @@ def output(name,value):
         path.write_bytes(value)
 cards=read('Assets/Resources/BSC/Catalog.json')['cards']
 codes={c['code'] for c in cards}
-output('Data/cards_Lite.json',{'cards':[{k:c[k] for k in ('code','title','kind','side','cost','bp','model')} for c in cards]})
+output('Data/cards_Lite.json',{'cards':[{k:c[k] for k in ('code','title','kind','side','cost','reduce','bp','level','high','model')} for c in cards]})
 output('Data/SpecialCards.json',{'cards':[c for c in cards if c.get('clubSkill')]})
 output('Data/Settings.json',dict(deckMin=40,deckMax=60,maxPerTitle=3,decks=['CrimsonWings','DarkPurple','GreenAbyss','ExAid'],locale='en-US'))
 output('Data/items.txt',('code\tkind\tname\n'+''.join(f"{c['code']}\t{c['kind']}\t{c['title']}\n" for c in cards)).encode())

@@ -94,5 +94,29 @@
     "ffmpeg_voice_clips": 36,
     "ffmpeg_movies": 42,
     "movie_installer_local_fixture": "42 restores and 42 overwrite refusals passed. GitHub Raw download untested."
+  },
+  "card_audit": {
+    "base_commit": "f99b507398305f74ae31e73f831dafa6bac02f69",
+    "date": "2026-12-19",
+    "sources": "CardAudit.json",
+    "prints": 61,
+    "levels": {
+      "two": 45,
+      "none": 16,
+      "three": 0
+    },
+    "standalone_checks": {
+      "card_effect_checks": 55,
+      "matches": 9600,
+      "profile_matches": 384,
+      "replay_frames": 1871,
+      "replay_guards": 18,
+      "second_windows": 2517,
+      "flash_plays": 4814,
+      "verify_card_prints": "passed",
+      "roslyn_with_stubs": "passed"
+    },
+    "Unity_6000_0_24f1": "not run for this revision",
+    "limitations": "CardRules.md"
   }
 }
