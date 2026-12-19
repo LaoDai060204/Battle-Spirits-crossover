@@ -1,5 +1,7 @@
-param([string]$Editor = "$env:ProgramFiles\Unity\Hub\Editor\6000.0.24f1\Editor\Unity.exe")
+param([string]$Editor)
 $ErrorActionPreference = 'Stop'
+$Editor = & "$PSScriptRoot\Tools\Tests\ResolveUnity.ps1" -Editor $Editor
+Write-Host "Unity Editor: $Editor"
 & "$PSScriptRoot\CheckCompilation.ps1" -Editor $Editor
 $log = Join-Path $PSScriptRoot ("Logs/Play-{0}.log" -f (Get-Date -Format 'yyyyMMdd-HHmmss'))
 $arguments = '-batchmode -clubSmoke -projectPath "{0}" -buildTarget Win64 -executeMethod BattleSpiritsCrossover.EditorTools.DuelChecks.SmokePlay -logFile "{1}"' -f $PSScriptRoot,$log

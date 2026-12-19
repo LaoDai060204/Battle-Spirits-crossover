@@ -1,9 +1,7 @@
-param([string]$Editor = "$env:ProgramFiles\Unity\Hub\Editor\6000.0.24f1\Editor\Unity.exe")
+param([string]$Editor)
 $ErrorActionPreference = 'Stop'
-if (!(Test-Path -LiteralPath $Editor)) { throw "Unity 6000.0.24f1 not found at $Editor" }
-if ((Get-Item -LiteralPath $Editor).VersionInfo.ProductVersion -notmatch '^6000\.0\.24(f1)?(\D|$)') {
-    throw "Expected Unity 6000.0.24f1"
-}
+$Editor = & "$PSScriptRoot\Tools\Tests\ResolveUnity.ps1" -Editor $Editor
+Write-Host "Unity Editor: $Editor"
 $logs = Join-Path $PSScriptRoot 'Logs'
 New-Item -ItemType Directory -Force -Path $logs | Out-Null
 $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'

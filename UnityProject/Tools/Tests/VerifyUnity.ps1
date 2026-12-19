@@ -1,5 +1,7 @@
-param([string]$Editor = "$env:ProgramFiles\Unity\Hub\Editor\6000.0.24f1\Editor\Unity.exe")
-$ErrorActionPreference = "Stop"
+param([string]$Editor)
+$ErrorActionPreference = 'Stop'
+$Editor = & "$PSScriptRoot\ResolveUnity.ps1" -Editor $Editor
+Write-Host "Unity Editor: $Editor"
 $root = (Resolve-Path "$PSScriptRoot\..\..").Path
 if (!(Test-Path -LiteralPath $Editor)) { throw "Unity 6000.0.24f1 not found at $Editor" }
 $log = Join-Path $root "Logs\VerifyUnity.log"

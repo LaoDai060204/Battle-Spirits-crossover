@@ -6,7 +6,14 @@ Dùng Unity Hub cài **6000.0.24f1**, Windows Build Support và kích hoạt Edi
 .\PlayCheck.ps1
 ```
 
-Với vị trí cài đặt riêng, truyền đường dẫn qua tham số `-Editor`. Script mở Unity ở batch mode, chạy kiểm tra tài nguyên, mô phỏng 320 trận, build Windows x64 và chạy bản vừa build với cờ `-clubSmoke`. Cần phiên Windows có màn hình và GPU. Không chạy với `-nographics`.
+Để kiểm tra đường dẫn trước khi chạy, dùng `.\Tools\Tests\ResolveUnity.ps1`. Script tìm trong cấu hình Hub, Registry và các thư mục cài đặt thường gặp trên ổ cứng. Nếu chưa tìm thấy, mở Unity Hub → Installs → 6000.0.24f1 → Show in Explorer. Truyền đường dẫn thật của Unity.exe qua `-Editor` hoặc đặt biến môi trường `BSC_UNITY_EDITOR`. Tham số trực tiếp được ưu tiên.
+
+```powershell
+# Ví dụ khi cài trên ổ D
+.\PlayCheck.ps1 -Editor 'D:\Unity\Hub\Editor\6000.0.24f1\Editor\Unity.exe'
+```
+
+ Script mở Unity ở batch mode, chạy kiểm tra tài nguyên, mô phỏng 320 trận, build Windows x64 và chạy bản vừa build với cờ `-clubSmoke`. Cần phiên Windows có màn hình và GPU. Không chạy với `-nographics`.
 
 PlayCheck gọi CheckCompilation.ps1, chạy Play Mode trong Boot rồi gọi BuildCheck.ps1 để build và mở Crossover.exe. Đóng Editor trước. Nếu cần gói video, chạy `python Tools/Media/restore_movies.py` trước khi build.
 
