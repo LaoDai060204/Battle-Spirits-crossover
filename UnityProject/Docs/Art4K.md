@@ -14,7 +14,9 @@ Canvas giữ bố cục 16:9 và căn giữa khi màn hình rộng hoặc hẹp 
 
 ## Sàn đấu
 
-CARD ONLY hiện ảnh thẻ khi triệu hồi, tấn công, phòng thủ, xem chi tiết và replay. Đổi chế độ ở menu chính hoặc menu trong trận. SPIRIT 3D bật mô hình và SUMMON VIDEO bật phim triệu hồi. Chế độ được lưu riêng với cấu hình cũ.
+SPIRIT 3D là mặc định. Khi triệu hồi, mô hình có xương xuất hiện rồi đứng trên lá bài. Khi REST, lá bài xoay và mô hình vẫn hiện. SUMMON VIDEO phát phim trước khi hiện mô hình. Đổi sang CARD ONLY ở menu chính hoặc trong trận nếu cần giảm tải. Bản cập nhật bỏ lựa chọn ảnh phẳng cũ một lần và ghi nhớ các lựa chọn mới.
+
+Nếu chỉ thấy ảnh nổi, kiểm tra Console với từ khóa BSC Spirit 3D unavailable để biết lỗi shader, dữ liệu xương hoặc bộ nhớ đồ họa.
 
 ## Kiểm tra thủ công
 

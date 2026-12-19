@@ -70,7 +70,8 @@ namespace BattleSpiritsCrossover {
      Box(root,U("FieldSpirit/Box__2",x:px-1.5f,y:py-(dy>0?14:0)),side);
     }
    }
-   var art=Raised(u.id)&&(!u.tired||u==duel.blocker||u==duel.pending)&&u.card.bp>0?Model(u.id):null;
+   // Keep the rig standing while the print below it rotates to indicate REST.
+   var art=Raised(u.id)?ProjectionArt(u.id):null;
    Color tint=selected?Gold:tones[u.card.side];
    if(art==null){
     var flat=Face(root,u.id,U("FieldSpirit/Face",x:x-w/2,y:y-w*.73f,w:w),false,()=>Choose(u));
@@ -106,11 +107,13 @@ namespace BattleSpiritsCrossover {
     stand.relief=Surface(sculpture,u.id,false,false,true);
     if(stand.relief.figure){
      outline.enabled=aura.enabled=false;
-     float size=Mathf.Min(width,158);
-     rig.sizeDelta=new Vector2(size,size);
-     rig.anchoredPosition+=new Vector2(0,(size-ah)*.5f);
-     sculpture.rectTransform.sizeDelta=Vector2.one*size;
-     sculpture.rectTransform.anchoredPosition=new Vector2(size*.5f,-size*.5f);
+     // The pedestal is foreshortened. Compensate so the camera image stays square.
+     float height=Mathf.Min(width/pad.localScale.y,174f);
+     float size=height*pad.localScale.y;
+     rig.sizeDelta=new Vector2(size,height);
+     rig.anchoredPosition+=new Vector2(0,(height-ah)*.5f);
+     sculpture.rectTransform.sizeDelta=rig.sizeDelta;
+     sculpture.rectTransform.anchoredPosition=new Vector2(size*.5f,-height*.5f);
     }
     if(u==deferredSummon){landingRig=rig;rig.gameObject.SetActive(false);}
     stand.figure=rig;stand.shadow=shadow.rectTransform;stand.rise=bornAt;

@@ -13,7 +13,7 @@ namespace BattleSpiritsCrossover {
   }
   void StopCinema(){
    if(movieLayer){movieLayer.gameObject.SetActive(false);Destroy(movieLayer.gameObject);}
-   movieLayer=null;landingRig=null;fragmentCount=0;
+   movieLayer=null;RevealStand();fragmentCount=0;
   }
   RectTransform Cinema(){
    if(!movieLayer)movieLayer=Node(fx,"Spirit projections",U("SetupEffects/Projection"));
@@ -41,7 +41,7 @@ namespace BattleSpiritsCrossover {
    float s=Mathf.Min(width/art.width,height/art.height);
    var pic=Img(parent,art,U("FieldSpirit/Img_art__3",w:s*art.width,h:s*art.height));
    pic.raycastTarget=false;
-   if(!shatter && art==CardImage(id)){
+   if(!shatter&&!Raised(id)){
     var flat=pic.GetComponent<SpiritRelief>();
     flat.enabled=false;
     return flat;
@@ -54,11 +54,16 @@ namespace BattleSpiritsCrossover {
    rect.localScale=Vector3.one*scale;
    rect.localRotation=Quaternion.Euler(0,0,angle);
   }
-  // A new key keeps old standees and video defaults from overriding card mode.
-  int Presentation=>Mathf.Clamp(Get("presentation",0),0,2);
+  // Ignore the old card-only default. Explicit choices in this version persist.
+  const string PresentationKey="fieldPresentationV2";
+  int Presentation=>Get(PresentationKey,1);
   string PresentationLabel=>Presentation==0?"CARD ONLY":Presentation==1?"SPIRIT 3D":"SUMMON VIDEO";
-  void CyclePresentation()=>Set("presentation",(Presentation+1)%3);
-  bool Raised(int id)=>Presentation==1&&db.cards[id].model;
+  void CyclePresentation()=>Set(PresentationKey,(Presentation+1)%3);
+  bool Raised(int id)=>Presentation!=0&&db.cards[id].model;
+  void RevealStand(){
+   if(landingRig)landingRig.gameObject.SetActive(true);
+   landingRig=null;
+  }
   Texture2D ProjectionArt(int id){
    var model=Raised(id)?Model(id):null;
    return model?model:CardImage(id);
@@ -73,7 +78,7 @@ namespace BattleSpiritsCrossover {
     if(!layer||layer!=movieLayer)yield break;
     if(state.complete){
      Emit(DuelCue.Summon,at,Hue(id));
-     if(landingRig){landingRig.gameObject.SetActive(true);landingRig=null;}
+     RevealStand();
      yield break;
     }
    }
@@ -84,9 +89,9 @@ namespace BattleSpiritsCrossover {
    if(mesh.figure)mesh.move=FigureMove.Summon;
    var light=Hue(id);
    Orbit orbit=null;
-   if(!secondary&&!effects.light&&Presentation==0){
+   if(!secondary&&!effects.light){
     if(chime)audioOut.PlayOneShot(chime,.32f);
-    orbit=AttachOrbit((RectTransform)mesh.transform,light);
+    if(!mesh.figure)orbit=AttachOrbit((RectTransform)mesh.transform,light);
    }
    float tall=((RectTransform)mesh.transform).sizeDelta.y;
    float duration=(compact?.58f:mesh.figure?1.46f:1.07f)*(Get("fast")==1?.54f:1);
@@ -104,10 +109,7 @@ namespace BattleSpiritsCrossover {
     gate.Frame(ClashLayer.Mode.Gate,at,pos+Vector2.up*(tall*size*.46f),t,light,compact);
     yield return null;
    }
-   if(!secondary&&!preview&&landingRig){
-    landingRig.gameObject.SetActive(true);
-    landingRig=null;
-   }
+   if(!secondary&&!preview)RevealStand();
    if(gate)Destroy(gate.gameObject);
    if(mesh)Destroy(mesh.gameObject);
   }

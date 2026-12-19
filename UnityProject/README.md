@@ -37,7 +37,7 @@ This is a separate project. It does not need MDPro3 or an existing installation 
 ## Wide battlefield
 
 - Select a card in hand, on either field, or on top of a trash pile to inspect it on the left. Zoom Art shows its illustration. Flip shows the sleeve. Glossary explains combat terms. Select again or use Zoom to inspect the print. Close the preview to resume automatic steps.
-- Spirits occupy the front row. Nexus cards sit behind them. CARD ONLY is the default. Cycle the main menu or pause button to select SPIRIT 3D or SUMMON VIDEO.
+- Spirits occupy the front row. Nexus cards sit behind them. SPIRIT 3D is the default. Summoned Spirits remain visible above their cards, including while resting. SUMMON VIDEO plays a clip before landing on the 3D field. Select CARD ONLY to opt into flat cards.
 - A moving teal or red arrow follows the current attack. Choosing a defender and pressing Confirm Block redirects it. A blue shield marks the block. Take Hit is unavailable when blocking is mandatory.
 - The lower tray lists available blockers or Flash cards. Switch cycles through choices. View Field hides the tray. Options brings it back. Use Flash spends the displayed cost. Pass declines the Flash opportunity.
 
