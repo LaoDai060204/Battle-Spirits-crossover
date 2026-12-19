@@ -11,7 +11,7 @@ bycode={c['code']:c for c in cards}
 check(len(cards)==len(bycode),'duplicate code')
 for code,c in bycode.items():
     for kind in (['Art','Closeup'] if c['model'] else ['Art']):
-        p=root/'Picture'/kind/(code+'.png')
+        p=root/'Assets/Texture/Resources/BSC'/('Cards' if kind=='Art' else 'Models')/(code+'.png')
         with p.open('rb') as f:check(f.read(8)==b'\x89PNG\r\n\x1a\n',str(p))
 for folder in ('Deck/Starter','Data/Windbot/Decks','Deck'):
     for p in (root/folder).glob('*.bscdeck'):

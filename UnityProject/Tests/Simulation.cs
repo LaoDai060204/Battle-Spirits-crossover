@@ -7,6 +7,18 @@ static class Simulation {
  static void Assert(bool b,string m){if(!b)throw new Exception(m);}
  static void Main(string[] args){
   var db=JsonSerializer.Deserialize<Catalog>(File.ReadAllText(args[0]),new JsonSerializerOptions{IncludeFields=true});
+  Assert(Catalog.ValidCatalog(db),"valid shipped catalog");
+  Assert(!Catalog.ValidCatalog(null)&&!Catalog.ValidCatalog(new Catalog()),"missing catalog");
+  var broken=new Catalog{cards=db.cards.Take(60).ToArray()};
+  Assert(!Catalog.ValidCatalog(broken),"partial catalog");
+  broken.cards=db.cards.ToArray();
+  broken.cards[0]=null;
+  Assert(!Catalog.ValidCatalog(broken),"null card");
+  broken.cards[0]=broken.cards[1];
+  Assert(!Catalog.ValidCatalog(broken),"duplicate code");
+  broken.cards[0]=new Card{code="../outside",title="Test",kind="Spirit",copies=db.cards[0].copies};
+  Assert(!Catalog.ValidCatalog(broken),"invalid card path");
+  Console.WriteLine("Catalog guards passed");
   CardEffectChecks.Run(db);
   ReplayChecks.Run(db,args.Length==3&&args[1]=="--write-demo"?args[2]:null);
   DeckFiles.Verify(db,Path.GetFullPath(Path.Combine(Path.GetDirectoryName(Path.GetFullPath(args[0])),"../../..")));

@@ -9,6 +9,24 @@ using UnityEngine;
 
 namespace BattleSpiritsCrossover.EditorTools {
 public static class DuelChecks {
+ [InitializeOnLoadMethod]
+ static void ObservePlayCheck(){
+  if(!Application.isBatchMode||!Environment.GetCommandLineArgs().Contains("-clubSmoke"))return;
+  Application.logMessageReceived+=OnSmokeLog;
+ }
+ static void OnSmokeLog(string message,string trace,LogType type){
+  if(type==LogType.Exception||type==LogType.Assert||type==LogType.Error)
+   EditorApplication.delayCall+=()=>EditorApplication.Exit(2);
+  else if(message=="CLUB_SMOKE_PASS")EditorApplication.delayCall+=()=>EditorApplication.Exit(0);
+ }
+ public static void SmokePlay(){
+  VersionGuard.Require();
+  if(!Application.isBatchMode||!Environment.GetCommandLineArgs().Contains("-clubSmoke"))
+   throw new InvalidOperationException("Use PlayCheck.ps1");
+  PresentationInstaller.Setup();
+  EditorSceneManager.OpenScene(Boot);
+  EditorApplication.isPlaying=true;
+ }
  const string Boot="Assets/Scenes/Boot.unity";
  static void Check(bool ok,string msg){if(!ok)throw new InvalidOperationException(msg);}
  static readonly string[] SourceRoots={"Assets/Scripts/BattleSpiritsCrossover","Assets/Scripts/BattleSpirits"};

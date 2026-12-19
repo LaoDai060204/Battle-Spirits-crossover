@@ -17,6 +17,17 @@ namespace BattleSpiritsCrossover {
 }
 [Serializable] public class Catalog {
  public Card[] cards;
+ public static bool ValidCatalog(Catalog data){
+  // Deck slots, replay indices and the four key cards require the full set.
+  if(data?.cards==null||data.cards.Length!=61)return false;
+  foreach(var c in data.cards)
+   if(c==null||string.IsNullOrWhiteSpace(c.code)||!c.code.All(x=>char.IsLetterOrDigit(x)||x=='-')||
+      string.IsNullOrWhiteSpace(c.title)||string.IsNullOrEmpty(c.kind)||c.side<0||c.side>3||
+      c.cost<0||c.copies<0||c.copies>3)return false;
+  return data.cards.Select(c=>c.code).Distinct().Count()==data.cards.Length&&
+   Enumerable.Range(0,4).All(i=>data.Legal(data.Recipe(i)));
+ }
+
  public int[] Recipe(int side)=>cards.Select(c=>c.side==side?c.copies:0).ToArray();
  public bool Legal(int[] d)=>d!=null && d.Length==cards.Length && d.All(v=>v>=0&&v<=3)
   && d.Sum()>=40&&d.Sum()<=60&&Enumerable.Range(0,d.Length).GroupBy(i=>cards[i].title).All(g=>g.Sum(i=>d[i])<=3);

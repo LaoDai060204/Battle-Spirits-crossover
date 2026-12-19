@@ -42,7 +42,7 @@ namespace BattleSpiritsCrossover {
      else Debug.LogWarning("Invalid card signature: "+item?.code);
     }
     OverrideMotifs();
-   }catch(System.ArgumentException e){Debug.LogWarning(e.Message);}
+   }catch(System.Exception e){Debug.LogWarning(e.Message);}
   }
   void Signature(int id,Vector2 at,bool top,float scale=1){
    if(!motifs.TryGetValue(db.cards[id].code,out var spec))return;

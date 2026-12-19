@@ -18,3 +18,7 @@
 /Assets/SpiritExports*.meta
 !/replay/Demo.json
 /Sound/CustomVoice/
+
+/Picture/Art/*.png
+/Picture/Closeup/*.png
+/Video/Art/*.mp4

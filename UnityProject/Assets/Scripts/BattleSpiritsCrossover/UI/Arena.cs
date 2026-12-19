@@ -49,6 +49,11 @@ public sealed partial class Arena:MonoBehaviour {
   for(int i=0;i<a.Length;i++){float t=i/44100f; a[i]=Mathf.Sin(6.283f*hz*t*(1-.42f*t/duration))*Mathf.Exp(-5*t/duration)*.45f;}
   var clip=AudioClip.Create("Pulse",a.Length,1,44100,false);clip.SetData(a,0);return clip;
  }
+ bool bootFailed;
+ void OnGUI(){
+  if(bootFailed)GUI.Box(new Rect(20,20,Mathf.Min(580,Screen.width-40),88),
+   "Cannot load the card set. Restore Data/pack/Catalog.json and restart.");
+ }
  void Awake(){
   BeginSmoke();files=new ContentFiles();
   var cam=gameObject.AddComponent<Camera>();cam.clearFlags=CameraClearFlags.SolidColor;cam.backgroundColor=Color.black;
@@ -66,7 +71,16 @@ public sealed partial class Arena:MonoBehaviour {
 #endif
   font=Resources.Load<Font>("BSC/InterfaceFont");
   if(!font)font=Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-  db=JsonUtility.FromJson<Catalog>(Resources.Load<TextAsset>("BSC/Catalog").text);
+  var bundled=Resources.Load<TextAsset>("BSC/Catalog");
+  try{if(bundled)db=JsonUtility.FromJson<Catalog>(bundled.text);}
+  catch(ArgumentException e){Debug.LogWarning(e.Message);}
+  if(!Catalog.ValidCatalog(db)){
+   Debug.LogWarning("Invalid bundled catalog. Trying Data/pack/Catalog.json");
+   db=files.Json<Catalog>("Data/pack/Catalog.json");
+   if(!Catalog.ValidCatalog(db)){
+    bootFailed=true;Debug.LogError("No valid full BSC catalog available");return;
+   }
+  }
   if(!smoke)files.ApplyLanguage(db);
   Texture2D Load(string n)=>Resources.Load<Texture2D>("BSC/"+n);
   skins=Load("Skins");toya=Load("Hero");
@@ -83,8 +97,9 @@ public sealed partial class Arena:MonoBehaviour {
   decks=new[]{Read(0),Read(1),Read(2),Read(3)};side=Get("side");
  }
  void OnDestroy(){ReleasePresentation();Silence();foreach(var sound in looseSounds)if(sound)Destroy(sound);foreach(var texture in decodedPrints)if(texture)Destroy(texture);SpiritFigure.Release();foreach(var c in cinemaClips)if(c)Destroy(c);if(smoke)Application.logMessageReceived-=WatchErrors;foreach(var sting in stingers.Values)if(sting!=null)Destroy(sting);foreach(var audio in effectSounds.Values)if(audio!=null)Destroy(audio);foreach(var clip in tracks)if(clip!=null)Destroy(clip);ReleasePlaymat();foreach(UnityEngine.Object o in new UnityEngine.Object[]{gate,plate,glow,tick,boom})if(o!=null)Destroy(o);}
- void Start(){Open("Main");if(!smoke)LoadPresentation();}
+ void Start(){if(bootFailed)return;Open("Main");LoadPresentation();}
  void Update(){
+  if(bootFailed)return;
   TickPlaymat();Mix();
   if(smoke){SmokeStep();return;}
   if(transitioning)return;

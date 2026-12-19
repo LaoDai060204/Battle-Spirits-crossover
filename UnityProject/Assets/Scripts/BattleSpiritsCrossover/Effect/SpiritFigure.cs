@@ -188,22 +188,51 @@ namespace BattleSpiritsCrossover {
    if(lens)Destroy(lens.gameObject);
    if(enamel)Destroy(enamel);
    if(recipes!=null)foreach(var r in recipes.Values){if(r.cached)Destroy(r.cached);if(r.finish)Destroy(r.finish);}
-   recipes=null;warnings.Clear();
+   recipes=null;warnings.Clear();failed.Clear();
   }
   static readonly HashSet<string> warnings=new HashSet<string>();
   static SpiritFigure Unavailable(string reason){
-   if(warnings.Add(reason))Debug.LogWarning("BSC Spirit 3D unavailable. Using relief: "+reason);
+   if(warnings.Add(reason))Debug.LogWarning("BSC Spirit 3D unavailable. Using card: "+reason);
    return null;
   }
   public static SpiritFigure Attach(RawImage image,string code,bool field,bool lite){
-   if(!SystemInfo.SupportsRenderTextureFormat(RenderTextureFormat.ARGB32))return Unavailable("ARGB32 unsupported");
-   if(recipes==null){
-    var data=FigureLibrary.Read();
-    if(data?.rigs==null)return Unavailable("BSC/Figurines missing");
-    recipes=new Dictionary<string,FigureRecipe>();
-    foreach(var item in data.rigs)recipes.Add(item.code,item);
+   if(!Ready(code))return null;
+   try{return CreateFigure(image,code,field,lite);}
+   catch(Exception e){
+    var broken=image.GetComponent<SpiritFigure>();
+    if(broken){broken.enabled=false;Destroy(broken);}
+    failed.Add(code);
+    return Unavailable(code+" "+e.Message);
    }
-   if(!recipes.TryGetValue(code,out var r))return Unavailable("missing rig "+code);
+  }
+  static readonly HashSet<string> failed=new HashSet<string>();
+  public static bool Ready(string code){
+   if(failed.Contains(code))return false;
+   try{
+    if(recipes==null){
+     var data=FigureLibrary.Read();
+     var loaded=new Dictionary<string,FigureRecipe>();
+     if(data?.rigs!=null)foreach(var item in data.rigs)
+      if(item!=null&&!string.IsNullOrEmpty(item.code))loaded[item.code]=item;
+     recipes=loaded;
+    }
+    if(!recipes.TryGetValue(code,out var r))throw new InvalidDataException("missing recipe");
+    if(r.cached)return true;
+    var shader=Resources.Load<Shader>("BSC/Enamel");
+    if(!shader||!shader.isSupported||!SystemInfo.SupportsRenderTextureFormat(RenderTextureFormat.ARGB32))
+     throw new InvalidOperationException("unsupported 3D rendering");
+    if(!Resources.Load<TextAsset>("BSC/Sculpt/"+code)||!Resources.Load<Texture2D>("BSC/Models/"+code))
+     throw new InvalidDataException("missing sculpt or paint");
+    r.cached=r.Build();
+    if(!r.cached||r.bones==null||r.bones.Length==0||r.bpm<=0)throw new InvalidDataException("invalid rig");
+    return true;
+   }catch(Exception e){
+    if(recipes==null)recipes=new Dictionary<string,FigureRecipe>();
+    failed.Add(code);Unavailable(code+" "+e.Message);return false;
+   }
+  }
+  static SpiritFigure CreateFigure(RawImage image,string code,bool field,bool lite){
+   var r=recipes[code];
    if(!enamel){
     var shader=Resources.Load<Shader>("BSC/Enamel");
     if(!shader||!shader.isSupported)return Unavailable("BSC/Enamel missing or unsupported");
@@ -219,16 +248,15 @@ namespace BattleSpiritsCrossover {
    int size=field?(lite?192:384):(lite?384:1024);
    var target=new RenderTexture(size,size,24,RenderTextureFormat.ARGB32);
    if(!target.Create()){
-    Destroy(target);
+    Destroy(target);failed.Add(code);
     return Unavailable("render target allocation failed");
    }
    var fig=image.gameObject.AddComponent<SpiritFigure>();
    fig.recipe=r;
-   if(!r.cached)r.cached=r.Build();
+   fig.output=target;
    fig.actor=new GameObject(code){layer=30};
    fig.actor.SetActive(false);
    fig.joints=r.Assemble(fig.actor,r.Painted(enamel),r.cached).bones;
-   fig.output=target;
    fig.output.filterMode=FilterMode.Bilinear;
    image.texture=fig.output;
    fig.Play(FigureMove.Idle,0);

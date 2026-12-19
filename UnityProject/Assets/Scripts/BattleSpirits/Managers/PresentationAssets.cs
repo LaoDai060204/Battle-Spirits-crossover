@@ -21,7 +21,7 @@ namespace BattleSpiritsCrossover {
   Texture2D prism;
   AudioClip chime;
   Spine.SkeletonData wallpaperRig,cardRig;
-  bool disposed;
+  bool disposed,paletteLoaded;
   void Fetch<T>(string address,Action<T> accept) where T:UnityEngine.Object {
    var handle=Loader.LoadAssetAsync<T>(address);
    releases.Add(()=>{if(handle.IsValid())Loader.Release(handle);});
@@ -42,7 +42,10 @@ namespace BattleSpiritsCrossover {
    }
   }
   void LoadPresentation(){
-   Fetch<TextAsset>("bsc/text/presentation",file=>palette=JsonUtility.FromJson<OrbitSettings>(file.text)??palette);
+   Fetch<TextAsset>("bsc/text/presentation",file=>{
+    var parsed=JsonUtility.FromJson<OrbitSettings>(file.text);
+    if(parsed!=null){palette=parsed;paletteLoaded=true;}
+   });
    Fetch<TextAsset>("bsc/icon/prism",file=>{
     var shape=JsonUtility.FromJson<PrismShape>(file.text);
     prism=Paint(96,96,(u,v)=>{

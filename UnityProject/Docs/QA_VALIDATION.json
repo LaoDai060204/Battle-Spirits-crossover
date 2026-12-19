@@ -1,0 +1,51 @@
+{
+  "date": "2026-12-19",
+  "base_commit": "8a2b8d8271838d307964569314be9c4ab67984bf",
+  "scope": "Stabilization changes in the commit containing this report",
+  "target": "Unity 6000.0.24f1 / StandaloneWindows64",
+  "release_status": "blocked_pending_windows_validation",
+  "linux_checks": {
+    "roslyn": "Passed C# 9 runtime (both input paths) and editor checks using Unity 2021 reference DLLs, local uGUI and API stand-ins for Editor, Input and Addressables. Not a Unity build.",
+    "runtime_scripts": 49,
+    "editor_scripts": 7,
+    "dotnet8": {
+      "catalog_guards": "passed",
+      "matches_completed": 9600,
+      "card_effect_checks": 24,
+      "deck_checks": 8,
+      "replay_frames": 1890,
+      "replay_guards": 18
+    },
+    "prefabs_static": 42,
+    "layout_bindings_static": 355,
+    "rig_checks": 42,
+    "sculpt_checks": 42,
+    "card_prints": 61,
+    "ffmpeg_voice_clips": 36,
+    "ffmpeg_movies": 42,
+    "movie_installer_local_fixture": "42 restores and 42 overwrite refusals passed. GitHub Raw download untested."
+  },
+  "distribution": {
+    "baseline_project_bytes": 500507971,
+    "duplicate_checkout_pngs_removed": 104,
+    "duplicate_checkout_bytes_removed": 237752895,
+    "optional_movie_bytes": 4986905,
+    "git_history_rewritten": false
+  },
+  "windows": {
+    "command": ".\\PlayCheck.ps1",
+    "unity_compilation": "not_run",
+    "play_mode": "not_run",
+    "win64_build": "not_run",
+    "exe_smoke": "not_run",
+    "fps": null,
+    "peak_ram_mb": null,
+    "reason": "No Windows host, PowerShell or Unity Editor in the execution environment."
+  },
+  "manual_checks_pending": [
+    "DX11 shader rendering, actual card pixels in deck edit and battle, Prism clipping, fonts and pointer hit areas at 1080p and 4K",
+    "Addressables and Spine in player, voice and optional video playback",
+    "Missing or corrupt sculpt, unsupported video, corrupt catalog and fallback paths in Unity",
+    "Measure frame rates and memory on the target laptop. Smoke logs give whole-run average only."
+  ]
+}

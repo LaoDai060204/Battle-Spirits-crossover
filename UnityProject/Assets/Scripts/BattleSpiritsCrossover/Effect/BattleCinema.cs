@@ -9,7 +9,9 @@ namespace BattleSpiritsCrossover {
   int fragmentCount;
   void InitCinema(){
    var file=Resources.Load<TextAsset>("BSC/Reliefs");
-   reliefs=file?JsonUtility.FromJson<ReliefBook>(file.text).Decode():new Dictionary<string,byte[]>();
+   reliefs=new Dictionary<string,byte[]>();
+   try{if(file)reliefs=JsonUtility.FromJson<ReliefBook>(file.text).Decode()??reliefs;}
+   catch(System.Exception e){Debug.LogWarning("Optional relief data ignored: "+e.Message);}
   }
   void StopCinema(){
    if(movieLayer){movieLayer.gameObject.SetActive(false);Destroy(movieLayer.gameObject);}
@@ -28,7 +30,12 @@ namespace BattleSpiritsCrossover {
    mesh.Configure(map,Hue(id),full,shatter);
    if(!shatter){
     mesh.figure=SpiritFigure.Attach(art,db.cards[id].code,field,effects.light);
-    if(mesh.figure){
+    if(!mesh.figure){
+     mesh.enabled=false;
+     var face=CardImage(id);art.texture=face;
+     var rect=art.rectTransform;
+     rect.sizeDelta=new Vector2(rect.sizeDelta.y*face.width/face.height,rect.sizeDelta.y);
+    }else{
      var size=art.rectTransform.sizeDelta;
      float side=Mathf.Max(size.x,size.y);
      if(field)side=Mathf.Min(158,side);
@@ -37,11 +44,11 @@ namespace BattleSpiritsCrossover {
    }
    return mesh;
   }
-  SpiritRelief Project(Transform parent,int id,Texture2D art,float width,float height,bool shatter=false){
+  SpiritRelief Project(Transform parent,int id,Texture2D art,float width,float height,bool shatter=false,bool cardOnly=false){
    float s=Mathf.Min(width/art.width,height/art.height);
    var pic=Img(parent,art,U("FieldSpirit/Img_art__3",w:s*art.width,h:s*art.height));
    pic.raycastTarget=false;
-   if(!shatter&&!Raised(id)){
+   if(!shatter&&(cardOnly||!Raised(id))){
     var flat=pic.GetComponent<SpiritRelief>();
     flat.enabled=false;
     return flat;
@@ -59,7 +66,7 @@ namespace BattleSpiritsCrossover {
   int Presentation=>Get(PresentationKey,1);
   string PresentationLabel=>Presentation==0?"CARD ONLY":Presentation==1?"SPIRIT 3D":"SUMMON VIDEO";
   void CyclePresentation()=>Set(PresentationKey,(Presentation+1)%3);
-  bool Raised(int id)=>Presentation!=0&&db.cards[id].model;
+  bool Raised(int id)=>Presentation!=0&&db.cards[id].model&&SpiritFigure.Ready(db.cards[id].code);
   void RevealStand(){
    if(landingRig)landingRig.gameObject.SetActive(true);
    landingRig=null;
@@ -70,6 +77,7 @@ namespace BattleSpiritsCrossover {
   }
   IEnumerator SummonScene(int id,Vector2 at,bool preview=false,bool secondary=false){
    if(!db.cards[id].model)yield break;
+   bool cardOnly=false;
    var art=ProjectionArt(id);
    var layer=Cinema();
    if(!secondary&&!preview&&!smoke&&!effects.light&&Get("fast")==0&&Presentation==2){
@@ -81,11 +89,12 @@ namespace BattleSpiritsCrossover {
      RevealStand();
      yield break;
     }
+    cardOnly=true;art=CardImage(id);
    }
    var gate=Lines(layer);
    Accent(ClashLayer.Mode.Gate,.26f);
    bool compact=secondary||effects.light;
-   var mesh=Project(layer,id,art,compact?234:preview?430:558,compact?222:preview?368:465);
+   var mesh=Project(layer,id,art,compact?234:preview?430:558,compact?222:preview?368:465,cardOnly:cardOnly);
    if(mesh.figure)mesh.move=FigureMove.Summon;
    var light=Hue(id);
    Orbit orbit=null;

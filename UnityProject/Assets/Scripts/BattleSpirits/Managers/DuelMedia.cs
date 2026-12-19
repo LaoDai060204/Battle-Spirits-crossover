@@ -53,22 +53,37 @@ namespace BattleSpiritsCrossover {
   }
   sealed class FilmState {public bool complete;}
   IEnumerator Film(Transform parent,int id,Vector2 center,FilmState state){
+   var movie=PlayFilm(parent,id,center,state);
+   try{
+    while(true){
+     bool next;
+     try{next=movie.MoveNext();}
+     catch(Exception e){Debug.LogWarning("Summon video skipped: "+e.Message);next=false;}
+     if(!next)yield break;
+     yield return movie.Current;
+    }
+   }finally{(movie as IDisposable)?.Dispose();}
+  }
+  IEnumerator PlayFilm(Transform parent,int id,Vector2 center,FilmState state){
    string path=files.PathOf("Video/Art/"+db.cards[id].code+".mp4");
    if(!File.Exists(path)||!SystemInfo.SupportsRenderTextureFormat(RenderTextureFormat.ARGB32))yield break;
    var screen=Img(parent,null,U("FieldSpirit/Img_art__3",w:480,h:480));
    screen.GetComponent<SpiritRelief>().enabled=false;
    screen.raycastTarget=false;screen.enabled=false;
    var rect=screen.rectTransform;rect.anchoredPosition=new Vector2(center.x,-center.y);
-   var player=screen.gameObject.AddComponent<VideoPlayer>();
+   VideoPlayer player=null;
+   RenderTexture surface=null;
+   try{
+   player=screen.gameObject.AddComponent<VideoPlayer>();
    player.playOnAwake=false;player.isLooping=false;player.audioOutputMode=VideoAudioOutputMode.None;
    player.renderMode=VideoRenderMode.RenderTexture;player.source=VideoSource.Url;
    player.url=new Uri(path).AbsoluteUri;
-   var surface=new RenderTexture(480,480,0,RenderTextureFormat.ARGB32);
-   surface.Create();player.targetTexture=surface;screen.texture=surface;
+   surface=new RenderTexture(480,480,0,RenderTextureFormat.ARGB32);
+   if(!surface.Create())yield break;
+   player.targetTexture=surface;screen.texture=surface;
    bool failed=false,done=false;
    player.errorReceived+=(v,error)=>{failed=true;Debug.LogWarning("Summon film: "+error);};
    player.loopPointReached+=v=>done=true;
-   try{
     Accent(ClashLayer.Mode.Gate,.26f);
     player.Prepare();float deadline=Time.unscaledTime+1.4f;
     while(player&&!failed&&!player.isPrepared&&Time.unscaledTime<deadline)yield return null;
@@ -88,7 +103,7 @@ namespace BattleSpiritsCrossover {
    }finally{
     if(player){player.Stop();player.targetTexture=null;}
     if(screen)Destroy(screen.gameObject);
-    surface.Release();Destroy(surface);
+    if(surface){surface.Release();Destroy(surface);}
    }
   }
  }

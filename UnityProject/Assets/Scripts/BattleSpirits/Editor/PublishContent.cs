@@ -12,7 +12,7 @@ namespace BattleSpiritsCrossover.EditorTools {
    string root=Path.GetDirectoryName(Application.dataPath);
    string dest=Path.GetDirectoryName(Path.GetFullPath(executable));
    if(dest==root)return;
-   foreach(var folder in new[]{"Deck","Picture/DIY","Picture/CardGenerated","Platforms/StandaloneWindows64/MonsterCutin",
+   foreach(var folder in new[]{"Deck","Picture/DIY","Picture/Art","Picture/Closeup","Picture/CardGenerated","Platforms/StandaloneWindows64/MonsterCutin",
      "Video/Art","Sound/Voice","replay","expansions","Puzzle/CardEffect"})
     Directory.CreateDirectory(Path.Combine(dest,folder));
    void Copy(string file){
@@ -35,8 +35,7 @@ namespace BattleSpiritsCrossover.EditorTools {
    foreach(var card in catalog.cards){
     string movie="Video/Art/"+card.code+".mp4";
     if(card.model&&File.Exists(Path.Combine(root,movie)))Copy(movie);
-    Copy("Picture/Art/"+card.code+".png");
-    if(card.model)Copy("Picture/Closeup/"+card.code+".png");
+    // Card and model PNGs ship in Resources. Local overrides stay private.
    }
    foreach(var cue in new[]{"cardSlide1","cardPlace1","cardFan1","chipLay1","chipsCollide1","chipsHandle2"})
     Copy("Sound/SFX/"+cue+".ogg");

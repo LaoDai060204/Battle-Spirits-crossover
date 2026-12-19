@@ -1,4 +1,17 @@
-# Verification and limits
+# Stability gate · 2026-12-19
+
+See [QA_VALIDATION.json](QA_VALIDATION.json) for the latest checks and [Windows.md](Windows.md) for the full command. Keep the feature freeze until the Editor and Win64 logs pass and the visual checks are complete. Record hardware, resolution, commit and measured FPS with the logs before tagging.
+
+## Fault checks on a disposable copy
+
+- Move a sculpt and its meta out of Assets before Play Mode. The affected Spirit must show a playable 2D card. Restore both files before building.
+- In SUMMON VIDEO mode with full effects at normal speed, test an absent and a damaged movie. Check that the summon continues and the stand reappears. Restore the originals.
+- Break only the packaged Catalog.json in a test project. Check startup via Data/pack/Catalog.json. With both invalid, expect a visible startup error and no duel.
+- These tests are separate from the full-content smoke check, which intentionally fails on missing rigs or a broken backup.
+
+## Historical checks
+
+
 
 ## Checked outside Unity
 
