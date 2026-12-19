@@ -303,6 +303,58 @@ static class CardEffectChecks {
   d=New();d.turn=3;d.attack=true;d.pending=Add(d.me,7);d.window=2;hero=Add(d.bot,38,6);sniper=Add(d.bot,33);
   cmd=d.Interactive(()=>d.Defend(hero));
   Check(cmd.Prompt.trigger&&cmd.Answer(sniper)&&cmd.Done&&d.window==4,"Human orders enemy block triggers");
+  // WindBot decisions on visible board states. Check both effect order and outcomes.
+  d=New();d.active=d.bot;d.other=d.me;d.turn=2;d.attack=true;
+  hero=Add(d.bot,38,6);sniper=Add(d.bot,33);x=Add(d.me,7);y=Add(d.me,0);
+  cmd=d.Interactive(()=>d.Declare(hero));
+  Check(cmd.Done&&sniper.tired&&d.me.trash.Count==2&&hero.tired,"Bot fires Snipe before Muteki spends its helper");
+  d=New();d.active=d.bot;d.other=d.me;d.turn=2;d.attack=true;hero=Add(d.bot,38,6);
+  x=Add(d.bot,34,4);y=Add(d.bot,26);
+  Check(d.Declare(hero)&&!hero.tired&&y.tired&&!x.tired,"Bot preserves strongest ready helper");
+  d=New();d.active=d.bot;d.other=d.me;d.turn=2;d.attack=true;d.pending=Add(d.bot,41,2);
+  d.pending.boost=1000;d.blocker=Add(d.me,16);d.me.deck.Add(U(0,0));d.window=4;
+  cmd=d.Interactive(d.Resolve);
+  Check(cmd.Done&&d.me.hand.Count==0&&d.me.trash.Count==1,"Bot depletes waiting opposing draw source");
+  d=New();d.turn=3;d.attack=true;d.pending=Add(d.me,16);d.blocker=Add(d.bot,41,2);d.blocker.boost=1000;d.window=4;
+  cmd=d.Interactive(()=>ClubBot.Act(d));
+  Check(cmd.Prompt.trigger&&cmd.Answer(d.pending)&&cmd.Done,"Simulated bot never overrides human order");
+  d=New();x=Add(d.bot,4,4);y=Add(d.bot,7);d.me.hand.Add(U(43,0));
+  ClubBot.Act(d);
+  Check(d.bot.trash.Single()==y&&x.cores==4,"Bite prefers guaranteed depletion to high BP");
+  d=New();x=Add(d.bot,4);y=Add(d.bot,0);z=Add(d.bot,7);d.me.hand.Add(U(17,0));
+  ClubBot.Act(d);
+  Check(d.bot.field.Single()==x&&d.bot.trash.Count==2,"Storm optimizes combined targets under 7000 BP");
+  d=New();x=Add(d.me,4,3);d.me.reserve=2;d.me.stock=5;d.me.hand.Add(U(1,0));
+  ClubBot.Act(d);
+  Check(x.cores==1&&x.Level==1&&d.me.field.Count==2&&d.me.reserve==0&&d.me.Spent==3,"Bot borrows only excess Lv1 cores");
+  d=New();x=Add(d.me,4,4);d.me.reserve=2;d.me.stock=6;d.me.hand.Add(U(1,0));
+  ClubBot.Act(d);
+  Check(x.cores==4&&x.high&&d.me.hand.Count==1,"Bot keeps Lv2 threshold intact");
+  d=New();x=Add(d.me,0);y=Add(d.me,4,3);Add(d.bot,21,1);d.me.reserve=1;d.me.stock=5;d.me.soul=false;
+  ClubBot.Act(d);
+  Check(x.cores==1&&y.high&&d.me.reserve==0,"Invest in winning BP breakpoint");
+  d=New();x=Add(d.me,0);d.me.reserve=1;d.me.stock=2;d.me.hand.Add(U(10,0));
+  ClubBot.Act(d);
+  Check(d.me.soul&&d.me.reserve==1&&!x.high,"Preserve one Soul Core for Flash");
+  d=New();x=Add(d.me,1);d.me.soul=false;d.me.soulHost=x;d.me.stock=1;d.me.reserve=0;
+  y=Add(d.bot,7);d.me.hand.Add(U(43,0));ClubBot.Act(d);
+  Check(d.me.field.Contains(x)&&d.me.soulHost==x&&d.me.hand.Count==1,"Never drain last hosted Soul for a discount");
+  d=New();d.turn=3;d.attack=true;d.window=1;d.priority=d.bot;d.pending=Add(d.me,7);
+  x=Add(d.bot,1);d.bot.reserve=1;d.bot.stock=2;d.bot.hand.Add(U(43,0));d.bot.hand.Add(U(43,0));
+  ClubBot.Act(d);
+  Check(d.window==4&&d.bot.hand.Count==1&&d.bot.Spent==1&&d.bot.trash.Count==1&&d.me.trash.Count==1,"Flash candidate rollback commits one Soul payment only");
+  // Drive each print through the same payment and target path as the scored plan.
+  for(int index=0;index<db.cards.Length;index++){
+   var trial=New();trial.active=trial.bot;trial.other=trial.me;trial.turn=2;
+   var card=U(index,0);trial.bot.hand.Add(card);
+   trial.bot.deck.AddRange(new[]{U(0,0),U(26,0),U(1,0),U(7,0)});
+   Add(trial.bot,26,1);Add(trial.me,7,1);Add(trial.me,0,2);Add(trial.me,1,3);
+   bool committed=false;
+   var move=trial.Interactive(()=>committed=ClubBot.PlayPlanned(trial,card));
+   Check(move.Done&&committed&&!trial.bot.Prepared(card)&&trial.bot.reserve>=0&&trial.bot.Spent>=0&&
+    !trial.bot.hand.Contains(card)&&trial.bot.field.Concat(trial.bot.trash).Count(v=>v==card)==1&&
+    (trial.bot.soulHost==null||!trial.bot.soul&&trial.bot.field.Contains(trial.bot.soulHost)),"WindBot print "+card.card.code);
+  }
   int prompts=0;
   for(int i=0;i<128;i++){
    var game=new Duel(db,db.Recipe(i%4),db.Recipe(i/4%4),451+i);

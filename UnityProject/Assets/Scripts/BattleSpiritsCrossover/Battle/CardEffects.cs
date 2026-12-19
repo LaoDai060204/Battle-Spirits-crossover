@@ -35,6 +35,9 @@ namespace BattleSpiritsCrossover {
    bool add=source.skill=="search";
    var legal=shown.Where(x=>add?Ex(x)&&Fighter(x)&&x.card.title!=source.card.title:
     source.skill=="seek"?x.card.side==1:Fighter(x));
+   if(Cpu(p))legal=legal.OrderByDescending(x=>add?
+    (x.card.cost<=p.reserve+1?100:0)+x.card.bp/100+(x.skill=="snipe"?35:0):
+    (source.skill=="aster"&&x.card.Family("暗紫")?180:0)+(RevivalTarget(x)?60:0)+(x.card.exSymbol?30:0)-x.card.cost).ToList();
    var pick=RevealPick(p,add?"REVEAL   /   Add a differently named EX-AID Spirit":"REVEAL   /   Choose one card to discard",shown,legal);
    if(pick!=null){
     shown.Remove(pick);
@@ -43,7 +46,7 @@ namespace BattleSpiritsCrossover {
    }
    p.deck.AddRange(Pick(p,"REVEAL   /   Order remaining cards from first drawn to bottom",shown,shown.Count,shown.Count,true));
    Report("Reveal   "+shown.Count+" returned to deck bottom");
-   if(source.skill=="aster"&&pick!=null&&pick.card.Family("暗紫"))Drain(q,Aim(p,q,"ASTER   /   Return a core"),1);
+   if(source.skill=="aster"&&pick!=null&&pick.card.Family("暗紫"))Drain(q,Aim(p,q,"ASTER   /   Return a core",drain:1),1);
   }
   static bool RevivalTarget(Piece x)=>Fighter(x)&&x.card.Family("暗紫")&&x.card.cost<=3;
   static int RevivalFee(Player p,Piece source,Piece x,int extraSymbols=0)=>source.card.freeRevival?0:
@@ -92,7 +95,7 @@ namespace BattleSpiritsCrossover {
    bool Eligible(Piece v)=>Fighter(v)&&v.card.cost<=4;
    foreach(var sniper in p.field.Where(x=>x.skill=="snipe"&&x!=triggering)){
     group.Add(p,sniper,"Snipe",()=>Ready(sniper)&&(Manual(p)||q.field.Any(Eligible)),()=>{
-     var eligible=q.field.Where(Eligible).OrderByDescending(q.BP).ToArray();
+     var eligible=q.field.Where(Eligible).OrderByDescending(x=>Cpu(p)?DestroyValue(q,x):q.BP(x)).ToArray();
      if(!Decide(p,sniper,"SNIPE   /   Exhaust to destroy two if possible?   Eligible: "+eligible.Length))return;
      var targets=Pick(p,"SNIPE   /   Destroy enemy Spirits",eligible,2,2);
      EffectTap(p,sniper);Report(sniper.card.title+"   double shot");

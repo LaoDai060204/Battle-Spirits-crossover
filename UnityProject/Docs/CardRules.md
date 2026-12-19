@@ -60,11 +60,21 @@ Bản offline áp dụng cho 61 mã trong bảng nguồn. Thay chữ trong Catal
 
 ### Chọn thứ tự hiệu ứng
 
-Theo [luật Standard](https://www.battlespirits.com/pdf/comprehensive-rules-standard.pdf?v2=) mục 9-4 và 10-2-2, người đang có lượt chọn hiệu ứng kế tiếp của cả hai bên. Khi có nhiều lựa chọn, chọn lá theo nhãn ALLY hoặc FOE, số vị trí và tên hiệu ứng rồi bấm RESOLVE NEXT. Không cần chọn trước thứ tự cả chuỗi. Trong lượt bot, bot chọn thứ tự theo danh sách cố định. Quyết định có dùng hiệu ứng tùy chọn và chọn mục tiêu vẫn thuộc về bên được chỉ định.
+Theo [luật Standard](https://www.battlespirits.com/pdf/comprehensive-rules-standard.pdf?v2=) mục 9-4 và 10-2-2, người đang có lượt chọn hiệu ứng kế tiếp của cả hai bên. Khi có nhiều lựa chọn, chọn lá theo nhãn ALLY hoặc FOE, số vị trí và tên hiệu ứng rồi bấm RESOLVE NEXT. Không cần chọn trước thứ tự cả chuỗi. Trong lượt bot, WindBot chấm điểm các nguồn còn hợp lệ sau mỗi lần giải quyết. Nếu đồng điểm, bot giữ thứ tự ban đầu. Quyết định có dùng hiệu ứng tùy chọn và chọn mục tiêu vẫn thuộc về bên được chỉ định.
 
 Triggers.cs giữ riêng từng nhóm khi tấn công, chặn, mất Life, kiệt sức do hiệu ứng, phá hủy và End Step. Xử lý nhóm mới trước khi tiếp tục nhóm cũ. Kiểm tra lại vị trí, cấp và điều kiện sau từng lần. Chỉ chuyển nhóm thẻ đang chờ phá hủy vào Trash sau khi xử lý. Nếu thẻ bị mất hết Core trong lúc chờ thì hủy hiệu ứng phá hủy chưa giải quyết của nó. Các chỉ dẫn nối tiếp trong cùng một hiệu ứng vẫn theo văn bản lá bài.
 
 Kiểm tra thủ công trong Unity với Muteki Lv2 và Snipe đang sẵn sàng. Cho Muteki tấn công rồi chọn hồi phục bằng cách làm kiệt sức Snipe. Snipe không còn được bắn. Ở một trận khác chọn Snipe trước, kiểm tra chọn mục tiêu và quay lại nhóm ban đầu nếu còn hiệu ứng hợp lệ. Thử thêm hai Ritenia Lv2 cuối lượt với một Core thường trong Trash, chọn bản thứ hai và xác nhận chỉ bản đó nhận Core.
+
+### WindBot
+
+ClubBot.Act điều khiển đối thủ Expert, Bot Lab và các trận mô phỏng chiến thuật. Chế độ đơn giản vẫn dùng Duel.Step. Sáu hồ sơ trong Data/Windbot/Profiles.json tiếp tục điều chỉnh chiến thuật. WindBot.cs đánh giá trạng thái công khai và bài của bot. Chỉ xem bài lật sau khi hiệu ứng đã lật bài.
+
+- Bot ưu tiên dùng Snipe trước khi Muteki làm nó kiệt sức. Khi có nhiều mục tiêu, nó cân nhắc Spirit đang giao chiến, nguy cơ mất cấp, hiệu ứng khi phá hủy và khả năng làm cạn Core.
+- Flame Storm xét các tổ hợp đến ba Spirit trong giới hạn BP. Bot không sử dụng cách chọn này thay cho người chơi.
+- Bot có thể lấy Core dư trên sân để trả chi phí mà vẫn giữ cấp hiện tại. Bot dành Core cho Flash khi tay có Soul Magic và biểu tượng phù hợp. Khi tăng cấp, bot ưu tiên mốc BP vượt đối thủ và kỹ năng mới mở.
+
+Các quyết định là ước lượng chiến thuật tại thời điểm chọn. Bot không duyệt mọi diễn biến tương lai. Bộ kiểm tra riêng cho 61 lá gọi PlayPlanned với từng lá có sẵn và đủ tài nguyên. Các bài kiểm tra chiến thuật riêng kiểm tra kết quả của những lựa chọn cụ thể.
 
 ## Club+ metadata
 

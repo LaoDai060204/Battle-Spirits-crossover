@@ -47,7 +47,63 @@ namespace BattleSpiritsCrossover {
    }
    return value+best*9/10+left;
   }
+  // Borrow ordinary cores only above the current level threshold.
+  static int Spare(Player p,Piece x){
+   int floor=x.Level==3?x.card.lv3Cores:x.high?x.card.level:x.card.Minimum;
+   if(x==p.soulHost)floor=Math.Max(1,floor);
+   return Math.Max(0,x.cores-floor);
+  }
+  static bool Budget(Player p,Player q,Piece u,out SoulUse mode,out int borrow){
+   mode=SoulUse.Keep;borrow=0;
+   if(!p.ValidEx(u)||u.card.kind!="Magic"&&p.field.Count>=20)return false;
+   int place=u.card.Minimum;
+   int fee=p.Price(u,SoulUse.Keep);
+   int ordinary=p.reserve-(p.soul?1:0);
+   bool canMove=p.soul||p.soulHost!=null&&!p.soulHost.card.releaseLv2&&Spare(p,p.soulHost)>0;
+   if(canMove&&u.card.SoulMagic&&p.Price(u,SoulUse.Pay)<fee)mode=SoulUse.Pay;
+   else if(p.soul&&u.skill=="lum"&&fee>0&&q.field.Any(x=>x.card.bp>0&&q.BP(x)>3000&&q.BP(x)<=4000))mode=SoulUse.Pay;
+   else if(p.soul&&place>0&&(u.skill=="raraia"||u.card.releaseLv2))mode=SoulUse.Place;
+   else if(p.soul&&fee+place>ordinary)mode=place>0?SoulUse.Place:SoulUse.Pay;
+   int need=p.Price(u,mode)+place-(mode==SoulUse.Keep?0:1);
+   borrow=Math.Max(0,need-ordinary);
+   int available=0;
+   foreach(var x in p.field)available+=Spare(p,x);
+   if(mode!=SoulUse.Keep&&p.soulHost!=null)available--;
+   return borrow<=available;
+  }
+  static bool Prepare(Player p,Player q,Piece u,out Action cancel){
+   cancel=null;
+   if(!Budget(p,q,u,out var mode,out int need))return false;
+   var payments=new int[p.field.Count];
+   for(int i=0;i<p.field.Count&&need>0;i++){
+    var x=p.field[i];
+    int spare=Spare(p,x)-(mode!=SoulUse.Keep&&x==p.soulHost?1:0);
+    payments[i]=Math.Min(need,spare);need-=payments[i];
+   }
+   return p.StageCost(u,payments,u.card.Minimum,mode,out cancel);
+  }
+  internal static bool PlayPlanned(Duel d,Piece card){
+   if(d.over||d.attack||!d.active.hand.Contains(card)||!Prepare(d.active,d.other,card,out var cancel))return false;
+   var group=d.BestGroup(card);
+   if(d.Play(card,group==null?d.BestTarget(card,false):null,false,group))return true;
+   cancel();
+   return false;
+  }
+  static int Upgrade(Player p,Player q,Piece x){
+   int score=x.NextBP-x.BaseBP;
+   if(x.card.bp>0&&q.field.Any(y=>!y.tired&&y.card.bp>0&&q.BP(y)>=p.BP(x)&&q.BP(y)<x.NextBP+x.boost))score+=4500;
+   if(!x.high)switch(x.skill){
+    case "phoenix":case "max":case "para":case "despair":case "muteki":case "nurse":score+=5000;break;
+    case "genm":case "ritenia":case "daisy":case "sea":case "legacy":case "reef":score+=3000;break;
+   }
+   return score/Math.Max(1,x.ToNext);
+  }
   public static void Act(Duel d,BotProfile style=null){
+   bool old=d.simulatingBot;
+   try{d.simulatingBot=true;Think(d,style);}
+   finally{d.simulatingBot=old;}
+  }
+  static void Think(Duel d,BotProfile style){
    if(d.over)return;
    if(d.window==4){d.Resolve();return;}
    var p=d.Actor;var q=p==d.me?d.bot:d.me;
@@ -62,13 +118,19 @@ namespace BattleSpiritsCrossover {
     if(nest!=null&&d.NestFlash(nest))return;
     int gap=p==d.active?d.Defense-d.Power:d.Power-d.Defense;
     Piece choice=null,target=null;int best=0;
-    foreach(var u in p.hand.Where(d.CanFlash)){
+    foreach(var u in p.hand.ToArray()){
+     if(u.card.kind!="Magic"||!Prepare(p,q,u,out var rollback))continue;
      var choices=d.Choices(u,true);
+     var preferred=d.BestTarget(u,true);
+     rollback();
      if(choices.Count==0)continue;
      var threat=p==d.active?d.blocker:d.pending;
      var own=p==d.active?d.pending:d.blocker;
      int v=Removal(u,p,q);
-     Piece pick=choices.Contains(threat)?threat:null;
+     Piece pick=preferred;
+     if(threat!=null&&choices.Contains(threat)&&u.skill!="bite"&&u.skill!="heavy"&&u.skill!="bubble"&&u.skill!="vortex")pick=threat;
+     if(u.skill=="bite"&&choices.Contains(threat)&&threat.cores<=2)pick=threat;
+     if(u.skill=="storm")pick=null;
      if(v>0&&pick!=null)v+=style?.removal??0;
      if(d.window==3&&gap>=0){
       int bonus=u.skill=="embers"?3000*p.field.Count(x=>x.tired):u.skill=="feed"||u.skill=="claw"?3000:u.skill=="blaze"||u.skill=="molt"?2000:0;
@@ -78,7 +140,11 @@ namespace BattleSpiritsCrossover {
      }
      if(v>best){best=v;choice=u;target=pick;}
     }
-    if(choice==null||!d.Flash(choice,target))d.Pass();
+    if(choice!=null&&Prepare(p,q,choice,out var undo)){
+     if(d.Flash(choice,target))return;
+     undo();
+    }
+    d.Pass();
     return;
    }
    if(!d.attack){
@@ -114,18 +180,20 @@ namespace BattleSpiritsCrossover {
      if(style.bank>0&&p.reserve<=p.Fee(x)+x.card.Minimum&&p.field.Count>0&&p.hand.Any(v=>v!=x&&v.card.kind=="Magic"))return 0;
      return value;
     }
-    if(style?.guard==1&&p.reserve>0){
-     var ready=p.field.FirstOrDefault(x=>x.card.bp>0&&x.ToNext>0&&x.ToNext<=p.reserve);
-     if(ready!=null&&d.Core(ready,1))return;
+    int bank=0;
+    if(p.hand.Any(x=>x.card.kind=="Magic")){
+     bank=style?.bank??0;
+     if(p.soul&&p.hand.Any(x=>x.card.SoulMagic&&p.field.Any(y=>y.card.side==x.card.side)))bank=Math.Max(bank,1);
     }
-    var plan=p.hand.Where(d.CanPlay).Select(x=>(x,v:Score(x))).OrderByDescending(t=>t.v).FirstOrDefault();
-    if(plan.v>0&&d.Play(plan.x))return;
-    var upgrade=p.field.Where(x=>x.ToNext>0&&x.card.bp>0&&x.ToNext<=p.reserve)
-     .OrderByDescending(x=>(x.NextBP-x.BaseBP)/x.ToNext).FirstOrDefault();
-    var release=p.field.Where(x=>x.card.releaseLv2&&!x.high).OrderByDescending(x=>x.card.high-x.card.bp).FirstOrDefault();
-    if(release!=null&&d.PlaceSoul(release))return;
-    bool saveSoul=p.soul&&p.reserve==1&&p.hand.Any(x=>x.card.SoulMagic);
-    if(!saveSoul&&upgrade!=null&&p.reserve>(style?.bank??0)&&d.Core(upgrade,1))return;
+    var release=p.field.Where(x=>x.card.releaseLv2&&!x.high||x.skill=="raraia"&&x!=p.soulHost)
+     .OrderByDescending(x=>x.skill=="raraia"?20000:Upgrade(p,q,x)).FirstOrDefault();
+    var upgrade=p.field.Where(x=>x.ToNext>0&&x.ToNext<=p.reserve-bank&&Upgrade(p,q,x)>0)
+     .OrderByDescending(x=>Upgrade(p,q,x)).FirstOrDefault();
+    if(style?.guard==1&&upgrade!=null&&release==null&&d.Core(upgrade,1))return;
+    var plan=p.hand.Where(x=>Budget(p,q,x,out _,out _)).Select(x=>(x,v:Score(x))).OrderByDescending(t=>t.v).FirstOrDefault();
+    if(plan.v>0&&PlayPlanned(d,plan.x))return;
+    if(release!=null&&p.reserve>bank&&d.PlaceSoul(release))return;
+    if(upgrade!=null&&d.Core(upgrade,1))return;
     d.attack=true;
    }
    var fighters=p.field.Where(d.CanAttack).ToArray();
@@ -135,7 +203,8 @@ namespace BattleSpiritsCrossover {
    bool lethal=fighters.Length+Math.Min(1,repeats)>=guards+q.life;
    var a=fighters.OrderByDescending(x=>(tempo&&x.skill=="nest"&&x.high&&p.field.Any(y=>y.tired&&y.card.side==2)?60000:0)+(x.skill=="sea"&&!x.used?50000:0)+(x.skill=="phoenix"&&x.high?30000:0)+p.BP(x)).FirstOrDefault();
    bool hold=!lethal&&fighters.Length==1&&p.life<=guards&&guards>0&&a!=null&&p.BP(a)<=q.field.Where(d.Ready).Max(q.BP)&&d.turn<16;
-   if((hold&&(style?.rush??0)==0)||a==null||!d.Declare(a))d.End();
+   var victim=a!=null&&d.AttackOption(a)?q.field.Where(x=>d.AttackTarget(a,x)).OrderByDescending(q.BP).FirstOrDefault():null;
+   if((hold&&(style?.rush??0)==0)||a==null||!d.Declare(a,victim,false))d.End();
   }
  }
 }

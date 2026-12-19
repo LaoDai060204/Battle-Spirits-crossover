@@ -109,8 +109,16 @@ namespace BattleSpiritsCrossover {
    return !Manual(p)||command.Ask(new Decision{title=title,cards=new[]{source},min=0,max=1,
       yes=yes,no=no,labels=new[]{Location(source)}}).Length!=0;
   }
-  Piece Aim(Player who,Player board,string title,Func<Piece,bool> test=null,bool optional=false)=>
-   One(who,title,board.field.Where(v=>Fighter(v)&&(test==null||test(v))).OrderByDescending(board.BP),optional);
+  Piece Aim(Player who,Player board,string title,Func<Piece,bool> test=null,bool optional=false,int drain=0,bool helper=false){
+   var pool=board.field.Where(v=>Fighter(v)&&(test==null||test(v)));
+   if(!Cpu(who))return One(who,title,pool.OrderByDescending(board.BP),optional);
+   int Score(Piece v){
+    if(helper)return -Threat(board,v)-(v.skill=="snipe"?300:0);
+    if(drain>0)return DrainValue(board,v,drain)+(destroying.Contains(v)&&v.cores<=drain?500:0);
+    return board==who?Threat(board,v):DestroyValue(board,v);
+   }
+   return pool.OrderByDescending(Score).FirstOrDefault();
+  }
  }
 }
 

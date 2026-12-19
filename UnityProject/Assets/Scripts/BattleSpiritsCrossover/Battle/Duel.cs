@@ -282,6 +282,7 @@ public partial class Duel {
     break;
    case "storm":{
     int cap=p.hurt?10000:7000;
+    if(Cpu(p)&&pick==null){DestroyAll(q,StormTargets(q,cap));break;}
     var victims=new List<Piece>();
     for(int i=0;i<3;i++){
      var x=i==0&&pick!=null?pick:Aim(p,q,"FLAME STORM   /   Remaining "+cap+" BP   /   "+i+" of 3",
@@ -366,7 +367,7 @@ public partial class Duel {
    if(u.card.clubSkill=="attackDestroy")group.Add(active,u,"Destroy",()=>u.high,()=>Kill(other,pick??Target(other,x=>AttackTarget(u,x))));
   }
   if(u.card.Family("暗紫"))foreach(var source in active.field.Where(v=>v.skill=="legacy"))
-   group.Add(active,source,"Return core",()=>source.high,()=>Drain(other,Aim(active,other,"LEGACY   /   Return a core, leave at least one",x=>x.card.cost<=6&&x.cores>1),1));
+   group.Add(active,source,"Return core",()=>source.high,()=>Drain(other,Aim(active,other,"LEGACY   /   Return a core, leave at least one",x=>x.card.cost<=6&&x.cores>1,drain:1),1));
   // A Lv1 attacker may not choose its Lv2 text before Level Up (9-4-1-3).
   bool unlock=first&&LevelUp(u)&&!u.high;
   if(first&&LevelUp(u))group.Add(active,u,"Level Up",()=>true,()=>{
@@ -410,9 +411,9 @@ public partial class Duel {
     case "fang":if(active.hand.Count<=5)DrawCards(active,1);break;
     case "fantasy":if(active.field.Count(v=>Fighter(v)&&Ex(v))>1){DrawCards(active,2);Bottom(active,2);}break;
     case "para":case "revive":case "max":if(u.skill=="revive"&&u.card.freeRevival||u.skill=="max"&&!active.field.Any(v=>v!=u&&Fighter(v)&&Ex(v)))break;int limit=u.skill=="para"?5:3;Kill(other,Aim(active,other,"ATTACK   /   Destroy a Spirit",v=>v.card.cost<=limit&&(u.skill!="revive"||v.tired)));break;
-    case "nurse":var target=Aim(active,other,"ATTACK   /   Remove one ordinary core",v=>Ordinary(other,v)>0);if(target!=null){Drain(other,target,1,ordinaryOnly:true);if(target.cores==0)DrawCards(active,1);}break;
+    case "nurse":var target=Aim(active,other,"ATTACK   /   Remove one ordinary core",v=>Ordinary(other,v)>0,drain:1);if(target!=null){Drain(other,target,1,ordinaryOnly:true);if(target.cores==0)DrawCards(active,1);}break;
     case "muteki":
-     var helper=Aim(active,active,"MUTEKI   /   Exhaust an ally to refresh",v=>v!=u&&!v.tired&&Ex(v),true);
+     var helper=Aim(active,active,"MUTEKI   /   Exhaust an ally to refresh",v=>v!=u&&!v.tired&&Ex(v),true,helper:true);
      if(helper!=null){Tap(helper);RefreshUnit(u);OnEffectExhaust(active);}
      break;
    }
@@ -446,7 +447,7 @@ public partial class Duel {
    if(unit.skill=="revive"&&unit.card.freeRevival)
     group.Add(other,unit,"Return core",()=>unit.high&&active.field.Contains(pending)&&Ordinary(active,pending)>0,()=>Drain(active,pending,1,ordinaryOnly:true));
    if(unit.skill=="muteki")group.Add(other,unit,"Refresh",()=>unit.high&&other.field.Any(x=>x!=unit&&Fighter(x)&&Ex(x)&&!x.tired),()=>{
-    var helper=Aim(other,other,"MUTEKI   /   Exhaust an ally to refresh",x=>x!=unit&&Ex(x)&&!x.tired,true);
+    var helper=Aim(other,other,"MUTEKI   /   Exhaust an ally to refresh",x=>x!=unit&&Ex(x)&&!x.tired,true,helper:true);
     if(helper!=null){Tap(helper);RefreshUnit(unit);}
    });
    Snipe(group,other,active,unit);

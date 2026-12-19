@@ -176,5 +176,21 @@
     "bindings": 329,
     "roslyn": "59 runtime and 7 editor scripts, stand-in API references, warnings as errors",
     "Unity_6000_0_24f1": "Not run on this revision. Check the order picker and nested choices on device."
+  },
+  "windbot_decisions": {
+    "base_commit": "3f2e9aab993002aa41ee4ef10507d5e80895d735",
+    "date": "2026-12-19",
+    "isolated_checks": 320,
+    "new_tactical_checks": 12,
+    "new_planned_play_checks": 61,
+    "simulated_matches": 9600,
+    "profile_matches": 384,
+    "interactive_matches": 128,
+    "interactive_answers": 151,
+    "replay_frames": 1854,
+    "prefabs": 42,
+    "bindings": 329,
+    "roslyn": "60 runtime and 7 editor scripts, stand-in API references, warnings as errors",
+    "Unity_6000_0_24f1": "Not run for this revision."
   }
 }
