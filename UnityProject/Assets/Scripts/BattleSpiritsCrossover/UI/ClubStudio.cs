@@ -66,12 +66,12 @@ namespace BattleSpiritsCrossover {
      Tile(root,800,y,1320,120,Ink);
      MediaLabel(root,labels[i]+"    /    PRISM EDITION",475,y,570,50,Teal);
      if(i==3&&Get("prism3")==1)
-      ActionKey(root,names[Get("voicePack")%6]+"  >",758,y,195,()=>{Set("voicePack",(Get("voicePack")+1)%6);Refresh();});
+      ActionKey(root,names[Get("voicePack")%6]+"  >",758,y,195,()=>{Set("voicePack",(Get("voicePack")+1)%6);Refresh();Speak(Get("voicePack"),"start");});
 
      bool paid=Get("prism"+i)>0;
      ActionKey(root,paid?(Get("style"+i)>0?"EQUIPPED":"EQUIP"):"UNLOCK   /   150 BC",1110,y,454,()=>{
       if(!paid){if(bc<150){Notice("Insufficient BC");return;}Set("bc",bc-150);Set("prism"+k,1);}
-      Set("style"+k,1-Get("style"+k));Refresh();
+      Set("style"+k,1-Get("style"+k));Refresh();if(k==3)Speak(avatar,"start");
      },paid);
     }
    }
@@ -107,7 +107,7 @@ namespace BattleSpiritsCrossover {
      Tile(p,800,244,294,13,Ink);
      ActionKey(p,"TEAR OPEN",800,728,390,Tear,true);return;
     }
-    var flips=new List<Action>();
+    bool chimed=false;var flips=new List<Action>();
     for(int i=0;i<5;i++){
      var row=draws[index*5+i];int x=238+i*281;
      bool rareCard=Rare(db.cards[row.id]);
@@ -120,7 +120,7 @@ namespace BattleSpiritsCrossover {
       if(!back||!back.enabled)return;
       back.enabled=false;
       PlayCue(ClubCue.Place,.36f,1.12f);
-      if(rareCard){Tile(p,x,427,244,355,Gold);audioOut.PlayOneShot(chime?chime:tick);}
+      if(rareCard){Tile(p,x,427,244,355,Gold);if(!chimed)audioOut.PlayOneShot(chime?chime:tick);chimed=true;}
       var front=Mini(p,row.id,x,427,234);
       StartCoroutine(FlipIn(front));
       MediaLabel(p,(rareCard?"X-RARE    ":"")+row.badge,x,643,250,48,rareCard?Gold:Teal);

@@ -97,7 +97,7 @@ public sealed partial class Arena {
  }
  int typeFilter;
  readonly string[] kinds={"ALL","Spirit","Nexus","Magic"};
- void BeginEdit(){typeFilter=0;pick=Key();draftKey=sourcePos=deckPos=pick;filter=db.cards[pick].side;undo.Clear();Open("Edit");}
+ void BeginEdit(){shade=4;mana=-1;word=deskPage=shelfPage=0;ownedOnly=false;typeFilter=0;pick=Key();draftKey=sourcePos=deckPos=pick;filter=db.cards[pick].side;undo.Clear();Open("Edit");}
  readonly System.Collections.Generic.Stack<(int[] list,int key)> undo=new System.Collections.Generic.Stack<(int[],int)>();
  void Checkpoint(){undo.Push(((int[])decks[side].Clone(),draftKey));}
  void UndoEdit(){if(undo.Count==0)return;var state=undo.Pop();decks[side]=state.list;draftKey=state.key;Refresh();}
@@ -109,6 +109,8 @@ public sealed partial class Arena {
   Btn("BACK",U("Edit/Btn_BACK"),Back);
   preview=null;
   detailLine=Txt(root,"",U("Edit/Txt"),Teal);
+  PlaceUI(detailLine.rectTransform,927,746,1220,57);
+  detailLine.resizeTextForBestFit=true;detailLine.resizeTextMinSize=14;
   Preview(pick);
   Txt(root,"ALL CARDS   /   "+Pool(filter).Count(id=>typeFilter==0||db.cards[id].kind==kinds[typeFilter]),U("Edit/Txt_DRAG_OR_SCROLL"),Teal);
   Btn("TYPE   /   "+kinds[typeFilter],U("Edit/Btn_TYPE"),()=>{typeFilter=(typeFilter+1)%kinds.Length;Refresh();});
@@ -128,7 +130,7 @@ public sealed partial class Arena {
   Btn("SAVE   /   "+total+" CARDS",U("Edit/Btn_SAVE"),()=>{
    SaveDesk(d);
   },true);
-  ActionKey(root,"GRID",218,739,228,()=>{classic=false;Refresh();});
+  ActionKey(root,"GRID",174,743,191,()=>{classic=false;Refresh();});
  }
  void SaveDesk(int[] d){
    if(!db.Legal(d)){Txt(Panel(),"Use 40 to 60 cards, up to 3 copies each",U("Edit/Txt_Use_40_to_60_cards_up_to_3"));return;}

@@ -72,7 +72,7 @@ namespace BattleSpiritsCrossover {
     Box(root,U("Reactions/Box__3",x:x-5),candidate==k?Gold:Teal);
     Face(root,u.id,U("Reactions/Face",x:x),false,()=>{candidate=k;Choose(u);});
     Img(root,plate,U("Reactions/Img_plate",x:x),Ink);
-    Txt(root,blocking?duel.me.BP(u)+" BP":"COST "+duel.me.Fee(u),U("Reactions/Txt_BP",x:x),White);
+    Txt(root,blocking?duel.me.BP(u)+" BP":"COST "+duel.me.Quote(u,true).fee,U("Reactions/Txt_BP",x:x),White);
    }
    if(list.Length>1){
     Btn("<",U("Reactions/Btn"),()=>Cycle(list,-1));
@@ -82,6 +82,37 @@ namespace BattleSpiritsCrossover {
   void Cycle(Piece[] list,int amount){
    candidate=CardRail.Index(candidate+amount,list.Length);
    focus=list[candidate];flipped=showTerms=false;Refresh();
+  }
+  void AttackPrompt(Piece source,int offset=0){
+   var d=duel;
+   void Commit(Piece target,bool skip){
+    Close();
+    if(d.Declare(source,target,skip)){next=Time.unscaledTime+.6f;ClearPick();}
+   }
+   if(!d.AttackOption(source)){Commit(null,false);return;}
+   Close();var p=Panel();
+   MediaLabel(p,"CLUB+    /    "+source.card.title,800,115,1220,70,Gold);
+   MediaLabel(p,source.card.clubText??"",800,207,1150,88,White);
+   if(source.card.clubSkill=="attackBoost"){
+    Mini(p,source.id,800,460,220);
+    ActionKey(p,"APPLY BOOST",800,688,360,()=>Commit(null,false),true);
+   }else{
+    var targets=d.other.field.Where(x=>d.AttackTarget(source,x)).ToArray();
+    int count=Mathf.Min(5,targets.Length-offset);
+    for(int i=0;i<count;i++){
+     var unit=targets[offset+i];int x=800+(2*i-count+1)*137;
+     Mini(p,unit.id,x,454,210,()=>Commit(unit,false));
+     MediaLabel(p,"#"+(1+d.other.field.IndexOf(unit))+"   "+d.other.BP(unit)+" BP",x,644,240,44,Teal);
+    }
+    if(offset>0)ActionKey(p,"PREVIOUS",368,767,245,()=>AttackPrompt(source,offset-5));
+    if(offset+count<targets.Length)ActionKey(p,"NEXT",1225,767,245,()=>AttackPrompt(source,offset+5));
+    var origin=Mini(p,source.id,135,142,104);
+    origin.gameObject.AddComponent<CanvasGroup>().blocksRaycasts=false;
+    var ray=Node(p,"Attack target",U("Battle/Node_Attack_path")).GetComponent<AttackPath>();
+    ray.raycastTarget=false;ray.source=new Vector2(135,142);ray.hue=Gold;
+    StartCoroutine(TrackTarget(ray,p));
+   }
+   ActionKey(p,"SKIP",800,767,282,()=>Commit(null,true));
   }
   void Commands(bool control,bool blocking,bool prompt){
    var d=duel;var u=focus;
@@ -112,16 +143,14 @@ namespace BattleSpiritsCrossover {
     return;
    }
    if(control&&d.window==0&&d.active==d.me){
-    if(u!=null&&Payable(u))Btn("PLAY   /   "+(d.me.Fee(u)+u.card.Minimum),U("Commands/Btn_PLAY"),()=>AskEffect(u,false),true);
-    else if(u!=null&&d.CanAttack(u))Btn("ATTACK",U("Commands/Btn_ATTACK"),()=>{
-     if(d.Declare(u)){next=Time.unscaledTime+.6f;ClearPick();}
-    },true);
+    if(u!=null&&Payable(u))Btn("PLAY   /   "+(d.me.Quote(u,false).fee+u.card.Minimum),U("Commands/Btn_PLAY"),()=>AskEffect(u,false),true);
+    else if(u!=null&&d.CanAttack(u))Btn("ATTACK",U("Commands/Btn_ATTACK"),()=>AttackPrompt(u),true);
     else if(u!=null&&!d.attack&&d.me.field.Contains(u)){
      if(d.CanRecycle(u))Btn("RECYCLE",U("Commands/Btn_RECYCLE"),()=>{if(d.Recycle(u))ClearPick();},true);
-     if(u.cores<u.card.level&&d.me.reserve>0)Btn("+ CORE",U("Commands/Btn_CORE"),()=>{d.Core(u,1);Refresh();});
+     if(u.cores<u.card.MaxCores&&d.me.reserve>0)Btn("+ CORE",U("Commands/Btn_CORE"),()=>{d.Core(u,1);Refresh();});
      if(u.cores>0)Btn(u.cores==u.card.Minimum?"RECALL":"- CORE",U("Commands/Btn_RECALL"),()=>RemoveCore(u));
     }else if(u!=null&&d.me.hand.Contains(u)){
-     Txt(root,d.attack?"Main Step only":d.me.field.Count>=20&&u.card.kind!="Magic"?"Field full":"Need "+(d.me.Fee(u)+u.card.Minimum)+" cores",U("Commands/Txt_Main_Step_only"),Gold);
+     Txt(root,d.attack?"Main Step only":d.me.field.Count>=20&&u.card.kind!="Magic"?"Field full":"Need "+(d.me.Quote(u,false).fee+u.card.Minimum)+" cores",U("Commands/Txt_Main_Step_only"),Gold);
     }else if(u==null)Txt(root,d.attack?"Choose a ready Spirit":"Select a card or drag it to your field",U("Commands/Txt_Choose_a_ready_Spirit"));
     Btn(d.turn==1||d.attack?"END TURN":"ATTACK STEP",U("Commands/Btn_END_TURN"),()=>{
      if(d.turn==1||d.attack)d.End();else d.attack=true;

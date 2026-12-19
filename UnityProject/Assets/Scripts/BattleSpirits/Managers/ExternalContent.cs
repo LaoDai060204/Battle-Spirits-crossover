@@ -23,7 +23,7 @@ namespace BattleSpiritsCrossover {
    duel=new Duel(db,a,b,seed);
    lastFrame=null;
    matchLog=new MatchLog{version=2,hero=avatar,rival=enemy,seed=seed,player=DeckFile.Encode(db,a),opponent=DeckFile.Encode(db,b),
-    mode=story?"story":league?"league":Get("clubPlus")==1?"clubPlus":"free"};
+    mode=story?"story":league?"league":practiceRound?"free":Get("clubPlus")==1?"clubPlus":"free"};
   }
   void SaveMatch(){
    if(smoke||matchLog==null||!files.Enabled("recordMatches"))return;

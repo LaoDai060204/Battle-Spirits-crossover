@@ -27,7 +27,7 @@ namespace BattleSpiritsCrossover {
   }
   void SmokeStep(){
    if(Time.realtimeSinceStartup>deadline){Debug.LogError("Smoke timeout "+page);return;}
-   if(busy||++frames<10)return;
+   if(busy||transitioning||++frames<10)return;
    switch(phase){
     case 0:
      if(!prism||!chime||cardRig==null||wallpaperRig==null||!paletteLoaded){
@@ -48,7 +48,13 @@ namespace BattleSpiritsCrossover {
      }
      ClickTest("TEST HAND");phase=21;break;
     case 21: ClickTest("REDRAW");break;
-    case 22: Close();Open("Main");phase=3;frames=0;break;
+    case 22: Close();ClickTest("DECK STYLE");break;
+    case 23: ClickTest("PLAYMATS");break;
+    case 24:
+     if(!modal||!backgroundFrame||!backgroundFrame.IsCreated()){Debug.LogError("Deck preview unavailable");return;}
+     Close();ClickTest("SIGNATURE PREVIEW");break;
+    case 25: ClickTest("REPLAY");break;
+    case 26: Close();Open("Main");phase=3;frames=0;break;
     case 3:
      if(page!="Main"||!surface.enabled){Debug.LogError("Main or live shader unavailable");return;}
      ClickTest("FREE BATTLE");break;
@@ -80,7 +86,10 @@ namespace BattleSpiritsCrossover {
      if(bank.Distinct().Count()!=bank.Length){Debug.LogError("Duplicate audio clips");return;}
      if(page!="Customization"){Debug.LogError("Customization failed");return;}
      ClickTest("SOUND TEST");phase=30;break;
-    case 30: ClickTest("CORE");break;
+    case 30:
+     foreach(string key in new[]{"HOVER","CLICK","DRAW","PLACE","CORE","FLASH","BP CLASH","SPIRIT BREAK","LIFE BREAK"})
+      ClickTest(key);
+     phase=31;break;
     case 31:
      Close();Open("Main");phase=11;frames=0;break;
     case 11: ClickTest("CARD SHOP");break;
@@ -88,7 +97,14 @@ namespace BattleSpiritsCrossover {
     case 13: ClickTest("TEAR OPEN");break;
     case 14: if(root.GetComponentsInChildren<Button>().Any(b=>b.name=="REVEAL ALL"))ClickTest("REVEAL ALL");break;
     case 15: ClickTest("DONE");break;
-    case 16: Open("Story");phase++;frames=0;break;
+    case 16: ClickTest("COLLECTION");phase=40;break;
+    case 40: ClickTest("NORMAL");break;
+    case 41:
+     if(!foilGallery||!modal){Debug.LogError("Foil filter failed");return;}
+     Close();Open("Ranked");phase++;frames=0;break;
+    case 42:
+     if(profiles==null||profiles.Length!=6){Debug.LogError("League profiles missing");return;}
+     Open("Story");phase=17;frames=0;break;
     case 17: ClickTest("BATTLE SUKI QUIZ");break;
     case 18:
      var item=files.Json<Challenges>("Puzzle/CardEffect/Challenges.json");

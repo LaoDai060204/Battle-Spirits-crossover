@@ -15,7 +15,7 @@ Mở UnityProject bằng Unity Hub. Trong Editor, thư mục gốc dữ liệu l
 | Data/Windbot/Decks | Bốn bộ bài riêng của ClubBot. Bot không chạy engine Yu-Gi-Oh! |
 | Picture/DIY → CardGenerated → Art | Thứ tự tìm mặt bài PNG theo mã. Nếu không có, dùng bản trong Assets |
 | Platforms/StandaloneWindows64/MonsterCutin → Picture/Closeup | PNG nền trong suốt cho chân dung và hình nổi dự phòng. Mesh 3D lấy từ Figurines.txt |
-| Sound/SFX | Sáu OGG nạp bất đồng bộ, dùng âm tích hợp trong lúc chờ |
+| Sound/SFX | Sáu mẫu nền và thư mục Club tùy chọn để thay 9 âm tích hợp. Xem Sound.md |
 | specials → expansions | Cấu hình hiệu ứng theo mã thẻ, mục hợp lệ nạp sau sẽ ghi đè |
 | replay | Bản ghi v2 có trạng thái bàn đấu, hai deck, nhật ký và kết quả. Mở Replays từ menu chính. Git bỏ qua các bản lưu cá nhân |
 | Tools | Chạy python Tools/RuntimeData/verify.py để kiểm tra nội dung. Tools/Translations/export.py xuất mẫu văn bản |

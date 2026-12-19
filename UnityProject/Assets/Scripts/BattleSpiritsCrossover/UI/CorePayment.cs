@@ -3,8 +3,8 @@ using System.Collections.Generic;
 using UnityEngine;
 namespace BattleSpiritsCrossover {
  public sealed partial class Arena {
-  bool keepSoul,skipClub;
-  int Surplus()=>duel.me.field.Where(x=>x!=duel.me.soulHost).Sum(x=>Mathf.Max(0,x.cores-x.card.Minimum));
+  bool skipClub;
+  int Surplus()=>duel.me.SpareCores;
   bool Payable(Piece u){
    var d=duel;
    return d.CanPlay(u)||!d.over&&!d.attack&&d.active==d.me&&d.me.hand.Contains(u)&&
@@ -17,14 +17,8 @@ namespace BattleSpiritsCrossover {
   }
   void ConfirmCost(Piece u,bool quick,bool useSoul){
    Close();var p=Panel();var me=duel.me;
-   int limit=me.reserve+(quick?0:Surplus());
-   int baseCost=Mathf.Max(0,u.card.cost-Mathf.Min(u.card.reduce,me.field.Count(x=>x.card.side==u.card.side)));
-   bool forced=me.soul&&baseCost+u.card.Minimum>=limit;
-   bool option=me.soul&&!forced&&(u.card.SoulMagic||u.skill=="lum"||u.skill=="raraia");
-   keepSoul=me.soul&&!forced&&!(option&&useSoul);
-   int fee=keepSoul?baseCost:me.Fee(u);
+   var (fee,borrow,keepSoul,forced,option)=me.Quote(u,quick,useSoul);
    int need=fee+u.card.Minimum;
-   int borrow=Mathf.Max(0,need+(keepSoul?1:0)-me.reserve);
    MediaLabel(p,u.card.title,800,199,1200,84,Gold);
    MediaLabel(p,"COST "+u.card.cost+"  >  "+fee+"     /     PLACE "+u.card.Minimum+" CORE",800,317,1110,64,White);
    MediaLabel(p,"RESERVE "+(need-borrow)+"    +    SPARE FIELD CORES "+borrow,800,396,1060,50,Teal);

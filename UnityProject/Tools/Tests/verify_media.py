@@ -1,6 +1,6 @@
 """Decode every shipping cut-in and character line with ffmpeg."""
 from pathlib import Path
-import subprocess,json,hashlib,sys
+import subprocess,json,hashlib,argparse
 root=Path(__file__).resolve().parents[2]
 hashes=set()
 def check(p,video):
@@ -16,7 +16,13 @@ movies=root/'Video/Art'
 manifest=json.loads((movies/'manifest.json').read_text())
 cards=json.loads((root/'Data/pack/Catalog.json').read_text())['cards']
 assert set(manifest)=={c['code']+'.mp4' for c in cards if c['model']}
-if any(movies.glob('*.mp4')) or '--require-movies' in sys.argv:
+parser=argparse.ArgumentParser(description=__doc__)
+parser.add_argument('--require-movies',action='store_true')
+parser.add_argument('--movie-dir',type=Path,help='Check an extracted optional pack against the project manifest')
+args=parser.parse_args()
+if args.movie_dir is not None:
+    movies=args.movie_dir
+if any(movies.glob('*.mp4')) or args.require_movies or args.movie_dir is not None:
     for name,digest in manifest.items():
         assert hashlib.sha256((movies/name).read_bytes()).hexdigest()==digest,name
         check(movies/name,True)

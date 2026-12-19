@@ -65,13 +65,25 @@ public sealed partial class Arena {
   if(!t)yield break;
   var metal=t.GetComponent<MetalButton>();
   while(t&&t.gameObject.activeInHierarchy){
-   t.anchoredPosition=Vector2.Lerp(t.anchoredPosition,dest+Vector2.left*(metal.accent?10:0),Time.unscaledDeltaTime*15);
+   t.anchoredPosition=Vector2.Lerp(t.anchoredPosition,dest+Vector2.left*(metal.accent?12:0),Time.unscaledDeltaTime*15);
    yield return null;
   }
  }
  bool league;
+ Texture2D starBadge;
+ void Stars(int center,int y,int count,int size){
+  if(!starBadge)starBadge=Paint(96,96,(u,v)=>{
+   float x=u*2-1,z=v*2-1,sector=2*Mathf.PI/5;
+   float a=Mathf.Abs(Mathf.Repeat(Mathf.Atan2(x,z)+sector*.5f,sector)-sector*.5f);
+   float r=Mathf.Sqrt(x*x+z*z);
+   float edge=.96f/(Mathf.Cos(a)+2.75f*Mathf.Sin(a));
+   return new Color(1,1,1,Mathf.Clamp01((edge-r)*60+.5f));
+  });
+  for(int j=0;j<5;j++)Tile(root,center+(j-2)*(size+5),y,size,size,
+   j<Mathf.Clamp(count,1,5)?Gold:new Color(.29f,.33f,.43f),starBadge);
+ }
  void League(){
-  int round=Get("stage");
+  int round=Mathf.Clamp(Get("stage"),0,5);
   Txt(root,"LOCAL LEAGUE    /    SEASON "+(1+Get("cups")),U("Ranked/Txt_LOCAL_LEAGUE_SEASON"),Gold);
   Txt(root,"WIN   +3,000 G   +200 BC   +1 PACK      /      FINAL   +600 BC   +SLEEVE",U("Ranked/Txt_Six_CPU_rivals_A_loss_keep"));
   for(int i=0;i<6;i++){
@@ -84,9 +96,14 @@ public sealed partial class Arena {
   }
   for(int i=0;i<6;i++){
    int k=i;var bot=Profile(i);
-   MediaLabel(root,bot.name+"  "+new string('*',Mathf.Clamp(bot.stars,1,5)),203+i*237,311,225,41,Gold);
-   Tile(root,116+i*237,311,14,14,tones[rivalDecks[i]]).rectTransform.localRotation=Quaternion.Euler(0,0,45);
-   if(i<round)ActionKey(root,"REPLAY +G",203+i*237,652,210,()=>{enemy=k;Launch(false);});
+   int cx=203+i*237;
+   Tile(root,cx,310,214,43,Ink);
+   MediaLabel(root,bot.name,cx+15,310,165,38,Gold);
+   Tile(root,cx-77,310,26,26,tones[rivalDecks[i]],Gate());
+   MediaLabel(root,new[]{"A","G","C","R","T","B"}[i],cx-77,310,20,21,White);
+   Tile(root,cx,492,176,34,Ink);
+   Stars(cx,492,bot.stars,24);
+   if(i<round||Get("cups")>0)ActionKey(root,"REPLAY +G",203+i*237,645,210,()=>{enemy=k;Launch(false,false,true);});
   }
   Btn(Title(side)+"  >",U("Ranked/Btn"),Swap);
   Btn("PLAY ROUND "+(round+1),U("Ranked/Btn_PLAY_ROUND"),()=>{enemy=round;Launch(false,true);},true);
@@ -102,7 +119,7 @@ public sealed partial class Arena {
    "ATTACK    /    After turn one, enter Attack Step. Select a ready Spirit, then ATTACK.",
    "FLASH    /    Defender acts first. Use an eligible Magic card or pass. Two consecutive passes close a window.",
    "BLOCK    /    Choose a blocker, then Confirm Block. Equal BP destroys both. Take Hit costs Life.",
-   "INSPECT    /    Select once to preview, twice to zoom. Optional targets are automated in this edition. See Docs/Rules.pdf."
+   "INSPECT    /    Select once to preview, twice to zoom. Right click a card for a quick view. SKIP declines optional Club+ effects."
   };
   for(int i=0;i<lessons.Length;i++){
    Img(p,plate,U("Guide/Img_plate",y:i*87),new Color(.02f,.21f,.24f));
@@ -136,7 +153,9 @@ public sealed partial class Arena {
    Portrait(t,i,U("FreeBattle/Portrait"));Txt(t,names[i],U("FreeBattle/Txt_namesi"),i==enemy?Gold:White);
   }
   Img(root,plate,U("FreeBattle/Img_plate"),Ink);
-  MediaLabel(root,Profile(enemy).name.ToUpperInvariant()+"    /    "+new string('*',Mathf.Clamp(Profile(enemy).stars,1,5)),327,703,503,39,Gold);
+  Tile(root,327,703,500,44,Ink);
+  MediaLabel(root,Profile(enemy).name.ToUpperInvariant(),222,703,245,39,Gold);
+  Stars(431,703,Profile(enemy).stars,26);
   Txt(root,names[enemy]+"    /    "+Title(Rival),U("FreeBattle/Txt"),Gold);
   Btn(Title(side)+"  >",U("FreeBattle/Btn__2"),Swap);
   Btn("START BATTLE",U("FreeBattle/Btn_START_BATTLE"),()=>Launch(false),true);

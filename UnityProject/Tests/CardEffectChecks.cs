@@ -56,6 +56,28 @@ static class CardEffectChecks {
   Check(Cast(d,17,y)&&d.bot.trash.Count==2&&d.bot.field.Count==1,"Combined destruction limit");
   d=New();x=Add(d.bot,0);Check(Cast(d,51,x)&&x.exhaustion==2,"Heavy exhaust");
   d.bot.deck.Add(a);d.End();Check(x.exhaustion==1,"One refresh skipped");
+  d=New();d.turn=3;d.attack=d.clubPlus=true;
+  var attacker=Add(d.me,30,db.cards[30].level);
+  x=Add(d.bot,0);y=Add(d.bot,0);x.exhaustion=1;
+  Check(d.AttackOption(attacker)&&!d.Declare(attacker,y,false)&&!attacker.tired,"Reject ready target before paying");
+  y.exhaustion=1;
+  Check(d.Declare(attacker,y,false)&&d.bot.trash.Contains(y)&&d.bot.field.Contains(x),"Choose exhausted defender");
+  d=New();d.turn=3;d.attack=d.clubPlus=true;
+  attacker=Add(d.me,30,db.cards[30].level);x=Add(d.bot,0);x.exhaustion=1;
+  Check(d.Declare(attacker,null,true)&&d.bot.field.Contains(x),"Skip optional destruction");
+  foreach(bool skip in new[]{false,true}){
+   d=New();d.turn=3;d.attack=d.clubPlus=true;attacker=Add(d.me,7,db.cards[7].level);
+   Check(d.Declare(attacker,null,skip)&&attacker.boost==(skip?0:attacker.card.clubValue),"Attack boost opt-out");
+  }
+  d=New();x=Add(d.me,0,2);d.me.reserve=1;
+  Check(d.me.SpareCores==1,"Only ordinary spare cores");
+  d.me.soulHost=x;d.me.soul=false;
+  Check(d.me.SpareCores==0,"Do not move a Soul host");
+  d=New();var third=new Piece{card=new Card{kind="Spirit",level=2,bp=1000,high=3000,lv3Cores=4,lv3BP=7000},cores=1};
+  d.me.field.Add(third);
+  Check(third.Level==1&&third.ToNext==1&&d.Core(third,1)&&third.Level==2&&third.ToNext==2,"Lv1 to Lv2");
+  Check(d.Core(third,1)&&d.Core(third,1)&&third.Level==3&&d.me.BP(third)==7000&&!d.Core(third,1),"Optional Lv3 cap");
+  Check(d.Core(third,-1)&&third.Level==2&&d.me.BP(third)==3000,"Lv3 downgrade");
   Console.WriteLine(passed+" isolated card effect checks passed");
  }
 }

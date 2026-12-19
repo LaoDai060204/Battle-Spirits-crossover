@@ -1,7 +1,7 @@
 {
   "date": "2026-12-19",
-  "base_commit": "d4b44dbed9d9d18017471c346f6a39b78fb2b82e",
-  "scope": "Checklist follow-up. Sound bank, collection, pack reveal, quiz and input. See Docs/Checklist33.md",
+  "base_commit": "3a4bddb291b6f8341aa28764fcac067f52ecae63",
+  "scope": "Source review of 33 checklist items. Each row in Checklist33.md maps to implementation files. Unity runtime validation pending.",
   "target": "Unity 6000.0.24f1 / StandaloneWindows64",
   "release_status": "pending_unity_6000_0_24f1",
   "linux_checks": {
@@ -11,14 +11,18 @@
     "dotnet8": {
       "catalog_guards": "passed",
       "matches_completed": 9600,
-      "card_effect_checks": 24,
+      "card_effect_checks": 34,
       "deck_checks": 8,
       "replay_frames": 1890,
       "replay_guards": 18,
       "profile_matches": 384,
       "quiz_wins": 3,
       "pack_pools": 4,
-      "soul_core": "passed"
+      "soul_core": "passed",
+      "flash_plays": 4798,
+      "second_windows": 2481,
+      "optional_level_3": "tested with synthetic card only",
+      "club_attack": "target selection, invalid target and skip passed"
     },
     "prefabs_static": 42,
     "layout_bindings_static": 329,
@@ -36,6 +40,10 @@
       ],
       "decoded_voice_clips": 36,
       "unity_playback": "pending"
+    },
+    "optional_movies": {
+      "matched_manifest_and_decoded": 42,
+      "source": "separate local movie pack"
     }
   },
   "distribution": {
@@ -59,7 +67,9 @@
     "Addressables and Spine in player, voice and optional video playback",
     "Missing or corrupt sculpt, unsupported video, corrupt catalog and fallback paths in Unity",
     "Measure frame rates and memory on the target laptop. Smoke logs give whole-run average only.",
-    "Customization > Sound Test, master and SFX mute, overlap of Core, Flash, Clash, SpiritBreak and LifeBreak. See Docs/Sound.md."
+    "Customization > Sound Test, master and SFX mute, overlap of Core, Flash, Clash, SpiritBreak and LifeBreak. See Docs/Sound.md.",
+    "Verify four field layers, hand and pedestal right click, hover cost vs payment with reserve, and Club+ skip or specific target.",
+    "Check full, smart and fast with both CPU speeds. Check season replay, character edges, star icons and wallet animations."
   ],
   "historical_windows_before_checklist": {
     "command": ".\\PlayCheck.ps1",

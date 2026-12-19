@@ -102,7 +102,7 @@ public sealed partial class Arena:MonoBehaviour {
   curtain.gameObject.SetActive(false);
   decks=new[]{Read(0),Read(1),Read(2),Read(3)};side=Mathf.Clamp(Get("side"),0,3);Inventory();
  }
- void OnDestroy(){ReleasePresentation();Silence();foreach(var sound in looseSounds)if(sound)Destroy(sound);foreach(var texture in decodedPrints)if(texture)Destroy(texture);SpiritFigure.Release();foreach(var c in cinemaClips)if(c)Destroy(c);if(smoke)Application.logMessageReceived-=WatchErrors;foreach(var sting in stingers.Values)if(sting!=null)Destroy(sting);foreach(var audio in effectSounds.Values)if(audio!=null)Destroy(audio);foreach(var clip in tracks)if(clip!=null)Destroy(clip);ReleasePlaymat();foreach(UnityEngine.Object o in new UnityEngine.Object[]{gate,plate,glow,tick,boom})if(o!=null)Destroy(o);}
+ void OnDestroy(){ReleasePresentation();Silence();foreach(var sound in looseSounds)if(sound)Destroy(sound);foreach(var texture in decodedPrints)if(texture)Destroy(texture);SpiritFigure.Release();foreach(var c in cinemaClips)if(c)Destroy(c);if(smoke)Application.logMessageReceived-=WatchErrors;foreach(var sting in stingers.Values)if(sting!=null)Destroy(sting);foreach(var audio in effectSounds.Values)if(audio!=null)Destroy(audio);foreach(var clip in tracks)if(clip!=null)Destroy(clip);ReleasePlaymat();foreach(UnityEngine.Object o in new UnityEngine.Object[]{gate,starBadge,plate,glow,tick,boom})if(o!=null)Destroy(o);}
  void Start(){if(bootFailed)return;Open("Main");LoadPresentation();}
  void Update(){
   if(bootFailed)return;
@@ -119,7 +119,7 @@ public sealed partial class Arena:MonoBehaviour {
   if(page=="Battle"&&!busy&&modal==null)BotTick();
  }
  bool CanBackAt(Vector2 position){
-  if(page!="Edit"||classic||modal||!EventSystem.current)return true;
+  if((page!="Battle"&&(page!="Edit"||classic))||modal||!EventSystem.current)return true;
   var hits=new System.Collections.Generic.List<RaycastResult>();
   EventSystem.current.RaycastAll(new PointerEventData(EventSystem.current){position=position},hits);
   return hits.Count==0||hits[0].gameObject.GetComponentInParent<Pulse>()?.right==null;

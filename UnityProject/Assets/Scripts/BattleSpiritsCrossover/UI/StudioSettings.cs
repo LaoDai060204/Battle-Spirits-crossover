@@ -40,9 +40,9 @@ namespace BattleSpiritsCrossover {
    SetPlaymat(trialMat,true);
    Tile(p,1168,338,748,428,Teal);
    Tile(p,1168,338,742,422,backgroundFrame?White:Mat(trialMat),backgroundFrame);
-   var back=Tile(p,1320,343,160,230,White,skins);
+   var back=Tile(p,1320,343,160,230,Get("style1")==1?Gold:White,skins);
    back.uvRect=trialSkin==0?UV(skins,423,286,326,469):UV(skins,873+189*(trialSkin%4),266+187*(trialSkin/4),147,162);
-   Tile(p,970,340,176,356,White,actors[trialAvatar]);
+   Tile(p,970,340,176,356,Get("style2")==1?new Color(.86f,1,.98f):White,actors[trialAvatar]);
    MediaLabel(p,ThemeNames[trialMat]+"   /   "+names[trialAvatar],1168,514,691,47,White);
    for(int i=0;i<3;i++){
     int k=i;ActionKey(p,new[]{"SLEEVES","PLAYMATS","AVATARS"}[i],159+241*i,166,231,()=>{tab=k;Again();},tab==i);
@@ -65,7 +65,7 @@ namespace BattleSpiritsCrossover {
     touch.gameObject.AddComponent<Button>().onClick.AddListener(()=>option.GetComponent<Button>().onClick.Invoke());
    }
    for(int i=0;i<4;i++)Fader(p,i,598+i*54);
-   ActionKey(p,"SUMMON   /   "+new[]{"FULL","SMART","FAST"}[Get("pace",1)],219,710,350,()=>{Set("pace",(Get("pace",1)+1)%3);Again();});
+   ActionKey(p,"SUMMON   /   "+new[]{"FULL","SMART","FAST"}[Mathf.Clamp(Get("pace",1),0,2)],219,710,350,()=>{Set("pace",(Get("pace",1)+1)%3);Again();});
    ActionKey(p,"AI   /   "+(Get("fast")==1?"FAST":"NORMAL"),560,710,300,()=>{Set("fast",1-Get("fast"));Again();});
    ActionKey(p,new[]{"STATIC","LITE","FULL"}[detail]+" BACKGROUND",219,779,350,()=>{Set("backgroundQuality",(detail+1)%3);Again();});
    ActionKey(p,PresentationLabel,560,779,300,()=>{CyclePresentation();Again();});

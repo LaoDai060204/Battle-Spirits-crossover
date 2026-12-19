@@ -8,8 +8,9 @@ namespace BattleSpiritsCrossover {
   int candidate;
   static readonly Color Silver=new Color(.8f,.86f,.9f,.32f);
   readonly List<System.Action> hudPass=new List<System.Action>();
+  readonly List<RectTransform> raisedLayer=new List<RectTransform>();
   void Board(){
-   hudPass.Clear();
+   hudPass.Clear();raisedLayer.Clear();
    var d=duel;
    bool mine=d.active==d.me,control=d.Actor==d.me,blocking=control&&d.window==2;
    string step=d.flash?"FLASH "+(d.window==1?"I":"II"):d.window==2?"BLOCK":d.attack?"ATTACK":"MAIN";
@@ -56,6 +57,8 @@ namespace BattleSpiritsCrossover {
     var ray=Node(root,"Attack path",U("Battle/Node_Attack_path")).gameObject.GetComponent<AttackPath>();
     ray.raycastTarget=false;ray.source=from;ray.destination=target;ray.hue=mine?Teal:Red;ray.guarded=d.blocker!=null;
    }
+   foreach(var model in raisedLayer)model.SetAsLastSibling();
+   raisedLayer.Clear();
    foreach(var draw in hudPass)draw();hudPass.Clear();
    if(viewing!=null){HandFan();ReplayControls();return;}
    RecordBoard();ObserveBoard();
@@ -138,11 +141,13 @@ namespace BattleSpiritsCrossover {
     var card=Face(root,u.id,U("HandFan/Face",x:x,y:y),false,()=>Choose(u));
     if(viewing==null&&!smoke){
      var pulse=card.GetComponent<Pulse>();
-     var hint=MediaLabel(root,"COST "+u.card.cost+"  >  "+d.me.Fee(u),(int)x+58,605,227,42,Gold);
+     var hint=MediaLabel(root,"COST "+u.card.cost+"  >  "+d.me.Quote(u,d.flash).fee,(int)x+58,605,227,42,Gold);
      hint.gameObject.SetActive(false);
      pulse.onHover+=()=>{if(!hint||busy)return;hint.gameObject.SetActive(true);hint.transform.SetAsLastSibling();};
      pulse.leave=()=>{if(hint)hint.gameObject.SetActive(false);};
      pulse.liftHand=true;
+     pulse.right=()=>{if(!modal&&!busy&&!transitioning)ReadPrint(u.id);};
+     pulse.wheel=step=>{if(!busy&&!modal&&n>8){offset+=step;Refresh();}};
     }
     if(focus==u)picked=card;
     card.localRotation=Quaternion.Euler(0,0,-a*4);

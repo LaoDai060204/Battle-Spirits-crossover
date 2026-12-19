@@ -80,7 +80,7 @@ namespace BattleSpiritsCrossover {
    bool cardOnly=false;
    var art=ProjectionArt(id);
    var layer=Cinema();
-   if(!secondary&&!preview&&!smoke&&!effects.light&&Get("fast")==0&&Presentation==2){
+   if(!secondary&&!preview&&!smoke&&!effects.light&&Presentation==2){
     var state=new FilmState();
     yield return Film(layer,id,new Vector2(800,417),state);
     if(!layer||layer!=movieLayer||skipScene){RevealStand();yield break;}
@@ -103,7 +103,7 @@ namespace BattleSpiritsCrossover {
     if(!mesh.figure)orbit=AttachOrbit((RectTransform)mesh.transform,light);
    }
    float tall=((RectTransform)mesh.transform).sizeDelta.y;
-   float duration=(compact?.58f:mesh.figure?1.46f:1.07f)*(Get("fast")==1?.54f:1);
+   float duration=(compact?.58f:mesh.figure?1.46f:1.07f)*(Get("pace",1)==2?.54f:1);
    var hero=preview?at:secondary?at+Vector2.up*66:Vector2.Lerp(at,new Vector2(800,393),.79f);
    for(float t=0;t<1&&!skipScene&&mesh&&gate;t+=Time.unscaledDeltaTime/duration){
     float rise=1-Mathf.Pow(1-Mathf.Clamp01(t/.44f),3);
@@ -183,7 +183,7 @@ namespace BattleSpiritsCrossover {
    Accent(ClashLayer.Mode.Crack,.4f);
    var mesh=Project(layer,id,CardImage(id),110,160,true);
    var sparks=Lines(layer);
-   float duration=Get("fast")==1?.38f:.76f;
+   float duration=Get("pace",1)==2?.38f:.76f;
    Put(mesh,at,1,rotation);
    for(float t=0;t<1&&mesh&&sparks;t+=Time.unscaledDeltaTime/duration){
     mesh.Pose(0,0,0,t);

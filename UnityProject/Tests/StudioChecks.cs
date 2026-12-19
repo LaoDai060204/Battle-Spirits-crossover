@@ -51,7 +51,12 @@ static class StudioChecks {
   var magic=new Piece{card=db.cards.First(c=>c.SoulMagic&&c.cost>=2)};
   player.field.Add(new Piece{card=db.cards.First(c=>c.side==magic.card.side&&c.bp>0),cores=1});
   player.stock=player.reserve=30;player.keepSoul=true;
-  int fee=player.Fee(magic);player.Spend(magic);
+  int fee=player.Fee(magic);
+  Check(player.Quote(magic,false).fee==fee&&player.Quote(magic,false).keep,"default estimate");
+  Check(player.Quote(magic,false,true).fee==1&&!player.Quote(magic,false,true).keep,"opt in estimate");
+  player.reserve=1;
+  Check(player.Quote(magic,true).forced&&player.Quote(magic,true).borrow==0,"Flash reserve only");
+  player.reserve=30;player.Spend(magic);
   Check(player.soul&&player.reserve==30-fee,"keep soul");
   player.keepSoul=false;Check(player.Fee(magic)==1,"soul discount");
   player.Spend(magic);Check(!player.soul,"pay soul");

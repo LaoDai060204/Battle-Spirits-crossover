@@ -7,12 +7,17 @@ namespace BattleSpiritsCrossover {
  public string code,title,skill,kind,effect;
  public int side,cost,reduce,bp,high,level,copies;
  public bool model;
+ // Absent in two-level catalogs. Never extrapolate BP from the picture.
+ public int lv3Cores,lv3BP;
+ public bool HasLv3=>kind=="Spirit"&&lv3Cores>level&&lv3BP>0;
+ public int MaxCores=>HasLv3?lv3Cores:level;
  public string clubSkill,clubText;
  public int clubValue;
  public int Minimum=>kind=="Spirit"?1:0;
  public bool SoulMagic=>new[]{"flame","storm","theft","bubble","thorn","mighty","hurricane","bite","heavy","lance","embers"}.Contains(skill);
  public string Rule=>kind+"   /   COST "+cost+"   /   REDUCE "+reduce+
    (bp>0?"\nLv1   "+bp+" BP     Lv2   "+high+" BP ("+level+" cores)":"")+
+   (HasLv3?"\nLv3   "+lv3BP+" BP ("+lv3Cores+" cores)":"")+
    "\n"+(effect??"No additional effect.");
 }
 [Serializable] public class Catalog {
@@ -23,7 +28,7 @@ namespace BattleSpiritsCrossover {
   foreach(var c in data.cards)
    if(c==null||string.IsNullOrWhiteSpace(c.code)||!c.code.All(x=>char.IsLetterOrDigit(x)||x=='-')||
       string.IsNullOrWhiteSpace(c.title)||string.IsNullOrEmpty(c.kind)||c.side<0||c.side>3||
-      c.cost<0||c.copies<0||c.copies>3)return false;
+      ((c.lv3Cores!=0||c.lv3BP!=0)&&(!c.HasLv3||c.lv3Cores>60||c.lv3BP>1000000))||c.cost<0||c.copies<0||c.copies>3)return false;
   return data.cards.Select(c=>c.code).Distinct().Count()==data.cards.Length&&
    Enumerable.Range(0,4).All(i=>data.Legal(data.Recipe(i)));
  }
@@ -39,7 +44,10 @@ public class Piece {
  public bool tired=>exhaustion>0;
  public bool high=>cores>=card.level;
  public string skill=>card.skill;
- public int Level=>high?2:1;
+ public int Level=>card.HasLv3&&cores>=card.lv3Cores?3:high?2:1;
+ public int BaseBP=>Level==3?card.lv3BP:high?card.high:card.bp;
+ public int ToNext=>(high?card.MaxCores:card.level)-cores;
+ public int NextBP=>high?card.lv3BP:card.high;
 }
 public class Player {
  internal Player(){}
@@ -57,7 +65,19 @@ public class Player {
  }
  public int drawCount {get;private set;}
  public void Draw(){if(deck.Count>0){drawCount++;hand.Add(deck[0]);deck.RemoveAt(0);}}
- public int BP(Piece u)=>Math.Max(0,(u.high?u.card.high:u.card.bp)+u.boost);
+ public int BP(Piece u)=>Math.Max(0,u.BaseBP+u.boost);
+ // Quote the same default payment in the hand, reaction tray and confirmation.
+ public int SpareCores=>field.Where(x=>x!=soulHost).Sum(x=>Math.Max(0,x.cores-x.card.Minimum));
+ public (int fee,int borrow,bool keep,bool forced,bool option) Quote(Piece u,bool quick,bool useSoul=false){
+  int symbols=field.Count(x=>x.card.side==u.card.side);
+  int normal=Math.Max(0,u.card.cost-Math.Min(u.card.reduce,symbols));
+  bool forced=soul&&normal+u.card.Minimum>=reserve+(quick?0:SpareCores);
+  bool discount=u.card.SoulMagic&&symbols>0&&normal>0;
+  bool option=soul&&!forced&&(discount||u.skill=="lum"&&normal>0||u.skill=="raraia");
+  bool keep=soul&&!forced&&!(option&&useSoul);
+  int fee=soul&&!keep&&discount?1:normal;
+  return (fee,Math.Max(0,fee+u.card.Minimum+(keep?1:0)-reserve),keep,forced,option);
+ }
  public int Fee(Piece u){
   int n=field.Count(v=>v.card.side==u.card.side);
   if(!keepSoul&&u.card.SoulMagic&&n>0&&soul)return 1;
@@ -186,7 +206,7 @@ public partial class Duel {
   }
  }
  public bool Core(Piece u,int delta){
-  if(over||attack||!active.field.Contains(u)||Math.Abs(delta)!=1||active.reserve<delta||u.cores+delta<0||u.cores+delta>u.card.level)return false;
+  if(over||attack||!active.field.Contains(u)||Math.Abs(delta)!=1||active.reserve<delta||u.cores+delta<0||delta>0&&u.cores>=u.card.MaxCores)return false;
   active.reserve-=delta;u.cores+=delta;
   if(delta==1&&active.reserve==0&&active.soul){active.soul=false;active.soulHost=u;}
   if(delta<0&&active.soulHost==u){active.soulHost=null;active.soul=true;}
@@ -201,14 +221,19 @@ public partial class Duel {
   (pending.skill=="fang"||pending.high&&(pending.skill=="rush"||pending.skill=="mono")?2000:0)+
   active.field.Sum(x=>x.skill=="gorge"&&pending.card.side==0?2000:x.skill=="reef"&&Fish(pending)?1000:0);
  public int Defense=>blocker==null?0:other.BP(blocker)+Bonus(blocker,firstBlock);
- public bool Declare(Piece u){
-  if(!CanAttack(u))return false;
+ public bool AttackOption(Piece u)=>clubPlus&&CanAttack(u)&&u.high&&
+  (u.card.clubSkill=="attackBoost"||u.card.clubSkill=="attackDestroy"&&other.field.Any(x=>AttackTarget(u,x)));
+ public bool AttackTarget(Piece u,Piece target)=>u.card.clubSkill=="attackDestroy"&&other.field.Contains(target)
+  &&Fighter(target)&&target.tired&&target.card.cost<=u.card.clubValue;
+ public bool Declare(Piece u)=>Declare(u,null,false);
+ public bool Declare(Piece u,Piece pick,bool skipOptional){
+  if(!CanAttack(u)||pick!=null&&(skipOptional||!AttackOption(u)||!AttackTarget(u,pick)))return false;
   firstAttack=!active.acted;active.acted=true;pending=u;Tap(u);
   if(u.skill=="sea"&&!u.used){Tap(Target(other,x=>!x.tired));u.exhaustion=0;u.used=true;}
   if(u.skill=="phoenix"&&!u.used&&active.soul){active.soul=false;active.soulHost=u;active.reserve--;u.cores++;u.exhaustion=0;u.used=true;}
-  if(clubPlus&&u.high){
+  if(clubPlus&&u.high&&!skipOptional){
    if(u.card.clubSkill=="attackBoost")ChangeBP(u,u.card.clubValue);
-   if(u.card.clubSkill=="attackDestroy")Kill(other,Target(other,x=>x.tired&&x.card.cost<=u.card.clubValue));
+   if(u.card.clubSkill=="attackDestroy")Kill(other,pick??Target(other,x=>AttackTarget(u,x)));
   }
   if(Purple(u))foreach(var source in active.field.Where(v=>v.high&&v.skill=="legacy").ToList())
    Drain(other,Target(other,x=>x.card.cost<=6&&x.cores>1),1);

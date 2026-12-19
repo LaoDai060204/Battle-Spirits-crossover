@@ -66,11 +66,11 @@ namespace BattleSpiritsCrossover {
    var burst=Img(layer,glow,U("Impact/Img_glow"),White);
    var shaft=Box(layer,U("Impact/Box",y:-at.y,h:at.y),color);
    var label=Txt(layer,blocked?"GUARD   "+duel.Defense+" BP":strike?"LIFE  -1":"",U("Impact/Txt_GUARD",y:at.y<140?54:-110),White);
-   float time=Get("fast")==1?.22f:.47f;
+   float time=Get("pace",1)==2?.16f:strike?.35f:.20f;
    var board=root;
    Vector2 resting=board.anchoredPosition;
    bool recoil=strike&&!effects.light&&Get("backgroundQuality",1)!=0;
-   for(float t=0;t<1;t+=Time.unscaledDeltaTime/time){
+   for(float t=0;t<1&&!skipScene;t+=Time.unscaledDeltaTime/time){
     if(board&&recoil){
      float amplitude=(blocked?5:9)*Mathf.Exp(-8*t);
      board.anchoredPosition=resting+new Vector2(Mathf.Sin(57*t),Mathf.Sin(44*t))*amplitude;

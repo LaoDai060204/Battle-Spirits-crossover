@@ -19,7 +19,7 @@ namespace BattleSpiritsCrossover {
    if(subtitle)Destroy(subtitle);
   }
   void Speak(int who,string cue){
-   if(smoke||viewing!=null||Get("voice",1)==0||Get("fast")==1)return;
+   if(smoke||viewing!=null||Get("voice",1)==0)return;
    if(Get("style3")==1&&who==avatar)who=Get("voicePack")%6;
    Silence();StartCoroutine(Say(who,cue,serial));
   }

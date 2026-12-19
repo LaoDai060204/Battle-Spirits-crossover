@@ -14,7 +14,7 @@ namespace BattleSpiritsCrossover {
    transitioning=true;
    curtain.transform.SetAsLastSibling();
    curtain.gameObject.SetActive(true);
-   float duration=Get("fast")==1?.17f:.34f;
+   float duration=Get("pace",1)==2?.17f:.34f;
    for(float p=0;p<1;p+=Time.unscaledDeltaTime/duration){
     curtain.progress=1-Mathf.Pow(1-p,2.2f);
     curtain.SetVerticesDirty();

@@ -73,12 +73,14 @@ namespace BattleSpiritsCrossover {
    // Keep the rig standing while the print below it rotates to indicate REST.
    var art=Raised(u.id)?ProjectionArt(u.id):null;
    Color tint=selected?Gold:tones[u.card.side];
+   RectTransform target;
+   bool shield=duel.bot.field.Contains(u)&&duel.flash&&duel.Protected(duel.bot,u);
    if(art==null){
     var flat=Face(root,u.id,U("FieldSpirit/Face",x:x-w/2,y:y-w*.73f,w:w),false,()=>Choose(u));
-    flat.localRotation=Quaternion.Euler(0,0,90*u.exhaustion);
+    target=flat;flat.localRotation=Quaternion.Euler(0,0,90*u.exhaustion);
    }else{
     var pad=Node(root,"Spirit "+u.card.code,U("FieldSpirit/Node_Spirit",x:x-width/2,y:y-100,w:width));
-    pad.localScale=new Vector3(1,.68f,1);
+    target=pad;pad.localScale=new Vector3(1,.68f,1);
     var hit=Box(pad,U("FieldSpirit/Box__3",w:width),Color.clear);
     float center=width*.5f;
     float deckWidth=Mathf.Min(width*.61f,100);
@@ -116,28 +118,39 @@ namespace BattleSpiritsCrossover {
      sculpture.rectTransform.sizeDelta=rig.sizeDelta;
      sculpture.rectTransform.anchoredPosition=new Vector2(size*.5f,-height*.5f);
     }
+    // Copy the pedestal coordinate space so all figures render above all prints.
+    var host=new GameObject("Figure "+u.id,typeof(RectTransform),typeof(CanvasGroup));
+    var anchor=(RectTransform)host.transform;
+    anchor.SetParent(root,false);
+    anchor.anchorMin=pad.anchorMin;anchor.anchorMax=pad.anchorMax;anchor.pivot=pad.pivot;
+    anchor.sizeDelta=pad.sizeDelta;anchor.anchoredPosition=pad.anchoredPosition;
+    anchor.localScale=pad.localScale;anchor.localRotation=pad.localRotation;
+    var pass=host.GetComponent<CanvasGroup>();
+    pass.blocksRaycasts=false;pass.interactable=false;pass.alpha=shield?.46f:1;
+    rig.SetParent(anchor,false);raisedLayer.Add(anchor);
     if(u==deferredSummon){landingRig=rig;rig.gameObject.SetActive(false);}
     stand.figure=rig;stand.shadow=shadow.rectTransform;stand.rise=bornAt;
     stand.button=button;stand.phase=x*.013f;stand.selected=selected;stand.spent=u.tired;
    }
-   var target=root.GetChild(root.childCount-1);
+   if(!shield&&viewing==null)target.GetComponent<Pulse>().right=()=>{
+    if(!busy&&!modal&&!transitioning)ReadPrint(u.id);
+   };
    var pulse=target.GetComponent<Pulse>();
-   if(pulse&&u.card.bp>0&&!u.high){
-    var tip=MediaLabel(root,"+"+(u.card.level-u.cores)+" CORE   >   "+(u.card.high+u.boost)+" BP",(int)x,(int)y-102,327,38,Gold);
+   if(pulse&&u.card.bp>0&&u.ToNext>0){
+    var tip=MediaLabel(root,"+"+u.ToNext+" CORE   >   Lv"+(u.Level+1)+"   "+Mathf.Max(0,u.NextBP+u.boost)+" BP",(int)x,(int)y-102,327,38,Gold);
     tip.gameObject.SetActive(false);
     pulse.onHover+=()=>{if(tip){tip.gameObject.SetActive(true);tip.transform.SetAsLastSibling();}};
     pulse.leave=()=>{if(tip)tip.gameObject.SetActive(false);};
    }
-   bool shield=duel.bot.field.Contains(u)&&duel.flash&&duel.Protected(duel.bot,u);
    if(shield){
-    var group=target.gameObject.AddComponent<CanvasGroup>();group.alpha=.46f;group.blocksRaycasts=false;
+    var group=target.GetComponent<CanvasGroup>()??target.gameObject.AddComponent<CanvasGroup>();group.alpha=.46f;group.blocksRaycasts=false;
    }
    hudPass.Add(()=>{
    float wide=art!=null?Mathf.Min(110,span-3):breadth;
    float bottom=y+(art!=null?65:h*.5f);
    Box(root,U("FieldSpirit/Box__6",x:x-wide/2,y:bottom-42,w:wide),new Color(.02f,.03f,.04f,.87f));
    Txt(root,"Lv"+u.Level+"   "+(u==duel.me.soulHost||u==duel.bot.soulHost?"S":"C")+u.cores,U("FieldSpirit/Txt_Lv",x:x-wide*.5f,y:bottom-42,w:wide),tint);
-   Txt(root,u.card.bp>0?bp.ToString():"NEXUS",U("FieldSpirit/Txt_NEXUS",x:x-wide*.5f,y:bottom-25,w:wide),bp>(u.high?u.card.high:u.card.bp)?Color.green:bp<(u.high?u.card.high:u.card.bp)?Red:White);
+   Txt(root,u.card.bp>0?bp.ToString():"NEXUS",U("FieldSpirit/Txt_NEXUS",x:x-wide*.5f,y:bottom-25,w:wide),bp>u.BaseBP?Color.green:bp<u.BaseBP?Red:White);
    if(u.boost!=0){
     Img(root,plate,U("FieldSpirit/Img_plate",x:x-wide/2,y:y-14,w:wide),Ink);
     Txt(root,u.boost.ToString("+0;-0;0"),U("FieldSpirit/Txt_000",x:x-wide/2,y:y-14,w:wide),u.boost>0?Teal:Red);

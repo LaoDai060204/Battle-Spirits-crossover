@@ -33,3 +33,9 @@ The supplied PDF is broader than this offline ruleset. Selected skills now offer
 4. Play a match. Check first-turn skip, core depletion confirmation, Flash passes, blocking, equal BP, concede and result rewards.
 5. Buy a pack and verify the BC balance falls by 300 once. Check foil highlights and persistence after restarting.
 6. Validate the project and build Windows x64 using the Crossover menu. Record the Editor log and any failing interaction.
+
+## Checklist follow-up
+
+See [Checklist33.md](Checklist33.md) for each interaction and [QA_VALIDATION.json](QA_VALIDATION.json) for current results. Earlier Windows logs predate this patch. The updated smoke path exercises deck style, signature replay, all sound-test buttons, collection finish and league profiles. It cannot judge rendered quality, volume or timing.
+
+Run `python Tools/Tests/verify_media.py --require-movies` after restoring movies, or pass `--movie-dir PATH` for a separate folder containing the 42 MP4 files. The verifier uses the project's manifest. Run `python Tools/Media/club_sfx.py` for the nine SFX. The simulation includes a synthetic three-level Spirit. The supplied two-level cards are unchanged.

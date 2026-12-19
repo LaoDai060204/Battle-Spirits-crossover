@@ -28,7 +28,7 @@ namespace BattleSpiritsCrossover {
   void Emit(DuelCue cue,Vector2 at,Color team,Vector2? target=null){
    var style=effects.Profile(cue);
    if(!style)return;
-   effects.Play(cue,at,target??at,team,Get("fast")==1);
+   effects.Play(cue,at,target??at,team,Get("pace",1)==2);
    if(style.volume<=0)return;
    float level=Mathf.Clamp01(style.volume);
    switch(cue){
@@ -54,7 +54,7 @@ namespace BattleSpiritsCrossover {
    int amount=Mathf.Min(8,Mathf.Abs(delta));
    for(int i=0;i<amount&&sequence==coreSequence&&page=="Battle";i++){
     PlayCue(ClubCue.Core,.53f,delta>0?1+.12f*(before+i):.92f-.04f*i);
-    effects.Play(DuelCue.Buff,at,at,delta>0?Teal:Red,Get("fast")==1);
+    effects.Play(DuelCue.Buff,at,at,delta>0?Teal:Red,Get("pace",1)==2);
     if(i+1<amount)yield return new WaitForSecondsRealtime(.08f);
    }
   }
@@ -98,7 +98,7 @@ namespace BattleSpiritsCrossover {
     Emit(DuelCue.Attack,origin,mine?Teal:Red,TargetPoint(null,mine));
    }
    if(guarding!=duel.blocker&&duel.blocker!=null&&locations.TryGetValue(duel.blocker,out var block))
-    {Speak(duel.other==duel.me?avatar:enemy,"guard");StartCoroutine(Deflect(duel.blocker.id,block,Get("fast")==1?.32f:.62f));Emit(DuelCue.Guard,block,Teal);Signature(duel.blocker.id,block,duel.other==duel.bot,.7f);}
+    {Speak(duel.other==duel.me?avatar:enemy,"guard");StartCoroutine(Deflect(duel.blocker.id,block,Get("pace",1)==2?.32f:.62f));Emit(DuelCue.Guard,block,Teal);Signature(duel.blocker.id,block,duel.other==duel.bot,.7f);}
    if(highlight!=focus&&focus!=null&&locations.TryGetValue(focus,out var selected))
     Emit(DuelCue.Highlight,selected,Gold);
    aimed=duel.pending;guarding=duel.blocker;highlight=focus;

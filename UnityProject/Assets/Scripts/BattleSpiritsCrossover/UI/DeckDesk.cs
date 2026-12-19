@@ -42,7 +42,8 @@ namespace BattleSpiritsCrossover {
     pick=id;var c=db.cards[id];name.text=c.title;var tex=CardImage(id);image.texture=tex;
     image.rectTransform.sizeDelta=new Vector2(519f*tex.width/tex.height,519);
     stats.text="COST "+c.cost+"    /    "+c.kind+"   x"+Owned(id)+"\n"+
-     (c.bp>0?"Lv1  "+c.bp+" BP      Lv2  "+c.high+" BP\n":"")+
+     (c.bp>0?"<color=#2BE4FF>Lv1</color>    1 CORE      "+c.bp+" BP\n<color=#FFC94A>Lv2</color>    "+c.level+" CORES    "+c.high+" BP\n":"")+
+     (c.HasLv3?"<color=#DAA4FF>Lv3</color>    "+c.lv3Cores+" CORES    "+c.lv3BP+" BP\n":"")+
      (c.kind=="Magic"?"<color=#FFC94A>FLASH</color>  ":"")+(c.SoulMagic?"<color=#2BE4FF>SOUL MAGIC</color>  ":"")+
      (!string.IsNullOrEmpty(c.clubSkill)?"<color=#DAA4FF>CLUB+</color>":"");
    }
@@ -67,6 +68,12 @@ namespace BattleSpiritsCrossover {
     void Scroll(int step){
      int to=CardRail.Index(currentPage+step,last+1);
      if(shelf)shelfPage=to;else deskPage=to;Refresh();
+    }
+    if(source.Length==0){
+     MediaLabel(root,shelf?"NO MATCHES":"EMPTY DECK",shelf?1355:768,384,400,55,Gold);
+     if(shelf)ActionKey(root,"RESET FILTERS",1355,471,315,()=>{
+      shade=4;mana=-1;typeFilter=word=shelfPage=0;ownedOnly=false;Refresh();
+     });
     }
     for(int j=0;j<count&&currentPage*count+j<source.Length;j++){
      int id=source[currentPage*count+j],x=(shelf?1186:492)+(j%cols)*110,y=(shelf?310:167)+j/cols*161;
