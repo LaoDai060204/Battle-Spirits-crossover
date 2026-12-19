@@ -4,12 +4,14 @@ namespace BattleSpiritsCrossover {
  public sealed partial class Arena {
   void ApplyEffect(Piece source,bool quick,Piece target,Piece[] group=null){
    if(duel.Actor!=duel.me)return;
-   bool ok=quick?duel.Flash(source,target):duel.Play(source,target,skipClub,group);
+   bool ok=false;
+   ResolveInput(()=>ok=quick?duel.Flash(source,target):duel.Play(source,target,skipClub,group),()=>{
    duel.me.keepSoul=false;
    if(ok){
-    payment=null;
+    undoCost=null;
     Close();CastFX(source);
    }else{CancelPayment();Close();Refresh();}
+   });
   }
   void TargetPage(Piece source,bool quick,List<Piece> targets,int offset){
    Close();var p=Panel();
@@ -38,7 +40,7 @@ namespace BattleSpiritsCrossover {
    ray.transform.SetAsLastSibling();
    if(offset>0)Btn("PREVIOUS",U("TargetPicker/Btn_PREVIOUS"),()=>TargetPage(source,quick,targets,offset-5),false,p);
    if(offset+5<targets.Count)Btn("NEXT",U("TargetPicker/Btn_NEXT"),()=>TargetPage(source,quick,targets,offset+5),false,p);
-   Txt(p,"Select the first target. Additional targets are automatic.",U("TargetPicker/Txt_Select_the_first_target_Ad"));
+   Txt(p,"Select a target. Further choices follow when needed.",U("TargetPicker/Txt_Select_the_first_target_Ad"));
   }
   System.Collections.IEnumerator TrackTarget(AttackPath ray,RectTransform parent){
    while(parent&&parent==modal&&ray){ray.destination=StagePointer();yield return null;}

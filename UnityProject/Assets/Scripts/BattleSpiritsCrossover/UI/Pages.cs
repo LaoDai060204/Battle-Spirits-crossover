@@ -196,7 +196,7 @@ public sealed partial class Arena {
  RectTransform Panel(){
   modal=views.Mount("Modal",root);
   Box(modal,U("Modal/Box"),new Color(0,.025f,.05f,.94f)).raycastTarget=true;
-  Btn("BACK",U("Modal/Btn_BACK"),()=>{CancelPayment();Close();},false,modal);return modal;
+  if(!choosing)Btn("BACK",U("Modal/Btn_BACK"),()=>{CancelPayment();Close();},false,modal);return modal;
  }
  void Close(){if(modal!=null){StopCinema();modal.gameObject.SetActive(false);Destroy(modal.gameObject);modal=null;if(page=="Edit")SetPlaymat(5,false);}}
 }

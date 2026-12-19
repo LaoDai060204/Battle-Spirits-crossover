@@ -137,7 +137,7 @@ namespace BattleSpiritsCrossover {
     var u=d.me.hand[(offset+i)%n];float x=1450-(limit-1-i)*inc;
     float a=i-(limit-1)*.5f;
     float y=(u==focus?637:714)+a*a*2;
-    if(viewing==null&&d.Actor==d.me&&(d.CanFlash(u)||Payable(u)))Img(root,glow,U("HandFan/Img_glow",x:x-54,y:y-60),Teal);
+    if(viewing==null&&d.Actor==d.me&&(FlashPayable(u)||Payable(u)))Img(root,glow,U("HandFan/Img_glow",x:x-54,y:y-60),Teal);
     var card=Face(root,u.id,U("HandFan/Face",x:x,y:y),false,()=>Choose(u));
     if(viewing==null&&!smoke){
      var pulse=card.GetComponent<Pulse>();

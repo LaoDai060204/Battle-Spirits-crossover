@@ -56,7 +56,7 @@ namespace BattleSpiritsCrossover {
    Txt(p,result,U("EffectPanel/Txt_result"));
    Txt(p,d.flash?"FLASH    /    "+(d.priority==d.me?"YOUR MOVE":"CPU"):d.window==2?"DEFENSE":"RESOLVING",U("EffectPanel/Txt_FLASH"),hue);
   }
-  Piece[] Options(bool blocking)=>blocking?duel.me.field.Where(duel.Ready).ToArray():duel.me.hand.Where(duel.CanFlash).Concat(duel.me.field.Where(duel.CanNest)).ToArray();
+  Piece[] Options(bool blocking)=>blocking?duel.me.field.Where(duel.Ready).ToArray():duel.me.hand.Where(FlashPayable).Concat(duel.me.field.Where(duel.CanNest)).ToArray();
   void Reactions(bool blocking){
    var list=Options(blocking);if(list.Length==0)return;
    candidate=CardRail.Index(candidate,list.Length);
@@ -88,7 +88,7 @@ namespace BattleSpiritsCrossover {
    var d=duel;
    void Commit(Piece target,bool skip){
     Close();
-    if(d.Declare(source,target,skip)){next=Time.unscaledTime+.6f;ClearPick();}
+    ResolveInput(()=>d.Declare(source,target,skip),()=>{next=Time.unscaledTime+.6f;ClearPick();});
    }
    if(!d.AttackOption(source)){Commit(null,false);return;}
    Close();var p=Panel();
@@ -131,7 +131,7 @@ namespace BattleSpiritsCrossover {
      var choice=u??list[CardRail.Index(candidate,list.Length)];
      if((!hideTray||u!=null)&&list.Contains(choice)){
       Btn(blocking?"CONFIRM BLOCK":"USE FLASH",U("Commands/Btn_CONFIRM_BLOCK"),()=>{
-       if(blocking){if(d.Defend(choice)){next=Time.unscaledTime+.42f;ClearPick();}}
+       if(blocking){ResolveInput(()=>d.Defend(choice),()=>{next=Time.unscaledTime+.42f;ClearPick();});}
        else if(d.CanNest(choice))PickOne("FLASH   /   Refresh an Armored Fish",d.NestTargets(choice),target=>{if(d.NestFlash(choice,target))ClearPick();});
        else AskEffect(choice,true);
       },true);
@@ -150,15 +150,14 @@ namespace BattleSpiritsCrossover {
     else if(u!=null&&!d.attack&&d.me.field.Contains(u)){
      if(d.ConversionTargets(u).Any())Btn("EX SYMBOL",U("Commands/Btn_RECYCLE"),()=>PickOne("ASTER   /   Convert a purple Spirit in Trash",d.ConversionTargets(u),target=>{if(d.ConvertSymbol(u,target))ClearPick();}),true);
      else if(d.CanRecycle(u))Btn("RECYCLE",U("Commands/Btn_RECYCLE"),()=>PickOne("RECYCLE   /   Send to deck bottom",d.ReefTargets(),target=>{if(d.Recycle(u,target))ClearPick();}),true);
-     else if(d.CanChange(u))Btn("F-CHANGE",U("Commands/Btn_RECYCLE"),()=>{if(d.ChangeForm(u))ClearPick();},true);
+     else if(d.CanChange(u))Btn("F-CHANGE",U("Commands/Btn_RECYCLE"),()=>ResolveInput(()=>d.ChangeForm(u),ClearPick),true);
      if(u.cores<u.card.MaxCores&&d.me.reserve>0)Btn("+ CORE",U("Commands/Btn_CORE"),()=>CoreOptions(u));
      if(u.cores>0)Btn(u.cores==u.card.Minimum?"RECALL":"- CORE",U("Commands/Btn_RECALL"),()=>RemoveCore(u));
     }else if(u!=null&&d.me.hand.Contains(u)){
      Txt(root,d.attack?"Main Step only":d.me.field.Count>=20&&u.card.kind!="Magic"?"Field full":"Need "+(d.me.Quote(u,false).fee+u.card.Minimum)+" cores",U("Commands/Txt_Main_Step_only"),Gold);
     }else if(u==null)Txt(root,d.attack?"Choose a ready Spirit":"Select a card or drag it to your field",U("Commands/Txt_Choose_a_ready_Spirit"));
     Btn(d.turn==1||d.attack?"END TURN":"ATTACK STEP",U("Commands/Btn_END_TURN"),()=>{
-     if(d.turn==1||d.attack)d.End();else d.attack=true;
-     next=Time.unscaledTime+.48f;ClearPick();
+     ResolveInput(()=>{if(d.turn==1||d.attack)d.End();else d.attack=true;},()=>{next=Time.unscaledTime+.48f;ClearPick();});
     },true);
    }else Txt(root,u==null?"RESOLVING":"Close card to resume",U("Commands/Txt_RESOLVING"),Teal);
   }
@@ -166,6 +165,12 @@ namespace BattleSpiritsCrossover {
    while(warning){warning.color=Color.Lerp(Red,White,.43f+.43f*Mathf.Sin(Time.unscaledTime*8));yield return null;}
   }
   void RemoveCore(Piece u){
+   if(u.cores>1&&duel.me.soulHost==u){
+    var panel=Panel();
+    MediaLabel(panel,"RETURN A CORE   /   "+u.card.title,800,302,1160,70,Gold);
+    ActionKey(panel,"ORDINARY CORE",800,437,456,()=>{duel.Core(u,-1,true);Close();Refresh();});
+    ActionKey(panel,"SOUL CORE",800,546,456,()=>{duel.Core(u,-1);Close();Refresh();},true);return;
+   }
    if(u.cores!=u.card.Minimum){duel.Core(u,-1);Refresh();return;}
    var p=Panel();var warn=Txt(p,"LAST CORE   /   Send "+u.card.title+" to Trash?",U("RemoveCore/Txt_Deplete"),Red);
    StartCoroutine(Blink(warn));

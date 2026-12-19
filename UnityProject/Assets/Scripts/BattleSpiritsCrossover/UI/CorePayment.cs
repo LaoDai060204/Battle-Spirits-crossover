@@ -3,35 +3,58 @@ using System.Collections.Generic;
 using UnityEngine;
 namespace BattleSpiritsCrossover {
  public sealed partial class Arena {
-  bool skipClub;
-  int Surplus()=>duel.me.SpareCores;
-  bool Payable(Piece u){
-   var d=duel;
-   return d.CanPlay(u)||!d.over&&!d.attack&&d.active==d.me&&d.me.hand.Contains(u)&&
-    (u.card.kind=="Magic"||d.me.field.Count<20)&&d.me.reserve+Surplus()>=d.me.Fee(u)+u.card.Minimum;
+  bool skipClub,choosing;
+  // Only the pure duel action can be retried. Never replay animation or bot UI callbacks.
+  void ResolveInput(System.Action operation,System.Action finished){
+   var command=duel.Interactive(operation);
+   void Show(){
+    if(command.Done){choosing=false;finished();return;}
+    choosing=true;
+    var request=command.Prompt;
+    var selection=new List<Piece>();
+    void Submit(){
+     Close();
+     if(!command.Answer(selection.ToArray()))throw new System.InvalidOperationException("Invalid effect choice");
+     Show();
+    }
+    if(request.yes!=null){
+     Close();var p=Panel();var unit=request.cards[0];
+     MediaLabel(p,request.title,800,142,1300,78,Gold);
+     Mini(p,unit.id,800,390,224);
+     MediaLabel(p,unit.card.title+"   /   "+request.labels[0],800,601,1240,62,White);
+     ActionKey(p,request.yes,570,712,410,()=>{selection.Add(unit);Submit();},true);
+     ActionKey(p,request.no,1030,712,410,Submit);
+    }else SelectCards(request.title,(request.display??request.cards).ToList(),selection,request.max,request.min,0,Submit,request);
+   }
+   Show();
   }
+  bool FlashPayable(Piece u)=>duel.flash&&duel.priority==duel.me&&u.card.kind=="Magic"&&duel.me.Affordable(u);
+  bool Payable(Piece u)=>!duel.over&&!duel.attack&&duel.active==duel.me&&
+    (u.card.kind=="Magic"||duel.me.field.Count<20)&&duel.me.Affordable(u);
   void AskEffect(Piece source,bool quick){
    if(quiz!=null)return;
-   if(duel.Actor!=duel.me||!(quick?duel.CanFlash(source):Payable(source))){Choose(source);return;}
+   if(duel.Actor!=duel.me||!(quick?FlashPayable(source):Payable(source))){Choose(source);return;}
    var pool=duel.me.Candidates(source).ToList();
    if(pool.Count>0){
     var chosen=duel.me.Suggested(source).ToList();
     SelectCards("SUCCESSION    /    Choose EX cards to remove",pool,chosen,source.card.reduce,0,0,()=>{
-     if(duel.me.SelectEx(source,chosen))ConfirmCost(source,quick,false);
+     if(duel.me.SelectEx(source,chosen))ConfirmCost(source,quick);
     });
-   }else ConfirmCost(source,quick,false);
+   }else ConfirmCost(source,quick);
   }
   // Keep physical copies separate even when two cards have the same code.
-  void SelectCards(string title,List<Piece> pool,List<Piece> chosen,int max,int min,int offset,System.Action done){
+  void SelectCards(string title,List<Piece> pool,List<Piece> chosen,int max,int min,int offset,System.Action done,Duel.Decision request=null){
    Close();var p=Panel();
    MediaLabel(p,title,800,122,1250,60,Gold);
-   MediaLabel(p,"SELECTED    "+chosen.Count+" / "+max+"      PAGE    "+(1+offset/6)+" / "+((pool.Count+5)/6),800,196,920,54,Teal);
-   void Redraw(int first)=>SelectCards(title,pool,chosen,max,min,first,done);
+   MediaLabel(p,(request?.ordered==true?"DRAW ORDER    ":"SELECTED    ")+chosen.Count+" / "+max+"      PAGE    "+(1+offset/6)+" / "+((pool.Count+5)/6),800,196,920,54,Teal);
+   void Redraw(int first)=>SelectCards(title,pool,chosen,max,min,first,done,request);
    for(int i=offset;i<Mathf.Min(offset+6,pool.Count);i++){
     int x=800+(i-offset)*232-(Mathf.Min(6,pool.Count-offset)-1)*116;
     var unit=pool[i];
     bool on=chosen.Contains(unit);
+    bool legal=request==null||request.cards.Contains(unit);
     void Toggle(){
+     if(!legal)return;
      if(!chosen.Remove(unit)){
       if(max==1)chosen.Clear();
       if(chosen.Count<max)chosen.Add(unit);
@@ -41,12 +64,18 @@ namespace BattleSpiritsCrossover {
     var face=Face(p,unit.id,U("TargetPicker/Face"),false,Toggle);
     PlaceUI(face,x,391,196,282);
     string side=duel.bot.field.Contains(unit)?"FOE":duel.me.field.Contains(unit)?"ALLY":duel.me.hand.Contains(unit)?"HAND":"TRASH";
+    if(request!=null)side=request.labels[i];
+    else if(side=="ALLY"||side=="FOE"){
+     var owner=side=="ALLY"?duel.me:duel.bot;
+     side+=" #"+(owner.field.IndexOf(unit)+1)+"   "+unit.cores+"C"+(owner.soulHost==unit?" (S)":"");
+    }else if(side=="TRASH")side+=" #"+(duel.me.trash.IndexOf(unit)+1);
     MediaLabel(p,side+"   "+unit.card.title,x,574,211,70,White);
-    ActionKey(p,on?"SELECTED":"CHOOSE",x,655,200,Toggle,on);
+    if(!legal)MediaLabel(p,"INELIGIBLE",x,655,196,48,Color.gray);
+    else ActionKey(p,on?"#"+(chosen.IndexOf(unit)+1)+"   UNDO":"CHOOSE",x,655,200,Toggle,on);
    }
    if(offset>0)ActionKey(p,"PREVIOUS",320,759,260,()=>Redraw(offset-6));
    if(offset+6<pool.Count)ActionKey(p,"NEXT",1280,759,260,()=>Redraw(offset+6));
-   if(chosen.Count>=min)ActionKey(p,chosen.Count==0?"CONTINUE WITHOUT":"CONTINUE",800,759,382,done,true);
+   if(chosen.Count>=min)ActionKey(p,chosen.Count==0&&max>0?"SKIP":"CONTINUE",800,759,382,done,true);
   }
   void PickOne(string title,IEnumerable<Piece> pool,System.Action<Piece> done){
    var chosen=new List<Piece>();
@@ -59,31 +88,61 @@ namespace BattleSpiritsCrossover {
    if(duel.me.reserve>1)ActionKey(p,"NORMAL CORE",800,426,460,()=>{Close();duel.Core(unit,1);Refresh();});
    ActionKey(p,unit.card.releaseLv2?"SOUL CORE    /    LV2":"SOUL CORE",800,538,460,()=>{Close();duel.PlaceSoul(unit);Refresh();},true);
   }
-  void ConfirmCost(Piece u,bool quick,bool useSoul){
-   Close();var p=Panel();var me=duel.me;
-   var (fee,borrow,keepSoul,forced,option)=me.Quote(u,quick,useSoul);
-   bool fromHost=me.CanPayFromHost(u)&&!keepSoul;
-   int need=(fromHost?0:fee)+u.card.Minimum;
-   MediaLabel(p,u.card.title,800,199,1200,84,Gold);
-   MediaLabel(p,"COST "+u.card.cost+"  >  "+fee+"     /     PLACE "+u.card.Minimum+" CORE",800,317,1110,64,White);
-   MediaLabel(p,fromHost?"SOUL CORE FROM FIELD   /   "+me.soulHost.card.title+(me.soulHost.cores==me.soulHost.card.Minimum?"   [DEPLETES]":""):"RESERVE "+(need-borrow)+"    +    SPARE FIELD CORES "+borrow,800,396,1060,50,Teal);
-   if(option)ActionKey(p,(useSoul?"[X]":"[ ]")+" USE SOUL CORE",800,495,454,()=>ConfirmCost(u,quick,!useSoul),useSoul);
-   else MediaLabel(p,forced?"SOUL CORE REQUIRED":"STANDARD CORES",800,494,747,56,forced?Gold:White);
-   if(u.card.inherit)MediaLabel(p,"SUCCESSION   /   "+me.ExCount(u)+" EX"+(u.skill=="ritenia"?"    TARGET UP TO "+me.RiteniaLimit(u)+" BP":""),800,254,1100,42,Teal);
-   if(need>me.reserve+(quick?0:Surplus())){
-    ActionKey(p,"INSUFFICIENT CORES   /   RESELECT",800,610,568,()=>{CancelPayment();Close();AskEffect(u,quick);});
-    return;
-   }
-   ActionKey(p,"CONFIRM",800,610,390,()=>{
-    Close();skipClub=false;
-    var returned=new List<Piece>();
-    foreach(var unit in me.field.ToArray()){
-     if(unit==me.soulHost)continue;
-     while(returned.Count<borrow&&unit.cores>unit.card.Minimum&&duel.Core(unit,-1))returned.Add(unit);
+  System.Action undoCost;
+  void ConfirmCost(Piece u,bool quick){
+   var me=duel.me;
+   var take=new int[me.field.Count];
+   var mode=SoulUse.Keep;
+   int place=u.card.Minimum;
+   if((me.soul||me.soulHost!=null)&&me.Price(u,mode)+place>=me.Available)
+    mode=me.Price(u,mode)>0?SoulUse.Pay:SoulUse.Place;
+   void Draw(int offset){
+    Close();var p=Panel();
+    int fee=me.Price(u,mode);
+    int remaining=fee+place-take.Sum()-(mode==SoulUse.Keep?0:1);
+    int regular=me.reserve-(me.soul?1:0);
+    bool legal=remaining>=0&&remaining<=regular&&(mode!=SoulUse.Pay||fee>0)&&(mode!=SoulUse.Place||place>0);
+    MediaLabel(p,u.card.title,800,94,1260,64,Gold);
+    string bonus=u.card.inherit?"   EX "+me.ExCount(u):"";
+    if(u.skill=="ritenia")bonus+="   /   MAX "+me.RiteniaLimit(u)+" BP";
+    MediaLabel(p,"COST "+u.card.cost+" > "+fee+"    PLACE "+place+bonus,800,159,1240,48,White);
+    MediaLabel(p,"ORDINARY CORES     RESERVE "+remaining+" / "+regular+"     FIELD "+take.Sum()+
+      (legal?"":remaining<0?"     REMOVE EXCESS":"     ADJUST CORES"),800,213,1260,46,legal?Teal:Gold);
+    if(me.soul||me.soulHost!=null){
+     string host=me.soul?"RESERVE":"FIELD #"+(me.field.IndexOf(me.soulHost)+1);
+     MediaLabel(p,"SOUL   /   "+host,325,286,330,55,Teal);
+     void Mode(string name,int x,SoulUse value)=>ActionKey(p,name,x,286,268,()=>{mode=value;Draw(offset);},mode==value);
+     Mode("KEEP",655,SoulUse.Keep);
+     if(me.Price(u,SoulUse.Pay)>0)Mode("PAY COST",953,SoulUse.Pay);
+     if(u.card.kind!="Magic")Mode("PLACE",1251,SoulUse.Place);
     }
-    payment=returned;
-    if(returned.Count!=borrow){CancelPayment();Notice("Insufficient spare cores");return;}
-    me.keepSoul=keepSoul;
+    if(u.card.kind!="Magic"){
+     if(place>u.card.Minimum)ActionKey(p,"- PLACE",542,359,228,()=>{place--;Draw(offset);});
+     MediaLabel(p,"ON CARD   "+place,800,359,230,52,White);
+     if(place<me.Available)ActionKey(p,"+ PLACE",1058,359,228,()=>{place++;Draw(offset);});
+    }
+    int count=Mathf.Min(4,me.field.Count-offset);
+    for(int j=0;j<count;j++){
+     int i=offset+j;var v=me.field[i];int x=800+(2*j-count+1)*170;
+     int available=v.cores-(me.soulHost==v?1:0);
+     bool depleted=v.cores-take[i]-(me.soulHost==v&&mode!=SoulUse.Keep?1:0)<v.card.Minimum;
+     Mini(p,v.id,x,483,100);
+     MediaLabel(p,"#"+(i+1)+"  "+v.card.title,x,581,320,54,White);
+     MediaLabel(p,"TAKE "+take[i]+" / "+available+(depleted?"   DEPLETES":""),x,630,316,44,depleted?Red:Teal);
+     if(take[i]>0)ActionKey(p,"-",x-64,691,115,()=>{take[i]--;Draw(offset);});
+     if(take[i]<available)ActionKey(p,"+",x+64,691,115,()=>{take[i]++;Draw(offset);});
+    }
+    if(offset>0)ActionKey(p,"PREVIOUS",270,777,244,()=>Draw(offset-4));
+    if(offset+4<me.field.Count)ActionKey(p,"NEXT",1300,777,244,()=>Draw(offset+4));
+    if(legal)ActionKey(p,"CONFIRM",800,777,390,()=>{
+     if(!me.StageCost(u,take,place,mode,out undoCost))return;
+     Close();skipClub=false;SelectEffect(u,quick);
+    },true);
+    else ActionKey(p,"RESET",800,777,390,()=>ConfirmCost(u,quick));
+   }
+   Draw(0);
+  }
+  void SelectEffect(Piece u,bool quick){
     var pool=quick?null:duel.GroupPool(u);
     if(pool!=null&&pool.Count>0){
      var chosen=new List<Piece>();
@@ -98,8 +157,9 @@ namespace BattleSpiritsCrossover {
      ActionKey(panel,"ON THIS SPIRIT",800,435,450,()=>ApplyEffect(u,false,u),true);
      ActionKey(panel,"IN RESERVE",800,545,450,()=>ApplyEffect(u,false,null));return;
     }
+    if(u.skill=="storm"){ApplyEffect(u,quick,null);return;}
     var choices=duel.Choices(u,quick);
-    if(keepSoul&&u.skill=="lum")choices.RemoveAll(x=>duel.bot.BP(x)>3000);
+    if(duel.me.keepSoul&&u.skill=="lum")choices.RemoveAll(x=>duel.bot.BP(x)>3000);
     if(u.skill=="aster"){
      Close();var panel=Panel();
      ActionKey(panel,"REVEAL THREE",800,403,452,()=>ApplyEffect(u,false,null),true);
@@ -108,15 +168,10 @@ namespace BattleSpiritsCrossover {
     bool optional=!quick&&(u.skill=="revive"||u.skill=="rush"||duel.clubPlus&&!string.IsNullOrEmpty(u.card.clubSkill))&&choices.Count>0;
     if(choices.Count>1||optional){TargetPage(u,quick,choices,0);return;}
     ApplyEffect(u,quick,choices.Count==1?choices[0]:null);
-   },true);
   }
-  List<Piece> payment;
   void CancelPayment(){
+   undoCost?.Invoke();undoCost=null;
    duel?.me?.ClearEx();
-   if(payment==null)return;
-   duel.me.keepSoul=false;
-   foreach(var unit in payment)duel.Core(unit,1);
-   payment=null;
   }
  }
 }

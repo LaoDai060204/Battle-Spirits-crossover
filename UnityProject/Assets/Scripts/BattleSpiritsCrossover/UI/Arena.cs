@@ -125,6 +125,7 @@ public sealed partial class Arena:MonoBehaviour {
   return hits.Count==0||hits[0].gameObject.GetComponentInParent<Pulse>()?.right==null;
  }
  void Back(){
+  if(choosing)return;
   if(viewing!=null){ExitReplay();return;}
   if(modal!=null){CancelPayment();Close();if(quiz!=null&&(duel.over||duel.turn!=3))Open("Story");return;}
   if(page=="Battle"){if(focus!=null){focus=null;Refresh();}else Pause();return;}

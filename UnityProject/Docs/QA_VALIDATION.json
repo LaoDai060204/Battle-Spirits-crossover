@@ -139,5 +139,22 @@
     },
     "unity": "6000.0.24f1 not run on this revision",
     "limitations": "CardRules.md"
+  },
+  "manual_decisions": {
+    "base_commit": "389901455a91c941acbfeadf2f8261a9c03c533f",
+    "date": "2026-12-19",
+    "card_checks": 230,
+    "interactive_payment_prints": 61,
+    "standalone_interactive_matches": 128,
+    "scripted_prompt_responses": 193,
+    "matches": 9600,
+    "profile_matches": 384,
+    "replay_frames": 1887,
+    "flash_plays": 6046,
+    "second_windows": 1375,
+    "static_prefabs": 42,
+    "static_bindings": 329,
+    "roslyn_with_reference_stubs": "passed, 58 runtime and 7 editor scripts",
+    "Unity_6000_0_24f1": "not run. Verify mouse selection, card order, Flash payment and effect prompts during combat on device."
   }
 }

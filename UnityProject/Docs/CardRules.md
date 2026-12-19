@@ -1,6 +1,15 @@
 # Kỹ năng lá bài • Unity 6000.0.24f1
 
-Chọn lá trong trận rồi bấm **Glossary** để xem mô tả kỹ năng đang áp dụng. Vào **Menu** để xem nhật ký. Khi dùng **Play**, kéo thẻ lên sân hoặc chọn **Use Flash**, nếu kỹ năng cho chọn mục tiêu và có nhiều lá hợp lệ thì chọn một lá trong bảng **Choose Target**. Back hủy trước khi trả phí. Một mục tiêu hợp lệ duy nhất được chọn tự động. Với hiệu ứng nhiều mục tiêu, game tự xử lý các lá tiếp theo.
+Chọn thẻ rồi bấm **Glossary** để xem hiệu ứng hoặc **Menu** để xem nhật ký. Khi nhiều bản sao cùng tên nằm trên sân, so số thứ tự và số Core. Ký hiệu (S) cho biết lá đang giữ Soul Core.
+
+## Chọn khi chơi trên máy
+
+- **PLAY / USE FLASH** mở bảng phí. Chọn EX trước nếu có. Dùng **KEEP** để giữ Soul Core, **PAY COST** để trả phí hoặc **PLACE** để đặt lên lá mới. Dùng **+ PLACE** và **- PLACE** để điều chỉnh số Core trên thẻ. Nút **+ / -** dưới từng lá chọn số Core thường lấy từ lá đó. Phần còn lại lấy từ Reserve. **DEPLETES** cảnh báo lá sẽ mất Core duy trì. Phí tính trước khi rút Core khỏi sân.
+- **BACK** hủy ở bước chuẩn bị. Khi hiệu ứng đã bắt đầu, người chơi phải giải quyết lựa chọn để tránh xem bài rồi hoàn tác. **SKIP** chỉ xuất hiện nếu có thể bỏ qua. Khi chỉ có một kết quả hợp lệ bắt buộc, game có thể giải quyết ngay.
+- **REVEAL** hiển thị các lá vừa lật. Lá không hợp lệ ghi **INELIGIBLE**. Sau khi chọn lá lên tay hoặc vào Trash, bấm các lá còn lại theo thứ tự rút mong muốn. Trong nhóm trả về đáy, #1 sẽ được rút trước, số cuối cùng nằm dưới cùng. Bấm lại lá đã chọn để bỏ chọn rồi xếp lại. Các lá vẫn nằm trong bộ được rút trước nhóm này.
+- Khi quy định người giữ Core lựa chọn, hộp thoại xuất hiện cả trong lượt bot nếu có hai cách trả. **INCLUDE SOUL** đưa Soul Core về Reserve, **ORDINARY ONLY** giữ Soul Core trên thẻ. Hiệu ứng chỉ định Core thường không cho phép lấy Soul Core.
+- Với triệu hồi tiếp theo, chọn nguồn Core cho từng lần trả hoặc đặt. **RESERVE** là lấy từ dự trữ, **ALLY** là lấy từ lá trên sân. Dùng **FINISH** khi đã đặt đủ. Nếu hiệu ứng có mục tiêu tiếp theo, chọn trong danh sách còn hợp lệ sau mỗi bước.
+- Xem [luật Standard](https://www.battlespirits.com/pdf/comprehensive-rules-standard.pdf) mục 9-3-2 và 11-1 đến 11-3. Ví dụ về quyền chọn và thứ tự bài có trong bản in 26RBS01-X06, 26RBS03-X04, 26RCB01-041 và 26RSD02-X01. Tra mã tại [CardAudit.json](CardAudit.json).
 
 ## Đối chiếu 61 bản in Standard ngày 19/12/2026
 
@@ -20,7 +29,7 @@ Chạy `python Tools/Tests/verify_card_prints.py` từ UnityProject để so b�
 - Dùng **+ CORE** để chọn Soul Core trên sân. True Release cho phép lên Lv2 bằng Soul Core. Soul Magic có thể trả bằng Soul Core trên sân khi có biểu tượng cùng màu. Xem cảnh báo DEPLETES nếu chuyển Core cuối cùng khỏi Spirit.
 - Chọn **F-CHANGE** trên Maximum Gamer đang kiệt sức để đổi sang Muteki từ tay. Para-DX có tùy chọn Cost 5 trong kiểm tra F-Change khi một bên còn tối đa 3 Life. Trong 61 mã hiện tại không có nguồn F-Change nhận Para-DX Cost 5. Hiệu ứng triệu hồi miễn phí bỏ qua Succession.
 - **REFRESH** của Deep Nest cho chọn Armored Fish trong cửa sổ Flash. Green Abyss cho chọn lá đưa xuống đáy bộ. Genm, Desperado, Duke và Deep Nest có bảng chọn nhiều mục tiêu. Với số lượng cố định, lấy đủ số có thể. Với giới hạn tối đa, được chọn 0.
-- Bot tự chọn cách trả và mục tiêu. Trong giao diện người chơi, một số lựa chọn phụ vẫn tự động, gồm thứ tự bài còn lại sau khi lật ba lá, trả Core thường trước Soul Core khi có thể và mục tiêu tiếp theo của một số hiệu ứng liên tiếp. Replay dùng ảnh chụp trạng thái và giữ danh sách OUT, không dùng để tiếp tục trận đang chơi.
+- Bot quyết định phần của mình. Người chơi quyết định phần của mình khi có nhiều phương án. Replay ghi trạng thái đã giải quyết, không phát lại từng lần bấm.
 
 ## Standard
 
@@ -47,7 +56,7 @@ Chạy `python Tools/Tests/verify_card_prints.py` từ UnityProject để so b�
 
 ## Phạm vi
 
-Luật được viết cho phiên bản offline. Các bước chọn bài từ đầu bộ, xếp thứ tự đáy bộ, hiệu ứng phụ, nhiều điều kiện tùy chọn và phản ứng của bot được tự động hóa. Một số nhóm được suy ra từ màu hoặc mã. EX, Succession, F Change, Super Unleash và một số điều kiện trên mặt bài chưa được mô phỏng đầy đủ. Việc thay chữ trong Catalog.json chỉ sửa mô tả. Logic nằm trong Scripts/Battle/Duel.cs và Scripts/Battle/CardEffects.cs.
+Bản offline áp dụng cho 61 mã trong bảng nguồn. Các hiệu ứng đồng thời được xét theo trình tự có sẵn trong lõi. Không có trình biên tập thứ tự toàn bộ chuỗi kích hoạt. Thay chữ trong Catalog chỉ đổi mô tả. Mã xử lý nằm trong Assets/Scripts/BattleSpiritsCrossover/Battle ở Duel.cs, CardEffects.cs và Decisions.cs.
 
 ## Club+ metadata
 

@@ -179,6 +179,100 @@ static class CardEffectChecks {
     (unit.card.kind=="Magic"?d.me.trash:d.me.field).Contains(unit)&&
     d.me.reserve>=0&&d.me.Spent>=0,"Print payment "+unit.card.code);
   }
+  // Human decisions suspend deterministic rules without paying twice or exposing a cancel route.
+  d=New();var searcher=U(28,0);d.me.hand.Add(searcher);
+  var copyA=U(26,0);var copyB=U(26,0);var miss=U(0,0);var nextCard=U(22,0);
+  d.me.deck.AddRange(new[]{copyA,miss,copyB,nextCard});
+  int records=d.history.Count;
+  var cmd=d.Interactive(()=>d.Play(searcher));
+  Check(!cmd.Done&&cmd.Prompt.display.Length==3&&cmd.Prompt.cards.Length==2&&!cmd.Answer(miss),"Show three, reject illegal pick");
+  Check(cmd.Answer(copyB)&&cmd.Prompt.ordered&&d.me.reserve==30&&d.history.Count==records,"No cost or log duplication while choosing");
+  Check(!cmd.Answer(miss,miss)&&!cmd.Answer(miss)&&!cmd.Answer(copyB,miss),"Reject repeated, missing and stale cards");
+  Check(cmd.Answer(miss,copyA)&&cmd.Done&&!cmd.Answer(copyB)&&d.me.hand.Single()==copyB&&d.me.deck.SequenceEqual(new[]{nextCard,miss,copyA}),"Exact physical copy and deck order");
+  Check(d.me.reserve==26&&d.me.field.Single()==searcher,"Single committed summon");
+  d=New();var ast=U(23,0);d.me.hand.Add(ast);var dark=U(14,0);var alt=U(41,0);d.me.deck.AddRange(new[]{dark,alt,miss});
+  x=Add(d.bot,7,2);y=Add(d.bot,0,2);
+  cmd=d.Interactive(()=>d.Play(ast));
+  Check(cmd.Answer(dark)&&cmd.Answer(alt,miss)&&cmd.Answer(x)&&cmd.Done&&x.cores==1&&y.cores==2&&d.me.trash.Single()==dark,"Discard, order, then choose drain target");
+  d=New();var feed=U(53,0);d.me.hand.Add(feed);d.me.deck.AddRange(new[]{copyA,copyB,miss});
+  cmd=d.Interactive(()=>d.Play(feed));
+  Check(cmd.Prompt.min==2&&cmd.Answer(copyB,copyA)&&cmd.Done&&d.me.deck.SequenceEqual(new[]{copyB,copyA})&&d.me.hand.Single()==miss,"Draw then bottom chosen pair");
+  d=New();x=Add(d.me,23,3);d.me.soul=false;d.me.soulHost=x;d.active=d.bot;d.other=d.me;
+  var bite=U(43,0);d.bot.hand.Add(bite);
+  cmd=d.Interactive(()=>d.Play(bite,x));
+  Check(!cmd.Done&&cmd.Answer(x)&&cmd.Done&&d.me.soul&&d.me.soulHost==null&&x.cores==1&&x.Level==1,"Core owner chooses Soul on opponent turn");
+  d=New();x=Add(d.me,23,3);d.me.soul=false;d.me.soulHost=x;d.active=d.bot;d.other=d.me;
+  bite=U(43,0);d.bot.hand.Add(bite);
+  cmd=d.Interactive(()=>d.Play(bite,x));
+  Check(cmd.Answer()&&cmd.Done&&d.me.soulHost==x&&x.Level==2&&x.cores==1,"Return ordinary cores only");
+  d=New();x=Add(d.me,23,3);d.me.soul=false;d.me.soulHost=x;
+  Check(d.Core(x,-1,true)&&x.cores==2&&d.me.soulHost==x,"Move ordinary core manually");
+  d=New();var storm=U(17,0);d.me.hand.Add(storm);x=Add(d.bot,0);y=Add(d.bot,0);var tiny=Add(d.bot,7);
+  cmd=d.Interactive(()=>d.Play(storm));
+  Check(cmd.Answer(x)&&!cmd.Answer(y)&&cmd.Answer()&&cmd.Done&&d.bot.trash.Single()==x&&d.bot.field.Contains(tiny),"Stop early within BP budget");
+  d=New();d.turn=3;d.attack=true;var hero=Add(d.me,37);x=Add(d.bot,7);y=Add(d.bot,0);
+  cmd=d.Interactive(()=>d.Declare(hero));
+  Check(cmd.Answer(x)&&cmd.Done&&d.bot.trash.Single()==x&&d.window==1&&hero.tired,"Manual attack trigger");
+  d=New();d.turn=3;d.attack=true;hero=Add(d.me,38,6);x=Add(d.me,26);
+  cmd=d.Interactive(()=>d.Declare(hero));
+  Check(cmd.Answer()&&cmd.Done&&!x.tired&&hero.tired,"Decline optional refresh");
+  d=New();var source=Add(d.me,0,1);var paid=U(21,0);d.me.hand.Add(paid);
+  Check(!d.me.StageCost(paid,new[]{2},1,SoulUse.Keep,out _)&&source.cores==1,"Reject excessive core withdrawal");
+  Check(d.me.StageCost(paid,new[]{1},2,SoulUse.Place,out var undo)&&d.me.Fee(paid)==5&&d.me.ExCount(paid)==0&&d.me.trash.Contains(source),"Lock reductions before depletion");
+  undo();Check(source.cores==1&&d.me.field.Single()==source&&d.me.reserve==29&&d.me.soul,"Rollback source on cancel");
+  Check(d.me.StageCost(paid,new[]{1},2,SoulUse.Place,out _)&&d.Play(paid)&&paid.cores==2&&d.me.soulHost==paid&&d.me.Spent==5&&d.me.removed.Count==0,"Pay from field and place Soul on summon");
+  d=New();x=Add(d.me,0,4);d.me.reserve=0;d.me.stock=4;d.me.soul=false;d.me.soulHost=x;
+  d.turn=3;d.attack=true;d.window=1;d.priority=d.me;d.pending=x;
+  var flashCard=U(58,0);d.me.hand.Add(flashCard);
+  Check(d.me.Affordable(flashCard)&&d.me.StageCost(flashCard,new[]{3},0,SoulUse.Keep,out _)&&d.Flash(flashCard,x)&&d.me.Spent==3&&x.cores==1&&x.boost==2000,"Flash paid entirely from field");
+  d=New();var rider=Add(d.me,34,2);rider.exhaustion=1;var muteki=U(38,0);d.me.hand.Add(muteki);
+  cmd=d.Interactive(()=>d.ChangeForm(rider));
+  Check(cmd.Answer(muteki)&&cmd.Answer()&&cmd.Done&&d.me.soulHost==muteki&&d.me.hand.Contains(rider),"F-Change Soul placement");
+  d=New();var free=U(24,0);d.me.hand.Add(free);d.me.keepSoul=true;var returning=U(15,0);d.me.trash.Add(returning);
+  x=Add(d.bot,0,2);y=Add(d.bot,1,2);
+  cmd=d.Interactive(()=>d.Play(free,returning));
+  Check(cmd.Answer(returning)&&cmd.Answer()&&cmd.Answer()&&cmd.Answer(y)&&cmd.Done&&y.cores==1&&x.cores==2,"Revived summon chooses placement and target");
+  d=New();x=Add(d.me,7);d.me.reserve=0;d.me.soul=false;d.me.soulHost=x;d.me.stock=1;
+  var saved=Duel.View(db,d.Snapshot());Check(saved.me.field.Single().holdsSoul,"Soul restored on replay");
+  for(int index=0;index<db.cards.Length;index++){
+   var trial=New();var unit=U(index,0);trial.me.hand.Add(unit);
+   trial.me.deck.AddRange(new[]{U(26,0),U(0,0),U(1,0)});
+   Add(trial.bot,7,2);Add(trial.bot,0,2);
+   bool stagedPayment=trial.me.StageCost(unit,Array.Empty<int>(),unit.card.Minimum,SoulUse.Keep,out _);
+   bool played=false;
+   var move=trial.Interactive(()=>played=trial.Play(unit));
+   int answers=0;
+   while(!move.Done){
+    var options=move.Prompt;
+    if(++answers>20||!move.Answer(options.cards.Reverse().Take(options.max).ToArray()))
+     throw new Exception("Print prompt "+unit.card.code);
+   }
+   Check(stagedPayment&&played&&!trial.me.Prepared(unit)&&trial.me.Spent==unit.card.cost+(unit.skill=="stock"?1:0),"Interactive payment "+unit.card.code);
+  }
+  int prompts=0;
+  for(int i=0;i<128;i++){
+   var game=new Duel(db,db.Recipe(i%4),db.Recipe(i/4%4),451+i);
+   for(int j=0;j<1000&&!game.over;j++){
+    var move=game.Interactive(()=>ClubBot.Act(game));
+    int guard=0;
+    while(!move.Done){
+     var request=move.Prompt;
+     int amount=request.min==0&&prompts%3==0?0:request.max;
+     var response=request.cards.Reverse().Take(amount).ToArray();
+     if(!move.Answer(response)||++guard>120)throw new Exception("Decision stall "+request.title);
+     prompts++;
+    }
+    foreach(var actor in new[]{game.me,game.bot}){
+     var physical=actor.hand.Concat(actor.deck).Concat(actor.field).Concat(actor.trash).Concat(actor.removed).ToArray();
+     if(physical.Length!=40||physical.Distinct().Count()!=40||actor.Spent<0||actor.reserve<0||
+        actor.field.Any(v=>v.cores<v.card.Minimum||v.holdsSoul!=(actor.soulHost==v))||
+        actor.soulHost!=null&&(actor.soul||!actor.field.Contains(actor.soulHost)))throw new Exception("Interactive state "+i);
+    }
+   }
+   if(!game.over)throw new Exception("Interactive timeout "+i);
+  }
+  Check(prompts>0,"Interactive matches exercised choices");
+  Console.WriteLine("128 interactive matches, "+prompts+" answered prompts");
   Console.WriteLine(passed+" isolated card effect checks passed");
  }
 }

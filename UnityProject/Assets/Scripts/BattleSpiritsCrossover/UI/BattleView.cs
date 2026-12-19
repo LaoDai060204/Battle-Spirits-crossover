@@ -116,7 +116,10 @@ public sealed partial class Arena {
   if(!skipScene)yield return Impact(dst,strike,block!=null,strike?(mine?Teal:Red):new Color(1,.25f,.95f));
   if(strike){
    int before=duel.other.life,power=duel.Power;
-   duel.Resolve();
+   bool finished=false;
+   busy=false;
+   ResolveInput(duel.Resolve,()=>{finished=true;busy=true;});
+   while(!finished)yield return null;
    if(mine){
     int hit=before-duel.other.life;peakDamage=Mathf.Max(peakDamage,hit);
     int score=power+hit*100000;if(score>bestPower){bestPower=score;mvp=u.id;}
@@ -136,20 +139,23 @@ public sealed partial class Arena {
   if(focus!=null||Time.unscaledTime<next)return;
   if(d.window==4){
    if(!d.active.field.Contains(d.pending)||d.blocker!=null&&!d.other.field.Contains(d.blocker)){
-    d.Resolve();Refresh();return;
+    ResolveInput(d.Resolve,()=>Refresh());return;
    }
    StartCoroutine(ShowMove(d.pending,true,d.blocker));return;
   }
   if(d.Actor==d.me){
-   if(d.flash&&!d.me.hand.Any(d.CanFlash)&&!d.me.field.Any(d.CanNest)){d.Pass();Refresh();}
+   if(d.flash&&!d.me.hand.Any(FlashPayable)&&!d.me.field.Any(d.CanNest)){d.Pass();Refresh();}
    else if(d.window==2&&!d.me.field.Any(d.Ready)){d.Defend(null);Refresh();}
    return;
   }
   var before=d.bot.hand.ToArray();
-  if(practiceRound||league||Get("expert",1)==1)ClubBot.Act(d,Profile(enemy));else d.Step();
+  bool expert=practiceRound||league||Get("expert",1)==1;
+  var style=expert?Profile(enemy):null;
+  ResolveInput(()=>{if(expert)ClubBot.Act(d,style);else d.Step();},()=>{
   var played=before.FirstOrDefault(v=>d.bot.field.Contains(v)||d.bot.trash.Contains(v));
   if(played!=null){CastFX(played);return;}
   next=Time.unscaledTime+(Get("fast")==1 ? 0.16f:.52f);focus=null;Refresh();
+  });
  }
  void Finish(){
   if(page!="Battle")return;

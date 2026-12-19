@@ -33,35 +33,67 @@ namespace BattleSpiritsCrossover {
    var shown=p.deck.Take(3).ToList();
    p.deck.RemoveRange(0,shown.Count);
    bool add=source.skill=="search";
-   var pick=shown.FirstOrDefault(x=>add?Ex(x)&&Fighter(x)&&x.card.title!=source.card.title:
+   var legal=shown.Where(x=>add?Ex(x)&&Fighter(x)&&x.card.title!=source.card.title:
     source.skill=="seek"?x.card.side==1:Fighter(x));
+   var pick=RevealPick(p,add?"REVEAL   /   Add a differently named EX-AID Spirit":"REVEAL   /   Choose one card to discard",shown,legal);
    if(pick!=null){
     shown.Remove(pick);
     (add?p.hand:p.trash).Add(pick);
     Report(source.card.title+"   "+(add?"add to hand: ":"discard: ")+pick.card.title);
    }
-   p.deck.AddRange(shown);
+   p.deck.AddRange(Pick(p,"REVEAL   /   Order remaining cards from first drawn to bottom",shown,shown.Count,shown.Count,true));
    Report("Reveal   "+shown.Count+" returned to deck bottom");
-   if(source.skill=="aster"&&pick!=null&&pick.card.Family("暗紫"))Drain(q,Target(q),1);
+   if(source.skill=="aster"&&pick!=null&&pick.card.Family("暗紫"))Drain(q,Aim(p,q,"ASTER   /   Return a core"),1);
   }
   static bool RevivalTarget(Piece x)=>Fighter(x)&&x.card.Family("暗紫")&&x.card.cost<=3;
   static int RevivalFee(Player p,Piece source,Piece x,int extraSymbols=0)=>source.card.freeRevival?0:
    Math.Max(0,x.card.cost-Math.Min(x.card.reduce,extraSymbols+p.field.Count(v=>v.card.side==x.card.side)));
+  // During a secondary summon the summoned card represents the reserve in the source picker.
+  void SecondarySummon(Player p,Player q,Piece unit,int fee){
+   if(Manual(p)){
+    void Transfer(bool place,int number){
+     string action=place?"PLACE CORE":"PAY "+number+" / "+fee;
+     var sources=p.field.Where(x=>x.cores>0).ToList();
+     if(p.reserve>0)sources.Insert(0,unit);
+     var from=sources.Count==1?sources[0]:command.Ask(new Decision{
+      title=action+"   /   Choose a source for "+unit.card.title,cards=sources.ToArray(),min=1,max=1,
+      labels=sources.Select(v=>v==unit?"RESERVE "+p.reserve+(p.soul?" (S)":""):Location(v)).ToArray()
+     })[0];
+     bool reserve=from==unit;
+     bool hasSoul=reserve?p.soul:p.soulHost==from;
+     bool soul=hasSoul&&((reserve?p.reserve:from.cores)==1||
+       Decide(p,from,"USE SOUL CORE?","SOUL CORE","ORDINARY CORE"));
+     if(soul){p.soul=false;p.soulHost=place?unit:null;}
+     if(reserve)p.reserve--;
+     else if(--from.cores<from.card.Minimum)p.Leave(from);
+     if(place)unit.cores++;
+    }
+    for(int i=1;i<=fee;i++)Transfer(false,i);
+    Transfer(true,1);
+    while(p.Available>0&&Decide(p,unit,"ON CARD: "+unit.cores+"   /   Place another core?","ADD CORE","FINISH"))
+     Transfer(true,unit.cores+1);
+   }else{
+    p.reserve-=fee+1;unit.cores=1;
+    if(p.reserve==0&&p.soul){p.soul=false;p.soulHost=unit;}
+   }
+   p.field.Add(unit);
+   Summon(p,q,unit);
+  }
   void Revive(Player p,Player q,Piece source,Piece choice=null){
-   if(p.reserve<=0||p.field.Count>=20)return;
-   var v=choice??p.trash.Where(x=>RevivalTarget(x)&&p.reserve>RevivalFee(p,source,x)).OrderByDescending(x=>x.card.cost).FirstOrDefault();
-   if(v==null||!RevivalTarget(v)||p.reserve<=RevivalFee(p,source,v)||!p.TakeTrash(v))return;
-   p.reserve-=RevivalFee(p,source,v);
-   p.field.Add(v);v.cores=1;p.reserve--;
-   if(p.reserve==0&&p.soul){p.soul=false;p.soulHost=v;}
+   int budget=Manual(p)?p.Available:p.reserve;
+   if(budget<=0||p.field.Count>=20)return;
+   var v=choice??One(p,"REVIVAL   /   Summon from Trash",p.trash.Where(x=>RevivalTarget(x)&&budget>RevivalFee(p,source,x)).OrderByDescending(x=>x.card.cost),true);
+   if(v==null||!RevivalTarget(v)||budget<=RevivalFee(p,source,v)||!p.TakeTrash(v))return;
    Report(v.card.title+"   Trash > Field");
-   Summon(p,q,v);
+   SecondarySummon(p,q,v,RevivalFee(p,source,v));
   }
   void Snipe(Player p,Player q,Piece triggering){
    if(!Ex(triggering))return;
    foreach(var sniper in p.field.Where(x=>x.skill=="snipe"&&x!=triggering&&Ready(x)).ToArray()){
-    var targets=q.field.Where(x=>Fighter(x)&&x.card.cost<=4).OrderByDescending(q.BP).Take(2).ToArray();
-    if(targets.Length==0||!p.field.Contains(sniper))break;
+    var eligible=q.field.Where(x=>Fighter(x)&&x.card.cost<=4).OrderByDescending(q.BP).ToArray();
+    if(eligible.Length==0||!p.field.Contains(sniper))break;
+    if(!Decide(p,sniper,"SNIPE   /   Exhaust this Spirit to destroy up to two eligible enemies?"))continue;
+    var targets=Pick(p,"SNIPE   /   Destroy enemy Spirits",eligible,2,2);
     EffectTap(p,sniper);Report(sniper.card.title+"   double shot");
     foreach(var target in targets)Kill(q,target);
    }
@@ -101,17 +133,15 @@ namespace BattleSpiritsCrossover {
    source.skill=="max"&&source.tired&&ChangeTarget(source)!=null;
   public bool ChangeForm(Piece source){
    if(!CanChange(source))return false;
-   var next=ChangeTarget(source);
+   var next=One(active,"F-CHANGE   /   Choose replacement",active.hand.Where(x=>Fighter(x)&&ChangeCostMatches(x,7)&&
+     x.card.title!=source.card.title&&x.card.title.Contains("Ex-Aid")));
    active.changed=true;
    active.Leave(source);
    active.trash.Remove(source);
    active.hand.Add(source);
    active.hand.Remove(next);
-   active.field.Add(next);
-   active.reserve--;next.cores=1;
-   if(active.soul&&active.reserve==0){active.soulHost=next;active.soul=false;}
    Report("F-Change   "+next.card.title);
-   Summon(active,other,next);
+   SecondarySummon(active,other,next,0);
    return true;
   }
   public IEnumerable<Piece> NestTargets(Piece source)=>active.field.Where(v=>v!=source&&v.tired&&Fish(v)).OrderByDescending(active.BP);
@@ -162,11 +192,13 @@ namespace BattleSpiritsCrossover {
     }
     switch(u.skill){
      case "shark":return new[]{u};
-     case "revive":return p.reserve>p.Fee(u)+1&&p.field.Count<19?p.trash.Where(x=>!p.WillRemove(u,x)&&RevivalTarget(x)&&p.reserve-p.Fee(u)-1>RevivalFee(p,u,x,1)):Enumerable.Empty<Piece>();
-     case "lum":return foes.Where(x=>q.BP(x)<=(p.soul&&p.Fee(u)>0?4000:3000));
+     case "revive":
+      int budget=(p.Prepared(u)?p.Available:p.reserve)-p.Fee(u);
+      return p.field.Count<19?p.trash.Where(x=>!p.WillRemove(u,x)&&RevivalTarget(x)&&budget-(p.Prepared(u)?0:p.Placed(u))>RevivalFee(p,u,x,1)):Enumerable.Empty<Piece>();
+     case "lum":return foes.Where(x=>q.BP(x)<=(p.PayingSoul(u)?4000:3000));
      case "ritenia":return foes.Where(x=>q.BP(x)<=p.RiteniaLimit(u));
-     case "strip":return foes.Where(x=>x.cores>1&&x.cores<=3);
-     case "nurse":return foes.Where(x=>x.cores>1);
+     case "strip":return foes.Where(x=>x.cores<=3);
+     case "nurse":return foes;
      case "rush":return foes.Where(x=>!x.tired&&x.card.cost<=4);
      case "daisy":case "bite":case "heavy":return foes;
      case "vortex":case "bubble":return foes.Where(x=>!x.tired);
