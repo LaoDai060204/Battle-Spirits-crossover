@@ -37,7 +37,10 @@ namespace BattleSpiritsCrossover {
   Texture2D Model(int id){
    var c=db.cards[id];
    if(!c.model)return null;
-   if(!models.TryGetValue(id,out var value))models[id]=value=Resources.Load<Texture2D>("BSC/Models/"+c.code);
+   if(!models.TryGetValue(id,out var value)){
+    value=Picture(c.code,"Platforms/StandaloneWindows64/MonsterCutin","Picture/Closeup");
+    models[id]=value=value?value:Resources.Load<Texture2D>("BSC/Models/"+c.code);
+   }
    return value;
   }
   Texture2D gate;

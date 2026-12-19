@@ -1,0 +1,309 @@
+{
+  "cards": [
+    {
+      "code": "26RBS01-003",
+      "effect": "No extra skill in Standard.",
+      "clubText": "Summon: one enemy Spirit loses 2000 BP this turn."
+    },
+    {
+      "code": "26RBS01-019",
+      "effect": "No extra skill in Standard.",
+      "clubText": "Summon: return a purple Spirit costing 2 or less from Trash to hand."
+    },
+    {
+      "code": "26RBS01-024",
+      "effect": "Summon a purple Spirit of cost 2 or less from Trash. Lv2 attack destroys an exhausted enemy of cost 3 or less.",
+      "clubText": ""
+    },
+    {
+      "code": "26RBS01-126",
+      "effect": "Destroy an enemy Spirit costing up to 5. After losing Life this turn, also destroy one costing up to 3.",
+      "clubText": ""
+    },
+    {
+      "code": "26RBS01-X03",
+      "effect": "Opponents must block if able. At Lv2, refresh after blocking against 5000 BP or less.",
+      "clubText": ""
+    },
+    {
+      "code": "26RBS01-X04",
+      "effect": "Reveal 3. Send a purple card to Trash and bottom the rest. Lv2 attack can repeat a revival effect.",
+      "clubText": ""
+    },
+    {
+      "code": "26RBS01-X06",
+      "effect": "Summon: remove one core from up to 3 enemy Spirits.",
+      "clubText": ""
+    },
+    {
+      "code": "26RBS02-002",
+      "effect": "No extra skill in Standard.",
+      "clubText": "Lv2 attack: gain 1000 BP for this turn."
+    },
+    {
+      "code": "26RBS02-033",
+      "effect": "Exhaust an enemy Spirit or heavily exhaust it if already exhausted. Lv2 can heavily exhaust at end of turn.",
+      "clubText": ""
+    },
+    {
+      "code": "26RBS02-034",
+      "effect": "Summon: gain a core from the Void. Lv2 destruction exhausts an enemy.",
+      "clubText": ""
+    },
+    {
+      "code": "26RBS02-087",
+      "effect": "A red Spirit gains 3000 BP per exhausted allied Spirit this turn. On a direct hit, destroy an enemy Nexus costing up to 4.",
+      "clubText": ""
+    },
+    {
+      "code": "26RBS02-X09",
+      "effect": "Once per turn on attack, exhaust a ready enemy and refresh this Spirit.",
+      "clubText": ""
+    },
+    {
+      "code": "26RBS03-004",
+      "effect": "Destroy a Spirit up to 3000 BP, or 4000 if paid with the Soul Core.",
+      "clubText": ""
+    },
+    {
+      "code": "26RBS03-009",
+      "effect": "Lv2: when defeated in combat, destroy the blocker if its cost is 6 or less.",
+      "clubText": ""
+    },
+    {
+      "code": "26RBS03-010",
+      "effect": "Draw 1 on summon.",
+      "clubText": ""
+    },
+    {
+      "code": "26RBS03-012",
+      "effect": "Reduce an enemy with 2 or 3 cores to 1 core.",
+      "clubText": ""
+    },
+    {
+      "code": "26RBS03-014",
+      "effect": "Draw 1 when destroyed. Lv2: purple attacks strip a core from an enemy costing up to 6, leaving at least 1.",
+      "clubText": ""
+    },
+    {
+      "code": "26RBS03-087",
+      "effect": "Destroy up to 3 enemy Spirits with combined BP up to 7000, or 10000 after losing Life this turn.",
+      "clubText": ""
+    },
+    {
+      "code": "26RBS03-089",
+      "effect": "Destroy a Spirit with exactly 1 core. Destroy a second after losing Life this turn.",
+      "clubText": ""
+    },
+    {
+      "code": "26RBS03-091",
+      "effect": "Exhaust a Spirit. During the enemy attack step, also exhaust a ready enemy costing up to 3.",
+      "clubText": ""
+    },
+    {
+      "code": "26RBS03-097",
+      "effect": "Destroy a Spirit costing up to 4, or 7 after losing Life this turn.",
+      "clubText": ""
+    },
+    {
+      "code": "26RBS03-X01",
+      "effect": "Summon: destroy an enemy Spirit of 4000 BP or less.",
+      "clubText": ""
+    },
+    {
+      "code": "26RBS03-X03",
+      "effect": "Attack: use a reserve Soul Core to refresh once per turn. Lv2 can deal 1 extra Life damage once per turn.",
+      "clubText": ""
+    },
+    {
+      "code": "26RBS03-X04",
+      "effect": "Reveal 3, discard a Spirit and bottom the rest. If purple, remove a core from an enemy.",
+      "clubText": ""
+    },
+    {
+      "code": "26RBS03-X05",
+      "effect": "Revive a purple Spirit of cost 3 or less. Lv2 block removes one ordinary core from the attacker.",
+      "clubText": ""
+    },
+    {
+      "code": "26RBS03-X06",
+      "effect": "Remove 1 core from 3 other Spirits, enemies first. Gain a core if any deplete. Lv2 attack strips excess ordinary cores.",
+      "clubText": ""
+    },
+    {
+      "code": "26RCB01-039",
+      "effect": "The first allied attack or block this turn counts as Lv2 for that battle.",
+      "clubText": ""
+    },
+    {
+      "code": "26RCB01-040",
+      "effect": "No extra skill in Standard.",
+      "clubText": "Summon: give another EX-AID Spirit 2000 BP this turn."
+    },
+    {
+      "code": "26RCB01-041",
+      "effect": "Reveal 3, add a differently named EX-AID Spirit to hand and return the rest to the bottom of your deck.",
+      "clubText": ""
+    },
+    {
+      "code": "26RCB01-043",
+      "effect": "The first allied attack or block this turn counts as Lv2 for that battle.",
+      "clubText": ""
+    },
+    {
+      "code": "26RCB01-044",
+      "effect": "No extra skill in Standard.",
+      "clubText": "Lv2 attack: destroy an exhausted enemy Spirit costing 3 or less."
+    },
+    {
+      "code": "26RCB01-046",
+      "effect": "Once per turn, a different EX-AID Spirit hitting Life lets you draw 2 and bottom 1.",
+      "clubText": ""
+    },
+    {
+      "code": "26RCB01-047",
+      "effect": "First attack or block counts as Lv2. Lv2 attack with another EX-AID Spirit draws 2 then bottoms 2.",
+      "clubText": ""
+    },
+    {
+      "code": "26RCB01-051",
+      "effect": "When another EX-AID Spirit attacks or blocks, exhaust this ready Spirit to destroy 2 enemies costing up to 4 each.",
+      "clubText": ""
+    },
+    {
+      "code": "26RCB01-052",
+      "effect": "Lv2 attack with another EX-AID Spirit destroys an enemy Spirit costing up to 3.",
+      "clubText": ""
+    },
+    {
+      "code": "26RCB01-060",
+      "effect": "Cycle up to 2 EX-AID cards on deployment. Lv2 end step refreshes an EX-AID Spirit.",
+      "clubText": ""
+    },
+    {
+      "code": "26RCB01-071",
+      "effect": "With only EX-AID units on your field, destroy a Spirit costing up to 3 plus your field count.",
+      "clubText": ""
+    },
+    {
+      "code": "26RCB01-X06",
+      "effect": "First attack or block counts as Lv2. Lv2 attack destroys a Spirit costing up to 5.",
+      "clubText": ""
+    },
+    {
+      "code": "26RCB01-X07",
+      "effect": "Immune to enemy Magic during attack steps if all allied Spirits are EX-AID. Lv2 can exhaust an ally to refresh.",
+      "clubText": ""
+    },
+    {
+      "code": "26RSD01-012",
+      "effect": "Main: destroy a non-Lv2 Nexus and recover a spent core if a red Spirit is exhausted. Flash: +3000 BP this turn.",
+      "clubText": ""
+    },
+    {
+      "code": "26RSD01-014",
+      "effect": "Destroy an enemy Spirit of up to 7000 BP, or 10000 after losing Life this turn.",
+      "clubText": ""
+    },
+    {
+      "code": "26RSD02-001",
+      "effect": "When destroyed, remove an ordinary core from an opposing Spirit.",
+      "clubText": ""
+    },
+    {
+      "code": "26RSD02-005",
+      "effect": "No extra skill in Standard.",
+      "clubText": "Summon: one enemy Spirit loses 3000 BP this turn."
+    },
+    {
+      "code": "26RSD02-014",
+      "effect": "Move 2 cores from an enemy Spirit to its reserve.",
+      "clubText": ""
+    },
+    {
+      "code": "26RSD02-X01",
+      "effect": "Reduce an enemy Spirit to 1 core. Lv2 attack removes a core and draws 1 if the target depletes.",
+      "clubText": ""
+    },
+    {
+      "code": "26RSD03-002",
+      "effect": "Place a core from the Void into your spent cores.",
+      "clubText": ""
+    },
+    {
+      "code": "26RSD03-003",
+      "effect": "Exhaust a ready enemy costing up to 4. Lv2: +2000 BP while attacking.",
+      "clubText": ""
+    },
+    {
+      "code": "26RSD03-005",
+      "effect": "No extra skill in Standard.",
+      "clubText": "Summon: refresh another exhausted green Spirit."
+    },
+    {
+      "code": "26RSD03-010",
+      "effect": "Armored Fish gain 1000 BP when attacking. Lv2 Main: bottom a Fish costing up to 4 to draw 1, once per turn.",
+      "clubText": ""
+    },
+    {
+      "code": "26RSD03-012",
+      "effect": "Main: bottom your remaining hand and draw as many cards as your opponent holds. Flash: +2000 BP this turn.",
+      "clubText": ""
+    },
+    {
+      "code": "26RSD03-013",
+      "effect": "Exhaust one ready opposing Spirit.",
+      "clubText": ""
+    },
+    {
+      "code": "26RSD03-014",
+      "effect": "Heavily exhaust an opposing Spirit.",
+      "clubText": ""
+    },
+    {
+      "code": "26RSD03-X02",
+      "effect": "Give up to 2 allied Armored Fish +3000 BP this turn. Lv2 attack can refresh another Fish once per turn.",
+      "clubText": ""
+    },
+    {
+      "code": "26RSD06-012",
+      "effect": "Main: draw 3, bottom 2. Flash: give a Spirit +3000 BP this turn.",
+      "clubText": ""
+    },
+    {
+      "code": "26RSD06-013",
+      "effect": "Destroy an enemy Spirit of cost 4 or less.",
+      "clubText": ""
+    },
+    {
+      "code": "26RSD09-001",
+      "effect": "Requires the Soul Core to attack.",
+      "clubText": ""
+    },
+    {
+      "code": "26RSD09-004",
+      "effect": "Gain 2000 BP while attacking. Lv2 attack draws 1 if holding 5 cards or fewer.",
+      "clubText": ""
+    },
+    {
+      "code": "26RSD09-011",
+      "effect": "Attacking red Spirits gain 2000 BP. Lv2 destruction destroys a Spirit of up to 5000 BP.",
+      "clubText": ""
+    },
+    {
+      "code": "26RSD09-012",
+      "effect": "Main: draw 2. Flash: give a Spirit +2000 BP this turn.",
+      "clubText": ""
+    },
+    {
+      "code": "26RSD10-003",
+      "effect": "Gain 1 reserve core from the Void.",
+      "clubText": ""
+    },
+    {
+      "code": "26RSD10-004",
+      "effect": "Lv2: +2000 BP while attacking.",
+      "clubText": ""
+    }
+  ]
+}

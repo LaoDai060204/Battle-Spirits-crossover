@@ -48,7 +48,7 @@ public sealed partial class Arena:MonoBehaviour {
   var clip=AudioClip.Create("Pulse",a.Length,1,44100,false);clip.SetData(a,0);return clip;
  }
  void Awake(){
-  BeginSmoke();
+  BeginSmoke();files=new ContentFiles();
   var cam=gameObject.AddComponent<Camera>();cam.clearFlags=CameraClearFlags.SolidColor;cam.backgroundColor=Color.black;
   gameObject.AddComponent<AudioListener>();audioOut=gameObject.AddComponent<AudioSource>();
   clickSample=Resources.Load<AudioClip>("BSC/Sfx/chipLay1");
@@ -64,21 +64,22 @@ public sealed partial class Arena:MonoBehaviour {
 #endif
   font=Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
   db=JsonUtility.FromJson<Catalog>(Resources.Load<TextAsset>("BSC/Catalog").text);
+  if(!smoke)files.ApplyLanguage(db);
   Texture2D Load(string n)=>Resources.Load<Texture2D>("BSC/"+n);
   skins=Load("Skins");toya=Load("Hero");
-  string[] files={"Hime","Rei","Shion","Akuto","Toya","Miyabi"};
-  for(int i=0;i<6;i++)actors[i]=Load("Actors/"+files[i]);
+  string[] actorFiles={"Hime","Rei","Shion","Akuto","Toya","Miyabi"};
+  for(int i=0;i<6;i++)actors[i]=Load("Actors/"+actorFiles[i]);
   plate=Paint(1536,256,(x,y)=>x<.105f*y||x>.895f+.105f*y?Color.clear:new Color(.78f+.22f*y,.78f+.22f*y,1,1));
   glow=Paint(384,384,(x,y)=>new Color(1,1,1,Mathf.Pow(Mathf.Max(0,1-2*Vector2.Distance(new Vector2(x,y),Vector2.one*.5f)),3)));
   cardTemplate=Resources.Load<GameObject>("BSC/CardView").GetComponent<RectTransform>();
 
   InitPlaymat();
-  fx=Node(stage,"FX",U("Overlay/Node_FX"));SetupEffects();
+  fx=Node(stage,"FX",U("Overlay/Node_FX"));SetupEffects();StartCoroutine(LoadSounds());
   curtain=Node(fx,"Page reveal",U("Overlay/Curtain")).GetComponent<StageLines>();
   curtain.gameObject.SetActive(false);
   decks=new[]{Read(0),Read(1),Read(2),Read(3)};side=Get("side");
  }
- void OnDestroy(){foreach(var texture in decodedPrints)if(texture)Destroy(texture);SpiritFigure.Release();foreach(var c in cinemaClips)if(c)Destroy(c);if(smoke)Application.logMessageReceived-=WatchErrors;foreach(var sting in stingers.Values)if(sting!=null)Destroy(sting);foreach(var audio in effectSounds.Values)if(audio!=null)Destroy(audio);foreach(var clip in tracks)if(clip!=null)Destroy(clip);ReleasePlaymat();foreach(UnityEngine.Object o in new UnityEngine.Object[]{gate,plate,glow,tick,boom})if(o!=null)Destroy(o);}
+ void OnDestroy(){foreach(var sound in looseSounds)if(sound)Destroy(sound);foreach(var texture in decodedPrints)if(texture)Destroy(texture);SpiritFigure.Release();foreach(var c in cinemaClips)if(c)Destroy(c);if(smoke)Application.logMessageReceived-=WatchErrors;foreach(var sting in stingers.Values)if(sting!=null)Destroy(sting);foreach(var audio in effectSounds.Values)if(audio!=null)Destroy(audio);foreach(var clip in tracks)if(clip!=null)Destroy(clip);ReleasePlaymat();foreach(UnityEngine.Object o in new UnityEngine.Object[]{gate,plate,glow,tick,boom})if(o!=null)Destroy(o);}
  void Start(){Open("Main");}
  void Update(){
   TickPlaymat();Mix();

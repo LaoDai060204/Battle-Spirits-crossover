@@ -41,6 +41,7 @@ namespace BattleSpiritsCrossover {
      if(item!=null&&item.Parse()&&!motifs.ContainsKey(item.code))motifs.Add(item.code,item);
      else Debug.LogWarning("Invalid card signature: "+item?.code);
     }
+    OverrideMotifs();
    }catch(System.ArgumentException e){Debug.LogWarning(e.Message);}
   }
   void Signature(int id,Vector2 at,bool top,float scale=1){

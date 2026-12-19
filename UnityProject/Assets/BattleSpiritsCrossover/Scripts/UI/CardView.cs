@@ -14,8 +14,10 @@ public sealed partial class Arena {
  string Title(int i)=>themes[i];
  int[] Read(int i){
   if(smoke)return db.Recipe(i);
+  var saved=files.Deck(db,i,"Deck");
+  if(saved!=null)return saved;
   var s=PlayerPrefs.GetString("club1.deck"+i,"").Select(c=>c-'0').ToArray();
-  return db.Legal(s)?s:db.Recipe(i);
+  return db.Legal(s)?s:(files.Deck(db,i,"Deck/Starter")??db.Recipe(i));
  }
  void Swap(){side=(side+1)%4;Set("side",side);Refresh();}
  // Keep user-replaced PNGs independent of the Editor's Library texture cache.
@@ -23,23 +25,9 @@ public sealed partial class Arena {
  Texture2D CardImage(int id){
   if(covers.TryGetValue(id,out var t)&&t)return t;
   string code=db.cards[id].code;
-  if(Application.isEditor){
-   string path=System.IO.Path.Combine(Application.dataPath,"BattleSpiritsCrossover/Resources/BSC/Cards",code+".png");
-   if(System.IO.File.Exists(path)){
-    var source=new Texture2D(2,2,TextureFormat.RGBA32,false,false);
-    try{
-     if(ImageConversion.LoadImage(source,System.IO.File.ReadAllBytes(path),true)){
-      source.name=code;source.filterMode=FilterMode.Bilinear;source.wrapMode=TextureWrapMode.Clamp;
-      decodedPrints.Add(source);
-      return covers[id]=source;
-     }
-     Debug.LogWarning("Cannot decode "+path+"; trying imported card.");
-    }catch(Exception e){
-     Debug.LogWarning("Card PNG "+code+" could not be read: "+e.Message);
-    }
-    Destroy(source);
-   }
-  }
+  t=Picture(code,"Picture/DIY","Picture/CardGenerated","Picture/Art");
+  if(!t&&Application.isEditor)t=Picture(code,"Assets/BattleSpiritsCrossover/Resources/BSC/Cards");
+  if(t)return covers[id]=t;
   t=Resources.Load<Texture2D>("BSC/Cards/"+code);
   if(t)return covers[id]=t;
   Debug.LogError("Missing card print: BSC/Cards/"+code+".png");
@@ -115,7 +103,7 @@ public sealed partial class Arena {
   var d=decks[side];int total=d.Sum();
   Txt(root,"DECK EDIT   /   "+total+" OF 60",U("Edit/Txt_DECK_EDIT"),Gold);
   Btn("FILTER   /   "+Title(filter),U("Edit/Btn_FILTER"),()=>{filter=(filter+1)%4;Refresh();});
-  Btn("RESET",U("Edit/Btn_RESET"),()=>{Checkpoint();decks[side]=db.Recipe(side);pick=keys[side];draftKey=pick;Refresh();});
+  Btn("RESET",U("Edit/Btn_RESET"),()=>{Checkpoint();decks[side]=files.Deck(db,side,"Deck/Starter")??db.Recipe(side);pick=keys[side];draftKey=pick;Refresh();});
   Btn("BACK",U("Edit/Btn_BACK"),Back);
   preview=null;
   detailLine=Txt(root,"",U("Edit/Txt"),Teal);
@@ -138,6 +126,9 @@ public sealed partial class Arena {
   Btn("SAVE   /   "+total+" CARDS",U("Edit/Btn_SAVE"),()=>{
    if(!db.Legal(d)){Txt(Panel(),"Use 40 to 60 cards, up to 3 copies each",U("Edit/Txt_Use_40_to_60_cards_up_to_3"));return;}
    Set("key"+side,draftKey>=0&&d[draftKey]>0?draftKey:Key());
+   if(!smoke&&!files.Write("Deck/"+DeckFile.Names[side]+".bscdeck",DeckFile.Encode(db,d))){
+    Txt(Panel(),"Cannot save deck. Check Deck folder permissions.",U("Edit/Txt_Use_40_to_60_cards_up_to_3"));return;
+   }
    PlayerPrefs.SetString("club1.deck"+side,string.Concat(d));Set("side",side);Open("DeckEditor");
   },true);
  }

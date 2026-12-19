@@ -1,0 +1,74 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using UnityEngine;
+using UnityEngine.Networking;
+
+namespace BattleSpiritsCrossover {
+ public sealed partial class Arena {
+  ContentFiles files;
+  readonly List<AudioClip> looseSounds=new List<AudioClip>();
+  [Serializable] class MatchLog {
+   public int seed,turn;
+   public string player,opponent,mode,result;
+   public string[] events;
+  }
+  MatchLog matchLog;
+  void BeginMatch(){
+   int seed=Environment.TickCount;
+   var a=Read(side);
+   var b=(!smoke?files.Deck(db,Rival,"Data/Windbot/Decks"):null)??db.Recipe(Rival);
+   duel=new Duel(db,a,b,seed);
+   matchLog=new MatchLog{seed=seed,player=DeckFile.Encode(db,a),opponent=DeckFile.Encode(db,b),
+    mode=story?"story":league?"league":Get("clubPlus")==1?"clubPlus":"free"};
+  }
+  void SaveMatch(){
+   if(smoke||matchLog==null||!files.Enabled("recordMatches"))return;
+   matchLog.turn=duel.turn;matchLog.result=won?"win":"loss";matchLog.events=duel.history.ToArray();
+   files.Write("replay/"+DateTime.UtcNow.ToString("yyyyMMdd-HHmmss-fff")+"-"+Guid.NewGuid().ToString("N")+".json",JsonUtility.ToJson(matchLog,true));
+   matchLog=null;
+  }
+  Texture2D Picture(string code,params string[] folders){
+   foreach(var folder in folders){
+    string path=files.PathOf(folder+"/"+code+".png");
+    if(!File.Exists(path))continue;
+    var source=new Texture2D(2,2,TextureFormat.RGBA32,false,false);
+    try{
+     if(new FileInfo(path).Length<=33554432&&ImageConversion.LoadImage(source,File.ReadAllBytes(path),true)){
+      source.name=code;source.filterMode=FilterMode.Bilinear;source.wrapMode=TextureWrapMode.Clamp;
+      decodedPrints.Add(source);
+      return source;
+     }
+     Debug.LogWarning("Invalid print "+path);
+    }catch(Exception e){Debug.LogWarning(path+" / "+e.Message);}
+    Destroy(source);
+   }
+   return null;
+  }
+  IEnumerator LoadSounds(){
+   if(smoke||!files.Enabled("externalSound"))yield break;
+   string[] keys={"chipLay1","cardSlide1","cardPlace1","cardFan1","chipsCollide1","chipsHandle2"};
+   Action<AudioClip>[] assign={c=>clickSample=c,c=>drawSample=c,c=>placement=c,c=>summonSample=c,c=>impactSample=c,c=>lifeSample=c};
+   for(int i=0;i<keys.Length;i++){
+    var path=files.PathOf("Sound/SFX/"+keys[i]+".ogg");
+    if(!File.Exists(path))continue;
+    using(var request=UnityWebRequestMultimedia.GetAudioClip(new Uri(path).AbsoluteUri,AudioType.OGGVORBIS)){
+     yield return request.SendWebRequest();
+     if(request.result!=UnityWebRequest.Result.Success){Debug.LogWarning(request.error);continue;}
+     var clip=DownloadHandlerAudioClip.GetContent(request);
+     if(clip){looseSounds.Add(clip);assign[i](clip);}
+    }
+   }
+  }
+  void OverrideMotifs(){
+   if(smoke)return;
+   foreach(string name in new[]{"specials/CardSignatures.json","expansions/Effects.json"}){
+    var book=files.Json<SignatureBook>(name);
+    if(book?.entries==null)continue;
+    foreach(var spec in book.entries)
+     if(spec!=null&&spec.Parse()&&motifs.ContainsKey(spec.code))motifs[spec.code]=spec;
+   }
+  }
+ }
+}

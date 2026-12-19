@@ -10,3 +10,9 @@
 /Tests/bin/
 /Tests/obj/
 /MotionHD/
+/obj/
+/Deck/*.bscdeck
+/replay/*.json
+*.tmp
+/Assets/SpiritExports*/
+/Assets/SpiritExports*.meta

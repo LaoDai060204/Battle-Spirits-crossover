@@ -11,7 +11,7 @@ public sealed partial class Arena {
   ClearEffects();arrivals.Clear();candidate=0;hideTray=flipped=showTerms=false;
   league=ladder;
   story=campaign;
-  duel=new Duel(db,Read(side),db.Recipe(Rival),System.Environment.TickCount);
+  BeginMatch();
   duel.clubPlus=!campaign&&!ladder&&Get("clubPlus")==1;
   offset=0;next=Time.unscaledTime+.4f;Open("Battle");
  }
@@ -128,6 +128,7 @@ public sealed partial class Arena {
  void Finish(){
   if(page!="Battle")return;
   won=duel.deckOut?duel.active==duel.bot:duel.me.life>0;
+  SaveMatch();
   Set(won?"wins":"losses",1+Get(won?"wins":"losses"));
   if(league&&won){
    Set("stage",(enemy+1)%6);

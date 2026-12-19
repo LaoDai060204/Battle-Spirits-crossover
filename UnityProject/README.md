@@ -77,3 +77,7 @@ The 42 stylized designs use manually specified colours and anatomy inspired by t
 Run **Crossover → Export 42 editable Spirit rigs** in Unity Editor to generate a fresh SpiritExports folder under Assets. Each subfolder contains a mesh, prefab with Animation component, and four legacy clips. Drag a prefab into a lit or unlit scene and use the Animation window to inspect Summon, Idle, Attack and Guard. Repeated exports create separate folders. These editable copies are independent of live battle data.
 
 The runtime uses the same recipes directly. To change them, edit Tools/Forge.py and run `python Tools/Forge.py` in UnityProject before reimport. This regenerates Resources/BSC/Figurines.txt (base64 gzip JSON, 13 rotation keys per bone per action). Keep the layout of the catalog or update the design order to match. No Blender, Python or network dependency at play time.
+
+## External project folders
+
+[Hướng dẫn cấu trúc và thay dữ liệu Battle Spirits](Docs/ThuMuc.md)
