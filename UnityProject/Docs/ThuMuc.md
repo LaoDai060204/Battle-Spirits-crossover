@@ -7,9 +7,9 @@ Mở UnityProject bằng Unity Hub. Trong Editor, thư mục gốc dữ liệu l
 | Assets/Scripts/BattleSpirits/Core/IO | Đọc cấu hình, giải mã deck, kiểm tra mã lá và ghi file qua bản tạm |
 | Assets/Scripts/BattleSpirits/Managers | Nạp PNG, OGG, hiệu ứng, deck bot và lưu nhật ký |
 | Assets/Scripts/BattleSpirits/Editor | Đóng gói dữ liệu mặc định sau khi build Windows x64 |
-| Assets/BattleSpiritsCrossover | Logic Duel, ClubBot, UI, prefab, shader và tài nguyên dự phòng. Giữ đường dẫn và GUID cũ |
+| Assets/Scripts/BattleSpiritsCrossover | Duel, ClubBot và UI. Xem [cấu trúc Assets và Data](Layout.md) |
 | Data/config.conf | locale chọn thư mục ngôn ngữ. Đặt externalSound hoặc recordMatches bằng 0 để tắt |
-| Data/pack/Catalog.json | Bản tham chiếu cho công cụ. Luật gốc nằm trong Assets/BattleSpiritsCrossover/Resources/BSC/Catalog.json |
+| Data/pack/Catalog.json | Bản tham chiếu cho công cụ. Luật gốc nằm trong Assets/Resources/BSC/Catalog.json |
 | Data/locales/en-US/cards.json | Văn bản effect và clubText theo mã thẻ, chưa dịch toàn bộ UI. Để trống một trường sẽ dùng nội dung tích hợp |
 | Deck | SAVE ghi bộ cá nhân. Thứ tự đọc là bộ cá nhân hợp lệ, PlayerPrefs cũ, Starter, công thức tích hợp |
 | Data/Windbot/Decks | Bốn bộ bài riêng của ClubBot. Bot không chạy engine Yu-Gi-Oh! |

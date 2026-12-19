@@ -1,4 +1,4 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net8.0</TargetFramework></PropertyGroup>
-  <ItemGroup><Compile Include="../Assets/Scripts/BattleSpirits/Core/IO/DeckFile.cs" /><Compile Include="../Tools/Tests/DeckFiles.cs" /><Compile Include="../Assets/BattleSpiritsCrossover/Scripts/Battle/*.cs" /><Compile Include="../Assets/BattleSpiritsCrossover/Scripts/AI/ClubBot.cs" Link="ClubBot.cs" /><Compile Include="../Assets/BattleSpiritsCrossover/Scripts/Audio/ClubScore.cs" Link="ClubScore.cs" /></ItemGroup>
+  <ItemGroup><Compile Include="../Assets/Scripts/BattleSpirits/Core/IO/DeckFile.cs" /><Compile Include="../Tools/Tests/DeckFiles.cs" /><Compile Include="../Assets/Scripts/BattleSpiritsCrossover/Battle/*.cs" /><Compile Include="../Assets/Scripts/BattleSpiritsCrossover/AI/ClubBot.cs" Link="ClubBot.cs" /><Compile Include="../Assets/Scripts/BattleSpiritsCrossover/Audio/ClubScore.cs" Link="ClubScore.cs" /></ItemGroup>
 </Project>

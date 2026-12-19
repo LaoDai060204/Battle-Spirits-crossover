@@ -22,8 +22,8 @@ Trong Project, mở **Assets/AssetBundles/Duel/Effects** rồi chọn một tệ
 
 ## Tích hợp
 
-- **Assets/BattleSpiritsCrossover/Scripts/Effect** chứa lớp vẽ, cấu hình và phần nối với Arena. Thư mục Scripts/Audio phụ trách âm nhạc. [Nền thời gian thực](LivePlaymats.md) nằm trong Scripts/UI và Resources/BSC.
-- **Assets/BattleSpiritsCrossover/Resources/BSC/DuelEffects.asset** tham chiếu 12 cấu hình. Tên thư mục AssetBundles theo cách sắp xếp trong danh mục MDPro3. Dự án tải cấu hình qua Resources, không cần build bundle hay cài MDPro3.
+- **Assets/Scripts/BattleSpiritsCrossover/Effect** chứa lớp vẽ, cấu hình và phần nối với Arena. Thư mục Scripts/Audio phụ trách âm nhạc. [Nền thời gian thực](LivePlaymats.md) nằm trong Scripts/UI và Resources/BSC.
+- **Assets/Resources/BSC/DuelEffects.asset** tham chiếu 12 cấu hình. Tên thư mục AssetBundles theo cách sắp xếp trong danh mục MDPro3. Dự án tải cấu hình qua Resources, không cần build bundle hay cài MDPro3.
 - **Crossover → Effects → Check profiles** kiểm tra liên kết bị thiếu, trùng Cue hoặc thông số không hợp lệ.
 - Khi cập nhật, lấy toàn bộ commit cùng các tệp .meta. Chỉ sao chép một thư mục sẽ thiếu phần tích hợp trong UI.
 
@@ -31,7 +31,7 @@ Trong Project, mở **Assets/AssetBundles/Duel/Effects** rồi chọn một tệ
 
 Vào trận rồi mở **Menu → Effects → Card Effects**. Dùng Previous và Next để chọn lá, Replay để xem lại, General FX để về danh sách chung. Trận đấu tạm dừng khi xem. Hiệu ứng riêng là lớp hình ảnh và âm thanh bổ sung. Tên hiện trong cảnh cắt là tên hiệu ứng mỹ thuật, không thay đổi kỹ năng hay chỉ số của lá.
 
-Cấu hình nằm trong [CardSignatures.json](../Assets/BattleSpiritsCrossover/Resources/BSC/CardSignatures.json). Mỗi dòng khớp một mã trong Catalog.json, độc lập với thứ tự bộ bài. 42 Spirit, 16 Magic và 3 Nexus dùng 17 mẫu chuyển động. Spirit hiện hiệu ứng khi ra sân, đánh và chặn. Nexus hiện khi ra sân. Magic hiện khi dùng, ở giữa sân. Đòn tấn công hướng vào lá chặn hoặc chân dung đối thủ. Âm thanh ngắn được tạo từ kiểu hình, màu bộ bài và số chi tiết, sau đó lưu tạm trong bộ nhớ.
+Cấu hình nằm trong [CardSignatures.json](../Assets/Resources/BSC/CardSignatures.json). Mỗi dòng khớp một mã trong Catalog.json, độc lập với thứ tự bộ bài. 42 Spirit, 16 Magic và 3 Nexus dùng 17 mẫu chuyển động. Spirit hiện hiệu ứng khi ra sân, đánh và chặn. Nexus hiện khi ra sân. Magic hiện khi dùng, ở giữa sân. Đòn tấn công hướng vào lá chặn hoặc chân dung đối thủ. Âm thanh ngắn được tạo từ kiểu hình, màu bộ bài và số chi tiết, sau đó lưu tạm trong bộ nhớ.
 
 | Trường | Cách chỉnh |
 | --- | --- |
@@ -55,7 +55,7 @@ Trong **Free Battle → Menu → Effects**, chọn Summon, Attack, Guard hoặc 
 
 ### Khi thay ảnh Spirit
 
-Game đọc sẵn Resources/BSC/Reliefs.json. Chỉ khi thay đường viền của PNG trong Models hoặc thêm mã mới cần tạo lại dữ liệu. Tại UnityProject chạy hai lệnh sau với Python có sẵn trên máy.
+Game đọc sẵn Assets/Animation/Resources/BSC/Reliefs.json. Chỉ khi thay đường viền của PNG trong Models hoặc thêm mã mới cần tạo lại dữ liệu. Tại UnityProject chạy hai lệnh sau với Python có sẵn trên máy.
 
 ```powershell
 python -m pip install numpy scipy pillow

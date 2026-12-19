@@ -6,7 +6,7 @@ def load(path):return json.loads(read(path))
 def check(ok,msg):
     if not ok:raise ValueError(msg)
 cards=load('Data/pack/Catalog.json')['cards']
-check(cards==load('Assets/BattleSpiritsCrossover/Resources/BSC/Catalog.json')['cards'],'refresh Data/pack/Catalog.json')
+check(cards==load('Assets/Resources/BSC/Catalog.json')['cards'],'refresh Data/pack/Catalog.json')
 bycode={c['code']:c for c in cards}
 check(len(cards)==len(bycode),'duplicate code')
 for code,c in bycode.items():

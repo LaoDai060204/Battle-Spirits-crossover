@@ -6,7 +6,7 @@ Motion columns: entrance yaw, idle beats/min, strike, brace, dominant side.
 from pathlib import Path
 from math import sin,cos,pi
 import base64,gzip,json
-res=Path(__file__).resolve().parents[1]/'Assets/BattleSpiritsCrossover/Resources/BSC'
+res=Path(__file__).resolve().parents[1]/'Assets/Resources/BSC'
 designs="""003 hound comet 352468 ff5522 ffc84a -295 51 pounce roll 1
 019 hound bull 423441 eedbc4 9753ed 138 26 ram lower -1
 024 mage fairy 45bfdd c4eaff 8970ff 390 43 gust veil 1
@@ -322,5 +322,5 @@ if __name__=='__main__':
     for mode in range(4):
         assert len({tuple(tuple(b['keys'][39*mode:39*(mode+1)]) for b in r['bones']) for r in rigs})==42
     payload=json.dumps(dict(rigs=rigs),separators=(',',':')).encode()
-    (res/'Figurines.txt').write_text(base64.b64encode(gzip.compress(payload,mtime=0)).decode()+'\n')
+    (res.parents[1]/'Animation/Resources/BSC/Figurines.txt').write_text(base64.b64encode(gzip.compress(payload,mtime=0)).decode()+'\n')
     print(len(rigs),'rigs',sum(len(r['bones']) for r in rigs),'bones')

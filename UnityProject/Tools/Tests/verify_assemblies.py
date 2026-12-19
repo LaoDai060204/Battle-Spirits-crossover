@@ -5,7 +5,7 @@ from pathlib import Path
 
 root = Path(__file__).resolve().parents[2]
 assets = root / "Assets"
-sources = [assets / "BattleSpiritsCrossover/Scripts", assets / "Scripts/BattleSpirits"]
+sources = [assets / "Scripts/BattleSpiritsCrossover", assets / "Scripts/BattleSpirits"]
 runtime, editor = "BSC.Runtime", "BSC.Editor"
 parser = argparse.ArgumentParser(description=__doc__)
 mode = parser.add_mutually_exclusive_group()

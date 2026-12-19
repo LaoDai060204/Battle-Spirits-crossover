@@ -1,0 +1,28 @@
+{
+  "actors": [
+    {
+      "id": "Hime",
+      "name": "HIME"
+    },
+    {
+      "id": "Rei",
+      "name": "REI"
+    },
+    {
+      "id": "Shion",
+      "name": "SHION"
+    },
+    {
+      "id": "Akuto",
+      "name": "AKUTO"
+    },
+    {
+      "id": "Toya",
+      "name": "TOYA"
+    },
+    {
+      "id": "Miyabi",
+      "name": "MIYABI"
+    }
+  ]
+}

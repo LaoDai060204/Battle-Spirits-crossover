@@ -23,7 +23,7 @@ namespace BattleSpiritsCrossover {
    Silence();StartCoroutine(Say(who,cue,serial));
   }
   IEnumerator Say(int who,string cue,int ticket){
-   string name=names[who].Substring(0,1)+names[who].Substring(1).ToLowerInvariant();
+   string name=actorFiles[who];
    string folder="Sound/Voice/"+name+"/";
    string caption=files.Json<VoiceLines>(folder+"lines.json")?.Line(cue);
    string path=files.PathOf("Sound/CustomVoice/"+name+"/"+cue+".ogg");

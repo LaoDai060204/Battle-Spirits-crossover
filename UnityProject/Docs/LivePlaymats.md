@@ -14,7 +14,7 @@ Chỉ lớp nền dùng giới hạn này. Hình thẻ, chữ, nút và hiệu �
 
 ## Cách triển khai
 
-- Assets/BattleSpiritsCrossover/Resources/BSC/LivePlaymat.shader vẽ nền bằng GPU.
+- Assets/Shaders/Resources/BSC/LivePlaymat.shader vẽ nền bằng GPU.
 - Scripts/UI/LivePlaymat.cs dùng chung một RenderTexture, tạo AnimationClip cho quầng sáng và dừng chuyển động nền ở Static.
 - Scripts/UI/PlaymatDust.cs dùng Particle System mô phỏng hạt, tái sử dụng bộ đệm và đưa hạt lên Canvas qua một MaskableGraphic.
 - Để kiểm tra trên laptop, chuyển qua ba mức, vào trận, mở xem thẻ và trở lại menu. Dùng Profiler so sánh thời gian GPU và bộ nhớ sau nhiều lần chuyển cảnh.

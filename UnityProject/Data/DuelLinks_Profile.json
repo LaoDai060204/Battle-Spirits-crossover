@@ -1,0 +1,34 @@
+{
+  "actors": [
+    {
+      "id": "Hime",
+      "deck": 3,
+      "voice": "Sound/Voice/Hime"
+    },
+    {
+      "id": "Rei",
+      "deck": 4,
+      "voice": "Sound/Voice/Rei"
+    },
+    {
+      "id": "Shion",
+      "deck": 1,
+      "voice": "Sound/Voice/Shion"
+    },
+    {
+      "id": "Akuto",
+      "deck": 2,
+      "voice": "Sound/Voice/Akuto"
+    },
+    {
+      "id": "Toya",
+      "deck": 1,
+      "voice": "Sound/Voice/Toya"
+    },
+    {
+      "id": "Miyabi",
+      "deck": 2,
+      "voice": "Sound/Voice/Miyabi"
+    }
+  ]
+}

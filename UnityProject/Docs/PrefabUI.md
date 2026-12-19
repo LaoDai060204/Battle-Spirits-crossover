@@ -1,6 +1,6 @@
 # Giao diện prefab cho Unity 6000.0.24f1
 
-Thư mục gốc là `Assets/BattleSpiritsCrossover/Resources/BSC`. Mở từng prefab bằng Prefab Mode. Các màn hình dùng chung Canvas 1600 × 900, căn giữa và giữ khung hình 16:9. Kích thước tham chiếu không giới hạn độ phân giải đầu ra.
+Thư mục gốc là `Assets/Prefabs/Resources/BSC`. Mở từng prefab bằng Prefab Mode. Các màn hình dùng chung Canvas 1600 × 900, căn giữa và giữ khung hình 16:9. Kích thước tham chiếu không giới hạn độ phân giải đầu ra.
 
 | Khu vực | Prefab chính |
 | --- | --- |

@@ -1,0 +1,62 @@
+code	kind	name
+26RBS01-003	Spirit	Scud Beast
+26RBS01-019	Spirit	Burukureiten
+26RBS01-024	Spirit	Spy Butterfly Papirioni
+26RBS01-126	Magic	Merciless Blow
+26RBS01-X03	Spirit	Varudigaiya, Roaring Wind
+26RBS01-X04	Spirit	Insect Noble Shi Rezen
+26RBS01-X06	Spirit	Duke Danpirion
+26RBS02-002	Spirit	Roppu=Yara
+26RBS02-033	Spirit	Daisy, the Mire Beckoner
+26RBS02-034	Spirit	Buzzsorn the Dismemberer
+26RBS02-087	Magic	Flame Summoning
+26RBS02-X09	Spirit	Leviaclan, the Sea God
+26RBS03-004	Spirit	LUMIUS
+26RBS03-009	Spirit	Nidori the Assassin
+26RBS03-010	Spirit	Gasha Hound
+26RBS03-012	Spirit	Garudi
+26RBS03-014	Spirit	Irurion
+26RBS03-087	Magic	Flame Storm
+26RBS03-089	Magic	Grand Theft
+26RBS03-091	Magic	Bubble Shield
+26RBS03-097	Magic	Sharp Thorn
+26RBS03-X01	Spirit	Ritenia, Crimson Bladeflower
+26RBS03-X03	Spirit	Zekuga, Infernal Phoenix
+26RBS03-X04	Spirit	Aster Bladeflower Rindorin
+26RBS03-X05	Spirit	Twilight Empress Kuramagurama
+26RBS03-X06	Spirit	Desperado of the Demon Realm's Seven Generals
+26RCB01-039	Spirit	Kamen Rider Snipe Shooting Gamer Level 2
+26RCB01-040	Spirit	Kamen Rider Lazer Bike Gamer Level 2
+26RCB01-041	Spirit	Kamen Rider Ex-Aid Action Gamer Level 2
+26RCB01-043	Spirit	Kamen Rider Snipe Hunter Shooting Gamer Level 5 (Full Dragon)
+26RCB01-044	Spirit	Kamen Rider Brave Quest Gamer Level 2
+26RCB01-046	Spirit	Kamen Rider Poppy Tokimeki Crisis Gamer Level X
+26RCB01-047	Spirit	Kamen Rider Brave Fantasy Gamer Level 50
+26RCB01-051	Spirit	Kamen Rider Snipe Simulation Gamer Level 50
+26RCB01-052	Spirit	Kamen Rider Ex-Aid Maximum Gamer Level 99
+26RCB01-060	Nexus	Genm Corporation
+26RCB01-071	Magic	Mighty Critical Strike
+26RCB01-X06	Spirit	Kamen Rider Para-DX Perfect Knock Out Gamer Level 99
+26RCB01-X07	Spirit	Kamen Rider Ex-Aid Muteki Gamer
+26RSD01-012	Magic	Break Claw
+26RSD01-014	Magic	Flame Hurricane
+26RSD02-001	Spirit	Sukurusu
+26RSD02-005	Spirit	Bugiruga
+26RSD02-014	Magic	Soul Bite
+26RSD02-X01	Spirit	Head Nurse Nefira
+26RSD03-002	Spirit	Puffer
+26RSD03-003	Spirit	Rashead
+26RSD03-005	Spirit	Mola Mola
+26RSD03-010	Nexus	The Innermost Depths: Green Abyss
+26RSD03-012	Magic	Hand Molt
+26RSD03-013	Magic	Vortex Shave
+26RSD03-014	Magic	Tentacle Attack
+26RSD03-X02	Spirit	Dantecreo, the Deep Nest
+26RSD06-012	Magic	Feeding Draw
+26RSD06-013	Magic	Stem Lance
+26RSD09-001	Spirit	Raraia
+26RSD09-004	Spirit	Farutekkusu
+26RSD09-011	Nexus	Gorge of Mighty Winds
+26RSD09-012	Magic	Blaze Draw
+26RSD10-003	Spirit	Sharky
+26RSD10-004	Spirit	Monocaul

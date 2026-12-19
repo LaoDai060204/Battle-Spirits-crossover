@@ -53,7 +53,7 @@ Story has three short chapters. Local League has six consecutive CPU opponents a
 
 The four starter recipes are original 40-card builds. Deck Builder accepts 40–60 cards and a maximum of three copies per name. Switch the filter to mix colors. Copy and import use a clipboard string of 61 digits in catalog order. Save explicitly. Back discards draft edits.
 
-* Assets/BattleSpiritsCrossover/Resources/BSC/Catalog.json holds names, costs, reductions, BP, level thresholds and effect keys. Keep its order stable for existing deck codes.
+* Assets/Resources/BSC/Catalog.json holds names, costs, reductions, BP, level thresholds and effect keys. Keep its order stable for existing deck codes.
 * Cards contains the 61 full English card faces. Models contains the supplied transparent art. The game uses matching filenames for 42 cards and displays the original card for the other 19. There is no face for model 26RBS03-022.
 * Actors contains the six individual portraits. The bundled Hero and Skins files come from Game Interface. The other mockups are design references, not clickable screenshots.
 * Docs/Rules.pdf is the supplied guide. See Docs/QA.md for differences from printed card rules.
@@ -63,7 +63,7 @@ The four starter recipes are original 40-card builds. Deck Builder accepts 40–
 In Unity choose **Crossover > Validate assets and simulate 320 matches**. To test the rules without Unity, install the .NET 8 SDK and run from UnityProject:
 
 ```sh
-dotnet run --project Tests/Simulation.csproj -- Assets/BattleSpiritsCrossover/Resources/BSC/Catalog.json
+dotnet run --project Tests/Simulation.csproj -- Assets/Resources/BSC/Catalog.json
 ```
 
 This build contains no online matchmaking or account backend. It has not been tested in Unity Play Mode or packaged as a Windows executable.
@@ -103,3 +103,5 @@ In the Editor, **Crossover → Check script assemblies** checks ownership alone.
 Outside Unity, `python Tools/Tests/verify_assemblies.py` checks the assembly
 definitions, references and direct package requirements. Its `--runtime` and
 `--editor` options list the two source sets for independent C# checks.
+
+[Assets và Data trên Unity 6000.0.24f1](Docs/Layout.md)

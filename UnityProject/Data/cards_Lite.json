@@ -1,0 +1,553 @@
+{
+  "cards": [
+    {
+      "code": "26RBS01-003",
+      "title": "Scud Beast",
+      "kind": "Spirit",
+      "side": 0,
+      "cost": 3,
+      "bp": 4000,
+      "model": true
+    },
+    {
+      "code": "26RBS01-019",
+      "title": "Burukureiten",
+      "kind": "Spirit",
+      "side": 1,
+      "cost": 3,
+      "bp": 4000,
+      "model": true
+    },
+    {
+      "code": "26RBS01-024",
+      "title": "Spy Butterfly Papirioni",
+      "kind": "Spirit",
+      "side": 1,
+      "cost": 5,
+      "bp": 5000,
+      "model": true
+    },
+    {
+      "code": "26RBS01-126",
+      "title": "Merciless Blow",
+      "kind": "Magic",
+      "side": 3,
+      "cost": 6,
+      "bp": 0,
+      "model": false
+    },
+    {
+      "code": "26RBS01-X03",
+      "title": "Varudigaiya, Roaring Wind",
+      "kind": "Spirit",
+      "side": 0,
+      "cost": 7,
+      "bp": 7000,
+      "model": true
+    },
+    {
+      "code": "26RBS01-X04",
+      "title": "Insect Noble Shi Rezen",
+      "kind": "Spirit",
+      "side": 1,
+      "cost": 4,
+      "bp": 4000,
+      "model": true
+    },
+    {
+      "code": "26RBS01-X06",
+      "title": "Duke Danpirion",
+      "kind": "Spirit",
+      "side": 1,
+      "cost": 8,
+      "bp": 8000,
+      "model": true
+    },
+    {
+      "code": "26RBS02-002",
+      "title": "Roppu=Yara",
+      "kind": "Spirit",
+      "side": 0,
+      "cost": 2,
+      "bp": 2000,
+      "model": true
+    },
+    {
+      "code": "26RBS02-033",
+      "title": "Daisy, the Mire Beckoner",
+      "kind": "Spirit",
+      "side": 2,
+      "cost": 6,
+      "bp": 5000,
+      "model": true
+    },
+    {
+      "code": "26RBS02-034",
+      "title": "Buzzsorn the Dismemberer",
+      "kind": "Spirit",
+      "side": 2,
+      "cost": 6,
+      "bp": 5000,
+      "model": true
+    },
+    {
+      "code": "26RBS02-087",
+      "title": "Flame Summoning",
+      "kind": "Magic",
+      "side": 0,
+      "cost": 4,
+      "bp": 0,
+      "model": false
+    },
+    {
+      "code": "26RBS02-X09",
+      "title": "Leviaclan, the Sea God",
+      "kind": "Spirit",
+      "side": 2,
+      "cost": 8,
+      "bp": 8000,
+      "model": true
+    },
+    {
+      "code": "26RBS03-004",
+      "title": "LUMIUS",
+      "kind": "Spirit",
+      "side": 0,
+      "cost": 4,
+      "bp": 4000,
+      "model": true
+    },
+    {
+      "code": "26RBS03-009",
+      "title": "Nidori the Assassin",
+      "kind": "Spirit",
+      "side": 1,
+      "cost": 2,
+      "bp": 2000,
+      "model": true
+    },
+    {
+      "code": "26RBS03-010",
+      "title": "Gasha Hound",
+      "kind": "Spirit",
+      "side": 1,
+      "cost": 3,
+      "bp": 1000,
+      "model": true
+    },
+    {
+      "code": "26RBS03-012",
+      "title": "Garudi",
+      "kind": "Spirit",
+      "side": 1,
+      "cost": 3,
+      "bp": 2000,
+      "model": true
+    },
+    {
+      "code": "26RBS03-014",
+      "title": "Irurion",
+      "kind": "Spirit",
+      "side": 1,
+      "cost": 4,
+      "bp": 3000,
+      "model": true
+    },
+    {
+      "code": "26RBS03-087",
+      "title": "Flame Storm",
+      "kind": "Magic",
+      "side": 0,
+      "cost": 6,
+      "bp": 0,
+      "model": false
+    },
+    {
+      "code": "26RBS03-089",
+      "title": "Grand Theft",
+      "kind": "Magic",
+      "side": 1,
+      "cost": 7,
+      "bp": 0,
+      "model": false
+    },
+    {
+      "code": "26RBS03-091",
+      "title": "Bubble Shield",
+      "kind": "Magic",
+      "side": 2,
+      "cost": 6,
+      "bp": 0,
+      "model": false
+    },
+    {
+      "code": "26RBS03-097",
+      "title": "Sharp Thorn",
+      "kind": "Magic",
+      "side": 3,
+      "cost": 5,
+      "bp": 0,
+      "model": false
+    },
+    {
+      "code": "26RBS03-X01",
+      "title": "Ritenia, Crimson Bladeflower",
+      "kind": "Spirit",
+      "side": 0,
+      "cost": 6,
+      "bp": 6000,
+      "model": true
+    },
+    {
+      "code": "26RBS03-X03",
+      "title": "Zekuga, Infernal Phoenix",
+      "kind": "Spirit",
+      "side": 0,
+      "cost": 7,
+      "bp": 8000,
+      "model": true
+    },
+    {
+      "code": "26RBS03-X04",
+      "title": "Aster Bladeflower Rindorin",
+      "kind": "Spirit",
+      "side": 1,
+      "cost": 5,
+      "bp": 4000,
+      "model": true
+    },
+    {
+      "code": "26RBS03-X05",
+      "title": "Twilight Empress Kuramagurama",
+      "kind": "Spirit",
+      "side": 1,
+      "cost": 7,
+      "bp": 6000,
+      "model": true
+    },
+    {
+      "code": "26RBS03-X06",
+      "title": "Desperado of the Demon Realm's Seven Generals",
+      "kind": "Spirit",
+      "side": 1,
+      "cost": 8,
+      "bp": 6000,
+      "model": true
+    },
+    {
+      "code": "26RCB01-039",
+      "title": "Kamen Rider Snipe Shooting Gamer Level 2",
+      "kind": "Spirit",
+      "side": 3,
+      "cost": 2,
+      "bp": 1000,
+      "model": true
+    },
+    {
+      "code": "26RCB01-040",
+      "title": "Kamen Rider Lazer Bike Gamer Level 2",
+      "kind": "Spirit",
+      "side": 3,
+      "cost": 2,
+      "bp": 2000,
+      "model": true
+    },
+    {
+      "code": "26RCB01-041",
+      "title": "Kamen Rider Ex-Aid Action Gamer Level 2",
+      "kind": "Spirit",
+      "side": 3,
+      "cost": 3,
+      "bp": 1000,
+      "model": true
+    },
+    {
+      "code": "26RCB01-043",
+      "title": "Kamen Rider Snipe Hunter Shooting Gamer Level 5 (Full Dragon)",
+      "kind": "Spirit",
+      "side": 3,
+      "cost": 3,
+      "bp": 3000,
+      "model": true
+    },
+    {
+      "code": "26RCB01-044",
+      "title": "Kamen Rider Brave Quest Gamer Level 2",
+      "kind": "Spirit",
+      "side": 3,
+      "cost": 3,
+      "bp": 4000,
+      "model": true
+    },
+    {
+      "code": "26RCB01-046",
+      "title": "Kamen Rider Poppy Tokimeki Crisis Gamer Level X",
+      "kind": "Spirit",
+      "side": 3,
+      "cost": 4,
+      "bp": 3000,
+      "model": true
+    },
+    {
+      "code": "26RCB01-047",
+      "title": "Kamen Rider Brave Fantasy Gamer Level 50",
+      "kind": "Spirit",
+      "side": 3,
+      "cost": 4,
+      "bp": 3000,
+      "model": true
+    },
+    {
+      "code": "26RCB01-051",
+      "title": "Kamen Rider Snipe Simulation Gamer Level 50",
+      "kind": "Spirit",
+      "side": 3,
+      "cost": 6,
+      "bp": 7000,
+      "model": true
+    },
+    {
+      "code": "26RCB01-052",
+      "title": "Kamen Rider Ex-Aid Maximum Gamer Level 99",
+      "kind": "Spirit",
+      "side": 3,
+      "cost": 6,
+      "bp": 6000,
+      "model": true
+    },
+    {
+      "code": "26RCB01-060",
+      "title": "Genm Corporation",
+      "kind": "Nexus",
+      "side": 3,
+      "cost": 4,
+      "bp": 0,
+      "model": false
+    },
+    {
+      "code": "26RCB01-071",
+      "title": "Mighty Critical Strike",
+      "kind": "Magic",
+      "side": 3,
+      "cost": 6,
+      "bp": 0,
+      "model": false
+    },
+    {
+      "code": "26RCB01-X06",
+      "title": "Kamen Rider Para-DX Perfect Knock Out Gamer Level 99",
+      "kind": "Spirit",
+      "side": 3,
+      "cost": 7,
+      "bp": 8000,
+      "model": true
+    },
+    {
+      "code": "26RCB01-X07",
+      "title": "Kamen Rider Ex-Aid Muteki Gamer",
+      "kind": "Spirit",
+      "side": 3,
+      "cost": 7,
+      "bp": 7000,
+      "model": true
+    },
+    {
+      "code": "26RSD01-012",
+      "title": "Break Claw",
+      "kind": "Magic",
+      "side": 0,
+      "cost": 3,
+      "bp": 0,
+      "model": false
+    },
+    {
+      "code": "26RSD01-014",
+      "title": "Flame Hurricane",
+      "kind": "Magic",
+      "side": 0,
+      "cost": 6,
+      "bp": 0,
+      "model": false
+    },
+    {
+      "code": "26RSD02-001",
+      "title": "Sukurusu",
+      "kind": "Spirit",
+      "side": 1,
+      "cost": 2,
+      "bp": 1000,
+      "model": true
+    },
+    {
+      "code": "26RSD02-005",
+      "title": "Bugiruga",
+      "kind": "Spirit",
+      "side": 1,
+      "cost": 4,
+      "bp": 5000,
+      "model": true
+    },
+    {
+      "code": "26RSD02-014",
+      "title": "Soul Bite",
+      "kind": "Magic",
+      "side": 1,
+      "cost": 6,
+      "bp": 0,
+      "model": false
+    },
+    {
+      "code": "26RSD02-X01",
+      "title": "Head Nurse Nefira",
+      "kind": "Spirit",
+      "side": 1,
+      "cost": 7,
+      "bp": 7000,
+      "model": true
+    },
+    {
+      "code": "26RSD03-002",
+      "title": "Puffer",
+      "kind": "Spirit",
+      "side": 2,
+      "cost": 3,
+      "bp": 2000,
+      "model": true
+    },
+    {
+      "code": "26RSD03-003",
+      "title": "Rashead",
+      "kind": "Spirit",
+      "side": 2,
+      "cost": 3,
+      "bp": 3000,
+      "model": true
+    },
+    {
+      "code": "26RSD03-005",
+      "title": "Mola Mola",
+      "kind": "Spirit",
+      "side": 2,
+      "cost": 4,
+      "bp": 5000,
+      "model": true
+    },
+    {
+      "code": "26RSD03-010",
+      "title": "The Innermost Depths: Green Abyss",
+      "kind": "Nexus",
+      "side": 2,
+      "cost": 3,
+      "bp": 0,
+      "model": false
+    },
+    {
+      "code": "26RSD03-012",
+      "title": "Hand Molt",
+      "kind": "Magic",
+      "side": 2,
+      "cost": 4,
+      "bp": 0,
+      "model": false
+    },
+    {
+      "code": "26RSD03-013",
+      "title": "Vortex Shave",
+      "kind": "Magic",
+      "side": 2,
+      "cost": 4,
+      "bp": 0,
+      "model": false
+    },
+    {
+      "code": "26RSD03-014",
+      "title": "Tentacle Attack",
+      "kind": "Magic",
+      "side": 2,
+      "cost": 6,
+      "bp": 0,
+      "model": false
+    },
+    {
+      "code": "26RSD03-X02",
+      "title": "Dantecreo, the Deep Nest",
+      "kind": "Spirit",
+      "side": 2,
+      "cost": 6,
+      "bp": 6000,
+      "model": true
+    },
+    {
+      "code": "26RSD06-012",
+      "title": "Feeding Draw",
+      "kind": "Magic",
+      "side": 3,
+      "cost": 3,
+      "bp": 0,
+      "model": false
+    },
+    {
+      "code": "26RSD06-013",
+      "title": "Stem Lance",
+      "kind": "Magic",
+      "side": 3,
+      "cost": 5,
+      "bp": 0,
+      "model": false
+    },
+    {
+      "code": "26RSD09-001",
+      "title": "Raraia",
+      "kind": "Spirit",
+      "side": 0,
+      "cost": 0,
+      "bp": 1000,
+      "model": true
+    },
+    {
+      "code": "26RSD09-004",
+      "title": "Farutekkusu",
+      "kind": "Spirit",
+      "side": 0,
+      "cost": 3,
+      "bp": 3000,
+      "model": true
+    },
+    {
+      "code": "26RSD09-011",
+      "title": "Gorge of Mighty Winds",
+      "kind": "Nexus",
+      "side": 0,
+      "cost": 4,
+      "bp": 0,
+      "model": false
+    },
+    {
+      "code": "26RSD09-012",
+      "title": "Blaze Draw",
+      "kind": "Magic",
+      "side": 0,
+      "cost": 4,
+      "bp": 0,
+      "model": false
+    },
+    {
+      "code": "26RSD10-003",
+      "title": "Sharky",
+      "kind": "Spirit",
+      "side": 2,
+      "cost": 3,
+      "bp": 2000,
+      "model": true
+    },
+    {
+      "code": "26RSD10-004",
+      "title": "Monocaul",
+      "kind": "Spirit",
+      "side": 2,
+      "cost": 3,
+      "bp": 3000,
+      "model": true
+    }
+  ]
+}

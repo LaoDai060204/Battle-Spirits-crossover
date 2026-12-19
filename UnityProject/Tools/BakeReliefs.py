@@ -6,11 +6,11 @@ import numpy as np
 from PIL import Image
 from scipy.ndimage import distance_transform_edt, gaussian_filter, map_coordinates
 
-root = Path(__file__).resolve().parents[1] / "Assets/BattleSpiritsCrossover/Resources/BSC"
+root = Path(__file__).resolve().parents[1] / "Assets/Resources/BSC"
 
 
 def sample(code):
-    with Image.open(root / "Models" / (code + ".png")) as image:
+    with Image.open(root.parents[1] / "Texture/Resources/BSC/Models" / (code + ".png")) as image:
         alpha = np.array(image.getchannel("A"))[::-1]
     # UV (0, 0) is the bottom left. The padded border closes silhouettes at the edges.
     mask = alpha[::4, ::4] > 70
@@ -30,7 +30,7 @@ if __name__ == "__main__":
     if not codes or len(codes) != len(set(codes)):
         raise ValueError("Invalid Spirit catalog")
     result = {"entries": [sample(code) for code in codes]}
-    output = root / "Reliefs.json"
+    output = root.parents[1] / "Animation/Resources/BSC/Reliefs.json"
     temporary = output.with_suffix(".json.tmp")
     temporary.write_bytes((json.dumps(result, indent=1) + "\n").encode("utf-8"))
     temporary.replace(output)

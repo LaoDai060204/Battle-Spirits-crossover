@@ -1,0 +1,163 @@
+using System;
+using System.Linq;
+using System.IO;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEditor.Compilation;
+using UnityEditor.Build.Reporting;
+using UnityEngine;
+
+namespace BattleSpiritsCrossover.EditorTools {
+public static class DuelChecks {
+ const string Boot="Assets/Scenes/Boot.unity";
+ static void Check(bool ok,string msg){if(!ok)throw new InvalidOperationException(msg);}
+ static readonly string[] SourceRoots={"Assets/Scripts/BattleSpiritsCrossover","Assets/Scripts/BattleSpirits"};
+ static string[] Sources()=>SourceRoots.SelectMany(dir=>Directory.GetFiles(dir,"*.cs",SearchOption.AllDirectories))
+  .Select(path=>path.Replace('\\','/')).ToArray();
+
+ // Query Unity's resolved assemblies, including asmref folders, instead of inferring
+ // references solely from directory names or a standalone C# compilation.
+ [MenuItem("Crossover/Check script assemblies")]
+ public static void CheckCompilation(){
+  VersionGuard.Require();
+  var paths=Sources();
+  foreach(var target in new[]{AssembliesType.Editor,AssembliesType.Player}){
+   var assemblies=CompilationPipeline.GetAssemblies(target);
+   foreach(var name in new[]{"BSC.Runtime","BSC.Editor"}){
+    var assembly=assemblies.SingleOrDefault(item=>item.name==name);
+    bool editorOnly=name=="BSC.Editor";
+    if(editorOnly&&target==AssembliesType.Player){
+     Check(assembly==null,"BSC.Editor must not be compiled into the player");
+     continue;
+    }
+    Check(assembly!=null,"Missing "+name+" for "+target);
+    var files=new System.Collections.Generic.HashSet<string>(
+     assembly.sourceFiles.Select(path=>Path.GetFullPath(path)),StringComparer.OrdinalIgnoreCase);
+    foreach(var path in paths){
+     bool expected=path.Contains("/Editor/")==editorOnly;
+     Check(files.Contains(Path.GetFullPath(path))==expected,target+" / "+name+" / "+path);
+    }
+   }
+  }
+  Debug.Log("BSC_ASSEMBLIES_OK "+paths.Length+" scripts / Unity "+Application.unityVersion);
+ }
+
+ [MenuItem("Crossover/Validate UI prefabs")]
+ public static void CheckLayouts(){
+  var layouts=Resources.LoadAll<GameObject>("BSC/UI").ToDictionary(x=>x.name);
+  foreach(var name in new[]{"MainMenu","CardView"}){
+   var asset=Resources.Load<GameObject>("BSC/"+name);
+   Check(asset!=null,name);
+   layouts.Add(name,asset);
+  }
+  foreach(var id in new[]{"Canvas","Modal","Story","FreeBattle","Ranked","DeckEditor","Edit","Shop","Battle","Result","Customization"})
+   Check(layouts.ContainsKey(id),"Missing screen "+id);
+  var canvas=layouts["Canvas"];
+  Check(canvas.GetComponent<UnityEngine.UI.CanvasScaler>()!=null&&canvas.GetComponent<UnityEngine.UI.GraphicRaycaster>()!=null,"Canvas components");
+  Check(canvas.transform.Find("Viewport")&&canvas.transform.Find("EventSystem"),"Canvas hierarchy");
+  var card=layouts["CardView"];
+  Check(card.transform.Find("Print")&&card.transform.Find("Border")&&card.GetComponentInChildren<Prism>(true),"CardView layers");
+  foreach(var asset in layouts.Values){
+   foreach(var part in asset.GetComponentsInChildren<Transform>(true)){
+    Check(GameObjectUtility.GetMonoBehavioursWithMissingScriptCount(part.gameObject)==0,asset.name+"/"+part.name+" missing script");
+    if(part.GetComponent<UnityEngine.UI.Graphic>())Check(part.GetComponent<CanvasRenderer>()!=null,asset.name+"/"+part.name+" renderer");
+    if(part.name.StartsWith("Btn_",StringComparison.Ordinal)||part.name=="Btn")
+     Check(part.GetComponent<MetalButton>()&&part.GetComponent<Pulse>()&&part.GetComponent<UnityEngine.UI.Button>()&&part.Find("Caption")&&part.Find("Caption").GetComponent<UnityEngine.UI.Text>(),asset.name+"/"+part.name+" button");
+   }
+  }
+  void CheckArt(string layout,string slot,StageLines.Surface kind){
+   var layer=layouts[layout].transform.Find(slot);
+   Check(layer&&layer.GetComponent<StageLines>()&&layer.GetComponent<StageLines>().surface==kind,layout+"/"+slot+" geometry");
+  }
+  CheckArt("MainMenu","Lights",StageLines.Surface.Menu);
+  CheckArt("DeckEditor","Lights",StageLines.Surface.Deck);
+  CheckArt("Edit","Lights",StageLines.Surface.Editor);
+  CheckArt("Battle","Lights",StageLines.Surface.Field);
+  CheckArt("Overlay","Curtain",StageLines.Surface.Curtain);
+  CheckArt("Chrome","Insignia",StageLines.Surface.Account);
+  Check(layouts["Hero"].GetComponentInChildren<PortraitBlend>(true)!=null,"Hero edge blend");
+  int count=0;
+  var binding=new System.Text.RegularExpressions.Regex(@"\bU\(""([A-Za-z0-9_]+)/([A-Za-z0-9_]+)""");
+  foreach(string path in Sources()){
+   foreach(System.Text.RegularExpressions.Match match in binding.Matches(File.ReadAllText(path))){
+    string id=match.Groups[1].Value,part=match.Groups[2].Value;
+    Check(layouts.TryGetValue(id,out var asset)&&asset.transform.Find(part)!=null,"Missing "+id+"/"+part);
+    count++;
+   }
+  }
+  Check(count>0,"No layout references");
+  Debug.Log("Checked "+layouts.Count+" prefabs and "+count+" UI references.");
+ }
+ [MenuItem("Crossover/Open start scene")]
+ public static void Open(){
+  if(EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())EditorSceneManager.OpenScene(Boot);
+ }
+ [MenuItem("Crossover/Validate assets and simulate 320 matches")]
+ public static void Run(){
+  CheckCompilation();
+  EffectValidation.Validate();
+  var shader=Resources.Load<Shader>("BSC/LivePlaymat");
+  Check(shader!=null&&!ShaderUtil.ShaderHasError(shader),"LivePlaymat shader");
+  CheckLayouts();
+  foreach(string sound in new[]{"cardFan1","cardSlide1","cardPlace1","chipLay1","chipsCollide1","chipsHandle2"}){
+   var clip=Resources.Load<AudioClip>("BSC/Sfx/"+sound);
+   Check(clip!=null&&clip.samples>0,sound);
+  }
+  var c=Resources.Load<TextAsset>("BSC/Catalog");
+  Check(c!=null,"Missing card catalog");
+  var db=JsonUtility.FromJson<Catalog>(c.text);
+  Check(db.cards.Length==61&&db.cards.Select(u=>u.code).Distinct().Count()==61,"Card database");
+  foreach(string id in new[]{"Actors/Hime","Actors/Rei","Actors/Toya","Actors/Miyabi","Actors/Akuto","Actors/Shion","Skins","Hero"})
+   Check(Resources.Load<Texture2D>("BSC/"+id)!=null,id);
+  var paint=Resources.Load<Shader>("BSC/Enamel");
+  Check(paint&&!ShaderUtil.ShaderHasError(paint),"Figure shader");
+  var rigs=FigureLibrary.Read().rigs.ToDictionary(x=>x.code);
+  Check(rigs.Count==db.cards.Count(x=>x.model),"Figure count");
+  foreach(var spirit in db.cards.Where(x=>x.model)){
+   var rig=rigs[spirit.code];
+   Check(rig.parts.Length%12==0&&rig.bpm>0,rig.code+" anatomy");
+   for(int j=0;j<rig.bones.Length;j++){
+    var joint=rig.bones[j];
+    Check((j==0?joint.parent==-1:joint.parent>=0&&joint.parent<j)&&joint.keys.Length==156,rig.code+" bone "+j);
+   }
+   var body=rig.Build();
+   Check(body.vertexCount>0&&body.bindposes.Length==rig.bones.Length&&body.boneWeights.Length==body.vertexCount,rig.code+" skin");
+   UnityEngine.Object.DestroyImmediate(body);
+  }
+  var samples=Resources.Load<TextAsset>("BSC/Reliefs");
+  Check(samples!=null,"Missing Spirit reliefs");
+  var heights=JsonUtility.FromJson<ReliefBook>(samples.text).Decode();
+  Check(heights.Count==db.cards.Count(x=>x.model),"Unexpected relief count");
+  Check(Resources.Load<GameObject>("BSC/UI/FieldSpirit").GetComponentInChildren<SpiritRelief>(true)!=null,"Missing SpiritRelief");
+  Check(Resources.Load<GameObject>("BSC/UI/SetupEffects").GetComponentInChildren<ClashLayer>(true)!=null,"Missing ClashLayer");
+  foreach(var card in db.cards){
+   if(card.model)Check(heights.ContainsKey(card.code),card.code+" height field");
+   Check(File.Exists("Assets/Texture/Resources/BSC/Cards/"+card.code+".png"),card.code);
+   if(card.model)Check(File.Exists("Assets/Texture/Resources/BSC/Models/"+card.code+".png"),card.code+" model");
+  }
+  for(int i=0;i<320;i++){
+   var d=new Duel(db,db.Recipe(i%4),db.Recipe(i/4%4),i);
+   for(int j=0;j<3000&&!d.over;j++){
+    if(i%2==0)ClubBot.Act(d);else d.Step();
+    foreach(var s in new[]{d.me,d.bot}){
+     Check(s.field.Count<=20&&s.Spent>=0&&s.reserve>=0,"State "+i);
+     Check(s.hand.Concat(s.deck).Concat(s.field).Concat(s.trash).Distinct().Count()==40,"Cards "+i);
+    }
+   }
+   Check(d.over,"Stalled match "+i);
+  }
+  Debug.Log("Crossover validated 61 cards, six actors and 320 CPU matches.");
+ }
+ [MenuItem("Crossover/Build Windows x64")]
+ public static void BuildWindows(){
+  VersionGuard.Require();
+  Run();
+  Check(BuildPipeline.IsBuildTargetSupported(BuildTargetGroup.Standalone,BuildTarget.StandaloneWindows64),"Install Windows Build Support");
+  var dest="Builds/Windows-"+DateTime.UtcNow.ToString("yyyyMMdd-HHmmss");
+  Directory.CreateDirectory(dest);
+  var report=BuildPipeline.BuildPlayer(new BuildPlayerOptions{scenes=new[]{Boot},locationPathName=dest+"/Crossover.exe",target=BuildTarget.StandaloneWindows64,options=BuildOptions.None});
+  Check(report.summary.result==BuildResult.Succeeded,"Build failed. Inspect the Unity Console.");
+  Debug.Log("Built "+dest);
+ }
+}
+}
