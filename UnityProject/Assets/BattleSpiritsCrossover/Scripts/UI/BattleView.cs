@@ -13,7 +13,7 @@ public sealed partial class Arena {
   story=campaign;
   BeginMatch();
   duel.clubPlus=!campaign&&!ladder&&Get("clubPlus")==1;
-  offset=0;next=Time.unscaledTime+.4f;Open("Battle");
+  offset=0;next=Time.unscaledTime+.4f;Open("Battle");Speak(avatar,"start");
  }
  int offset;
  void Choose(Piece u){
@@ -43,6 +43,7 @@ public sealed partial class Arena {
  IEnumerator ShowMove(Piece u,bool strike,Piece block){
   busy=true;audioOut.PlayOneShot(!strike&&placement?placement:boom,.75f);
   bool mine=strike?duel.active==duel.me:duel.me.field.Contains(u)||duel.me.trash.Contains(u);
+  if(!strike&&u.card.model)Speak(mine?avatar:enemy,"summon");
   var pane=Node(fx,"Cut-in",U("CutIn/Node_Cutin"));
   var strip=Img(pane,plate,U("CutIn/Img_plate"),mine?Teal:Red);
   Img(strip.transform,plate,U("CutIn/Img_plate__2"),Ink);
@@ -137,7 +138,7 @@ public sealed partial class Arena {
   if(won){
    Set("xp",Get("xp")+18);Set("bc",bc+200);Set("gold",gold+3000);
    if(story)Set("chapter",Mathf.Max(Get("chapter"),chapter+1));
-  }Open("Result");
+  }Open("Result");Speak(avatar,won?"win":"loss");
  }
  void Result(){
   Hero(avatar);Txt(root,won?"VICTORY":"DEFEAT",U("Result/Txt_VICTORY"),Gold);

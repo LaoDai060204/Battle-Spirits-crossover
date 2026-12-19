@@ -1,0 +1,64 @@
+using System;
+using System.Linq;
+using System.Collections.Generic;
+using System.IO;
+namespace BattleSpiritsCrossover {
+ [Serializable] public class ReplaySide {
+  public int life,stock,reserve,count,host;
+  public bool soul;
+  public string[] hand,field,trash,deck;
+  public int[] stats;
+  public static ReplaySide Capture(Player p){
+   string[] Codes(List<Piece> list)=>list.Select(x=>x.card.code).ToArray();
+   return new ReplaySide{life=p.life,stock=p.stock,reserve=p.reserve,count=p.count,soul=p.soul,
+    host=p.field.IndexOf(p.soulHost),hand=Codes(p.hand),field=Codes(p.field),deck=Codes(p.deck),trash=Codes(p.trash),
+    stats=p.field.SelectMany(x=>new[]{x.cores,x.boost,x.exhaustion}).ToArray()};
+  }
+  public Player Restore(Catalog db){
+   if(life>60||life< -60||field.Length>20||hand.Length+deck.Length+field.Length+trash.Length>60||
+     stats.Length!=field.Length*3||host< -1||host>=field.Length)throw new InvalidDataException("Invalid board");
+   List<Piece> Decode(string[] list)=>list.Select(code=>{
+    int id=Array.FindIndex(db.cards,c=>c.code==code);
+    if(id<0)throw new InvalidDataException("Unknown card "+code);
+    return new Piece{card=db.cards[id],id=id};
+   }).ToList();
+   var p=new Player{life=life,stock=stock,reserve=reserve,count=count,soul=soul,
+    hand=Decode(hand),field=Decode(field),deck=Decode(deck),trash=Decode(trash)};
+   if(host>=0)p.soulHost=p.field[host];
+   for(int i=0;i<field.Length;i++){
+    var u=p.field[i];u.cores=stats[3*i];u.boost=stats[3*i+1];u.exhaustion=stats[3*i+2];
+   }
+   return p;
+  }
+ }
+ [Serializable] public class ReplayFrame {
+  public ReplaySide mine,rival;
+  public int turn,window,attacker,guard;
+  public bool myTurn,myPriority,attack,firstAttack,firstBlock,clubPlus,deckOut;
+  public string message;
+ }
+ public partial class Duel {
+  private Duel(){}
+  // A Flash can destroy a combatant before the resolve window closes.
+  // Nonnegative indices address the field, -1 means none, -2 onwards address trash.
+  static int Slot(Player p,Piece u){
+   if(u==null)return -1;
+   int index=p.field.IndexOf(u);
+   return index>=0?index:-2-p.trash.IndexOf(u);
+  }
+  static Piece Locate(Player p,int index)=>index>=0?p.field[index]:index==-1?null:p.trash[-2-index];
+  public ReplayFrame Snapshot()=>new ReplayFrame{mine=ReplaySide.Capture(me),rival=ReplaySide.Capture(bot),
+   turn=turn,window=window,myTurn=active==me,myPriority=priority==me,attack=attack,clubPlus=clubPlus,
+   attacker=Slot(active,pending),guard=Slot(other,blocker),message=log,
+   firstAttack=firstAttack,firstBlock=firstBlock,deckOut=deckOut};
+  // A presentation snapshot is never resumed as a playable duel.
+  public static Duel View(Catalog catalog,ReplayFrame f){
+   var d=new Duel{me=f.mine.Restore(catalog),bot=f.rival.Restore(catalog),turn=f.turn,window=f.window,
+    firstAttack=f.firstAttack,firstBlock=f.firstBlock,attack=f.attack,log=f.message,clubPlus=f.clubPlus,deckOut=f.deckOut};
+   d.active=f.myTurn?d.me:d.bot;d.other=f.myTurn?d.bot:d.me;d.priority=f.myPriority?d.me:d.bot;
+   d.pending=Locate(d.active,f.attacker);
+   d.blocker=Locate(d.other,f.guard);
+   return d;
+  }
+ }
+}

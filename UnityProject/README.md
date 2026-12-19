@@ -81,3 +81,11 @@ The runtime uses the same recipes directly. To change them, edit Tools/Forge.py 
 ## External project folders
 
 [Hướng dẫn cấu trúc và thay dữ liệu Battle Spirits](Docs/ThuMuc.md)
+
+## Replay and duel media
+
+- [REPLAYS and demo](replay/README.md)
+- [Character voices and captions](Sound/Voice/README.md)
+- [Spirit summon movies](Video/Art/README.md)
+
+The Win64 publisher includes the demo and default media. Custom voices and personal recordings stay local.

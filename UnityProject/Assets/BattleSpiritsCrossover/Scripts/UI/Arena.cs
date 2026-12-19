@@ -79,7 +79,7 @@ public sealed partial class Arena:MonoBehaviour {
   curtain.gameObject.SetActive(false);
   decks=new[]{Read(0),Read(1),Read(2),Read(3)};side=Get("side");
  }
- void OnDestroy(){foreach(var sound in looseSounds)if(sound)Destroy(sound);foreach(var texture in decodedPrints)if(texture)Destroy(texture);SpiritFigure.Release();foreach(var c in cinemaClips)if(c)Destroy(c);if(smoke)Application.logMessageReceived-=WatchErrors;foreach(var sting in stingers.Values)if(sting!=null)Destroy(sting);foreach(var audio in effectSounds.Values)if(audio!=null)Destroy(audio);foreach(var clip in tracks)if(clip!=null)Destroy(clip);ReleasePlaymat();foreach(UnityEngine.Object o in new UnityEngine.Object[]{gate,plate,glow,tick,boom})if(o!=null)Destroy(o);}
+ void OnDestroy(){Silence();foreach(var sound in looseSounds)if(sound)Destroy(sound);foreach(var texture in decodedPrints)if(texture)Destroy(texture);SpiritFigure.Release();foreach(var c in cinemaClips)if(c)Destroy(c);if(smoke)Application.logMessageReceived-=WatchErrors;foreach(var sting in stingers.Values)if(sting!=null)Destroy(sting);foreach(var audio in effectSounds.Values)if(audio!=null)Destroy(audio);foreach(var clip in tracks)if(clip!=null)Destroy(clip);ReleasePlaymat();foreach(UnityEngine.Object o in new UnityEngine.Object[]{gate,plate,glow,tick,boom})if(o!=null)Destroy(o);}
  void Start(){Open("Main");}
  void Update(){
   TickPlaymat();Mix();
@@ -91,15 +91,18 @@ public sealed partial class Arena:MonoBehaviour {
 #else
   if(!busy&&(Input.GetMouseButtonDown(1)||Input.GetKeyDown(KeyCode.Escape)))Back();
 #endif
+  if(viewing!=null){if(playing&&Time.unscaledTime>=advanceAt)Jump(frameIndex+1);return;}
   if(page=="Battle"&&!busy&&modal==null)BotTick();
  }
  void Back(){
+  if(viewing!=null){ExitReplay();return;}
   if(modal!=null){Close();return;}
   if(page=="Battle"){if(focus!=null){focus=null;Refresh();}else Pause();return;}
   if(page=="Edit"){decks[side]=Read(side);Open("DeckEditor");return;}
   if(page!="Main")Open("Main");
  }
  void Open(string n){
+  Silence();
   if(n=="DeckEditor")decks[side]=Read(side);
   if(page=="Battle"&&n!="Battle")ClearEffects();
   bool changed=page!=n;page=n;born=Time.unscaledTime;focus=null;Refresh();

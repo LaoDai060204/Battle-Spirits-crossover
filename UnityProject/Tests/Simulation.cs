@@ -8,6 +8,7 @@ static class Simulation {
  static void Main(string[] args){
   var db=JsonSerializer.Deserialize<Catalog>(File.ReadAllText(args[0]),new JsonSerializerOptions{IncludeFields=true});
   CardEffectChecks.Run(db);
+  ReplayChecks.Run(db,args.Length==3&&args[1]=="--write-demo"?args[2]:null);
   DeckFiles.Verify(db,Path.GetFullPath(Path.Combine(Path.GetDirectoryName(Path.GetFullPath(args[0])),"../../../..")));
   var recipe=db.Recipe(0);
   Assert(db.cards.Length==61&&db.cards.Count(x=>x.model)==42,"art mapping");

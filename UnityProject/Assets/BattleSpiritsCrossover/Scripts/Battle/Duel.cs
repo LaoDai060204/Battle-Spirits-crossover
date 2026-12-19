@@ -31,6 +31,7 @@ public class Piece {
  public int Level=>high?2:1;
 }
 public class Player {
+ internal Player(){}
  public int life=5,stock=4,reserve=4,count;
  public bool soul=true,hurt,acted,phoenixHit,poppyDraw;
  public Piece soulHost;

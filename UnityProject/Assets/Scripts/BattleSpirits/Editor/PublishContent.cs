@@ -20,14 +20,21 @@ namespace BattleSpiritsCrossover.EditorTools {
     Directory.CreateDirectory(Path.GetDirectoryName(path));
     File.Copy(Path.Combine(root,file),path,true);
    }
-   foreach(string file in new[]{"Data/config.conf","Data/pack/Catalog.json","Data/locales/en-US/cards.json",
+   foreach(string file in new[]{"replay/Demo.json","Data/config.conf","Data/pack/Catalog.json","Data/locales/en-US/cards.json",
      "specials/CardSignatures.json","Platforms/StandaloneWindows64/MonsterCutin/index.json"})Copy(file);
    foreach(string name in DeckFile.Names){
     Copy("Deck/Starter/"+name+".bscdeck");
     Copy("Data/Windbot/Decks/"+name+".bscdeck");
    }
+   foreach(string actor in new[]{"Akuto","Hime","Miyabi","Rei","Shion","Toya"})
+    foreach(string clip in new[]{"start.ogg","summon.ogg","attack.ogg","guard.ogg","win.ogg","loss.ogg","lines.json"}){
+     string file="Sound/Voice/"+actor+"/"+clip;
+     if(File.Exists(Path.Combine(root,file)))Copy(file);
+    }
    var catalog=JsonUtility.FromJson<Catalog>(Resources.Load<TextAsset>("BSC/Catalog").text);
    foreach(var card in catalog.cards){
+    string movie="Video/Art/"+card.code+".mp4";
+    if(card.model&&File.Exists(Path.Combine(root,movie)))Copy(movie);
     Copy("Picture/Art/"+card.code+".png");
     if(card.model)Copy("Picture/Closeup/"+card.code+".png");
    }

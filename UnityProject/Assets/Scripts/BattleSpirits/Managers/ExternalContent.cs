@@ -10,7 +10,8 @@ namespace BattleSpiritsCrossover {
   ContentFiles files;
   readonly List<AudioClip> looseSounds=new List<AudioClip>();
   [Serializable] class MatchLog {
-   public int seed,turn;
+   public int seed,turn,hero,rival,version;
+   public List<ReplayFrame> frames=new List<ReplayFrame>();
    public string player,opponent,mode,result;
    public string[] events;
   }
@@ -20,11 +21,13 @@ namespace BattleSpiritsCrossover {
    var a=Read(side);
    var b=(!smoke?files.Deck(db,Rival,"Data/Windbot/Decks"):null)??db.Recipe(Rival);
    duel=new Duel(db,a,b,seed);
-   matchLog=new MatchLog{seed=seed,player=DeckFile.Encode(db,a),opponent=DeckFile.Encode(db,b),
+   lastFrame=null;
+   matchLog=new MatchLog{version=2,hero=avatar,rival=enemy,seed=seed,player=DeckFile.Encode(db,a),opponent=DeckFile.Encode(db,b),
     mode=story?"story":league?"league":Get("clubPlus")==1?"clubPlus":"free"};
   }
   void SaveMatch(){
    if(smoke||matchLog==null||!files.Enabled("recordMatches"))return;
+   RecordBoard();
    matchLog.turn=duel.turn;matchLog.result=won?"win":"loss";matchLog.events=duel.history.ToArray();
    files.Write("replay/"+DateTime.UtcNow.ToString("yyyyMMdd-HHmmss-fff")+"-"+Guid.NewGuid().ToString("N")+".json",JsonUtility.ToJson(matchLog,true));
    matchLog=null;

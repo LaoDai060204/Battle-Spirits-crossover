@@ -94,7 +94,9 @@ public sealed partial class Arena {
   Box(root,U("MainMenu/Box"),Ink);
   Btn("HOW TO PLAY",U("MainMenu/Btn_HOW_TO_PLAY"),Guide);
   MusicButton();
-  Txt(root,"LEFT CLICK    /    SELECT                   RIGHT CLICK    /    BACK",U("MainMenu/Txt_LEFT_CLICK_SELECT"));
+  ActionKey(root,"REPLAYS",820,860,230,()=>ReplayLibrary(),true);
+  ActionKey(root,Get("voice",1)==1?"VOICE ON":"VOICE OFF",1080,860,240,()=>{Set("voice",1-Get("voice",1));Refresh();});
+  ActionKey(root,Get("movies",1)==1?"SUMMON VIDEO":"SUMMON 3D",1390,860,340,()=>{Set("movies",1-Get("movies",1));Refresh();});
  }
  void Opponents(){
   Hero(enemy);

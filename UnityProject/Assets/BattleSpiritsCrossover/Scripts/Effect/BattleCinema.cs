@@ -54,6 +54,16 @@ namespace BattleSpiritsCrossover {
    if(!Raised(id))yield break;
    var art=Model(id);if(!art)yield break;
    var layer=Cinema();
+   if(!secondary&&!preview&&!smoke&&!effects.light&&Get("fast")==0&&Get("movies",1)==1){
+    var state=new FilmState();
+    yield return Film(layer,id,new Vector2(800,417),state);
+    if(!layer||layer!=movieLayer)yield break;
+    if(state.complete){
+     Emit(DuelCue.Summon,at,Hue(id));
+     if(landingRig){landingRig.gameObject.SetActive(true);landingRig=null;}
+     yield break;
+    }
+   }
    var gate=Lines(layer);
    Accent(ClashLayer.Mode.Gate,.26f);
    bool compact=secondary||effects.light;

@@ -54,7 +54,8 @@ namespace BattleSpiritsCrossover {
     var ray=Node(root,"Attack path",U("Battle/Node_Attack_path")).gameObject.GetComponent<AttackPath>();
     ray.raycastTarget=false;ray.source=from;ray.destination=target;ray.hue=mine?Teal:Red;ray.guarded=d.blocker!=null;
    }
-   ObserveBoard();
+   if(viewing!=null){HandFan();ReplayControls();return;}
+   RecordBoard();ObserveBoard();
    bool prompt=control&&(blocking||d.flash);
    if(!prompt)hideTray=false;
    if(prompt&&!hideTray)Reactions(blocking);
@@ -72,7 +73,7 @@ namespace BattleSpiritsCrossover {
    int ay=top?22:722;
    Img(root,plate,U("SideHud/Img_plate",y:ay),ink);
    Img(root,plate,U("SideHud/Img_plate__2",y:ay+4),Ink);
-   Portrait(root,top?enemy:avatar,U("SideHud/Portrait",y:ay+5));
+   Portrait(root,top?enemy:(viewing?.hero??avatar),U("SideHud/Portrait",y:ay+5));
    int y=top?158:733;
    Img(root,glow,U("SideHud/Img_glow",y:y-103),ink);
    for(int i=0;i<2;i++){
@@ -122,12 +123,13 @@ namespace BattleSpiritsCrossover {
     var u=d.me.hand[(offset+i)%n];float x=1450-(limit-1-i)*inc;
     float a=i-(limit-1)*.5f;
     float y=(u==focus?637:714)+a*a*2;
-    if(d.Actor==d.me&&(d.CanFlash(u)||d.CanPlay(u)))Img(root,glow,U("HandFan/Img_glow",x:x-54,y:y-60),Teal);
+    if(viewing==null&&d.Actor==d.me&&(d.CanFlash(u)||d.CanPlay(u)))Img(root,glow,U("HandFan/Img_glow",x:x-54,y:y-60),Teal);
     var card=Face(root,u.id,U("HandFan/Face",x:x,y:y),false,()=>Choose(u));
     if(focus==u)picked=card;
     card.localRotation=Quaternion.Euler(0,0,-a*4);
     bool dealing=Time.unscaledTime-born<.035f&&!smoke;
     if(dealing)StartCoroutine(Deal(card,i*.12f));
+    if(viewing!=null)continue;
     var drag=card.GetComponent<HandDrag>();drag.enabled=true;
     drag.zone=root;drag.allowed=()=>!busy&&!transitioning&&(!dealing||Time.unscaledTime-born>.58f)&&modal==null&&d.Actor==d.me;
     drag.drop=direction=>{

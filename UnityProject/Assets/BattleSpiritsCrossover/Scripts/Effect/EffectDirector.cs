@@ -74,10 +74,11 @@ namespace BattleSpiritsCrossover {
    myLife=duel.me.life;theirLife=duel.bot.life;
    if(aimed!=duel.pending&&duel.pending!=null&&locations.TryGetValue(duel.pending,out var origin)){
     bool mine=duel.active==duel.me;
+    Speak(mine?avatar:enemy,"attack");
     Emit(DuelCue.Attack,origin,mine?Teal:Red,TargetPoint(null,mine));
    }
    if(guarding!=duel.blocker&&duel.blocker!=null&&locations.TryGetValue(duel.blocker,out var block))
-    {StartCoroutine(Deflect(duel.blocker.id,block,Get("fast")==1?.32f:.62f));Emit(DuelCue.Guard,block,Teal);Signature(duel.blocker.id,block,duel.other==duel.bot,.7f);}
+    {Speak(duel.other==duel.me?avatar:enemy,"guard");StartCoroutine(Deflect(duel.blocker.id,block,Get("fast")==1?.32f:.62f));Emit(DuelCue.Guard,block,Teal);Signature(duel.blocker.id,block,duel.other==duel.bot,.7f);}
    if(highlight!=focus&&focus!=null&&locations.TryGetValue(focus,out var selected))
     Emit(DuelCue.Highlight,selected,Gold);
    aimed=duel.pending;guarding=duel.blocker;highlight=focus;
