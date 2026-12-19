@@ -72,11 +72,11 @@ This build contains no online matchmaking or account backend. It has not been te
 
 With **SPIRIT 3D** selected, open **Menu → Effects → Card Effects** during a duel. A Spirit summons and then idles on a rotating stand. Use Previous and Next to change cards. General FX → Attack or Guard previews the selected Spirit. A non-Spirit has no skeleton.
 
-The 42 stylized designs use manually specified colours and anatomy inspired by the supplied front art. Their backs and hidden features are interpretations. Each combines closed 3D parts in a SkinnedMeshRenderer with rigid one-bone weights per part. The models use vertex colours and a shared toon shader. They have no photo textures or facial rig. Parts can intersect in extreme poses. A shared camera isolates layer 30 in the built-in pipeline. Light VFX reduces render target resolution.
+Each Spirit has a closed mesh with a UV-mapped illustrated front, a rounded back and blended bone weights. The main view faces the illustration. Back colours and volumes are inferred from the visible material. Hidden anatomy and cropped parts cannot be recovered from one image. The original geometric models are retained as fallbacks.
 
 Run **Crossover → Export 42 editable Spirit rigs** in Unity Editor to generate a fresh SpiritExports folder under Assets. Each subfolder contains a mesh, prefab with Animation component, and four legacy clips. Drag a prefab into a lit or unlit scene and use the Animation window to inspect Summon, Idle, Attack and Guard. Repeated exports create separate folders. These editable copies are independent of live battle data.
 
-The runtime uses the same recipes directly. To change them, edit Tools/Forge.py and run `python Tools/Forge.py` in UnityProject before reimport. This regenerates Resources/BSC/Figurines.txt (base64 gzip JSON, 13 rotation keys per bone per action). Keep the layout of the catalog or update the design order to match. No Blender, Python or network dependency at play time.
+The game loads prebuilt data. Regenerate the base skeletons with python Tools/Forge.py and then rebuild the illustrated meshes with python Tools/Sculpt.py. Keep the original catalog ordering or adjust the base designs. The generators are not needed during play.
 
 ## External project folders
 
@@ -118,6 +118,8 @@ Open UnityProject with Unity 6000.0.24f1. The first import needs Git on PATH and
 
 ### Spirit roster preview
 
-[Compare the 42 models in bind pose](Docs/SpiritRoster.jpg). This Blender contact sheet uses the mesh recipes in catalog order, six figures per row. Unity uses its own enamel shader, camera and animated poses.
+[Front view](Docs/SpiritRoster.jpg) · [36 degree view](Docs/SpiritAngle.jpg)
 
-In Tools/Forge.py, each form has two secondary colours, a summon flare and twist, wind-up and contact frames, pitch, travel arc and limb accent. The field uses the contact frame at the end of the charge and plays recovery during impact. A triangular panel (type 2000 in the packed data) uses three bind-space vertices and one joint. Keep the generator, Figurines.txt and SpiritFigure.cs together when updating. Run `python Tools/Tests/verify_figures.py` after regeneration. Re-export any previously generated SpiritExports prefabs to get updated geometry and tracks.
+These Blender previews show the baked meshes in catalog order. Unity uses a different camera and shader. The original art defines the visible extent of the character, including illustrations that end at the waist.
+
+The sculpt generator uses NumPy, SciPy and Pillow. For each form in Tools/Sculpt.py, ANATOMY sets the body centre, face ellipse and limbs in percentages of canvas size. Update those anchors when replacing the illustration in Assets/Texture/Resources/BSC/Models. Rerun the sculpt generator, then python Tools/RuntimeData/indexes.py and python Tools/Tests/verify_sculpt.py. Keep each BSC/Sculpt file paired with the matching BSC/Models PNG. Re-export previously generated SpiritExports prefabs for independent use.

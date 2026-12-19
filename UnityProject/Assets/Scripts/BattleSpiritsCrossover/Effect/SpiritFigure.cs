@@ -41,6 +41,16 @@ namespace BattleSpiritsCrossover {
   public Joint[] bones;
   public int[] parts;
   [NonSerialized] public Mesh cached;
+  [NonSerialized] public Texture2D artwork;
+  [NonSerialized] public Material finish;
+  public Material Painted(Material source){
+   if(!artwork)return source;
+   if(!finish){
+    finish=new Material(source){name=code+" / Card paint",mainTexture=artwork};
+    finish.SetFloat("_Illustrated",1);
+   }
+   return finish;
+  }
   [NonSerialized] public Bounds[] zones;
 
   public SkinnedMeshRenderer Assemble(GameObject obj,Material surface,Mesh shape){
@@ -63,6 +73,15 @@ namespace BattleSpiritsCrossover {
   // One indexed skinned mesh. Closed latitude bands and two shared poles per
   // armour piece keep the inside hidden from all angles including the back.
   public Mesh Build(){
+   var sculpt=Resources.Load<TextAsset>("BSC/Sculpt/"+code);
+   var paintTexture=Resources.Load<Texture2D>("BSC/Models/"+code);
+   if(sculpt&&paintTexture){
+    var result=SculptMesh.Read(this,sculpt);
+    artwork=paintTexture;
+    return result;
+   }
+   Debug.LogWarning("Missing sculpt or texture for "+code+". Loading original rig.");
+
    var verts=new List<Vector3>();
    var faces=new List<int>();
    var weights=new List<BoneWeight>();
@@ -160,7 +179,7 @@ namespace BattleSpiritsCrossover {
    lastFrame=frame;
    GetComponent<RawImage>().enabled=true;
    Play(FigureMove.Idle,Mathf.Repeat(elapsed/Period,1));
-   actor.transform.rotation=Quaternion.Euler(-7,20+elapsed*43,0);
+   actor.transform.rotation=Quaternion.Euler(-4,elapsed*36,0);
   }
   public float Contact=>recipe.contact>0?recipe.contact/12f:.75f;
   public float Arc=>recipe.arc;
@@ -168,7 +187,7 @@ namespace BattleSpiritsCrossover {
   public static void Release(){
    if(lens)Destroy(lens.gameObject);
    if(enamel)Destroy(enamel);
-   if(recipes!=null)foreach(var r in recipes.Values)if(r.cached)Destroy(r.cached);
+   if(recipes!=null)foreach(var r in recipes.Values){if(r.cached)Destroy(r.cached);if(r.finish)Destroy(r.finish);}
    recipes=null;warnings.Clear();
   }
   static readonly HashSet<string> warnings=new HashSet<string>();
@@ -208,7 +227,7 @@ namespace BattleSpiritsCrossover {
    if(!r.cached)r.cached=r.Build();
    fig.actor=new GameObject(code){layer=30};
    fig.actor.SetActive(false);
-   fig.joints=r.Assemble(fig.actor,enamel,r.cached).bones;
+   fig.joints=r.Assemble(fig.actor,r.Painted(enamel),r.cached).bones;
    fig.output=target;
    fig.output.filterMode=FilterMode.Bilinear;
    image.texture=fig.output;
@@ -219,7 +238,10 @@ namespace BattleSpiritsCrossover {
    for(int i=0;i<joints.Length;i++)
     joints[i].localRotation=Quaternion.Euler(recipe.bones[i].Sample(move,t));
    float facing=recipe.form=="turbo"?60:recipe.form=="drill"||recipe.form=="shark"?44:20;
-   actor.transform.rotation=Quaternion.Euler(-6,facing+Mathf.Sin(t*Mathf.PI*2)*9,0);
+   float turn=Mathf.Sin(t*Mathf.PI*2);
+   actor.transform.rotation=recipe.artwork
+    ? Quaternion.Euler(-2,turn*(move==FigureMove.Idle?5:12),0)
+    : Quaternion.Euler(-6,facing+turn*9,0);
    dirty=true;
   }
   void LateUpdate(){

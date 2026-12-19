@@ -121,6 +121,7 @@ public static class DuelChecks {
     Check((j==0?joint.parent==-1:joint.parent>=0&&joint.parent<j)&&joint.keys.Length==156,rig.code+" bone "+j);
    }
    var body=rig.Build();
+   Check(rig.artwork&&body.uv.Length==body.vertexCount,rig.code+" painted sculpt");
    Check(body.vertexCount>0&&body.bindposes.Length==rig.bones.Length&&body.boneWeights.Length==body.vertexCount,rig.code+" skin");
    UnityEngine.Object.DestroyImmediate(body);
   }

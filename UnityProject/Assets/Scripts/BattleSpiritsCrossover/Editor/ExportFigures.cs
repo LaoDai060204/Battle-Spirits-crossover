@@ -20,7 +20,9 @@ namespace BattleSpiritsCrossover.EditorTools {
     try{
      var mesh=r.Build();
      AssetDatabase.CreateAsset(mesh,folder+"Body.asset");
-     var bones=r.Assemble(model,material,mesh).bones;
+     var finish=r.Painted(material);
+     if(finish!=material)AssetDatabase.CreateAsset(finish,folder+"CardPaint.mat");
+     var bones=r.Assemble(model,finish,mesh).bones;
      var player=model.AddComponent<Animation>();
      foreach(FigureMove mode in System.Enum.GetValues(typeof(FigureMove))){
       string label=mode.ToString();

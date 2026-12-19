@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "resources": {
-    "Animation": 2,
+    "Animation": 44,
     "Materials": 1,
     "Prefabs": 42,
     "Resources": 9,
