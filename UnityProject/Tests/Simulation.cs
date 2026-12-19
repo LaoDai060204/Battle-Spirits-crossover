@@ -60,7 +60,7 @@ static class Simulation {
     if(i<3200 || (i<6400 && (i<4800 ? d.Actor==d.bot : d.Actor==d.me)))d.Step();else ClubBot.Act(d);
     if(before!=null&&before.hand.Count<count)flash++;
     foreach(var s in new[]{d.me,d.bot}){
-     var all=s.hand.Concat(s.field).Concat(s.trash).Concat(s.deck).ToArray();
+     var all=s.hand.Concat(s.field).Concat(s.trash).Concat(s.removed).Concat(s.deck).ToArray();
      Assert(all.Length==40&&all.Distinct().Count()==40&&s.field.Count<=20,"Card count "+i);
      Assert(s.Spent>=0&&s.reserve>=0&&s.field.All(p=>p.cores>=p.card.Minimum),"Core "+i);
      Assert(s.soulHost==null||s.field.Contains(s.soulHost)&&s.soulHost.cores>0&&!s.soul,"Soul "+i);

@@ -120,7 +120,7 @@ namespace BattleSpiritsCrossover {
     int id=p.trash[p.trash.Count-1].id;
     Face(root,id,U("SideHud/Face",y:ty+24),false,()=>Choose(p.trash.Last())).localRotation=Quaternion.Euler(0,0,-18);
    }
-   Txt(root,"TRASH   "+p.trash.Count,U("SideHud/Txt_TRASH",y:ty),ink);
+   Txt(root,"TRASH "+p.trash.Count+(p.removed.Count>0?"  OUT "+p.removed.Count:""),U("SideHud/Txt_TRASH",y:ty),ink);
    Txt(root,"SPENT   "+p.Spent,U("SideHud/Txt_SPENT",y:ty+126),ink);
   }
   void HandFan(){

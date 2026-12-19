@@ -2,9 +2,9 @@ using UnityEngine;
 using System.Collections.Generic;
 namespace BattleSpiritsCrossover {
  public sealed partial class Arena {
-  void ApplyEffect(Piece source,bool quick,Piece target){
+  void ApplyEffect(Piece source,bool quick,Piece target,Piece[] group=null){
    if(duel.Actor!=duel.me)return;
-   bool ok=quick?duel.Flash(source,target):duel.Play(source,target,skipClub);
+   bool ok=quick?duel.Flash(source,target):duel.Play(source,target,skipClub,group);
    duel.me.keepSoul=false;
    if(ok){
     payment=null;
@@ -20,7 +20,7 @@ namespace BattleSpiritsCrossover {
    origin.gameObject.AddComponent<CanvasGroup>().blocksRaycasts=false;
    ray.raycastTarget=false;ray.source=new Vector2(124,151);ray.hue=Teal;
    StartCoroutine(TrackTarget(ray,p));
-   if(!quick&&duel.clubPlus&&!string.IsNullOrEmpty(source.card.clubSkill))
+   if(!quick&&(source.skill=="revive"||source.skill=="rush"||duel.clubPlus&&!string.IsNullOrEmpty(source.card.clubSkill)))
     ActionKey(p,"SKIP",621,835,226,()=>{skipClub=true;ApplyEffect(source,false,null);});
    int total=Mathf.Min(5,targets.Count-offset);
    for(int i=0;i<total;i++){

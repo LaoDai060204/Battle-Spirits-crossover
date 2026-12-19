@@ -17,7 +17,9 @@
       "clubSkill": "weaken",
       "clubValue": 2000,
       "clubText": "Summon: one enemy Spirit loses 2000 BP this turn.",
-      "families": "紅雲・東雲"
+      "families": "紅雲・東雲",
+      "exSymbol": true,
+      "soulMagic": false
     },
     {
       "code": "26RBS01-019",
@@ -36,7 +38,9 @@
       "clubSkill": "recoverPurple",
       "clubValue": 2,
       "clubText": "Summon: return a purple Spirit costing 2 or less from Trash to hand.",
-      "families": "暗紫・屍骸"
+      "families": "暗紫・屍骸",
+      "exSymbol": true,
+      "soulMagic": false
     },
     {
       "code": "26RBS02-002",
@@ -55,7 +59,9 @@
       "clubSkill": "attackBoost",
       "clubValue": 1000,
       "clubText": "Lv2 attack: gain 1000 BP for this turn.",
-      "families": "紅雲・風炎"
+      "families": "紅雲・風炎",
+      "exSymbol": true,
+      "soulMagic": false
     },
     {
       "code": "26RCB01-040",
@@ -75,7 +81,9 @@
       "clubValue": 2000,
       "clubText": "Summon: give another EX-AID Spirit 2000 BP this turn.",
       "families": "EX-AID・仮面",
-      "releaseLv2": true
+      "releaseLv2": true,
+      "exSymbol": true,
+      "soulMagic": false
     },
     {
       "code": "26RCB01-044",
@@ -94,7 +102,9 @@
       "clubSkill": "attackDestroy",
       "clubValue": 3,
       "clubText": "Lv2 attack: destroy an exhausted enemy Spirit costing 3 or less.",
-      "families": "EX-AID・仮面"
+      "families": "EX-AID・仮面",
+      "exSymbol": true,
+      "soulMagic": false
     },
     {
       "code": "26RSD02-005",
@@ -113,7 +123,9 @@
       "clubSkill": "weaken",
       "clubValue": 3000,
       "clubText": "Summon: one enemy Spirit loses 3000 BP this turn.",
-      "families": "暗紫・血醒"
+      "families": "暗紫・血醒",
+      "exSymbol": true,
+      "soulMagic": false
     },
     {
       "code": "26RSD03-005",
@@ -132,7 +144,9 @@
       "clubSkill": "readyGreen",
       "clubValue": 0,
       "clubText": "Summon: refresh another exhausted green Spirit.",
-      "families": "海緑・甲魚"
+      "families": "海緑・甲魚",
+      "exSymbol": true,
+      "soulMagic": false
     }
   ]
 }

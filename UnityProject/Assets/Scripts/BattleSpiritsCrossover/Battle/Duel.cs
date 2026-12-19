@@ -6,7 +6,8 @@ namespace BattleSpiritsCrossover {
 [Serializable] public class Card {
  public string code,title,skill,kind,effect;
  public int side,cost,reduce,bp,high,level,copies;
- public bool model,releaseLv2,inherit,freeRevival;
+ public bool model,releaseLv2,inherit,freeRevival,exSymbol,soulMagic;
+ public int changeCost;
  public string families;
  public bool Family(string name)=>families!=null&&("・"+families+"・").Contains("・"+name+"・");
  // Absent in two-level catalogs. Never extrapolate BP from the picture.
@@ -16,11 +17,11 @@ namespace BattleSpiritsCrossover {
  public string clubSkill,clubText;
  public int clubValue;
  public int Minimum=>kind=="Spirit"?1:0;
- public bool SoulMagic=>new[]{"flame","storm","theft","bubble","thorn","mighty","hurricane","bite","heavy","lance","embers"}.Contains(skill);
- public string Rule=>kind+"   /   COST "+cost+"   /   REDUCE "+reduce+
+ public bool SoulMagic=>soulMagic;
+ public string Rule=>kind+(exSymbol?" / EX":"")+"   /   COST "+cost+"   /   REDUCE "+reduce+
    (bp>0?"\nLv1 (1 core)   "+bp+" BP     Lv2   "+high+" BP ("+level+" cores)":kind=="Nexus"?"\nLv1 (0 cores)     Lv2 ("+level+" cores)":"")+
    (HasLv3?"\nLv3   "+lv3BP+" BP ("+lv3Cores+" cores)":"")+
-   (releaseLv2?"   True Release at Lv2":"")+
+   (releaseLv2?"   True Release: Soul Core grants Lv2":"")+
    (inherit?"\nMay banish matching EX symbols from Trash for reduction.":"")+
    (SoulMagic?"\nSoul Magic: with a matching symbol, pay only the Soul Core.":"")+
    "\n"+(effect??"No additional effect.");
@@ -47,11 +48,12 @@ public class Piece {
  public bool used,embers,seaTriggered;
  public Card card;
  public bool tired=>exhaustion>0;
- public bool high=>card.kind!="Magic"&&cores>=card.level;
+ internal bool holdsSoul;
+ public bool high=>card.kind!="Magic"&&(cores>=card.level||holdsSoul&&card.releaseLv2);
  public string skill=>card.skill;
  public int Level=>card.kind=="Magic"?0:card.HasLv3&&cores>=card.lv3Cores?3:high?2:1;
  public int BaseBP=>Level==3?card.lv3BP:high?card.high:card.bp;
- public int ToNext=>(high?card.MaxCores:card.level)-cores;
+ public int ToNext=>high&&!card.HasLv3?0:(high?card.MaxCores:card.level)-cores;
  public int NextBP=>high?card.lv3BP:card.high;
 }
 public class Player {
@@ -59,7 +61,47 @@ public class Player {
  public int life=5,stock=4,reserve=4,count;
  public bool keepSoul;
  public bool soul=true,hurt,depletedEnemy,changed,acted,phoenixHit,poppyDraw;
- public Piece soulHost;
+ Piece host;
+ public Piece soulHost {
+  get=>host;
+  set{if(host!=null)host.holdsSoul=false;host=value;if(host!=null)host.holdsSoul=true;}
+ }
+ public List<Piece> removed=new List<Piece>();
+ public readonly HashSet<Piece> converted=new HashSet<Piece>();
+ Piece selectedSource;
+ Piece[] selectedEx;
+ public bool HasEx(Piece x)=>x.card.exSymbol||converted.Contains(x);
+ public IEnumerable<Piece> Candidates(Piece source)=>source.card.inherit?
+   trash.Where(x=>x.card.side==source.card.side&&HasEx(x)):Enumerable.Empty<Piece>();
+ static bool BonusFamily(Piece x)=>x.card.Family("紅雲")||x.card.Family("煉翼");
+ public Piece[] Suggested(Piece source){
+  if(!source.card.inherit)return Array.Empty<Piece>();
+  int slots=source.card.reduce;
+  int missing=Math.Max(0,slots-field.Count(x=>x.card.side==source.card.side));
+  var pool=Candidates(source);
+  if(source.skill=="ritenia"){
+   pool=pool.OrderByDescending(BonusFamily);
+   missing=Math.Max(missing,pool.Count(BonusFamily));
+  }
+  return pool.Take(Math.Min(slots,missing)).ToArray();
+ }
+ public bool SelectEx(Piece u,IEnumerable<Piece> cards){
+  var chosen=cards.ToArray();
+  if(!hand.Contains(u)||!u.card.inherit||chosen.Length>u.card.reduce||
+     chosen.Distinct().Count()!=chosen.Length||chosen.Except(Candidates(u)).Any())return false;
+  selectedSource=u;selectedEx=chosen;return true;
+ }
+ public void ClearEx(){selectedSource=null;selectedEx=null;}
+ Piece[] Payment(Piece u)=>selectedSource==u?selectedEx:Suggested(u);
+ public bool ValidEx(Piece u)=>selectedSource!=u||!selectedEx.Except(Candidates(u)).Any();
+ public int ExCount(Piece u)=>Payment(u).Length;
+ public bool WillRemove(Piece u,Piece x)=>Payment(u).Contains(x);
+ public int RiteniaLimit(Piece u)=>4000+2000*Payment(u).Count(BonusFamily);
+ public bool TakeTrash(Piece x){
+  if(!trash.Remove(x))return false;
+  converted.Remove(x);return true;
+ }
+ int Normal(Piece u,int symbols)=>Math.Max(0,u.card.cost-Math.Min(u.card.reduce,symbols+Payment(u).Length));
  public List<Piece> deck=new List<Piece>(),hand=new List<Piece>(),field=new List<Piece>(),trash=new List<Piece>();
  public int Spent=>stock-reserve-field.Sum(x=>x.cores);
  public Player(Catalog c,int[] list,Random r){
@@ -75,36 +117,57 @@ public class Player {
  public int SpareCores=>field.Where(x=>x!=soulHost).Sum(x=>Math.Max(0,x.cores-x.card.Minimum));
  public (int fee,int borrow,bool keep,bool forced,bool option) Quote(Piece u,bool quick,bool useSoul=false){
   int symbols=field.Count(x=>x.card.side==u.card.side);
-  int normal=Math.Max(0,u.card.cost-Math.Min(u.card.reduce,symbols));
+  int normal=Normal(u,symbols);
+  if(CanPayFromHost(u)){
+   bool must=normal>reserve+(quick?0:SpareCores);
+   bool pay=must||useSoul;
+   return (pay?1:normal,pay?0:Math.Max(0,normal-reserve),!pay,must,!must);
+  }
   bool forced=soul&&normal+u.card.Minimum>=reserve+(quick?0:SpareCores);
   bool discount=u.card.SoulMagic&&symbols>0&&normal>0;
-  bool option=soul&&!forced&&(discount||u.skill=="lum"&&normal>0||u.skill=="raraia");
+  bool option=soul&&!forced&&(discount||u.skill=="lum"&&normal>0||u.skill=="raraia"||u.card.releaseLv2&&u.card.Minimum>0);
   bool keep=soul&&!forced&&!(option&&useSoul);
   int fee=soul&&!keep&&discount?1:normal;
   return (fee,Math.Max(0,fee+u.card.Minimum+(keep?1:0)-reserve),keep,forced,option);
  }
+ public bool CanPayFromHost(Piece u)=>soulHost!=null&&u.card.SoulMagic&&field.Any(x=>x.card.side==u.card.side);
+ public int ReserveFee(Piece u)=>!keepSoul&&CanPayFromHost(u)?0:Fee(u);
  public int Fee(Piece u){
   int n=field.Count(v=>v.card.side==u.card.side);
-  if(!keepSoul&&u.card.SoulMagic&&n>0&&soul)return 1;
-  return Math.Max(0,u.card.cost-Math.Min(u.card.reduce,n));
+  if(!keepSoul&&u.card.SoulMagic&&n>0&&(soul||soulHost!=null))return 1;
+  return Normal(u,n);
  }
- public void Spend(Piece u){
+ public int Spend(Piece u){
   int fee=Fee(u);
+  var ex=Payment(u);
+  foreach(var x in ex){TakeTrash(x);removed.Add(x);}
+  ClearEx();
+  if(!keepSoul&&CanPayFromHost(u)){
+   var previous=soulHost;soulHost=null;previous.cores--;
+   if(previous.cores<previous.card.Minimum)Leave(previous);
+   return ex.Length;
+  }
   if((!keepSoul&&u.card.SoulMagic&&field.Any(v=>v.card.side==u.card.side))||fee==reserve)soul=false;
-  reserve-=fee;
+  reserve-=fee;return ex.Length;
  }
  public void Leave(Piece u){
   if(!field.Remove(u))return;
   if(soulHost==u){soulHost=null;soul=true;}
   reserve+=u.cores;u.cores=u.boost=u.exhaustion=0;u.seaTriggered=u.used=u.embers=false;trash.Add(u);
  }
+ public bool CanAwaken(Piece u)=>!soul&&soulHost!=u&&(soulHost!=null||Spent>0);
  public void Damage(){life--;hurt=true;stock++;reserve++;}
 }
 public partial class Duel {
  public Player me,bot,active,other,priority;
  public Piece pending,blocker;
  public int turn,window,passes;
- public bool attack,deckOut;
+ public bool deckOut;
+ bool attacking;
+ public bool attack{
+  get=>attacking;
+  set{if(value&&!attacking&&active!=null){active.converted.Clear();active.ClearEx();}attacking=value;}
+ }
  public bool over=>deckOut||me.life<=0||bot.life<=0;
  public bool flash=>window==1||window==3;
  public Player Actor=>flash?priority:window==2?other:active;
@@ -114,20 +177,23 @@ public partial class Duel {
  public Duel(Catalog c,int[] a,int[] b,int seed){
   var r=new Random(seed);me=other=new Player(c,a,r);bot=active=new Player(c,b,r);End();
  }
- public bool CanPlay(Piece u)=>!over&&u!=null&&!attack&&active.hand.Contains(u)
-  &&(u.card.kind=="Magic"||active.field.Count<20)&&active.reserve>=active.Fee(u)+u.card.Minimum;
- public bool CanFlash(Piece u)=>!over&&flash&&u!=null&&priority.hand.Contains(u)&&u.card.kind=="Magic"&&priority.reserve>=priority.Fee(u);
- public bool Play(Piece u,Piece pick=null,bool skipOptional=false){
-  if(!CanPlay(u)||pick!=null&&!Choices(u,false).Contains(pick))return false;
+ public bool CanPlay(Piece u)=>!over&&u!=null&&!attack&&active.hand.Contains(u)&&active.ValidEx(u)
+  &&(u.card.kind=="Magic"||active.field.Count<20)&&active.reserve>=active.ReserveFee(u)+u.card.Minimum;
+ public bool CanFlash(Piece u)=>!over&&flash&&u!=null&&priority.hand.Contains(u)&&priority.ValidEx(u)&&u.card.kind=="Magic"&&priority.reserve>=priority.ReserveFee(u);
+ public bool Play(Piece u,Piece pick=null,bool skipOptional=false,Piece[] group=null){
+  if(!CanPlay(u)||group!=null&&(pick!=null||!ValidGroup(u,group))||pick!=null&&!Choices(u,false).Contains(pick))return false;
   var p=active;
   bool paySoul=!p.keepSoul&&u.skill=="lum"&&p.soul&&p.Fee(u)>0&&other.field.Any(v=>Fighter(v)&&other.BP(v)>3000&&other.BP(v)<=4000);
-  p.Spend(u);if(paySoul)p.soul=false;p.hand.Remove(u);
+  int cap=u.skill=="ritenia"?p.RiteniaLimit(u):4000;
+  int exCount=p.Spend(u);
+  if(exCount>0)Report("Succession   EX removed x"+exCount);
+  if(paySoul)p.soul=false;p.hand.Remove(u);
   Report(u.card.title+"   /   "+u.card.kind);
   if(u.card.kind=="Magic"){p.trash.Add(u);Magic(p,other,u,false,pick);}
   else {
    u.cores=u.card.Minimum;p.reserve-=u.cores;p.field.Add(u);
-   if(u.cores>0&&p.soul&&(p.reserve==0||!p.keepSoul&&u.skill=="raraia")){p.soulHost=u;p.soul=false;}
-   Summon(p,other,u,pick,paySoul,skipOptional);
+   if(u.cores>0&&p.soul&&(p.reserve==0||!p.keepSoul&&(u.skill=="raraia"||u.card.releaseLv2))){p.soulHost=u;p.soul=false;}
+   Summon(p,other,u,pick,paySoul,skipOptional,cap,group);
   }
   return true;
  }
@@ -163,37 +229,37 @@ public partial class Duel {
  void Bottom(Player p,int n){
   for(int i=0;i<n&&p.hand.Count>0;i++){var x=p.hand.OrderByDescending(z=>z.card.cost).First();p.hand.Remove(x);p.deck.Add(x);}
  }
- void Summon(Player p,Player q,Piece u,Piece pick=null,bool paySoul=false,bool skipOptional=false){
+ void Summon(Player p,Player q,Piece u,Piece pick=null,bool paySoul=false,bool skipOptional=false,int cap=4000,Piece[] selected=null){
   if(!skipOptional)ClubSummon(p,q,u,pick);
+  else if(u.skill=="revive"||u.skill=="aster"||u.skill=="rush")return;
   switch(u.skill){
    case "draw":DrawCards(p,1);break;
    case "seek":case "search":case "aster":RevealThree(p,q,u);break;
    case "revive":Revive(p,q,u,pick);break;
    case "drain3":
-    foreach(var x in q.field.Where(Fighter).OrderBy(v=>v.cores).Take(3).ToList())Drain(q,x,1);break;
+    foreach(var x in selected??q.field.Where(Fighter).OrderBy(v=>v.cores).Take(3).ToArray())Drain(q,x,1);break;
    case "despair":{
-    var chosen=q.field.Where(Fighter).OrderBy(v=>v.cores).Concat(p.field.Where(v=>v!=u&&Fighter(v)).OrderByDescending(v=>v.cores)).Take(3).ToArray();
-    if(chosen.Length!=3)break;
+    var chosen=selected??q.field.Where(Fighter).OrderBy(v=>v.cores).Concat(p.field.Where(v=>v!=u&&Fighter(v)).OrderByDescending(v=>v.cores)).Take(3).ToArray();
     bool depleted=chosen.Any(x=>x.cores==1);
     foreach(var x in chosen)Drain(q.field.Contains(x)?q:p,x,1,p.field.Contains(x));
     if(depleted){p.stock++;u.cores++;Report(u.card.title+"   Void > Core +1");}
     break;}
-   case "lum":case "ritenia":Kill(q,pick??Target(q,v=>q.BP(v)<=(u.skill=="lum"&&!paySoul?3000:4000)));break;
+   case "lum":case "ritenia":Kill(q,pick??Target(q,v=>q.BP(v)<=(u.skill=="lum"&&!paySoul?3000:cap)));break;
    case "strip":case "nurse":var t=pick??Target(q,x=>x.cores>1&&(u.skill=="nurse"||x.cores<=3));if(t!=null)Drain(q,t,t.cores-1);break;
    case "void":p.stock++;u.cores++;break;
-   case "shark":p.stock++;p.reserve++;break;
+   case "shark":p.stock++;if(pick==u)u.cores++;else p.reserve++;break;
    case "stock":p.stock++;break;
    case "rush":EffectTap(p,pick??Target(q,x=>!x.tired&&x.card.cost<=4));break;
    case "daisy":var daisy=pick??Target(q);if(daisy!=null&&daisy.tired)Tap(daisy,2);else EffectTap(p,daisy);break;
-   case "nest":foreach(var x in p.field.Where(Fish).Take(2))ChangeBP(x,3000);break;
-   case "genm":var group=p.hand.Where(Ex).OrderByDescending(v=>v.card.cost).Take(2).ToList();
-    foreach(var v in group){p.hand.Remove(v);p.deck.Add(v);}DrawCards(p,group.Count);break;
+   case "nest":foreach(var x in selected??p.field.Where(Fish).Take(2).ToArray())ChangeBP(x,3000);break;
+   case "genm":var group=selected??p.hand.Where(Ex).OrderByDescending(v=>v.card.cost).Take(2).ToArray();
+    foreach(var v in group){p.hand.Remove(v);p.deck.Add(v);}DrawCards(p,group.Length);break;
   }
  }
  bool Fish(Piece u)=>Fighter(u)&&u.card.Family("甲魚");
  void Magic(Player p,Player q,Piece u,bool quick,Piece pick){
   Piece Enemy(Func<Piece,bool> filter=null)=>Target(q,x=>!Protected(q,x)&&(filter==null||filter(x)));
-  var ally=pick??(p==active?pending:blocker)??Target(p);
+  var ally=pick??(p==active?pending:blocker);if(ally==null||!p.field.Contains(ally))ally=Target(p);
   switch(u.skill){
    case "feed":case "blaze":case "molt":case "claw":case "embers":
     if(!quick&&u.skill=="feed"){DrawCards(p,3);Bottom(p,2);}
@@ -227,6 +293,11 @@ public partial class Duel {
     if(p.hurt&&u.skill=="strike")Kill(q,Enemy(v=>v.card.cost<=3));break;
   }
  }
+ public bool PlaceSoul(Piece u){
+  if(over||attack||!active.soul||active.reserve<1||!active.field.Contains(u)||u.cores>=u.card.MaxCores)return false;
+  active.soul=false;active.soulHost=u;active.reserve--;u.cores++;
+  return true;
+ }
  public bool Core(Piece u,int delta){
   if(over||attack||!active.field.Contains(u)||Math.Abs(delta)!=1||active.reserve<delta||u.cores+delta<0||delta>0&&u.cores>=u.card.MaxCores)return false;
   active.reserve-=delta;u.cores+=delta;
@@ -252,7 +323,7 @@ public partial class Duel {
   if(!CanAttack(u)||pick!=null&&(skipOptional||!AttackOption(u)||!AttackTarget(u,pick)))return false;
   firstAttack=!active.acted;active.acted=true;pending=u;Tap(u);
   if(u.skill=="sea"&&!u.used){EffectTap(active,Target(other,x=>!x.tired));u.exhaustion=0;u.used=true;}
-  if(u.skill=="phoenix"&&!u.used&&!active.soul&&active.soulHost!=u&&(active.soulHost!=null||active.Spent>0)){
+  if(u.skill=="phoenix"&&!u.used&&active.CanAwaken(u)){
    var host=active.soulHost;
    active.soulHost=u;
    if(host!=null&&--host.cores<host.card.Minimum)active.Leave(host);
@@ -266,7 +337,7 @@ public partial class Duel {
    Drain(other,Target(other,x=>x.card.cost<=6&&x.cores>1),1);
   if(u.high||firstAttack&&(u.skill=="para"||u.skill=="fantasy")){
    switch(u.skill){
-    case "seek":var handler=active.field.Where(x=>x.skill=="revive").OrderByDescending(x=>x.card.freeRevival).FirstOrDefault();
+    case "seek":var handler=active.field.FirstOrDefault(x=>x.skill=="revive"&&!x.card.freeRevival);
      if(handler!=null)Revive(active,other,handler);break;
     case "despair":var victim=Target(other,x=>x.card.cost<=5&&Ordinary(other,x)>1);
      if(victim!=null)Drain(other,victim,Ordinary(other,victim)-1);break;
@@ -291,7 +362,7 @@ public partial class Duel {
  public bool Flash(Piece u,Piece pick=null){
   if(!CanFlash(u)||pick!=null&&!Choices(u,true).Contains(pick))return false;
   var p=priority;var q=p==active?other:active;
-  p.Spend(u);p.hand.Remove(u);p.trash.Add(u);Report("Flash / "+u.card.title);Magic(p,q,u,true,pick);
+  int spentEx=p.Spend(u);if(spentEx>0)Report("Succession   EX removed x"+spentEx);p.hand.Remove(u);p.trash.Add(u);Report("Flash / "+u.card.title);Magic(p,q,u,true,pick);
   priority=q;passes=0;
   if(!active.field.Contains(pending)||(blocker!=null&&!other.field.Contains(blocker)))window=4;
   return true;
@@ -345,6 +416,7 @@ public partial class Duel {
     if(u.high&&u.skill=="daisy"&&other.field.Count(x=>Ready(x))<=1){var v=other.field.Where(x=>Fighter(x)&&x.exhaustion<2).OrderBy(other.BP).FirstOrDefault();if(v!=null)Tap(v,2);}
    }
   }
+  active.converted.Clear();active.ClearEx();
   var tmp=other;other=active;active=tmp;turn++;attack=false;
   foreach(var s in new[]{me,bot}){s.changed=s.depletedEnemy=s.hurt=s.acted=s.phoenixHit=s.poppyDraw=false;foreach(var v in s.field){v.seaTriggered=v.used=v.embers=false;v.boost=0;}}
   if(active.deck.Count==0){deckOut=true;Report("Deck empty at Start");return;}
@@ -360,6 +432,7 @@ public partial class Duel {
   if(window==2){Defend(Block());return;}
   if(flash){var nest=priority.field.FirstOrDefault(CanNest);if(nest!=null){NestFlash(nest);return;}var magic=priority.hand.FirstOrDefault(CanFlash);if(magic!=null)Flash(magic);else Pass();return;}
   if(!attack){
+   if(AutoConvert())return;
    var reef=active.field.FirstOrDefault(CanRecycle);
    if(reef!=null&&Recycle(reef))return;
    var p=active.hand.Where(CanPlay).OrderByDescending(u=>u.card.bp>0?20+u.card.cost:u.card.kind=="Nexus"?10:0).FirstOrDefault();

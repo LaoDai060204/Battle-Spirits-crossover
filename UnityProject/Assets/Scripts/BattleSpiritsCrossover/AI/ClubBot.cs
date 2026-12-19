@@ -31,12 +31,16 @@ namespace BattleSpiritsCrossover {
   static int Plan(Piece first,Player p,Player q){
    int value=Value(first,p,q);
    if(value==0)return 0;
-   int left=p.reserve-p.Fee(first)-first.card.Minimum;
+   int left=p.reserve-p.ReserveFee(first)-first.card.Minimum;
    int best=0;
    foreach(var v in p.hand){
     if(v==first)continue;
     int symbols=p.field.Count(x=>x.card.side==v.card.side);
     if(first.card.kind!="Magic"&&first.card.side==v.card.side)symbols++;
+    if(v.card.inherit){
+     symbols+=p.Candidates(v).Count(x=>!p.WillRemove(first,x));
+     if(first.card.kind=="Magic"&&first.card.exSymbol&&first.card.side==v.card.side)symbols++;
+    }
     int fee=Math.Max(0,v.card.cost-Math.Min(symbols,v.card.reduce));
     if(v.card.SoulMagic&&symbols>0&&p.soul&&!first.card.SoulMagic)fee=1;
     if(fee+v.card.Minimum<=left)best=Math.Max(best,Value(v,p,q));
@@ -78,6 +82,7 @@ namespace BattleSpiritsCrossover {
     return;
    }
    if(!d.attack){
+    if(d.AutoConvert())return;
     var form=p.field.FirstOrDefault(d.CanChange);
     if(form!=null&&d.ChangeForm(form))return;
     var reef=p.field.FirstOrDefault(d.CanRecycle);
@@ -96,11 +101,11 @@ namespace BattleSpiritsCrossover {
       int symbols=p.field.Count(t=>t.card.side==x.card.side);
       if(x.card.kind!="Magic"&&p.hand.Any(t=>t!=x&&t.card.side==x.card.side&&t.card.reduce>symbols&&t.card.cost>=6))
        value+=style.ramp*5;
-      if(x.skill=="stock"||x.skill=="phoenix"&&p.soul)value+=style.ramp*4;
+      if(x.skill=="stock"||x.skill=="phoenix"&&p.CanAwaken(x))value+=style.ramp*4;
       if(x.card.SoulMagic&&p.soul&&p.hand.Any(t=>t.skill=="phoenix")&&p.life>1)value-=style.ramp*3;
      }
      if(style.tempo>0){
-      if(x.skill=="nest"||x.skill=="muteki"||x.skill=="phoenix"&&p.soul)value+=style.tempo;
+      if(x.skill=="nest"||x.skill=="muteki"||x.skill=="phoenix"&&p.CanAwaken(x))value+=style.tempo;
       if(x.card.bp>0&&closeGame)value+=style.tempo*3;
      }
      if(remove)value+=style.removal+(clear?95:0);
@@ -117,14 +122,16 @@ namespace BattleSpiritsCrossover {
     if(plan.v>0&&d.Play(plan.x))return;
     var upgrade=p.field.Where(x=>x.ToNext>0&&x.card.bp>0&&x.ToNext<=p.reserve)
      .OrderByDescending(x=>(x.NextBP-x.BaseBP)/x.ToNext).FirstOrDefault();
-    bool saveSoul=(style?.ramp??0)>0&&p.soul&&p.reserve==1&&p.field.Any(x=>x.skill=="phoenix"&&!x.tired);
+    var release=p.field.Where(x=>x.card.releaseLv2&&!x.high).OrderByDescending(x=>x.card.high-x.card.bp).FirstOrDefault();
+    if(release!=null&&d.PlaceSoul(release))return;
+    bool saveSoul=p.soul&&p.reserve==1&&p.hand.Any(x=>x.card.SoulMagic);
     if(!saveSoul&&upgrade!=null&&p.reserve>(style?.bank??0)&&d.Core(upgrade,1))return;
     d.attack=true;
    }
    var fighters=p.field.Where(d.CanAttack).ToArray();
    int guards=q.field.Count(d.Ready);
    bool tempo=(style?.tempo??0)>0||style?.adaptive==1;
-   int repeats=tempo?fighters.Count(x=>!x.used&&(x.skill=="sea"||x.skill=="phoenix"&&p.soul)):0;
+   int repeats=tempo?fighters.Count(x=>!x.used&&(x.skill=="sea"||x.skill=="phoenix"&&p.CanAwaken(x))):0;
    bool lethal=fighters.Length+Math.Min(1,repeats)>=guards+q.life;
    var a=fighters.OrderByDescending(x=>(tempo&&x.skill=="nest"&&x.high&&p.field.Any(y=>y.tired&&y.card.side==2)?60000:0)+(x.skill=="sea"&&!x.used?50000:0)+(x.skill=="phoenix"&&x.high?30000:0)+p.BP(x)).FirstOrDefault();
    bool hold=!lethal&&fighters.Length==1&&p.life<=guards&&guards>0&&a!=null&&p.BP(a)<=q.field.Where(d.Ready).Max(q.BP)&&d.turn<16;

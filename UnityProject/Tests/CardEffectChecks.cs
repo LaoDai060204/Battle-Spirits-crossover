@@ -112,6 +112,73 @@ static class CardEffectChecks {
   Check(third.Level==1&&third.ToNext==1&&d.Core(third,1)&&third.Level==2&&third.ToNext==2,"Lv1 to Lv2");
   Check(d.Core(third,1)&&d.Core(third,1)&&third.Level==3&&d.me.BP(third)==7000&&!d.Core(third,1),"Optional Lv3 cap");
   Check(d.Core(third,-1)&&third.Level==2&&d.me.BP(third)==3000,"Lv3 downgrade");
+  Check(db.cards.Count(v=>v.exSymbol)==23&&db.cards.Count(v=>v.inherit)==14,"EX and Succession are distinct");
+  d=New();var red=U(0,0);var flame=U(56,0);var wrong=U(1,0);var normal=U(55,0);
+  d.me.trash.AddRange(new[]{red,flame,wrong,normal});
+  var rit=U(21,0);d.me.hand.Add(rit);
+  Check(d.me.Candidates(rit).SequenceEqual(new[]{red,flame}),"Only same-color EX");
+  Check(!d.me.SelectEx(rit,new[]{red,red})&&!d.me.SelectEx(rit,new[]{wrong})&&!d.me.SelectEx(rit,new[]{normal}),"No duplicate or illegal EX");
+  var more=U(0,0);d.me.trash.Add(more);
+  Check(!d.me.SelectEx(rit,new[]{red,flame,more}),"Printed cap");
+  Check(d.me.SelectEx(rit,Array.Empty<Piece>())&&d.me.Fee(rit)==6,"Decline Succession");
+  Check(d.me.SelectEx(rit,new[]{red})&&d.me.Fee(rit)==5&&d.me.Quote(rit,false).fee==5,"Payment quote");
+  d.me.ClearEx();
+  Check(d.me.trash.Count==5&&d.me.removed.Count==0&&d.me.reserve==30,"Cancel is non-destructive");
+  Add(d.me,0);Add(d.me,7);
+  Check(d.me.SelectEx(rit,new[]{red,flame})&&d.me.Fee(rit)==4&&d.me.RiteniaLimit(rit)==8000,"EX before field reductions");
+  x=Add(d.bot,6);y=Add(d.bot,6,4);reserve=d.me.reserve;
+  Check(!d.Play(rit,y)&&d.me.reserve==reserve&&d.me.trash.Contains(red),"Illegal BP target pays nothing");
+  Check(d.Play(rit,x)&&d.me.removed.SequenceEqual(new[]{red,flame})&&d.bot.trash.Contains(x)&&d.me.reserve==reserve-5,"Ritenia two qualifying EX");
+  var restored=Duel.View(db,d.Snapshot());
+  Check(restored.me.removed.Count==2&&restored.me.trash.Count==3,"Exile survives replay");
+  d=New();rit=U(21,0);d.me.hand.Add(rit);d.me.trash.Add(U(39,0));
+  Check(d.me.Fee(rit)==5&&d.me.RiteniaLimit(rit)==4000,"Red EX outside eligible families");
+  d=New();var convert=Add(d.me,23,3);x=U(14,0);y=U(15,0);d.me.trash.AddRange(new[]{x,y});
+  Check(d.ConvertSymbol(convert,x)&&!d.ConvertSymbol(convert,y)&&!x.card.exSymbol,"Aster once, no catalog mutation");
+  var empress=U(24,0);d.me.hand.Add(empress);
+  Check(d.me.SelectEx(empress,new[]{x})&&!d.Choices(empress,false).Contains(x)&&!d.Play(empress,x),"Cannot revive same payment");
+  Check(d.Play(empress,y)&&d.me.removed.Contains(x)&&d.me.field.Contains(y)&&!d.me.converted.Contains(x),"Affordable revival after EX");
+  d=New();convert=Add(d.me,23,3);x=U(14,0);d.me.trash.Add(x);d.ConvertSymbol(convert,x);
+  restored=Duel.View(db,d.Snapshot());
+  Check(restored.me.HasEx(restored.me.trash[0]),"Temporary EX replay");
+  d.attack=true;Check(!d.me.HasEx(x)&&!d.ConvertSymbol(convert,x),"Expires after Main");
+  d=New();x=Add(d.me,35,0);Check(d.PlaceSoul(x)&&x.Level==2&&x.cores==1,"Nexus True Release");
+  Check(d.Core(x,-1)&&x.Level==1&&d.me.soul,"Soul removed");
+  y=Add(d.me,21);Check(d.PlaceSoul(y)&&y.BaseBP==8000&&y.ToNext==0,"Spirit True Release");
+  d=New();x=Add(d.me,0);d.me.soulHost=x;d.me.soul=false;Check(!x.high,"No unprinted True Release");
+  d=New();d.turn=3;d.attack=true;x=Add(d.me,7);d.Declare(x);
+  var quick=U(58,0);d.bot.hand.Add(quick);d.bot.trash.Add(U(10,0));d.bot.reserve=3;
+  Check(d.CanFlash(quick)&&d.Flash(quick)&&d.bot.reserve==0&&d.bot.removed.Count==1&&d.bot.trash.Single()==quick,"Flash Succession removes Magic");
+  d=New();x=Add(d.bot,7);Check(Cast(d,25)&&d.bot.trash.Contains(x)&&d.me.field.Single().cores==2,"Despair resolves with fewer than three");
+  d=New();var duke=U(6,0);d.me.hand.Add(duke);x=Add(d.bot,0);y=Add(d.bot,7);
+  Check(!d.Play(duke,group:new[]{x,x})&&d.Play(duke,group:new[]{y})&&d.bot.field.Single()==x,"Optional group targets");
+  d=New();var shark=U(59,0);d.me.hand.Add(shark);Check(d.Play(shark,shark)&&shark.cores==2,"Shark places core on itself");
+  d=New();var para=U(37,0);d.me.hand.Add(para);Check(!d.ChangeCostMatches(para,5),"Change cost requires low Life");
+  d.bot.life=3;Check(d.ChangeCostMatches(para,5)&&d.ChangeCostMatches(para,7)&&para.card.cost==7,"Optional cost only in F-Change");
+  d=New();x=Add(d.me,41,1);d.me.soulHost=x;d.me.soul=false;d.me.stock=1;d.me.reserve=0;
+  y=Add(d.bot,7);spell=U(43,0);d.me.hand.Add(spell);
+  Check(d.me.Quote(spell,false).forced&&d.CanPlay(spell)&&d.Play(spell,y)&&d.me.Spent==1&&d.me.reserve==0&&d.me.trash.Contains(x)&&d.me.soulHost==null,"Soul Magic from field without reserve");
+  d=New();x=Add(d.me,41);d.me.soulHost=x;d.me.soul=false;d.me.keepSoul=true;
+  Check(Cast(d,43)&&d.me.soulHost==x&&d.me.Spent==5,"Decline field Soul Magic");
+  d=New();x=U(14,0);d.me.trash.Add(x);y=U(2,0);d.me.hand.Add(y);
+  Check(d.Play(y,null,true)&&d.me.trash.Contains(x),"Decline optional revival");
+  d=New();x=Add(d.me,26);sniper=Add(d.me,33);y=Add(d.bot,7);d.turn=3;d.attack=true;
+  Check(d.Declare(x)&&sniper.tired&&d.bot.trash.Contains(y),"Snipe with one legal target");
+  // One controlled play for every print. Check payment and zone identity separately
+  // from the effect-specific assertions above.
+  for(int index=0;index<db.cards.Length;index++){
+   d=New();var unit=U(index,0);d.me.hand.Add(unit);
+   var token=U(new[]{0,43,46,26}[unit.card.side],0);
+   d.me.trash.Add(token);
+   var quote=d.me.Quote(unit,false);
+   d.me.keepSoul=quote.keep;
+   int expected=unit.card.cost-(unit.card.inherit?1:0);
+   Check(quote.fee==expected&&d.me.Fee(unit)==expected&&d.Play(unit)&&
+    !d.me.hand.Contains(unit)&&d.me.removed.Contains(token)==unit.card.inherit&&
+    d.me.trash.Contains(token)!=unit.card.inherit&&
+    (unit.card.kind=="Magic"?d.me.trash:d.me.field).Contains(unit)&&
+    d.me.reserve>=0&&d.me.Spent>=0,"Print payment "+unit.card.code);
+  }
   Console.WriteLine(passed+" isolated card effect checks passed");
  }
 }

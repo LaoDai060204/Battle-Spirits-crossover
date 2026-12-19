@@ -130,6 +130,7 @@ public static class DuelChecks {
   Check(c!=null,"Missing card catalog");
   var db=JsonUtility.FromJson<Catalog>(c.text);
   Check(db.cards.Length==61&&db.cards.Select(u=>u.code).Distinct().Count()==61,"Card database");
+  Check(db.cards.Count(x=>x.exSymbol)==23&&db.cards.Count(x=>x.inherit)==14&&db.cards.Count(x=>x.SoulMagic)==10,"EX / Succession / Soul Magic flags");
   foreach(string id in new[]{"Actors/Hime","Actors/Rei","Actors/Toya","Actors/Miyabi","Actors/Akuto","Actors/Shion","Skins","Hero"})
    Check(Resources.Load<Texture2D>("BSC/"+id)!=null,id);
   var paint=Resources.Load<Shader>("BSC/Enamel");
@@ -165,7 +166,7 @@ public static class DuelChecks {
     if(i%2==0)ClubBot.Act(d);else d.Step();
     foreach(var s in new[]{d.me,d.bot}){
      Check(s.field.Count<=20&&s.Spent>=0&&s.reserve>=0,"State "+i);
-     Check(s.hand.Concat(s.deck).Concat(s.field).Concat(s.trash).Distinct().Count()==40,"Cards "+i);
+     Check(s.hand.Concat(s.deck).Concat(s.field).Concat(s.trash).Concat(s.removed).Distinct().Count()==40,"Cards "+i);
     }
    }
    Check(d.over,"Stalled match "+i);

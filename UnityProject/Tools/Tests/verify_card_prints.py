@@ -23,15 +23,18 @@ lite = read('Data/cards_Lite.json')['cards']
 require(len(lite) == len(cards), 'Incomplete lite index')
 for c, row in zip(cards, lite):
     require(locale.get(c['code']) == c['effect'], c['code'] + ' stale translation')
-    require(all(c[k] == row[k] for k in ('code','cost','reduce','bp','level','high')), c['code']+' lite stats')
+    require(all(c[k] == row[k] for k in ('code','cost','reduce','bp','level','high','exSymbol','soulMagic')), c['code']+' lite stats')
 with ZipFile(root / 'Data/script.zip') as archive:
     for actual, record in zip(cards, prints):
         code = actual['code']
         require(record['source'].startswith('https://'), code + ' missing reference')
-        for key in ('code','cost','kind','families','skill','effect','releaseLv2','inherit'):
+        for key in ('code','cost','kind','families','skill','effect','releaseLv2','inherit','exSymbol','soulMagic'):
             require(actual.get(key, False) == record[key], code + ' mismatch in ' + key)
         require(actual['reduce'] == record['reduction'], code + ' reduction')
         require(json.loads(archive.read(code+'.json'))['effect'] == record['effect'], code + ' stale effect')
+        packed = json.loads(archive.read(code+'.json'))
+        for key in ('exSymbol','soulMagic','inherit','freeRevival','changeCost','releaseLv2'):
+            require(packed.get(key) == actual.get(key), code + ' stale ' + key)
         levels = record['levels']
         if not levels:
             require(actual['kind'] == 'Magic' and actual['level'] == actual['bp'] == actual['high'] == 0, code + ' Magic stats')

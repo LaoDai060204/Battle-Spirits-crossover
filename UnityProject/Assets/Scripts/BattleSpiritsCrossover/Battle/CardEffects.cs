@@ -6,7 +6,7 @@ namespace BattleSpiritsCrossover {
  public partial class Duel {
   // Club additions are opt-in. Standard decks retain their printed vanilla cards.
   public bool clubPlus;
-  static bool Ex(Piece v)=>v.card.code.StartsWith("26RCB",StringComparison.Ordinal);
+  static bool Ex(Piece v)=>v.card.Family("EX-AID");
   static bool Fighter(Piece v)=>v.card.bp>0;
   static bool Purple(Piece v)=>v.card.side==1&&Fighter(v);
   static int Ordinary(Player p,Piece v)=>v.cores-(p.soulHost==v?1:0);
@@ -22,7 +22,7 @@ namespace BattleSpiritsCrossover {
    Report((p==me?"You drew ":"CPU drew ")+count+" card(s)");
   }
   void Retrieve(Player p,Piece v){
-   if(v==null||!p.trash.Remove(v))return;
+   if(v==null||!p.TakeTrash(v))return;
    p.hand.Add(v);Report(v.card.title+"   Trash > Hand");
   }
   void RefreshUnit(Piece v){
@@ -50,7 +50,7 @@ namespace BattleSpiritsCrossover {
   void Revive(Player p,Player q,Piece source,Piece choice=null){
    if(p.reserve<=0||p.field.Count>=20)return;
    var v=choice??p.trash.Where(x=>RevivalTarget(x)&&p.reserve>RevivalFee(p,source,x)).OrderByDescending(x=>x.card.cost).FirstOrDefault();
-   if(v==null||!RevivalTarget(v)||p.reserve<=RevivalFee(p,source,v)||!p.trash.Remove(v))return;
+   if(v==null||!RevivalTarget(v)||p.reserve<=RevivalFee(p,source,v)||!p.TakeTrash(v))return;
    p.reserve-=RevivalFee(p,source,v);
    p.field.Add(v);v.cores=1;p.reserve--;
    if(p.reserve==0&&p.soul){p.soul=false;p.soulHost=v;}
@@ -61,7 +61,7 @@ namespace BattleSpiritsCrossover {
    if(!Ex(triggering))return;
    foreach(var sniper in p.field.Where(x=>x.skill=="snipe"&&x!=triggering&&Ready(x)).ToArray()){
     var targets=q.field.Where(x=>Fighter(x)&&x.card.cost<=4).OrderByDescending(q.BP).Take(2).ToArray();
-    if(targets.Length<2||!p.field.Contains(sniper))break;
+    if(targets.Length==0||!p.field.Contains(sniper))break;
     EffectTap(p,sniper);Report(sniper.card.title+"   double shot");
     foreach(var target in targets)Kill(q,target);
    }
@@ -75,7 +75,27 @@ namespace BattleSpiritsCrossover {
     case "readyGreen":RefreshUnit(pick??Target(p,x=>x!=u&&x.tired&&x.card.side==2));break;
    }
   }
-  Piece ChangeTarget(Piece source)=>active.hand.FirstOrDefault(x=>Fighter(x)&&x.card.cost==7&&
+  public IEnumerable<Piece> ConversionTargets(Piece u){
+   if(over||attack||window!=0||!active.field.Contains(u)||u.skill!="aster"||!u.high||u.used)
+    return Enumerable.Empty<Piece>();
+   return active.trash.Where(x=>Purple(x)&&!active.HasEx(x));
+  }
+  public bool ConvertSymbol(Piece u,Piece target){
+   if(!ConversionTargets(u).Contains(target))return false;
+   active.converted.Add(target);u.used=true;
+   Report(target.card.title+"   EX purple until Main ends");return true;
+  }
+  public bool AutoConvert(){
+   if(!active.hand.Any(x=>x.card.side==1&&x.card.inherit))return false;
+   foreach(var u in active.field){
+    var target=ConversionTargets(u).OrderByDescending(x=>x.card.cost).FirstOrDefault();
+    if(target!=null)return ConvertSymbol(u,target);
+   }
+   return false;
+  }
+  public bool ChangeCostMatches(Piece u,int required)=>u.card.cost==required||
+   (u.card.changeCost>0&&u.card.changeCost==required&&Math.Min(active.life,other.life)<=3&&active.hand.Contains(u));
+  Piece ChangeTarget(Piece source)=>active.hand.FirstOrDefault(x=>Fighter(x)&&ChangeCostMatches(x,7)&&
    x.card.title!=source.card.title&&x.card.title.Contains("Ex-Aid"));
   public bool CanChange(Piece source)=>!over&&!attack&&window==0&&!active.changed&&active.field.Contains(source)&&
    source.skill=="max"&&source.tired&&ChangeTarget(source)!=null;
@@ -94,22 +114,39 @@ namespace BattleSpiritsCrossover {
    Summon(active,other,next);
    return true;
   }
-  Piece NestTarget(Piece source)=>Target(active,v=>v!=source&&v.tired&&Fish(v));
+  public IEnumerable<Piece> NestTargets(Piece source)=>active.field.Where(v=>v!=source&&v.tired&&Fish(v)).OrderByDescending(active.BP);
   public bool CanNest(Piece source)=>!over&&flash&&priority==active&&active.field.Contains(source)&&
-   source.skill=="nest"&&source.high&&!source.used&&NestTarget(source)!=null;
-  public bool NestFlash(Piece source){
-   if(!CanNest(source))return false;
-   RefreshUnit(NestTarget(source));
+   source.skill=="nest"&&source.high&&!source.used&&NestTargets(source).Any();
+  public bool NestFlash(Piece source,Piece target=null){
+   if(!CanNest(source)||target!=null&&!NestTargets(source).Contains(target))return false;
+   RefreshUnit(target??NestTargets(source).First());
    source.used=true;priority=other;passes=0;
    return true;
   }
+  public IEnumerable<Piece> ReefTargets()=>active.hand.Where(x=>x.card.Family("甲魚")&&x.card.cost<=4);
   public bool CanRecycle(Piece nexus)=>!over&&!attack&&window==0&&active.field.Contains(nexus)&&
-    nexus.skill=="reef"&&nexus.high&&!nexus.used&&active.hand.Any(v=>v.card.Family("甲魚")&&v.card.cost<=4);
-  public bool Recycle(Piece nexus){
-   if(!CanRecycle(nexus))return false;
-   var v=active.hand.First(x=>x.card.Family("甲魚")&&x.card.cost<=4);
+    nexus.skill=="reef"&&nexus.high&&!nexus.used&&ReefTargets().Any();
+  public bool Recycle(Piece nexus,Piece target=null){
+   if(!CanRecycle(nexus)||target!=null&&!ReefTargets().Contains(target))return false;
+   var v=target??ReefTargets().First();
    active.hand.Remove(v);active.deck.Add(v);nexus.used=true;
    Report(v.card.title+"   Hand > Deck bottom");DrawCards(active,1);return true;
+  }
+  // Group choices use object identity. The two decks may contain identical prints.
+  public List<Piece> GroupPool(Piece u){
+   switch(u.skill){
+    case "genm":return active.hand.Where(v=>v!=u&&Ex(v)).ToList();
+    case "drain3":return other.field.Where(Fighter).ToList();
+    case "despair":return other.field.Concat(active.field).Where(Fighter).ToList();
+    case "nest":return active.field.Where(Fish).Concat(new[]{u}).ToList();
+    default:return null;
+   }
+  }
+  bool ValidGroup(Piece source,Piece[] group){
+   var pool=GroupPool(source);
+   if(pool==null||group.Distinct().Count()!=group.Length||group.Except(pool).Any())return false;
+   if(source.skill=="despair")return group.Length==Math.Min(3,pool.Count);
+   return group.Length<=(source.skill=="drain3"?3:2);
   }
   public List<Piece> Choices(Piece u,bool quick){
    if(u==null||!(quick?CanFlash(u):CanPlay(u)))return new List<Piece>();
@@ -124,9 +161,10 @@ namespace BattleSpiritsCrossover {
      case "readyGreen":return allies.Where(x=>x.card.side==2&&x.tired);
     }
     switch(u.skill){
-     case "revive":return p.reserve>p.Fee(u)+1&&p.field.Count<19?p.trash.Where(x=>RevivalTarget(x)&&p.reserve-p.Fee(u)-1>RevivalFee(p,u,x,1)):Enumerable.Empty<Piece>();
+     case "shark":return new[]{u};
+     case "revive":return p.reserve>p.Fee(u)+1&&p.field.Count<19?p.trash.Where(x=>!p.WillRemove(u,x)&&RevivalTarget(x)&&p.reserve-p.Fee(u)-1>RevivalFee(p,u,x,1)):Enumerable.Empty<Piece>();
      case "lum":return foes.Where(x=>q.BP(x)<=(p.soul&&p.Fee(u)>0?4000:3000));
-     case "ritenia":return foes.Where(x=>q.BP(x)<=4000);
+     case "ritenia":return foes.Where(x=>q.BP(x)<=p.RiteniaLimit(u));
      case "strip":return foes.Where(x=>x.cores>1&&x.cores<=3);
      case "nurse":return foes.Where(x=>x.cores>1);
      case "rush":return foes.Where(x=>!x.tired&&x.card.cost<=4);
@@ -138,7 +176,7 @@ namespace BattleSpiritsCrossover {
      case "thorn":return foes.Where(x=>x.card.cost<=(p.hurt?7:4));
      case "mighty":return foes.Where(x=>p.field.All(Ex)&&x.card.cost<=3+p.field.Count);
      case "lance":return foes.Where(x=>x.card.cost<=4||p.field.Any(n=>n.card.kind=="Nexus"&&4+n.card.cost>=x.card.cost));
-     case "embers":return allies.Where(x=>x.card.side==0);
+     case "embers":return allies.Where(x=>x.card.side==0&&(p.keepSoul||!p.CanPayFromHost(u)||x!=p.soulHost||x.cores>1));
      case "claw":return quick?allies:q.field.Where(x=>x.card.kind=="Nexus"&&!(x.high&&x.card.releaseLv2));
      case "feed":case "blaze":case "molt":if(quick)return allies;break;
     }

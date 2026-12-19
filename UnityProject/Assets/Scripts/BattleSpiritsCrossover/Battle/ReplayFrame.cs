@@ -6,16 +6,17 @@ namespace BattleSpiritsCrossover {
  [Serializable] public class ReplaySide {
   public int life,stock,reserve,count,host;
   public bool soul;
-  public string[] hand,field,trash,deck;
+  public string[] hand,field,trash,deck,removed;
+  public int[] converted;
   public int[] stats;
   public static ReplaySide Capture(Player p){
    string[] Codes(List<Piece> list)=>list.Select(x=>x.card.code).ToArray();
    return new ReplaySide{life=p.life,stock=p.stock,reserve=p.reserve,count=p.count,soul=p.soul,
-    host=p.field.IndexOf(p.soulHost),hand=Codes(p.hand),field=Codes(p.field),deck=Codes(p.deck),trash=Codes(p.trash),
+    host=p.field.IndexOf(p.soulHost),hand=Codes(p.hand),field=Codes(p.field),deck=Codes(p.deck),trash=Codes(p.trash),removed=Codes(p.removed),converted=p.trash.Select((x,i)=>p.converted.Contains(x)?i:-1).Where(i=>i>=0).ToArray(),
     stats=p.field.SelectMany(x=>new[]{x.cores,x.boost,x.exhaustion}).ToArray()};
   }
   public Player Restore(Catalog db){
-   if(life>60||life< -60||field.Length>20||hand.Length+deck.Length+field.Length+trash.Length>60||
+   if(life>60||life< -60||field.Length>20||hand.Length+deck.Length+field.Length+trash.Length+(removed?.Length??0)>60||
      stats.Length!=field.Length*3||host< -1||host>=field.Length)throw new InvalidDataException("Invalid board");
    List<Piece> Decode(string[] list)=>list.Select(code=>{
     int id=Array.FindIndex(db.cards,c=>c.code==code);
@@ -23,7 +24,10 @@ namespace BattleSpiritsCrossover {
     return new Piece{card=db.cards[id],id=id};
    }).ToList();
    var p=new Player{life=life,stock=stock,reserve=reserve,count=count,soul=soul,
-    hand=Decode(hand),field=Decode(field),deck=Decode(deck),trash=Decode(trash)};
+    hand=Decode(hand),field=Decode(field),deck=Decode(deck),trash=Decode(trash),removed=Decode(removed??Array.Empty<string>())};
+   foreach(int i in converted??Array.Empty<int>()){
+    if(i<0||i>=p.trash.Count||!p.converted.Add(p.trash[i]))throw new InvalidDataException("Invalid EX");
+   }
    if(host>=0)p.soulHost=p.field[host];
    for(int i=0;i<field.Length;i++){
     var u=p.field[i];u.cores=stats[3*i];u.boost=stats[3*i+1];u.exhaustion=stats[3*i+2];

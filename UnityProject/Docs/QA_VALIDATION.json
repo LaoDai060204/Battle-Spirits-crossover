@@ -118,5 +118,26 @@
     },
     "Unity_6000_0_24f1": "not run for this revision",
     "limitations": "CardRules.md"
+  },
+  "succession_audit": {
+    "base_commit": "7d35d0ed068db353a92710980831845fa50ce631",
+    "date": "2026-12-19",
+    "prints": 61,
+    "ex_symbol": 23,
+    "succession": 14,
+    "soul_magic": 10,
+    "standalone_checks": {
+      "card_checks": 147,
+      "including_print_payment_cases": 61,
+      "matches": 9600,
+      "profile_matches": 384,
+      "flash_plays": 6124,
+      "replay_frames": 1887,
+      "second_windows": 1339,
+      "roslyn_with_stubs": "passed",
+      "verify_card_prints": "passed"
+    },
+    "unity": "6000.0.24f1 not run on this revision",
+    "limitations": "CardRules.md"
   }
 }

@@ -132,7 +132,7 @@ namespace BattleSpiritsCrossover {
      if((!hideTray||u!=null)&&list.Contains(choice)){
       Btn(blocking?"CONFIRM BLOCK":"USE FLASH",U("Commands/Btn_CONFIRM_BLOCK"),()=>{
        if(blocking){if(d.Defend(choice)){next=Time.unscaledTime+.42f;ClearPick();}}
-       else if(d.NestFlash(choice))ClearPick();
+       else if(d.CanNest(choice))PickOne("FLASH   /   Refresh an Armored Fish",d.NestTargets(choice),target=>{if(d.NestFlash(choice,target))ClearPick();});
        else AskEffect(choice,true);
       },true);
      }
@@ -148,8 +148,10 @@ namespace BattleSpiritsCrossover {
     if(u!=null&&Payable(u))Btn("PLAY   /   "+(d.me.Quote(u,false).fee+u.card.Minimum),U("Commands/Btn_PLAY"),()=>AskEffect(u,false),true);
     else if(u!=null&&d.CanAttack(u))Btn("ATTACK",U("Commands/Btn_ATTACK"),()=>AttackPrompt(u),true);
     else if(u!=null&&!d.attack&&d.me.field.Contains(u)){
-     if(d.CanRecycle(u)||d.CanChange(u))Btn(d.CanChange(u)?"F-CHANGE":"RECYCLE",U("Commands/Btn_RECYCLE"),()=>{if(d.ChangeForm(u)||d.Recycle(u))ClearPick();},true);
-     if(u.cores<u.card.MaxCores&&d.me.reserve>0)Btn("+ CORE",U("Commands/Btn_CORE"),()=>{d.Core(u,1);Refresh();});
+     if(d.ConversionTargets(u).Any())Btn("EX SYMBOL",U("Commands/Btn_RECYCLE"),()=>PickOne("ASTER   /   Convert a purple Spirit in Trash",d.ConversionTargets(u),target=>{if(d.ConvertSymbol(u,target))ClearPick();}),true);
+     else if(d.CanRecycle(u))Btn("RECYCLE",U("Commands/Btn_RECYCLE"),()=>PickOne("RECYCLE   /   Send to deck bottom",d.ReefTargets(),target=>{if(d.Recycle(u,target))ClearPick();}),true);
+     else if(d.CanChange(u))Btn("F-CHANGE",U("Commands/Btn_RECYCLE"),()=>{if(d.ChangeForm(u))ClearPick();},true);
+     if(u.cores<u.card.MaxCores&&d.me.reserve>0)Btn("+ CORE",U("Commands/Btn_CORE"),()=>CoreOptions(u));
      if(u.cores>0)Btn(u.cores==u.card.Minimum?"RECALL":"- CORE",U("Commands/Btn_RECALL"),()=>RemoveCore(u));
     }else if(u!=null&&d.me.hand.Contains(u)){
      Txt(root,d.attack?"Main Step only":d.me.field.Count>=20&&u.card.kind!="Magic"?"Field full":"Need "+(d.me.Quote(u,false).fee+u.card.Minimum)+" cores",U("Commands/Txt_Main_Step_only"),Gold);

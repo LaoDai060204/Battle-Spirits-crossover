@@ -10,10 +10,17 @@ Cả 42 Spirit và 3 Nexus đều có hai cấp. 16 Magic không có cấp. Khô
 
 Chạy `python Tools/Tests/verify_card_prints.py` từ UnityProject để so bản đã rà với hai catalog, cards_Lite, bản dịch en-US và script.zip. Đây là kiểm tra ngoại tuyến. Khi thay bản in cần mở lại nguồn và rà hiệu ứng bằng tay.
 
-### Phạm vi mô phỏng
+### EX Symbol và Succession
 
-- Khi Maximum Gamer đang kiệt sức trong Main, chọn **F-CHANGE** để đổi lấy Muteki từ tay. Deep Nest Lv2 có thể dùng **REFRESH** trong cửa sổ Flash của lượt tấn công bên mình. Game tự chọn mục tiêu hợp lệ.
-- Chi tiết in trên thẻ bao gồm cả luật chưa được mô phỏng đầy đủ. Chưa có thao tác loại EX Symbol khỏi Trash để giảm phí, chuyển biểu tượng của Aster hoặc cộng ngưỡng BP của Ritenia theo EX. Bộ hiện tại không có đích F-Change yêu cầu Para-DX Cost 5. Một số lựa chọn như thứ tự xuống đáy bộ, Core nào được trả về và đích nhận Core được xử lý tự động.
+Đối chiếu [luật Standard](https://www.battlespirits.com/pdf/comprehensive-rules-standard.pdf) mục 9-3-2-1, 11 và 12-2-1 cùng [FAQ về chi phí cố định](https://www.battlespirits.com/faq/list.php?format=eternal&prodname=&update=2026-05-22). Nguồn từng lá nằm trong [CardAudit.json](CardAudit.json).
+
+- 23 mã có biểu tượng EX in sẵn (`exSymbol`). 14 mã có Succession (`inherit`). EX-AID là hệ thẻ riêng. Trên sân biểu tượng EX vẫn giảm phí bình thường.
+- Khi chơi lá có Succession, chọn từng bản sao cùng màu trong Trash trước bước tính biểu tượng trên sân. Bấm lại để bỏ chọn. Có thể chọn 0 đến số ô giảm phí in trên lá. Xác nhận xong mới chuyển lá sang OUT. Hủy trước khi chơi sẽ giữ nguyên Trash. OUT không thể hồi sinh hay dùng lại để giảm phí.
+- Ritenia cộng 2.000 BP vào ngưỡng mục tiêu ban đầu 4.000 cho mỗi lá EX hệ 紅雲 hoặc 煉翼 đã loại. Hiệu ứng này vẫn có ích khi sân đã đủ giảm phí. Vào Main, chọn Aster Lv2 rồi **EX SYMBOL** để đổi biểu tượng một Spirit tím trong Trash đến hết Main. Mỗi Aster chỉ kích hoạt một lần mỗi lượt.
+- Dùng **+ CORE** để chọn Soul Core trên sân. True Release cho phép lên Lv2 bằng Soul Core. Soul Magic có thể trả bằng Soul Core trên sân khi có biểu tượng cùng màu. Xem cảnh báo DEPLETES nếu chuyển Core cuối cùng khỏi Spirit.
+- Chọn **F-CHANGE** trên Maximum Gamer đang kiệt sức để đổi sang Muteki từ tay. Para-DX có tùy chọn Cost 5 trong kiểm tra F-Change khi một bên còn tối đa 3 Life. Trong 61 mã hiện tại không có nguồn F-Change nhận Para-DX Cost 5. Hiệu ứng triệu hồi miễn phí bỏ qua Succession.
+- **REFRESH** của Deep Nest cho chọn Armored Fish trong cửa sổ Flash. Green Abyss cho chọn lá đưa xuống đáy bộ. Genm, Desperado, Duke và Deep Nest có bảng chọn nhiều mục tiêu. Với số lượng cố định, lấy đủ số có thể. Với giới hạn tối đa, được chọn 0.
+- Bot tự chọn cách trả và mục tiêu. Trong giao diện người chơi, một số lựa chọn phụ vẫn tự động, gồm thứ tự bài còn lại sau khi lật ba lá, trả Core thường trước Soul Core khi có thể và mục tiêu tiếp theo của một số hiệu ứng liên tiếp. Replay dùng ảnh chụp trạng thái và giữ danh sách OUT, không dùng để tiếp tục trận đang chơi.
 
 ## Standard
 
