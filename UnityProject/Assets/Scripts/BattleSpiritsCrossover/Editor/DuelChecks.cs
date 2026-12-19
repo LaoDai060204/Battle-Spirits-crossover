@@ -150,6 +150,7 @@ public static class DuelChecks {
  }
  [MenuItem("Crossover/Build Windows x64")]
  public static void BuildWindows(){
+  PresentationInstaller.Setup();
   VersionGuard.Require();
   Run();
   Check(BuildPipeline.IsBuildTargetSupported(BuildTargetGroup.Standalone,BuildTarget.StandaloneWindows64),"Install Windows Build Support");

@@ -15,6 +15,7 @@ public sealed partial class Arena {
    Img(root,plate,U("Hero/Img_plate"),Teal);
    Img(root,plate,U("Hero/Img_plate__2"),Ink);
   }
+  if(page=="Main" && Get("backgroundQuality",1)!=0)StartCoroutine(Wallpaper(root));
   var a=Img(root,id==4?toya:actors[id],U("Hero/Img_id4toyaactorsid"));
   if(page=="Main"){
    var slot=U("MainMenu/Lead");
@@ -96,7 +97,7 @@ public sealed partial class Arena {
   MusicButton();
   ActionKey(root,"REPLAYS",820,860,230,()=>ReplayLibrary(),true);
   ActionKey(root,Get("voice",1)==1?"VOICE ON":"VOICE OFF",1080,860,240,()=>{Set("voice",1-Get("voice",1));Refresh();});
-  ActionKey(root,Get("movies",1)==1?"SUMMON VIDEO":"SUMMON 3D",1390,860,340,()=>{Set("movies",1-Get("movies",1));Refresh();});
+  ActionKey(root,PresentationLabel,1390,860,340,()=>{CyclePresentation();Refresh();});
  }
  void Opponents(){
   Hero(enemy);

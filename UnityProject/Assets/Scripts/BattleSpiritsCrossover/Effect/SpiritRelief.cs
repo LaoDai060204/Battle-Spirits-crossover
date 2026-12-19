@@ -32,6 +32,7 @@ namespace BattleSpiritsCrossover {
    graphic.SetVerticesDirty();
   }
   public void Pose(float angle,float tilt,float flash,float travel){
+   if(!enabled)return;
    if(figure){
     figure.Play(move,move==FigureMove.Idle?Mathf.Repeat(Time.unscaledTime/figure.Period,1):travel);
     return;

@@ -2,7 +2,11 @@
   "name": "BSC.Editor",
   "references": [
     "BSC.Runtime",
-    "UnityEngine.UI"
+    "UnityEngine.UI",
+    "Unity.Addressables",
+    "Unity.ResourceManager",
+    "spine-csharp",
+    "Unity.Addressables.Editor"
   ],
   "includePlatforms": [
     "Editor"

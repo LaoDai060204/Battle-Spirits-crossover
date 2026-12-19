@@ -47,7 +47,7 @@ Sau khi chỉnh, chọn **Crossover → Effects → Check profiles** rồi vào 
 
 ## Spirit 3D Relief
 
-Trong **Free Battle → Menu → Effects**, chọn Summon, Attack, Guard hoặc Break để xem hiệu ứng. Chọn **Card Effects** rồi Previous, Next và Replay để xem từng lá. Nếu đã chuyển sang Flat, hãy bật lại 3D Relief trong Menu để xem Spirit nổi.
+Trong **Free Battle → Menu → Effects**, chọn Summon, Attack, Guard hoặc Break để xem hiệu ứng. Chọn **Card Effects** rồi Previous, Next và Replay để xem từng lá. Nếu đang dùng CARD ONLY, hãy bật SPIRIT 3D trong Menu để xem Spirit nổi.
 
 - Summon mở vòng ánh sáng, nâng Spirit khỏi lá bài, xoay và hạ xuống vị trí trên sân. Lưới dùng ảnh gốc và 33 × 33 mẫu độ sâu. Bản Full có 2.048 tam giác, bản Light và hình đứng trên sàn dùng 512 tam giác. Đây là phù điêu 3D nhìn từ phía trước, chưa có mặt lưng hay xương hoạt hình.
 - Attack tiến theo cung đến mục tiêu. Guard bật khiên lục giác, đổi hướng đòn đánh và tạo phản lực. Light tắt rung và giảm số tia. AI Fast rút ngắn thời gian.

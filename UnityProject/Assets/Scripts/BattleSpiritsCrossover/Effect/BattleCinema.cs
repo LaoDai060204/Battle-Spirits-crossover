@@ -41,6 +41,11 @@ namespace BattleSpiritsCrossover {
    float s=Mathf.Min(width/art.width,height/art.height);
    var pic=Img(parent,art,U("FieldSpirit/Img_art__3",w:s*art.width,h:s*art.height));
    pic.raycastTarget=false;
+   if(!shatter && art==CardImage(id)){
+    var flat=pic.GetComponent<SpiritRelief>();
+    flat.enabled=false;
+    return flat;
+   }
    return Surface(pic,id,!effects.light,shatter);
   }
   static void Put(SpiritRelief mesh,Vector2 at,float scale,float angle=0){
@@ -49,12 +54,20 @@ namespace BattleSpiritsCrossover {
    rect.localScale=Vector3.one*scale;
    rect.localRotation=Quaternion.Euler(0,0,angle);
   }
-  bool Raised(int id)=>Get("standees",1)==1&&db.cards[id].model;
+  // A new key keeps old standees and video defaults from overriding card mode.
+  int Presentation=>Mathf.Clamp(Get("presentation",0),0,2);
+  string PresentationLabel=>Presentation==0?"CARD ONLY":Presentation==1?"SPIRIT 3D":"SUMMON VIDEO";
+  void CyclePresentation()=>Set("presentation",(Presentation+1)%3);
+  bool Raised(int id)=>Presentation==1&&db.cards[id].model;
+  Texture2D ProjectionArt(int id){
+   var model=Raised(id)?Model(id):null;
+   return model?model:CardImage(id);
+  }
   IEnumerator SummonScene(int id,Vector2 at,bool preview=false,bool secondary=false){
-   if(!Raised(id))yield break;
-   var art=Model(id);if(!art)yield break;
+   if(!db.cards[id].model)yield break;
+   var art=ProjectionArt(id);
    var layer=Cinema();
-   if(!secondary&&!preview&&!smoke&&!effects.light&&Get("fast")==0&&Get("movies",1)==1){
+   if(!secondary&&!preview&&!smoke&&!effects.light&&Get("fast")==0&&Presentation==2){
     var state=new FilmState();
     yield return Film(layer,id,new Vector2(800,417),state);
     if(!layer||layer!=movieLayer)yield break;
@@ -70,6 +83,11 @@ namespace BattleSpiritsCrossover {
    var mesh=Project(layer,id,art,compact?234:preview?430:558,compact?222:preview?368:465);
    if(mesh.figure)mesh.move=FigureMove.Summon;
    var light=Hue(id);
+   Orbit orbit=null;
+   if(!secondary&&!effects.light&&Presentation==0){
+    if(chime)audioOut.PlayOneShot(chime,.32f);
+    orbit=AttachOrbit((RectTransform)mesh.transform,light);
+   }
    float tall=((RectTransform)mesh.transform).sizeDelta.y;
    float duration=(compact?.58f:mesh.figure?1.46f:1.07f)*(Get("fast")==1?.54f:1);
    var hero=preview?at:secondary?at+Vector2.up*66:Vector2.Lerp(at,new Vector2(800,393),.79f);
@@ -81,6 +99,7 @@ namespace BattleSpiritsCrossover {
     Vector2 pos=Vector2.Lerp(at,hero,rise*(1-land));
     pos.y-=Mathf.Sin(Mathf.PI*t)*24;
     Put(mesh,pos,size);
+    orbit?.Draw(t);
     mesh.Pose(-45*(1-rise)+13*Mathf.Sin(5*t)*(1-land),65*(1-rise)-7*Mathf.Sin(Mathf.PI*t),1,t);
     gate.Frame(ClashLayer.Mode.Gate,at,pos+Vector2.up*(tall*size*.46f),t,light,compact);
     yield return null;
@@ -96,7 +115,7 @@ namespace BattleSpiritsCrossover {
    var layer=Cinema();
    var slash=Lines(layer);
    Accent(ClashLayer.Mode.Rush,.4f);
-   var art=Raised(id)?Model(id):null;
+   var art=ProjectionArt(id);
    var mesh=art?Project(layer,id,art,290,254):null;
    if(mesh)mesh.move=FigureMove.Attack;
    var dir=(dst-src).normalized;var side=new Vector2(-dir.y,dir.x);
@@ -117,7 +136,7 @@ namespace BattleSpiritsCrossover {
    if(slash)Destroy(slash.gameObject);
   }
   IEnumerator Deflect(int id,Vector2 at,float duration){
-   var layer=Cinema();var art=Raised(id)?Model(id):null;
+   var layer=Cinema();var art=ProjectionArt(id);
    var mesh=art?Project(layer,id,art,195,172):null;
    if(mesh)mesh.move=FigureMove.Guard;
    var shield=Lines(layer);

@@ -18,7 +18,7 @@ Mỗi nhóm dùng thư mục Resources/BSC riêng để giữ nguyên khóa nạ
 | Addressables và StreamingAssets | ResourceKeys.json để tra cứu và BSC/Content.json để kiểm kê bản phát hành |
 | Fonts | Có thể thêm Fonts/Resources/BSC/InterfaceFont.ttf. Mặc định dùng LegacyRuntime |
 | Tools | Hướng dẫn chạy công cụ kiểm kê ở Tools/RuntimeData |
-| AddressableAssetsData, Plugins, Spine, SpineWallpaper | Thư mục dự trù. Chưa cài Unity Addressables hay Spine |
+| AddressableAssetsData, Spine, SpineWallpaper | [Nhóm Addressables và hai rig Spine](../Assets/AddressableAssetsData/README.md). Plugins dành cho thư viện native |
 
 ## Dữ liệu chỉnh được trong Data
 

@@ -37,7 +37,7 @@ This is a separate project. It does not need MDPro3 or an existing installation 
 ## Wide battlefield
 
 - Select a card in hand, on either field, or on top of a trash pile to inspect it on the left. Zoom Art shows its illustration. Flip shows the sleeve. Glossary explains combat terms. Select again or use Zoom to inspect the print. Close the preview to resume automatic steps.
-- Spirits occupy the front row. Nexus cards sit behind them. Spirits use articulated 3D miniatures. The previous relief is a fallback when the figure shader or render target is unavailable. Attacking and blocking Spirits stay upright during combat. Other exhausted Spirits turn sideways. Choose Menu → Spirits → Flat to keep printed cards on the field.
+- Spirits occupy the front row. Nexus cards sit behind them. CARD ONLY is the default. Cycle the main menu or pause button to select SPIRIT 3D or SUMMON VIDEO.
 - A moving teal or red arrow follows the current attack. Choosing a defender and pressing Confirm Block redirects it. A blue shield marks the block. Take Hit is unavailable when blocking is mandatory.
 - The lower tray lists available blockers or Flash cards. Switch cycles through choices. View Field hides the tray. Options brings it back. Use Flash spends the displayed cost. Pass declines the Flash opportunity.
 
@@ -70,7 +70,7 @@ This build contains no online matchmaking or account backend. It has not been te
 
 ## Spirit miniatures • Unity 6000.0.24f1
 
-With **Spirits / 3D Rig** selected, open **Menu → Effects → Card Effects** during a duel. A Spirit summons and then idles on a rotating stand. Use Previous and Next to change cards. General FX → Attack or Guard previews the selected Spirit. A non-Spirit has no skeleton.
+With **SPIRIT 3D** selected, open **Menu → Effects → Card Effects** during a duel. A Spirit summons and then idles on a rotating stand. Use Previous and Next to change cards. General FX → Attack or Guard previews the selected Spirit. A non-Spirit has no skeleton.
 
 The 42 stylized designs use manually specified colours and anatomy inspired by the supplied front art. Their backs and hidden features are interpretations. Each combines closed 3D parts in a SkinnedMeshRenderer with rigid one-bone weights per part. The models use vertex colours and a shared toon shader. They have no photo textures or facial rig. Parts can intersect in extreme poses. A shared camera isolates layer 30 in the built-in pipeline. Light VFX reduces render target resolution.
 
@@ -105,3 +105,13 @@ definitions, references and direct package requirements. Its `--runtime` and
 `--editor` options list the two source sets for independent C# checks.
 
 [Assets và Data trên Unity 6000.0.24f1](Docs/Layout.md)
+
+## Unity packages and presentation
+
+Open UnityProject with Unity 6000.0.24f1. The first import needs Git on PATH and network access to GitHub and Unity's package registry. UPM resolves Addressables 2.4.6 and both Spine 4.2 packages at the same pinned Git revision. Review the [Spine runtime terms](https://esotericsoftware.com/spine-runtimes-license) before use and distribution.
+
+[Five local groups](Assets/AddressableAssetsData/README.md) are prepared after import. With Unity closed, run the following from UnityProject in Windows PowerShell for a batch verification with the Editor. This imports packages and builds local Addressables without entering Play Mode.
+
+```powershell
+.\Tools\Tests\VerifyUnity.ps1
+```

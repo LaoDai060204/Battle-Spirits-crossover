@@ -50,11 +50,13 @@ for path in assets.rglob("*.asmref"):
     owners[path.parent] = name
 
 packages = read(root / "Packages/manifest.json")["dependencies"]
-for dependency in ("com.unity.inputsystem", "com.unity.ugui", "com.unity.modules.video",
+for dependency in ("com.unity.addressables", "com.esotericsoftware.spine.spine-csharp", "com.esotericsoftware.spine.spine-unity", "com.unity.inputsystem", "com.unity.ugui", "com.unity.modules.video",
                    "com.unity.modules.unitywebrequestaudio", "com.unity.modules.imageconversion",
                    "com.unity.modules.audio", "com.unity.modules.animation", "com.unity.modules.particlesystem"):
     check(dependency in packages, f"Missing {dependency}")
 for name, required in [(runtime, {"UnityEngine.UI", "Unity.InputSystem"}), (editor, {runtime, "UnityEngine.UI"})]:
+    required = required | {"Unity.Addressables", "Unity.ResourceManager", "spine-csharp"}
+    if name == editor: required.add("Unity.Addressables.Editor")
     check(name in definitions, f"Missing {name}")
     data = definitions[name]
     refs = {by_guid.get(x, x) for x in data["references"]}

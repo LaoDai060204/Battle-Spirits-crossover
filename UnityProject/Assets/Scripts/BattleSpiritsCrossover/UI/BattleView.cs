@@ -25,8 +25,8 @@ public sealed partial class Arena {
   var p=Panel();
   Txt(p,"MATCH LOG",U("Pause/Txt_MATCH_LOG"),Gold);
   Txt(p,string.Join("\n",duel.history.Skip(Mathf.Max(0,duel.history.Count-10))),U("Pause/Txt_n"));
-  Btn(Get("standees",1)==1?"SPIRITS   /   3D RIG":"SPIRITS   /   FLAT",U("Pause/Btn_standees"),()=>{
-   Set("standees",1-Get("standees",1));Close();Refresh();
+  Btn(PresentationLabel,U("Pause/Btn_standees"),()=>{
+   CyclePresentation();Close();Refresh();
   },false,p);
   Btn("EFFECTS",U("Pause/Btn_EFFECTS"),PreviewEffects,false,p);
   Btn("RESUME",U("Pause/Btn_RESUME"),Close,true,p);
@@ -94,7 +94,7 @@ public sealed partial class Arena {
     :(u.card.kind=="Magic"?DuelCue.Flash:DuelCue.Summon);
   Emit(cue,dst,accent);
   Signature(u.id,dst,!mine,strike?.85f:1f);
-  if(!strike&&locations.ContainsKey(u)&&Raised(u.id))yield return SummonScene(u.id,dst);
+  if(!strike&&locations.ContainsKey(u)&&u.card.model)yield return SummonScene(u.id,dst);
   if(strike&&!effects.light&&Get("fast")!=1)yield return new WaitForSecondsRealtime(.045f);
   yield return Impact(dst,strike,block!=null,strike?(mine?Teal:Red):new Color(1,.25f,.95f));
   if(strike)duel.Resolve();
