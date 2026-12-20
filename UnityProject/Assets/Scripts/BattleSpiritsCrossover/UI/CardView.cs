@@ -100,7 +100,7 @@ public sealed partial class Arena {
  }
  int typeFilter;
  readonly string[] kinds={"ALL","Spirit","Nexus","Magic"};
- void BeginEdit(){quantityId=-1;shade=4;mana=-1;word=deskPage=shelfPage=0;ownedOnly=false;typeFilter=0;pick=Key();draftKey=sourcePos=deckPos=pick;filter=db.cards[pick].side;undo.Clear();Open("Edit");}
+ void BeginEdit(){query="";quantityShelf=false;quantityId=-1;shade=4;mana=-1;word=deskPage=shelfPage=0;ownedOnly=false;typeFilter=0;pick=Key();draftKey=sourcePos=deckPos=pick;filter=db.cards[pick].side;undo.Clear();Open("Edit");}
  readonly System.Collections.Generic.Stack<(int[] list,int key)> undo=new System.Collections.Generic.Stack<(int[],int)>();
  void Checkpoint(){undo.Push(((int[])decks[side].Clone(),draftKey));}
  void UndoEdit(){if(undo.Count==0)return;var state=undo.Pop();decks[side]=state.list;draftKey=state.key;Refresh();}

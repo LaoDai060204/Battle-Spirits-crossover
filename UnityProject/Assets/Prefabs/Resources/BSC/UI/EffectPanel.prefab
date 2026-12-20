@@ -207,13 +207,13 @@ MonoBehaviour:
   m_FontData:
     m_Font: {fileID: 12800000, guid: 0000000000000000e000000000000000, type: 0}
     m_FontSize: 21
-    m_FontStyle: 1
+    m_FontStyle: 0
     m_BestFit: 1
     m_MinSize: 10
     m_MaxSize: 21
     m_Alignment: 4
     m_RichText: 0
-    m_LineSpacing: 1
+    m_LineSpacing: 1.28
   m_Text: "EFFECT   /   BLOCK"
 --- !u!1 &1120
 GameObject:
@@ -254,13 +254,13 @@ MonoBehaviour:
   m_FontData:
     m_Font: {fileID: 12800000, guid: 0000000000000000e000000000000000, type: 0}
     m_FontSize: 21
-    m_FontStyle: 1
+    m_FontStyle: 0
     m_BestFit: 1
     m_MinSize: 10
     m_MaxSize: 21
     m_Alignment: 4
     m_RichText: 0
-    m_LineSpacing: 1
+    m_LineSpacing: 1.28
   m_Text: ""
 --- !u!1 &1140
 GameObject:
@@ -301,13 +301,13 @@ MonoBehaviour:
   m_FontData:
     m_Font: {fileID: 12800000, guid: 0000000000000000e000000000000000, type: 0}
     m_FontSize: 29
-    m_FontStyle: 1
+    m_FontStyle: 0
     m_BestFit: 1
     m_MinSize: 10
     m_MaxSize: 29
     m_Alignment: 4
     m_RichText: 0
-    m_LineSpacing: 1
+    m_LineSpacing: 1.28
   m_Text: " BP"
 --- !u!1 &1160
 GameObject:
@@ -386,13 +386,13 @@ MonoBehaviour:
   m_FontData:
     m_Font: {fileID: 12800000, guid: 0000000000000000e000000000000000, type: 0}
     m_FontSize: 21
-    m_FontStyle: 1
+    m_FontStyle: 0
     m_BestFit: 1
     m_MinSize: 10
     m_MaxSize: 21
     m_Alignment: 4
     m_RichText: 0
-    m_LineSpacing: 1
+    m_LineSpacing: 1.28
   m_Text: ""
 --- !u!1 &1200
 GameObject:
@@ -433,11 +433,11 @@ MonoBehaviour:
   m_FontData:
     m_Font: {fileID: 12800000, guid: 0000000000000000e000000000000000, type: 0}
     m_FontSize: 19
-    m_FontStyle: 1
+    m_FontStyle: 0
     m_BestFit: 1
     m_MinSize: 10
     m_MaxSize: 19
     m_Alignment: 4
     m_RichText: 0
-    m_LineSpacing: 1
+    m_LineSpacing: 1.28
   m_Text: "FLASH    /    "

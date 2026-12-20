@@ -17,7 +17,8 @@ public sealed partial class Arena {
   }
   if(page=="Main" && Get("backgroundQuality",1)!=0)StartCoroutine(Wallpaper(root));
   if(page=="Main"){
-   var orbit=Tile(root,386,470,684,684,new Color(.54f,.25f,1,.44f),Gate());
+   Tile(root,335,338,750,627,new Color(.25f,1,.9f,.44f),glow);
+   var orbit=Tile(root,344,470,685,685,new Color(.54f,.30f,1,.55f),Gate());
    StartCoroutine(Spin(orbit.rectTransform));
   }
   var a=Img(root,actors[id],U("Hero/Img_id4toyaactorsid"));
@@ -26,12 +27,12 @@ public sealed partial class Arena {
    slot.Place(a.rectTransform,slot.Height);
    a.uvRect=new Rect(.06f,.24f,.88f,.76f);
   }
-  if(id!=4) {
+  if(id!=4&&page!="Main") {
    if(page!="FreeBattle"){Img(root,plate,U("Hero/Img_plate__3"),Ink);
    Txt(root,names[id],U("Hero/Txt_namesid"),Teal);}
   }
   StartCoroutine(Entrance(a));
-  for(int i=0;i<25;i++)StartCoroutine(Drift(Img(root,glow,U("Hero/Img_glow__2",w:i%4*6,h:i%4*6),i%2==0?Gold:Teal),i));
+  for(int i=0;i<25;i++)StartCoroutine(Drift(Img(root,glow,U("Hero/Img_glow__2",w:i%4*6,h:i%4*6),i%2==0?White:Sky),i));
  }
  IEnumerator Drift(RawImage g,int i){
   while(g!=null&&g.isActiveAndEnabled){
@@ -41,7 +42,7 @@ public sealed partial class Arena {
   }
  }
  IEnumerator Spin(RectTransform disc){
-  while(disc&&disc.gameObject.activeInHierarchy){disc.localRotation=Quaternion.Euler(0,0,Time.unscaledTime*6);yield return null;}
+  while(disc&&disc.gameObject.activeInHierarchy){disc.localRotation=Quaternion.Euler(0,0,Time.unscaledTime*2);yield return null;}
  }
  IEnumerator Entrance(RawImage pic){
   Vector2 target=pic.rectTransform.anchoredPosition;
@@ -65,13 +66,13 @@ public sealed partial class Arena {
   if(!t)yield break;
   var metal=t.GetComponent<MetalButton>();
   while(t&&t.gameObject.activeInHierarchy){
-   t.anchoredPosition=Vector2.Lerp(t.anchoredPosition,dest+Vector2.left*(metal.accent?12:0),Time.unscaledDeltaTime*15);
+   t.anchoredPosition=Vector2.Lerp(t.anchoredPosition,dest+Vector2.left*(metal.accent?11.667f:0),Time.unscaledDeltaTime*15);
    yield return null;
   }
  }
  bool league;
  Texture2D starBadge;
- void Stars(int center,int y,int count,int size){
+ void EnsureStar(){
   if(!starBadge)starBadge=Paint(96,96,(u,v)=>{
    float x=u*2-1,z=v*2-1,sector=2*Mathf.PI/5;
    float a=Mathf.Abs(Mathf.Repeat(Mathf.Atan2(x,z)+sector*.5f,sector)-sector*.5f);
@@ -79,33 +80,30 @@ public sealed partial class Arena {
    float edge=.96f/(Mathf.Cos(a)+2.75f*Mathf.Sin(a));
    return new Color(1,1,1,Mathf.Clamp01((edge-r)*60+.5f));
   });
+ }
+ void Stars(int center,int y,int count,int size){
+  EnsureStar();
   for(int j=0;j<5;j++)Tile(root,center+(j-2)*(size+5),y,size,size,
    j<Mathf.Clamp(count,1,5)?Gold:new Color(.29f,.33f,.43f),starBadge);
  }
  void League(){
-  if(Get("stage")==5)ActionKey(root,"TAG FINAL",1416,722,238,TagMenu);
+  if(Get("stage")==5)ActionKey(root,"TAG FINAL",1450,722,210,TagMenu);
   int round=Mathf.Clamp(Get("stage"),0,5);
-  Txt(root,"LOCAL LEAGUE    /    SEASON "+(1+Get("cups")),U("Ranked/Txt_LOCAL_LEAGUE_SEASON"),Gold);
-  Txt(root,"WIN   +3,000 G   +200 BC   +1 PACK      /      FINAL   +600 BC   +SLEEVE",U("Ranked/Txt_Six_CPU_rivals_A_loss_keep"));
+  Heading(root,"LOCAL LEAGUE   /   SEASON "+(1+Get("cups")),364,121,536);
+  Label(root,"WIN   +3,000 G   +200 BC   +1 PACK      /      FINAL   +600 BC   +SLEEVE",1073,121,821,44,White);
+  string[] styles={"AGGRO","MID GUARD","REMOVAL","SOUL RAMP","TEMPO","TACTICAL"};
   for(int i=0;i<6;i++){
-   float x=95+i*237;
-   Box(root,U("Ranked/Box",x:x),i==round?Gold:i<round?Teal:Ink);
-   Box(root,U("Ranked/Box__2",x:x+4),Ink);
-   Portrait(root,i,U("Ranked/Portrait",x:x+20));
-   Txt(root,names[i],U("Ranked/Txt_namesi",x:x));
-   Txt(root,i<round?"CLEARED":i==round?"UP NEXT":"ROUND "+(i+1),U("Ranked/Txt_CLEARED",x:x),i==round?Gold:Teal);
-  }
-  for(int i=0;i<6;i++){
-   int k=i;var bot=Profile(i);
-   int cx=203+i*237;
-   Tile(root,cx,310,214,43,Ink);
-   MediaLabel(root,new[]{"AGGRO","MID GUARD","REMOVAL","SOUL RAMP","TEMPO","TACTICAL"}[i],cx+15,310,165,38,Teal);
-   Tile(root,cx-77,310,26,26,tones[rivalDecks[i]],Gate());
-   MediaLabel(root,new[]{"A","G","C","R","T","B"}[i],cx-77,310,20,21,White);
-   SleeveIcon(root,cx+78,456,39,new[]{5,1,2,6,3,4}[i]);
-   Tile(root,cx,492,176,34,Ink);
-   Stars(cx,492,bot.stars,24);
-   if(i<round||Get("cups")>0)ActionKey(root,"REPLAY +G",203+i*237,645,210,()=>{enemy=k;Launch(false,false,true);});
+   int k=i,cx=320+i%3*480,y=295+i/3*232;
+   var bot=Profile(i);
+   Glass(root,cx,y,454,200);
+   Tile(root,cx-224,y,5,200,tones[rivalDecks[i]]);
+   Tile(root,cx-150,y-4,132,206,White,actors[i]).uvRect=new Rect(.12f,.45f,.76f,.55f);
+   Label(root,names[i],cx-1,y-66,160,40,White,22,true);
+   Label(root,i<round?"CLEARED":i==round?"UP NEXT":"ROUND "+(i+1),cx+145,y-66,143,37,i==round?Gold:Teal,16,true);
+   Label(root,styles[i],cx+33,y-22,207,36,White);
+   SleeveIcon(root,cx+160,y-1,43,new[]{5,1,2,6,3,4}[i]);
+   Stars(cx+33,y+18,bot.stars,22);
+   if(i<round||Get("cups")>0)KeyButton(root,"REPLAY +G",cx+65,y+65,235,38,()=>{enemy=k;Launch(false,false,true);});
   }
   Btn(Title(side)+"  >",U("Ranked/Btn"),Swap);
   Btn("PLAY ROUND "+(round+1),U("Ranked/Btn_PLAY_ROUND"),()=>{enemy=round;Launch(false,true);},true);
@@ -130,21 +128,24 @@ public sealed partial class Arena {
  }
  void Home(){
   Hero(avatar);
-  var logo=Txt(root,"BATTLE SPIRITS   /   CROSSOVER",U("MainMenu/Txt_BATTLE_SPIRITS_CROSSO"),White);
-  PlaceUI(logo.rectTransform,1180,137,725,56);logo.fontSize=41;logo.resizeTextForBestFit=true;logo.resizeTextMaxSize=41;
-  MouseLegend(72,true);MouseLegend(235,false);
+  Header();
+  Label(root,"B A T T L E   S P I R I T S",1175,114,620,46,Sky,24,true);
+  var logo=Label(root,"CROSSOVER",1175,173,681,98,new Color(.88f,.96f,1),79,true);
+  logo.fontStyle=FontStyle.BoldAndItalic;
+  Tile(root,1175,222,517,2,Teal);
   StartCoroutine(Slide(Btn("STORY MODE",U("MainMenu/Btn_STORY_MODE"),()=>Open("Story"),true),0*.22f));
   StartCoroutine(Slide(Btn("FREE BATTLE",U("MainMenu/Btn_FREE_BATTLE"),()=>Open("FreeBattle"),false),1*.22f));
   StartCoroutine(Slide(Btn("LOCAL LEAGUE",U("MainMenu/Btn_LOCAL_LEAGUE"),()=>Open("Ranked"),false),2*.22f));
   StartCoroutine(Slide(Btn("DECK BUILDER",U("MainMenu/Btn_DECK_BUILDER"),()=>Open("DeckEditor"),false),3*.22f));
   StartCoroutine(Slide(Btn("CARD SHOP",U("MainMenu/Btn_CARD_SHOP"),()=>Open("Shop"),false),4*.22f));
   StartCoroutine(Slide(Btn("CUSTOMIZATION",U("MainMenu/Btn_CUSTOMIZATION"),()=>Open("Customization"),false),5*.22f));
-  Box(root,U("MainMenu/Box"),Ink);
-  Btn("HOW TO PLAY",U("MainMenu/Btn_HOW_TO_PLAY"),()=>LessonMenu(true));
+  Tile(root,800,882,1600,37,new Color(0,0,0,.82f));
+  KeyButton(root,"HOW TO PLAY",113,882,188,31,()=>LessonMenu(true));
   MusicButton();
-  ActionKey(root,"REPLAYS",820,860,230,()=>ReplayLibrary(),true);
-  ActionKey(root,Get("voice",1)==1?"VOICE ON":"VOICE OFF",1080,860,240,()=>{Set("voice",1-Get("voice",1));Refresh();});
-  ActionKey(root,PresentationLabel,1390,860,340,()=>{CyclePresentation();Refresh();});
+  KeyButton(root,"REPLAYS",626,882,150,31,()=>ReplayLibrary());
+  KeyButton(root,Get("voice",1)==1?"VOICE ON":"VOICE OFF",798,882,164,31,()=>{Set("voice",1-Get("voice",1));Refresh();});
+  KeyButton(root,PresentationLabel,1046,882,304,31,()=>{CyclePresentation();Refresh();});
+  MouseLegend(1290,true);MouseLegend(1450,false);
  }
  void Opponents(){
   Hero(enemy);
@@ -173,15 +174,17 @@ public sealed partial class Arena {
    new[]{"The Cross Grand Prix started at one table in this shop.","I always wondered whose name would go on it next.","Only one way to find out. Show me your strongest deck."}
   };
   var p=Panel();int who=index==1?(avatar==chapter?4:avatar):chapter;
-  if(index==0||index==2)StoryBackdrop(p);
+  StoryBackdrop(p);
   var speakerImage=Img(p,actors[who],U("Dialogue/Img_actorswho"));
   StartCoroutine(PreviewIn(speakerImage.rectTransform));
-  Txt(p,names[who],U("Dialogue/Txt_nameswho"),Gold);
-  Txt(p,dialogue[chapter][index],U("Dialogue/Txt_dialoguechapterindex"));
+  Glass(p,800,801,1558,158);
+  Heading(p,names[who],188,722,264);
+  Label(p,dialogue[chapter][index],681,808,1206,101,White,22).alignment=TextAnchor.MiddleLeft;
   var skip=Tile(p,800,410,1540,745,Color.clear);
   skip.raycastTarget=true;skip.gameObject.AddComponent<Button>().onClick.AddListener(()=>Dialogue(index+1));
+  p.Find("BACK").gameObject.SetActive(false);
   ActionKey(p,"SKIP",1420,65,225,()=>Dialogue(3));
-  Btn(index==2?"DUEL":"NEXT",U("Dialogue/Btn_DUEL"),()=>Dialogue(index+1),true,p);
+  KeyButton(p,index==2?"DUEL":"NEXT",1420,819,222,51,()=>Dialogue(index+1),true);
  }
  void Story(){
   Hero(chapter);string[] titles={"Shop Battle","Club Qualifier","Cross Grand Prix"};

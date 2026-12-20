@@ -38,7 +38,7 @@ namespace BattleSpiritsCrossover {
       styles[row.code]=row;
     }
    }catch(ArgumentException ex){Debug.LogWarning("Card presentation overrides skipped. "+ex.Message);}
-   tileHighlight=Paint(128,188,(x,y)=>x<.025f||x>.975f||y<.018f||y>.982f?White:Color.clear);
+   tileHighlight=Paint(128,188,(x,y)=>x<.02f||x>.98f||y<.014f||y>.986f?White:Color.clear);
    try{
    if(Resources.Load("TMP Settings")&&Shader.Find("TextMeshPro/Mobile/Distance Field")){
     var source=Resources.Load<Font>("BSC/InterfaceFont")??Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
@@ -88,7 +88,7 @@ namespace BattleSpiritsCrossover {
      var box=(RectTransform)inset;box.anchorMin=Vector2.zero;box.anchorMax=Vector2.one;
      box.sizeDelta=box.anchoredPosition=Vector2.zero;
      var graphic=rim.GetComponent<RawImage>();graphic.raycastTarget=false;
-     BindImage(graphic,tileHighlight,new Color(1,.79f,.22f,.76f));
+     BindImage(graphic,tileHighlight,new Color(.69f,.81f,.94f,.52f));
     }
     inset.gameObject.SetActive(true);
    }else if(art.transform.Find("FoilRim") is Transform oldRim)oldRim.gameObject.SetActive(false);
@@ -103,15 +103,27 @@ namespace BattleSpiritsCrossover {
    foreach(var part in new[]{"CostBadge","Cost","RarityTag","Rarity","KeyStar"})
     r.Find(part).gameObject.SetActive(false);
    float w=r.rect.width,h=r.rect.height;
-   float footer=count>=0?h*.155f:0;
-   LayoutFace(Layer(r,"ArtMask"),id,w,h-footer,1,false);
-   r.Find("CountBadge").gameObject.SetActive(count>=0);
-   r.Find("Count").gameObject.SetActive(count>=0);
+   LayoutFace(Layer(r,"ArtMask"),id,w,h,1,false);
+   r.Find("CountBadge").gameObject.SetActive(false);
+   var number=(RectTransform)r.Find("Count");number.gameObject.SetActive(count>=0);
    if(count>=0){
-    PlaceFooter((RectTransform)r.Find("CountBadge"),w,footer);
-    PlaceFooter((RectTransform)r.Find("Count"),w,footer);
-    Layer(r,"CountBadge").color=new Color(.02f,.03f,.09f,.98f);
-    Letter(r,"Count",(key?"KEY  ":"")+"x"+count,w*(key?.174f:.21f),Gold,true,false,true);
+    float size=Mathf.Max(15,w*.186f);
+    number.anchorMin=number.anchorMax=number.pivot=new Vector2(1,0);
+    number.sizeDelta=new Vector2(size*2.25f,size*1.35f);
+    number.anchoredPosition=new Vector2(-2,2);
+    Letter(r,"Count","×"+count.ToString("00"),size,count==0?Red:White,true,false,true);
+    var legacy=number.GetComponent<Text>();
+    if(legacy){
+     var outline=legacy.GetComponent<Outline>()??legacy.gameObject.AddComponent<Outline>();
+     outline.effectColor=Color.black;outline.effectDistance=new Vector2(1.25f,-1.25f);
+    }
+    number.SetAsLastSibling();
+    var star=Layer(r,"KeyStar");star.gameObject.SetActive(key);
+    if(key){
+     EnsureStar();
+     BindImage(star,starBadge,Gold);PlaceUI(star.rectTransform,15,16,27,27);star.transform.SetAsLastSibling();
+    }
+    ring.transform.SetAsLastSibling();
    }
    Layer(r,"DimOverlay").color=new Color(0,0,0,dim?.45f:0);
   }

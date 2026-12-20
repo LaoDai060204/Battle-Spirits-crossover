@@ -64,22 +64,15 @@ namespace BattleSpiritsCrossover {
     V(x-r,y,Fade(steel,.055f));V(x,y-r*1.55f,Fade(light,.21f));V(x+r,y,Fade(steel,.055f));V(x,y+r*1.55f,Fade(light,.03f));End();
     Line(x-r,y,x+r,y,1,Fade(steel,.2f));
    }
-   Ray(844,145,878,110,light);Line(878,110,1496,110,1,Fade(light,.62f));
-   Line(1518,156,1518,746,1,Fade(light,.6f));Ray(1518,746,1460,804,light);
-   Line(678,804,1460,804,1,Fade(light,.54f));
-   float sx=742+Mathf.Repeat(t*.22f,1)*655;
-   Ray(sx,804,sx+57,804,light);Gem(sx+55,804,5,light);
-   for(int i=0;i<14;i++)Band(1533,158+i*10,11,4,0,Fade(light,i%3==0?.9f:.32f),Fade(light,.3f));
-
   }
   void Builder(bool edit){
-   Band(0,115,1600,784,0,new Color(.19f,.37f,.43f),dusk);
+   Band(0,115,1600,784,0,new Color(.06f,.1f,.17f),dusk);
    for(int i=-10;i<19;i++){
     float x=i*106;
     Line(x,115,x+785,900,1,Fade(steel,.105f));Line(x,115,x-785,900,1,Fade(steel,.105f));
    }
    if(edit){
-    Band(0,96,1600,292,0,new Color(.01f,.26f,.27f),new Color(.02f,.54f,.48f));
+    Band(0,96,1600,292,0,dusk,coal);
     Band(0,389,1600,305,0,coal,dusk);
     Band(0,698,1600,202,0,dusk,coal);
     Band(0,100,465,646,16,dusk,new Color(.026f,.19f,.21f));
@@ -101,35 +94,10 @@ namespace BattleSpiritsCrossover {
    }
   }
   void Field(float t){
-   Color active=enemyTurn?rival:light;
-   Band(0,0,1600,132,0,Fade(dusk,.86f),Fade(dusk,.18f));
-   Band(0,698,1600,140,0,Fade(dusk,.1f),Fade(dusk,.84f));
-   for(int side=0;side<2;side++){
-    Color c=side==0?rival:light;float y=side==0?129:699;
-    float sign=side==0?1:-1;
-    Band(0,side*414,147,414,0,Fade(coal,.7f),Fade(dusk,.44f));
-    Band(1436,side*414,164,414,0,Fade(dusk,.61f),Fade(coal,.74f));
-    Line(165,y,1432,y,1.5f,Fade(c,.48f));
-    Ray(147,y+sign*19,165,y,c);Ray(1432,y,1450,y+sign*19,c);
-    float py=side==0?74:774;
-    for(int j=-1;j<=1;j+=2){
-     Ray(800+j*114,py,800+j*83,py-48,c);
-     Ray(800+j*114,py,800+j*83,py+48,c);
-    }
-    float cx=1532,cy=side==0?298:501;
-    for(int j=0;j<60;j++){
-     float a=j*.105f+t*.15f*sign;
-     float dx=Mathf.Cos(a),dy=Mathf.Sin(a);
-     Line(cx+dx*91,cy+dy*91,cx+dx*(j%5==0?101:95),cy+dy*(j%5==0?101:95),2,Fade(c,.48f));
-    }
-   }
-   float speed=attacking?.52f:.19f;
-   for(int side=-1;side<=1;side+=2){
-    float x=800+side*(30+Mathf.Repeat(t*speed,1)*524);
-    Ray(x,414,x+side*62,414,active);Gem(x,414,4,active);
-   }
-   Gem(800,414,12,active);Gem(800,414,7,dusk);
-   Ray(0,835,1600,835,active);
+   Line(145,130,1410,130,1,Fade(steel,.25f));
+   Line(145,699,1410,699,1,Fade(steel,.25f));
+   Line(145,415,1410,415,1,Fade(light,.25f));
+   Gem(776,415,4,light);
   }
   void Account(){
    void Diamond(float x,float y,float r,Color c){

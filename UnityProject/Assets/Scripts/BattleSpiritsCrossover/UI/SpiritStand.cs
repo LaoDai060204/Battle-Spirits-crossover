@@ -72,6 +72,7 @@ namespace BattleSpiritsCrossover {
    }
    // Keep the rig standing while the print below it rotates to indicate REST.
    var art=Raised(u.id)?ProjectionArt(u.id):null;
+
    Color tint=selected?Gold:tones[u.card.side];
    RectTransform target;
    bool shield=duel.bot.field.Contains(u)&&duel.flash&&duel.Protected(duel.bot,u);
@@ -146,19 +147,15 @@ namespace BattleSpiritsCrossover {
     var group=target.GetComponent<CanvasGroup>()??target.gameObject.AddComponent<CanvasGroup>();group.alpha=.46f;group.blocksRaycasts=false;
    }
    hudPass.Add(()=>{
-   float wide=art!=null?Mathf.Min(110,span-3):breadth;
+   float wide=Mathf.Min(148,span-3);
    float bottom=y+(art!=null?65:h*.5f);
-   Box(root,U("FieldSpirit/Box__6",x:x-wide/2,y:bottom-42,w:wide),new Color(.02f,.03f,.04f,.87f));
-   Txt(root,"Lv"+u.Level+"   "+(u==duel.me.soulHost||u==duel.bot.soulHost?"S":"C")+u.cores,U("FieldSpirit/Txt_Lv",x:x-wide*.5f,y:bottom-42,w:wide),tint);
-   Txt(root,u.card.bp>0?bp.ToString():"NEXUS",U("FieldSpirit/Txt_NEXUS",x:x-wide*.5f,y:bottom-25,w:wide),bp>u.BaseBP?Color.green:bp<u.BaseBP?Red:White);
-   if(u.boost!=0){
-    Img(root,plate,U("FieldSpirit/Img_plate",x:x-wide/2,y:y-14,w:wide),Ink);
-    Txt(root,u.boost.ToString("+0;-0;0"),U("FieldSpirit/Txt_000",x:x-wide/2,y:y-14,w:wide),u.boost>0?Teal:Red);
-   }
-   if(u==duel.me.soulHost||u==duel.bot.soulHost){
-    var soul=Tile(root,(int)(x-wide*.41f),(int)bottom-33,11,11,Gold);
-    soul.rectTransform.localRotation=Quaternion.Euler(0,0,45);
-   }
+   int widthPx=Mathf.Max(28,(int)wide);
+   var pill=Tile(root,(int)x,(int)bottom-13,widthPx,27,Ink).rectTransform;
+   bool soul=u==duel.me.soulHost||u==duel.bot.soulHost;
+   Label(pill,u.card.bp>0?bp.ToString():"NEXUS",widthPx*22/100,14,widthPx*44/100,24,bp>u.BaseBP?Color.green:bp<u.BaseBP?Red:White,16,true);
+   Label(pill,(soul?"S":"C")+u.cores,widthPx*57/100,14,widthPx*25/100,24,soul?amber:White,14,true);
+   Tile(pill,widthPx*84/100,14,widthPx*27/100,20,Border);
+   Label(pill,"Lv"+u.Level,widthPx*84/100,14,widthPx*27/100,22,White,14,true);
    if(shield||symbols||u.tired||u==duel.blocker){
     string label=shield?"PROTECTED":u==duel.blocker?"BLOCK":u.tired?"REST":"COST "+u.card.cost;
     Img(root,plate,U("FieldSpirit/Img_plate__2",x:x-wide/2,y:y-h*.5f,w:wide),Ink);

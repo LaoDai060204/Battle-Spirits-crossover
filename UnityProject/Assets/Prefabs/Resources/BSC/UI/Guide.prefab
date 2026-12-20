@@ -70,7 +70,7 @@ MonoBehaviour:
     m_MaxSize: 48
     m_Alignment: 4
     m_RichText: 0
-    m_LineSpacing: 1
+    m_LineSpacing: 1.28
   m_Text: "HOW TO PLAY"
 --- !u!1 &1040
 GameObject:
@@ -149,11 +149,11 @@ MonoBehaviour:
   m_FontData:
     m_Font: {fileID: 12800000, guid: 0000000000000000e000000000000000, type: 0}
     m_FontSize: 23
-    m_FontStyle: 1
+    m_FontStyle: 0
     m_BestFit: 1
     m_MinSize: 10
     m_MaxSize: 23
     m_Alignment: 4
     m_RichText: 0
-    m_LineSpacing: 1
+    m_LineSpacing: 1.28
   m_Text: ""

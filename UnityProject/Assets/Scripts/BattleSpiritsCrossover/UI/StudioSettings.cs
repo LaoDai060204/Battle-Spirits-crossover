@@ -48,20 +48,20 @@ namespace BattleSpiritsCrossover {
     int k=i;ActionKey(p,new[]{"SLEEVES","PLAYMATS","AVATARS"}[i],159+241*i,166,231,()=>{tab=k;Again();},tab==i);
    }
    for(int i=0;i<(tab==2?6:12);i++){
-    int k=i,x=128+176*(i%4),y=284+i/4*152;
+    int k=i,x=156+235*(i%3),y=263+i/3*109;
     bool active=i==(tab==0?trialSkin:tab==1?trialMat:trialAvatar);
-    Tile(p,x,y,161,144,active?Gold:Ink);
+    Tile(p,x,y,211,101,active?Gold:Ink);
     if(tab==0){
-     var a=Tile(p,x,y-18,69,99,White,skins);
+     var a=Tile(p,x,y-17,41,60,White,skins);
      a.uvRect=i==0?UV(skins,423,286,326,469):UV(skins,873+189*(i%4),266+187*(i/4),147,162);
-    }else if(tab==1)Tile(p,x,y-19,147,92,ThemeColor(i),glow);
-    else Tile(p,x,y-18,92,98,White,actors[i]).uvRect=new Rect(.15f,.53f,.7f,.47f);
+    }else if(tab==1)Tile(p,x,y-17,154,60,ThemeColor(i),glow);
+    else Tile(p,x,y-17,65,61,White,actors[i]).uvRect=new Rect(.15f,.53f,.7f,.47f);
     string label=tab==1?ThemeNames[i]:tab==2?names[i]:"NO. "+(i+1);
     var option=PlaceUI(Btn(label,U("MainMenu/Btn_HOW_TO_PLAY"),()=>{
      if(tab==0)trialSkin=k;else if(tab==1)trialMat=k;else trialAvatar=k;Again();
-    },active,p),x,y+48,159,42);
+    },active,p),x,y+32,209,34);
     var title=option.GetComponentInChildren<Text>();title.resizeTextForBestFit=true;title.resizeTextMinSize=10;
-    var touch=Tile(p,x,y-20,159,92,Color.clear);touch.raycastTarget=true;
+    var touch=Tile(p,x,y-17,209,65,Color.clear);touch.raycastTarget=true;
     touch.gameObject.AddComponent<Button>().onClick.AddListener(()=>option.GetComponent<Button>().onClick.Invoke());
    }
    if(tab==2)ActionKey(p,"VOICE   /   "+names[trialVoice],213,585,340,()=>{trialVoice=(trialVoice+1)%6;Again();Speak(trialVoice,"start",false);});

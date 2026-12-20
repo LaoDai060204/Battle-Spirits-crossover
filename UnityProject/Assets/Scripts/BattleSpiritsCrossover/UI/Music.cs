@@ -44,10 +44,10 @@ namespace BattleSpiritsCrossover {
   }
   void MusicButton(){
    void Change(int d){volume=(volume+4+d)%4;Set("volume",volume);Refresh();}
-   ActionKey(root,"<",409,860,65,()=>Change(-1));
-   ActionKey(root,volume==0?"MUTE":volume+" / 3",535,860,137,()=>Change(1));
-   ActionKey(root,">",652,860,65,()=>Change(1));
-   Tile(root,460,866,13,10,Teal);Tile(root,465,855,3,22,Teal);Tile(root,471,845,15,4,Teal);
+   KeyButton(root,"<",257,882,40,31,()=>Change(-1));
+   KeyButton(root,volume==0?"MUTE":volume+" / 3",367,882,142,31,()=>Change(1));
+   KeyButton(root,">",473,882,40,31,()=>Change(1));
+   Tile(root,320,886,8,6,White);Tile(root,324,881,2,15,White);Tile(root,329,875,10,3,White);
   }
  }
 }

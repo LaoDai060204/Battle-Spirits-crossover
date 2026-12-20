@@ -69,7 +69,7 @@ namespace BattleSpiritsCrossover {
    for(int j=0;j<count;j++){
     int k=j+start;
     var u=list[k];float x=1030+(j-(count-1)*.5f)*144-52;
-    Box(root,U("Reactions/Box__3",x:x-5),candidate==k?Gold:Teal);
+    Box(root,U("Reactions/Box__3",x:x-5),!blocking||candidate==k?Gold:Border);
     Face(root,u.id,U("Reactions/Face",x:x),false,()=>{candidate=k;Choose(u);});
     Img(root,plate,U("Reactions/Img_plate",x:x),Ink);
     Txt(root,blocking?duel.me.BP(u)+" BP":duel.CanNest(u)?"REFRESH":"COST "+duel.me.Quote(u,true).fee,U("Reactions/Txt_BP",x:x),White);
@@ -155,7 +155,7 @@ namespace BattleSpiritsCrossover {
     }else if(u!=null&&d.me.hand.Contains(u)){
      Txt(root,d.attack?"Main Step only":d.me.field.Count>=20&&u.card.kind!="Magic"?"Field full":"Need "+(d.me.Quote(u,false).fee+u.card.Minimum)+" cores",U("Commands/Txt_Main_Step_only"),Gold);
     }else if(u==null)Txt(root,d.attack?"Choose a ready Spirit":"Select a card or drag it to your field",U("Commands/Txt_Choose_a_ready_Spirit"));
-    Btn(d.turn==1||d.attack?"END TURN":"ATTACK STEP",U("Commands/Btn_END_TURN"),()=>{
+    Btn(d.turn==1?"END TURN":d.attack?"END ATTACK":"END MAIN",U("Commands/Btn_END_TURN"),()=>{
      ResolveInput(()=>{if(d.turn==1||d.attack)d.End();else d.attack=true;},()=>{next=Time.unscaledTime+.48f;ClearPick();});
     },true);
    }else Txt(root,u==null?"RESOLVING":"Close card to resume",U("Commands/Txt_RESOLVING"),Teal);

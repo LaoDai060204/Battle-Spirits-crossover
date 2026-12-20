@@ -760,13 +760,13 @@ MonoBehaviour:
   m_FontData:
     m_Font: {fileID: 12800000, guid: 0000000000000000e000000000000000, type: 0}
     m_FontSize: 16
-    m_FontStyle: 1
+    m_FontStyle: 0
     m_BestFit: 1
     m_MinSize: 10
     m_MaxSize: 16
     m_Alignment: 4
     m_RichText: 0
-    m_LineSpacing: 1
+    m_LineSpacing: 1.28
   m_Text: "Lv"
 --- !u!1 &1420
 GameObject:
@@ -807,13 +807,13 @@ MonoBehaviour:
   m_FontData:
     m_Font: {fileID: 12800000, guid: 0000000000000000e000000000000000, type: 0}
     m_FontSize: 23
-    m_FontStyle: 1
+    m_FontStyle: 0
     m_BestFit: 1
     m_MinSize: 10
     m_MaxSize: 23
     m_Alignment: 4
     m_RichText: 0
-    m_LineSpacing: 1
+    m_LineSpacing: 1.28
   m_Text: "NEXUS"
 --- !u!1 &1440
 GameObject:
@@ -892,13 +892,13 @@ MonoBehaviour:
   m_FontData:
     m_Font: {fileID: 12800000, guid: 0000000000000000e000000000000000, type: 0}
     m_FontSize: 17
-    m_FontStyle: 1
+    m_FontStyle: 0
     m_BestFit: 1
     m_MinSize: 10
     m_MaxSize: 17
     m_Alignment: 4
     m_RichText: 0
-    m_LineSpacing: 1
+    m_LineSpacing: 1.28
   m_Text: "+0;-0;0"
 --- !u!1 &1480
 GameObject:
@@ -977,11 +977,11 @@ MonoBehaviour:
   m_FontData:
     m_Font: {fileID: 12800000, guid: 0000000000000000e000000000000000, type: 0}
     m_FontSize: 15
-    m_FontStyle: 1
+    m_FontStyle: 0
     m_BestFit: 1
     m_MinSize: 10
     m_MaxSize: 15
     m_Alignment: 4
     m_RichText: 0
-    m_LineSpacing: 1
+    m_LineSpacing: 1.28
   m_Text: ""

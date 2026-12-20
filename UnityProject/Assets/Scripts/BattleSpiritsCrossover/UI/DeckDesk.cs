@@ -24,98 +24,126 @@ namespace BattleSpiritsCrossover {
     default:return true;
    }
   }
+  string query="";
+  void SearchDesk(){
+   Close();var p=Panel();
+   void Apply(){shelfPage=0;Close();Refresh();}
+   var back=p.Find("BACK").GetComponent<Button>();
+   back.onClick.RemoveAllListeners();back.onClick.AddListener(()=>Apply());
+   void Next(Action action){action();SearchDesk();}
+   Heading(p,"SEARCH   /   FILTER",800,118,690);
+   var input=Label(p,query==""?"NAME OR CARD NUMBER":query,800,197,930,56,White,22,true);
+   for(int i=0;i<36;i++){
+    string key="ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"[i].ToString();
+    KeyButton(p,key,360+i%12*80,277+i/12*57,71,48,()=>{if(query.Length<32)input.text=query+=key;});
+   }
+   KeyButton(p,"SPACE",555,455,208,42,()=>{if(query.Length<32)input.text=query+=" ";});
+   KeyButton(p,"-",800,455,208,42,()=>{if(query.Length<32)input.text=query+="-";});
+   KeyButton(p,"DELETE",1045,455,208,42,()=>{if(query.Length>0)input.text=query=query.Substring(0,query.Length-1);});
+   KeyButton(p,shade==4?"ALL COLORS":Title(shade),293,558,248,48,()=>Next(()=>shade=(shade+1)%5));
+   KeyButton(p,mana<0?"ALL COSTS":"COST "+mana,548,558,226,48,()=>Next(()=>mana=mana>=db.cards.Max(c=>c.cost)?-1:mana+1));
+   KeyButton(p,kinds[typeFilter],800,558,226,48,()=>Next(()=>typeFilter=(typeFilter+1)%kinds.Length));
+   KeyButton(p,new[]{"KEYWORD","FLASH","SOUL MAGIC","EX","CLUB+"}[word],1052,558,226,48,()=>Next(()=>word=(word+1)%5));
+   KeyButton(p,ownedOnly?"OWNED ONLY":"ALL CARDS",1307,558,226,48,()=>Next(()=>ownedOnly=!ownedOnly),ownedOnly);
+   KeyButton(p,"CLEAR",593,688,360,52,()=>{query="";shade=4;mana=-1;typeFilter=word=0;ownedOnly=false;Apply();});
+   KeyButton(p,"SHOW CARDS",1007,688,360,52,Apply,true);
+  }
   void Desk(){
    var d=decks[side];int total=d.Sum();
+   if(pick<0||pick>=d.Length)pick=0;
    var ids=Enumerable.Range(0,d.Length).OrderBy(i=>db.cards[i].cost).ThenBy(i=>db.cards[i].kind).ThenBy(i=>db.cards[i].side).ToArray();
    var list=ids.Where(i=>d[i]>0).ToArray();
    var pool=ids.Where(i=>{
     var c=db.cards[i];return (shade==4||c.side==shade)&&(mana<0||c.cost==mana)&&
-     (typeFilter==0||c.kind==kinds[typeFilter])&&HasWord(c)&&(!ownedOnly||Owned(i)>0);
+     (typeFilter==0||c.kind==kinds[typeFilter])&&HasWord(c)&&(!ownedOnly||Owned(i)>0)
+     &&(c.title+" "+c.code).IndexOf(query.Trim(),StringComparison.OrdinalIgnoreCase)>=0;
    }).ToArray();
-   Tile(root,213,447,408,864,Ink);Tile(root,768,447,682,864,new Color(.04f,.085f,.15f,.96f));
-   Tile(root,1355,447,468,864,Ink);
-   RectTransform current=null;
-   void PreviewDesk(int id){
-    if(current&&pick==id)return;
-    if(current){current.gameObject.SetActive(false);Destroy(current.gameObject);}
-    pick=id;current=DeckPrint(root,id,d[id]);
-    var art=Layer(current,"ArtMask");art.raycastTarget=true;
-    art.gameObject.AddComponent<Button>().onClick.AddListener(()=>ReadPrint(id));
-   }
-   PreviewDesk(pick);
-   ActionKey(root,"SIGNATURE PREVIEW",213,762,369,()=>{galleryMode=0;foilGallery=Get("foil"+pick)>0;GalleryCard(pick);},true);
-   ActionKey(root,"DETAILS",114,836,182,()=>Inspect(pick));
-   ActionKey(root,"KEY CARD",312,836,189,()=>{if(d[pick]>0){Checkpoint();draftKey=pick;Refresh();}});
-   MediaLabel(root,Title(side)+"    /    "+total+" OF 60    /    "+(db.Legal(d)?"READY":"INVALID"),768,53,646,54,db.Legal(d)?Teal:Red);
-   RectTransform activeSlot=null,controls=null;
-   void SelectSlot(RectTransform holder,int id,bool shelf,int x,int y){
-    if(modal)return;
-    if(activeSlot){
-     activeSlot.localScale=Vector3.one;
-     activeSlot.anchoredPosition+=Vector2.down*16;
+   Tile(root,800,27,1600,54,Ink);
+   KeyButton(root,"<",36,27,53,38,Back);
+   Heading(root,"DECK EDIT",191,27,235);
+   Tile(root,191,52,236,3,Teal);
+   SleeveIcon(root,405,27,30,Look("skin"));
+   Label(root,Title(side),569,27,267,44,White,20,true);
+   Label(root,total+" / 60"+(db.Legal(d)?"":"   INVALID"),820,27,217,38,db.Legal(d)?Teal:Red,17,true);
+   var search=KeyButton(root,"SEARCH / FILTER",1101,27,284,37,SearchDesk).GetComponent<MetalButton>();
+   search.search=true;search.Mark(false);
+   Label(root,pool.Length+" RESULTS",1320,27,144,36,White,16);
+   KeyButton(root,"SAVE",1490,27,172,38,()=>SaveDesk(d),db.Legal(d));
+   Glass(root,227,450,413,760);
+   var preview=DeckPrint(root,pick,d[pick]);
+   int chosen=pick;
+   var art=Layer(preview,"ArtMask");art.raycastTarget=true;
+   art.gameObject.AddComponent<Button>().onClick.AddListener(()=>ReadPrint(chosen));
+   KeyButton(root,"SIGNATURE PREVIEW",101,798,148,34,()=>{galleryMode=0;foilGallery=Get("foil"+pick)>0;GalleryCard(pick);});
+   KeyButton(root,"DETAILS",215,798,77,34,()=>Inspect(pick));
+   KeyButton(root,"KEY CARD",301,798,91,34,()=>{if(d[pick]>0){Checkpoint();draftKey=pick;Refresh();}});
+   QuantityButtons(root,pick,388,798).localScale=Vector3.one*.76f;
+   RawImage selectedEdge=null,hoveredEdge=null;
+   void Band(int[] source,bool shelf){
+    int count=shelf?8:9,step=shelf?131:116,w=shelf?124:111,h=shelf?181:162;
+    int cy=shelf?244:628;
+    int last=Math.Max(0,source.Length-count);
+    int pos=Mathf.Clamp(shelf?shelfPage:deskPage,0,last);
+    if(shelf)shelfPage=pos;else deskPage=pos;
+    Glass(root,1018,cy,1123,shelf?328:336);
+    Label(root,shelf?"CARD POOL":"ACTIVE DECK",598,cy-136,240,35,White,20,true);
+    Tile(root,598,cy-114,210,2,Teal);
+    Label(root,source.Length==0?"EMPTY":(pos+1)+" - "+Math.Min(pos+count,source.Length)+"   /   "+source.Length,1440,cy-136,223,36,White,16);
+    void Move(int delta){
+     if(last==0||busy||modal||transitioning)return;
+     int start=CardRail.Index(pos+delta,last+1);
+     if(shelf)shelfPage=start;else deskPage=start;Refresh();
     }
-    if(controls){controls.gameObject.SetActive(false);Destroy(controls.gameObject);}
-    activeSlot=holder;quantityId=id;quantityShelf=shelf;
-    holder.localScale=Vector3.one*.74f;
-    holder.anchoredPosition+=Vector2.up*16;
-    PreviewDesk(id);
-    controls=QuantityButtons(root,id,x,y+61);
-   }
-   void Grid(int[] source,bool shelf){
-    int cols=shelf?4:6,count=cols*3,last=Math.Max(0,(source.Length-1)/count);
-    int currentPage=Math.Min(last,shelf?shelfPage:deskPage);
-    void Scroll(int step){
-     int to=CardRail.Index(currentPage+step,last+1);
-     if(shelf)shelfPage=to;else deskPage=to;Refresh();
+    KeyButton(root,"<",477,cy,34,76,()=>Move(-1));
+    KeyButton(root,">",1559,cy,34,76,()=>Move(1));
+    for(int j=0;j<count&&pos+j<source.Length;j++){
+     int id=source[pos+j],x=1018+(2*j-count+1)*step/2;
+     var face=PlaceUI(Instantiate(cardTemplate,root,false),x,cy,w,h);
+     face.name=(shelf?"Library ":"Deck ")+db.cards[id].code;
+     DressTile(face,id,shelf?Owned(id):d[id],id==draftKey,shelf&&Owned(id)==0);
+     var edge=Layer(face,"HoverHighlight");bool selected=id==pick&&quantityShelf==shelf;
+     edge.enabled=selected;if(selected)selectedEdge=edge;
+     void Change(int delta){
+      if(busy||modal||transitioning)return;
+      pick=quantityId=id;quantityShelf=shelf;
+      if(MayChange(id,delta))ChangeCopies(id,delta);else Refresh();
+     }
+     var pulse=Bind(face,Layer(face,"FrameBorder"),()=>Change(1),true);
+     pulse.right=()=>Change(-1);pulse.wheel=Move;
+     pulse.onHover+=()=>{
+      if(selectedEdge)selectedEdge.enabled=false;
+      if(hoveredEdge)hoveredEdge.enabled=false;
+      hoveredEdge=edge;edge.enabled=true;
+     };
+     pulse.leave+=()=>{
+      if(hoveredEdge!=edge)return;
+      hoveredEdge=null;edge.enabled=false;
+      if(selectedEdge)selectedEdge.enabled=true;
+     };
     }
-    if(source.Length==0){
-     MediaLabel(root,shelf?"NO MATCHES":"EMPTY DECK",shelf?1355:768,384,400,55,Gold);
-     if(shelf)ActionKey(root,"RESET FILTERS",1355,471,315,()=>{
-      shade=4;mana=-1;typeFilter=word=shelfPage=0;ownedOnly=false;Refresh();
-     });
-    }
-    for(int j=0;j<count&&currentPage*count+j<source.Length;j++){
-     int id=source[currentPage*count+j],x=(shelf?1187:493)+(j%cols)*(shelf?112:110),y=(shelf?304:155)+j/cols*161;
-
-     var holder=Node(root,"Slot",U("Rail/Node_Slot"));
-     PlaceUI(holder,x,y,102,150);
-     var r=PlaceUI(Instantiate(cardTemplate,holder,false),51,75,102,149);
-     r.name=(shelf?"Library ":"Deck ")+db.cards[id].code;
-     DressTile(r,id,shelf?Owned(id):d[id],id==draftKey,Owned(id)==0);
-     var pulse=Bind(r,Layer(r,"FrameBorder"),()=>SelectSlot(holder,id,shelf,x,y),true);
-     TileHover(r,pulse);
-     pulse.right=()=>{if(!modal&&!busy&&!transitioning)Inspect(id);};
-     pulse.onHover+=()=>{if(!activeSlot)PreviewDesk(id);};
-     pulse.wheel=Scroll;
-     if(quantityId==id&&quantityShelf==shelf)SelectSlot(holder,id,shelf,x,y);
-    }
-    int mid=shelf?1355:768,line=shelf?732:590;
-    ActionKey(root,"<",mid-150,line,92,()=>Scroll(-1));
-    MediaLabel(root,(currentPage+1)+" / "+(last+1),mid,line,172,46,White);
-    ActionKey(root,">",mid+150,line,92,()=>Scroll(1));
+    if(source.Length==0)KeyButton(root,shelf?"CLEAR FILTERS":"ADD FROM CARD POOL",1018,cy,332,43,()=>{query="";shade=4;mana=-1;typeFilter=word=shelfPage=0;ownedOnly=false;Refresh();});
+    Tile(root,1018,cy+127,1010,2,Border);
+    int bar=1010*count/Math.Max(count,source.Length);
+    Tile(root,513+bar/2+(1010-bar)*pos/Math.Max(1,last),cy+127,bar,3,Teal);
    }
-   Grid(list,false);Grid(pool,true);
-   if(!activeSlot)quantityId=-1;
-   for(int i=0;i<9;i++){
-    int n=list.Where(j=>Math.Min(8,db.cards[j].cost)==i).Sum(j=>d[j]),x=496+i*68;
-    int h=Math.Min(58,4*n);
-    if(h>0)Tile(root,x,684-h/2,46,h,Teal);
-    MediaLabel(root,i+(i==8?"+":"")+" / "+n,x,704,67,30,White);
+   Band(pool,true);Band(list,false);
+   Tile(root,1018,434,1123,32,Ink);
+   Label(root,"LEFT   +1     /     RIGHT   -1",613,434,279,30,White,15,true);
+   int Kind(string kind)=>list.Where(i=>db.cards[i].kind==kind).Sum(i=>d[i]);
+   Label(root,"SPIRIT "+Kind("Spirit")+"     NEXUS "+Kind("Nexus")+"     MAGIC "+Kind("Magic"),949,434,385,30,White,15);
+   Label(root,"COST",1194,434,75,30,Teal,14);
+   for(int k=0;k<9;k++){
+    int n=list.Where(i=>Math.Min(db.cards[i].cost,8)==k).Sum(i=>d[i]);
+    int h=Math.Min(24,2*n);
+    if(h>0)Tile(root,1248+k*36,446-h/2,24,h,Teal);
+    Label(root,n.ToString(),1248+k*36,434,31,28,White,13,true);
    }
-   void Cycle(Action action){action();shelfPage=0;Refresh();}
-   ActionKey(root,shade==4?"ALL COLORS":Title(shade),1355,53,431,()=>Cycle(()=>shade=(shade+1)%5));
-   ActionKey(root,mana<0?"ALL COSTS":"COST "+mana,1241,117,211,()=>Cycle(()=>mana=mana>=db.cards.Max(c=>c.cost)?-1:mana+1));
-   ActionKey(root,kinds[typeFilter],1465,117,210,()=>Cycle(()=>typeFilter=(typeFilter+1)%kinds.Length));
-   ActionKey(root,new[]{"KEYWORD","FLASH","SOUL MAGIC","EX","CLUB+"}[word],1241,183,211,()=>Cycle(()=>word=(word+1)%5));
-   ActionKey(root,"OWNED",1465,183,210,()=>Cycle(()=>ownedOnly=!ownedOnly),ownedOnly);
-   ActionKey(root,"TEST HAND",549,769,205,()=>TestHand(d));
-   ActionKey(root,"BOT LAB",768,769,205,()=>{if(db.Legal(d))TrialRoom();else Notice("Save a legal deck first");});
-   ActionKey(root,"UNDO",987,769,205,UndoEdit);
-   ActionKey(root,"BACK",549,836,205,Back);
-   ActionKey(root,"RAILS",768,836,205,()=>{classic=true;Refresh();});
-   ActionKey(root,"SAVE",987,836,205,()=>SaveDesk(d),db.Legal(d));
-   SleeveIcon(root,1170,830,46,Look("skin"));
-   ActionKey(root,"DECK STYLE",1387,831,335,()=>StylePanel(true));
+   Tile(root,800,880,1600,40,Footer);
+   KeyButton(root,"TEST HAND",240,880,234,35,()=>TestHand(d));
+   KeyButton(root,"BOT LAB",520,880,234,35,()=>{if(db.Legal(d))TrialRoom();else Notice("Save a legal deck first");});
+   KeyButton(root,"UNDO",800,880,234,35,UndoEdit);
+   KeyButton(root,"DECK STYLE",1080,880,234,35,()=>StylePanel(true));
+   KeyButton(root,"RAILS",1360,880,234,35,()=>{classic=true;Refresh();});
   }
   void TestHand(int[] d){
    var pool=Enumerable.Range(0,d.Length).SelectMany(i=>Enumerable.Repeat(i,d[i])).ToList();

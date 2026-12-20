@@ -25,7 +25,18 @@ namespace BattleSpiritsCrossover {
     int x=tutorial?800:315+485*(n/4),y=285+99*(n%4);
     if(n%4==0)MediaLabel(p,tutorial?"LEARN ON THE FIELD":new[]{"BASICS","COMBOS","LETHAL"}[n/4],x,194,420,45,Teal);
     bool done=Get("clear."+item.key)>0;
-    ActionKey(p,(done?"OK  /  ":"")+(n+1)+"   "+item.goal,x,y,tutorial?1150:466,()=>StartQuiz(item),done);
+    ActionKey(p,(done?"OK  /  ":"")+(n+1)+"   "+item.goal,x,y,tutorial?1150:466,()=>{
+     StartQuiz(item);
+     if(!tutorial)return;
+     var intro=Panel();
+     intro.Find("BACK").gameObject.SetActive(false);
+     intro.Find("Box").GetComponent<UnityEngine.UI.RawImage>().color=new Color(0,0,0,.28f);
+     Glass(intro,800,801,1558,158);
+     Heading(intro,"CLUB PRACTICE",222,722,336);
+     Label(intro,LessonHint(),663,806,1192,104,White,20);
+     KeyButton(intro,"BEGIN",1411,809,225,47,()=>Close(),true);
+     KeyButton(intro,"SKIP",1440,81,168,37,()=>Close());
+    },done);
     if(++n==(tutorial?4:12))break;
    }
    if(n==0)MediaLabel(p,"Restore Puzzle/CardEffect/Challenges.json",800,410,900,53,Red);

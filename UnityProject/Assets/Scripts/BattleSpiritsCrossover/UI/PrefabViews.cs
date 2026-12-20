@@ -90,7 +90,8 @@ namespace BattleSpiritsCrossover {
   RawImage Box(Transform p,UiPart slot,Color color)=>Img(p,Texture2D.whiteTexture,slot,color);
   Text Txt(Transform p,string s,UiPart slot,Color? c=null){
    var t=slot.Take(p).GetComponent<Text>();
-   if(!t.font)t.font=s!=null&&s.Length>45?reading:font;t.text=s;t.color=c??t.color;
+   t.font=font;t.text=s;t.color=c??White;
+   t.fontStyle=FontStyle.Normal;t.lineSpacing=1.28f;
    return t;
   }
   MetalButton highlighted;
@@ -98,7 +99,7 @@ namespace BattleSpiritsCrossover {
    var t=slot.Take(parent??root);t.name=label;
    var rim=t.GetComponent<RawImage>();rim.texture=plate;rim.color=accent?Gold:Teal;
    var metal=t.GetComponent<MetalButton>();
-   metal.accent=accent;
+   metal.accent=accent;metal.trim=Border;
    rim.SetVerticesDirty();
    var title=t.Find("Caption").GetComponent<Text>();
    if(t.sizeDelta.x>=160){
@@ -106,12 +107,16 @@ namespace BattleSpiritsCrossover {
     title.rectTransform.offsetMax=new Vector2(-16,title.rectTransform.offsetMax.y);
     title.resizeTextForBestFit=true;title.resizeTextMinSize=11;title.resizeTextMaxSize=Mathf.Max(16,title.fontSize);
    }
-   if(!title.font)title.font=font;title.text=label;if(accent)title.color=Gold;
+   title.font=font;title.text=label;title.fontStyle=FontStyle.Bold;
+   title.fontSize=title.resizeTextMaxSize=metal.major?20:17;
+   title.resizeTextForBestFit=true;title.resizeTextMinSize=10;
+   title.lineSpacing=1;metal.caption=title;metal.Mark(accent);
    var pulse=Bind(t,rim,act);
    pulse.onHover+=()=>Hint(pulse,label);
    pulse.leave+=()=>{if(tipOwner==pulse)ClearHint();};
    if(metal.major){
-    title.color=White;
+    title.rectTransform.offsetMin=new Vector2(24,12);
+    title.rectTransform.offsetMax=new Vector2(-24,-12);
     if(accent)highlighted=metal;
     pulse.onHover+=()=>{
      if(highlighted&&highlighted!=metal)highlighted.Mark(false);

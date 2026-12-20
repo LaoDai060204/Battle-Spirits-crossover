@@ -26,7 +26,7 @@ namespace BattleSpiritsCrossover {
   void FitScreen(){
    var size=((RectTransform)stage.parent).rect.size;
    if(size.x<=0||size.y<=0)return;
-   float scale=Mathf.Min(size.x/1600,size.y/900)*(984f/1080f);
+   float scale=Mathf.Min(size.x/1600,size.y/900);
    if(!Mathf.Approximately(stage.localScale.x,scale))stage.localScale=Vector3.one*scale;
    var fit=new Vector2(size.x/scale+4,size.y/scale+4);
    if(surface&&surface.rectTransform.sizeDelta!=fit)surface.rectTransform.sizeDelta=fit;
@@ -49,9 +49,9 @@ namespace BattleSpiritsCrossover {
    }
   }
   void MouseLegend(int x,bool left){
-   Tile(root,x,775,28,42,Teal);Tile(root,x,775,24,38,Ink);
-   Tile(root,x+(left?-6:6),765,10,16,Gold);
-   MediaLabel(root,left?"SELECT":"BACK",x+72,775,98,33,White);
+   Tile(root,x,882,18,25,White);Tile(root,x,882,16,23,Ink);
+   Tile(root,x+(left?-4:4),876,7,10,White);
+   Label(root,left?"SELECT":"BACK",x+68,882,98,29,White,15);
   }
  }
 }

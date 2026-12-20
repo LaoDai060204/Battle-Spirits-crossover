@@ -25,28 +25,28 @@ namespace BattleSpiritsCrossover {
    var c=db.cards[id];
    var panel=(RectTransform)new GameObject("DeckPrint",typeof(RectTransform)).transform;
    panel.SetParent(parent,false);
-   PlaceUI(panel,213,369,396,698);
+   PlaceUI(panel,227,423,396,698);
    void Label(string key,string value,int y,int height,int size,Color tint){
     var slot=(RectTransform)new GameObject(key,typeof(RectTransform),typeof(CanvasRenderer)).transform;
     slot.SetParent(panel,false);
     PlaceUI(slot,198,y,390,height);
     Letter(panel,key,value,size,tint,true);
    }
-   Label("PrintTitle",c.title,33,62,25,Gold);
-   var view=Tile(panel,198,327,364,524,White);
+   Label("PrintTitle",c.title,26,48,21,White);
+   var view=Tile(panel,198,333,383,559,White);
    view.name="ArtMask";
-   LayoutFace(view,id,364,524,0,true);
-   view.rectTransform.anchoredPosition+=Vector2.down*65;
+   LayoutFace(view,id,383,559,0,true);
+   view.rectTransform.anchoredPosition+=Vector2.down*54;
 
-   Label("PrintStats","COST "+c.cost+"   REDUCE "+c.reduce+"   /   "+c.kind+"  x"+copies,608,31,20,White);
+   Label("PrintStats","COST "+c.cost+"   REDUCE "+c.reduce+"   /   "+c.kind+"  x"+copies,631,29,17,White);
    if(c.kind!="Magic"){
     void Row(int n,int core,int bp,string color){
      string power=bp>0?"     "+bp+" BP":"";
      Label("Level"+n,"<color=#"+color+">Lv"+n+"</color>    "+core+(core==1?" CORE":" CORES")+power,
-      611+n*24,24,19,White);
+      645+n*15,16,14,White);
     }
     Row(1,c.Minimum,c.bp,"55DDFF");
-    Row(2,c.level,c.high,"FFB95D");
+    Row(2,c.level,c.high,"D9EFF7");
     if(c.HasLv3)Row(3,c.lv3Cores,c.lv3BP,"DCAAFF");
    }
    return panel;

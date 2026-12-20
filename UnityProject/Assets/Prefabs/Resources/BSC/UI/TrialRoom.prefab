@@ -63,13 +63,13 @@ MonoBehaviour:
   m_FontData:
     m_Font: {fileID: 12800000, guid: 0000000000000000e000000000000000, type: 0}
     m_FontSize: 46
-    m_FontStyle: 1
+    m_FontStyle: 0
     m_BestFit: 1
     m_MinSize: 10
     m_MaxSize: 46
     m_Alignment: 4
     m_RichText: 0
-    m_LineSpacing: 1
+    m_LineSpacing: 1.28
   m_Text: "BOT LAB     /     "
 --- !u!1 &1040
 GameObject:
@@ -104,17 +104,17 @@ MonoBehaviour:
   m_GameObject: {fileID: 1040}
   m_Enabled: 1
   m_Script: {fileID: 11500000, guid: 5f7201a12d95ffc409449d95f23cf332, type: 3}
-  m_Color: {r: 0.03, g: 0.96, b: 0.89, a: 1}
+  m_Color: {r: 0.254902, g: 0.352941, b: 0.435294, a: 1}
   m_RaycastTarget: 0
   m_Maskable: 1
   m_FontData:
     m_Font: {fileID: 12800000, guid: 0000000000000000e000000000000000, type: 0}
     m_FontSize: 27
-    m_FontStyle: 1
+    m_FontStyle: 0
     m_BestFit: 1
     m_MinSize: 10
     m_MaxSize: 27
     m_Alignment: 4
     m_RichText: 0
-    m_LineSpacing: 1
+    m_LineSpacing: 1.28
   m_Text: "100 tactical matches    \u2022    25 per opponent    \u2022    alternating first player"

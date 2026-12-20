@@ -208,7 +208,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 1100}
   m_Enabled: 1
   m_Script: {fileID: 11500000, guid: 1344c3c82d62a2a41a3576d8abb8e3ea, type: 3}
-  m_Color: {r: 0.03, g: 0.96, b: 0.89, a: 1}
+  m_Color: {r: 0.254902, g: 0.352941, b: 0.435294, a: 1}
   m_RaycastTarget: 1
   m_Maskable: 1
   m_Texture: {fileID: 0}
@@ -236,7 +236,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_Script: {fileID: 11500000, guid: b469bbf69e037bd6d804733eda557c10, type: 3}
   major: 0
-  trim: {r: 0.02, g: 0.9, b: 0.87, a: 1}
+  major: 0
+  trim: {r: 0.254902, g: 0.352941, b: 0.435294, a: 1}
 --- !u!1 &1160
 GameObject:
   serializedVersion: 6
@@ -275,8 +276,8 @@ MonoBehaviour:
   m_Maskable: 1
   m_FontData:
     m_Font: {fileID: 12800000, guid: 0000000000000000e000000000000000, type: 0}
-    m_FontSize: 22
-    m_FontStyle: 3
+    m_FontSize: 17
+    m_FontStyle: 1
     m_BestFit: 1
     m_MinSize: 10
     m_MaxSize: 22
@@ -359,7 +360,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 1200}
   m_Enabled: 1
   m_Script: {fileID: 11500000, guid: 1344c3c82d62a2a41a3576d8abb8e3ea, type: 3}
-  m_Color: {r: 0.03, g: 0.96, b: 0.89, a: 1}
+  m_Color: {r: 0.254902, g: 0.352941, b: 0.435294, a: 1}
   m_RaycastTarget: 1
   m_Maskable: 1
   m_Texture: {fileID: 0}
@@ -387,7 +388,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_Script: {fileID: 11500000, guid: b469bbf69e037bd6d804733eda557c10, type: 3}
   major: 0
-  trim: {r: 0.02, g: 0.9, b: 0.87, a: 1}
+  major: 0
+  trim: {r: 0.254902, g: 0.352941, b: 0.435294, a: 1}
 --- !u!1 &1260
 GameObject:
   serializedVersion: 6
@@ -426,8 +428,8 @@ MonoBehaviour:
   m_Maskable: 1
   m_FontData:
     m_Font: {fileID: 12800000, guid: 0000000000000000e000000000000000, type: 0}
-    m_FontSize: 22
-    m_FontStyle: 3
+    m_FontSize: 17
+    m_FontStyle: 1
     m_BestFit: 1
     m_MinSize: 10
     m_MaxSize: 22
@@ -472,7 +474,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 1280}
   m_Enabled: 1
   m_Script: {fileID: 11500000, guid: 1344c3c82d62a2a41a3576d8abb8e3ea, type: 3}
-  m_Color: {r: 0.03, g: 0.96, b: 0.89, a: 1}
+  m_Color: {r: 0.254902, g: 0.352941, b: 0.435294, a: 1}
   m_RaycastTarget: 1
   m_Maskable: 1
   m_Texture: {fileID: 0}
@@ -500,7 +502,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_Script: {fileID: 11500000, guid: b469bbf69e037bd6d804733eda557c10, type: 3}
   major: 0
-  trim: {r: 0.02, g: 0.9, b: 0.87, a: 1}
+  major: 0
+  trim: {r: 0.254902, g: 0.352941, b: 0.435294, a: 1}
 --- !u!1 &1340
 GameObject:
   serializedVersion: 6
@@ -539,8 +542,8 @@ MonoBehaviour:
   m_Maskable: 1
   m_FontData:
     m_Font: {fileID: 12800000, guid: 0000000000000000e000000000000000, type: 0}
-    m_FontSize: 22
-    m_FontStyle: 3
+    m_FontSize: 17
+    m_FontStyle: 1
     m_BestFit: 1
     m_MinSize: 10
     m_MaxSize: 22
@@ -585,7 +588,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 1360}
   m_Enabled: 1
   m_Script: {fileID: 11500000, guid: 1344c3c82d62a2a41a3576d8abb8e3ea, type: 3}
-  m_Color: {r: 0.03, g: 0.96, b: 0.89, a: 1}
+  m_Color: {r: 0.254902, g: 0.352941, b: 0.435294, a: 1}
   m_RaycastTarget: 1
   m_Maskable: 1
   m_Texture: {fileID: 0}
@@ -613,7 +616,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_Script: {fileID: 11500000, guid: b469bbf69e037bd6d804733eda557c10, type: 3}
   major: 0
-  trim: {r: 0.02, g: 0.9, b: 0.87, a: 1}
+  major: 0
+  trim: {r: 0.254902, g: 0.352941, b: 0.435294, a: 1}
 --- !u!1 &1420
 GameObject:
   serializedVersion: 6
@@ -652,8 +656,8 @@ MonoBehaviour:
   m_Maskable: 1
   m_FontData:
     m_Font: {fileID: 12800000, guid: 0000000000000000e000000000000000, type: 0}
-    m_FontSize: 21
-    m_FontStyle: 3
+    m_FontSize: 17
+    m_FontStyle: 1
     m_BestFit: 1
     m_MinSize: 10
     m_MaxSize: 21
@@ -738,13 +742,13 @@ MonoBehaviour:
   m_FontData:
     m_Font: {fileID: 12800000, guid: 0000000000000000e000000000000000, type: 0}
     m_FontSize: 23
-    m_FontStyle: 1
+    m_FontStyle: 0
     m_BestFit: 1
     m_MinSize: 10
     m_MaxSize: 23
     m_Alignment: 4
     m_RichText: 0
-    m_LineSpacing: 1
+    m_LineSpacing: 1.28
   m_Text: ""
 --- !u!1 &1480
 GameObject:
@@ -785,13 +789,13 @@ MonoBehaviour:
   m_FontData:
     m_Font: {fileID: 12800000, guid: 0000000000000000e000000000000000, type: 0}
     m_FontSize: 20
-    m_FontStyle: 1
+    m_FontStyle: 0
     m_BestFit: 1
     m_MinSize: 10
     m_MaxSize: 20
     m_Alignment: 4
     m_RichText: 0
-    m_LineSpacing: 1
+    m_LineSpacing: 1.28
   m_Text: ""
 --- !u!1 &1500
 GameObject:
@@ -826,17 +830,17 @@ MonoBehaviour:
   m_GameObject: {fileID: 1500}
   m_Enabled: 1
   m_Script: {fileID: 11500000, guid: 5f7201a12d95ffc409449d95f23cf332, type: 3}
-  m_Color: {r: 0.03, g: 0.96, b: 0.89, a: 1}
+  m_Color: {r: 0.254902, g: 0.352941, b: 0.435294, a: 1}
   m_RaycastTarget: 0
   m_Maskable: 1
   m_FontData:
     m_Font: {fileID: 12800000, guid: 0000000000000000e000000000000000, type: 0}
     m_FontSize: 19
-    m_FontStyle: 1
+    m_FontStyle: 0
     m_BestFit: 1
     m_MinSize: 10
     m_MaxSize: 19
     m_Alignment: 4
     m_RichText: 0
-    m_LineSpacing: 1
+    m_LineSpacing: 1.28
   m_Text: "BP   /   Battle power. Tied units both fall.\\nLV   /   Level depends on cores assigned.\\nREST   /   Cannot attack or block while exhausted.\\nFLASH   /   Respond before or after a block."

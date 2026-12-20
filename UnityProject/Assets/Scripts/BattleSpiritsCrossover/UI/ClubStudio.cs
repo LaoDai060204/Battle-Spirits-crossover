@@ -92,7 +92,7 @@ namespace BattleSpiritsCrossover {
    Set("pity",pity);Refresh();
    void Show(int index,bool opened){
     Close();var p=Panel();
-    MediaLabel(p,Title(pack)+"    /    PACK "+(index+1)+" OF "+count,800,150,1170,65,Gold);
+    MediaLabel(p,Title(pack)+"    /    PACK "+(index+1)+" OF "+count,800,150,1170,65,White);
     if(!opened){
      Tile(p,800,431,284,410,tones[pack]);
      bool tearing=false;

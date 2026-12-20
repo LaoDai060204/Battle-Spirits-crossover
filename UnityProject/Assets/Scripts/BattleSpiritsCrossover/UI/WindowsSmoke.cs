@@ -73,9 +73,15 @@ namespace BattleSpiritsCrossover {
      if(!first){Debug.LogError("No repeated starter card in grid");return;}
      var original=(int[])decks[side].Clone();
      Debug.Log("SMOKE click "+first.name);
-     first.onClick.Invoke();
+     var pulse=first.GetComponent<Pulse>();
+     if(!pulse||pulse.right==null){Debug.LogError("Missing deck right-click");return;}
+     pulse.right();
+     int removed=pick;
+     if(decks[side][removed]!=original[removed]-1){Debug.LogError("Right click failed");return;}
+     var fromDeck=root.GetComponentsInChildren<Button>().Single(b=>b.name=="Deck "+db.cards[removed].code);
+     fromDeck.onClick.Invoke();
      if(!original.SequenceEqual(decks[side])||!root.Find("Quantity/+")){
-      Debug.LogError("Card selection changed the deck or omitted copy controls");return;
+      Debug.LogError("Deck mouse edits did not round trip");return;
      }
      int chosen=pick;
      var minus=root.Find("Quantity/-");

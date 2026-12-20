@@ -11,7 +11,9 @@ using UnityEngine.UI;
 using UnityEngine.EventSystems;
 namespace BattleSpiritsCrossover {
 public sealed partial class Arena:MonoBehaviour {
- static readonly Color Teal=new Color(.169f,.894f,1), Gold=new Color(1,.788f,.29f),Ink=new Color(.031f,.047f,.11f),White=Color.white, Red=new Color(1,.28f,.22f);
+ static readonly Color Teal=new Color32(45,212,191,255),Gold=new Color32(255,212,59,255),
+  Ink=new Color32(15,26,43,230),White=Color.white,Red=new Color32(244,63,94,255),
+  Border=new Color32(65,90,111,255),Sky=new Color32(56,189,248,255),Footer=new Color32(5,8,15,255);
  RectTransform stage,root,fx,cardTemplate;
  Font font,reading;
  Texture2D plate,glow,skins,toya;
@@ -99,7 +101,7 @@ public sealed partial class Arena:MonoBehaviour {
   curtain.gameObject.SetActive(false);
   decks=new[]{Read(0),Read(1),Read(2),Read(3)};side=Mathf.Clamp(Get("side"),0,3);Inventory();
  }
- void OnDestroy(){ReleasePresentation();Silence();foreach(var sound in looseSounds)if(sound)Destroy(sound);foreach(var texture in decodedPrints)if(texture)Destroy(texture);SpiritFigure.Release();foreach(var c in cinemaClips)if(c)Destroy(c);if(smoke)Application.logMessageReceived-=WatchErrors;foreach(var sting in stingers.Values)if(sting!=null)Destroy(sting);foreach(var audio in effectSounds.Values)if(audio!=null)Destroy(audio);foreach(var clip in tracks)if(clip!=null)Destroy(clip);ReleasePlaymat();foreach(UnityEngine.Object o in new UnityEngine.Object[]{gate,artSky,starBadge,plate,glow,tick,boom,tileHighlight,printClarity,numerals,cardFont})if(o!=null)Destroy(o);}
+ void OnDestroy(){ReleasePresentation();Silence();foreach(var sound in looseSounds)if(sound)Destroy(sound);foreach(var texture in decodedPrints)if(texture)Destroy(texture);SpiritFigure.Release();foreach(var c in cinemaClips)if(c)Destroy(c);if(smoke)Application.logMessageReceived-=WatchErrors;foreach(var sting in stingers.Values)if(sting!=null)Destroy(sting);foreach(var audio in effectSounds.Values)if(audio!=null)Destroy(audio);foreach(var clip in tracks)if(clip!=null)Destroy(clip);ReleasePlaymat();foreach(UnityEngine.Object o in new UnityEngine.Object[]{gate,artSky,glassSky,starBadge,plate,glow,tick,boom,tileHighlight,printClarity,numerals,cardFont})if(o!=null)Destroy(o);}
  void Start(){if(bootFailed)return;Open("Main");LoadPresentation();}
  void Update(){
   if(bootFailed)return;
@@ -149,30 +151,14 @@ public sealed partial class Arena:MonoBehaviour {
   if(root!=null){root.gameObject.SetActive(false);Destroy(root.gameObject);}
   modal=null;
   root=views.Mount(page=="Main"?"MainMenu":page,stage);fx.SetAsLastSibling();
+  if(page!="Battle"){
+   if(!glassSky)glassSky=Paint(128,72,(x,y)=>Color.Lerp(new Color32(11,18,32,204),new Color32(19,30,48,174),.55f*x+.45f*y));
+   Tile(root,800,450,1600,900,White,glassSky);
+  }
   if(page=="Main")Node(root,"Menu lights",U("MainMenu/Lights")).GetComponent<StageLines>().frozen=Get("backgroundQuality",1)==0;
   if(page=="DeckEditor")Node(root,"Deck panels",U("DeckEditor/Lights"));
-  if(page=="Edit")Node(root,"Collection panels",U("Edit/Lights"));
-  if(page!="Battle"&&page!="Main"&&page!="Edit"&&page!="DeckEditor")for(int k=0;k<7;k++){
-   var band=Img(root,plate,U("Chrome/Img_plate",x:k*256),new Color(.29f,1,1,.08f));
-   band.rectTransform.localRotation=Quaternion.Euler(0,0,-31);
-  }
-  Box(root,U("Chrome/Box"),Teal);Box(root,U("Chrome/Box__2"),Teal);
-  if(page!="Battle"&&page!="Edit"){
-   Img(root,plate,U("Chrome/Img_plate__2"),ThemeColor(Mathf.Clamp(Look("banner",5),0,11)));Img(root,plate,U("Chrome/Img_plate__3"),Ink);
-   Portrait(root,avatar,U("Chrome/Portrait"));
-   Txt(root,names[avatar],U("Chrome/Txt_D"));
-   Img(root,plate,U("Chrome/Img_plate__4"),Teal);Img(root,plate,U("Chrome/Img_plate__5"),Ink);
-   Node(root,"Profile insignia",U("Chrome/Insignia"));
-   Txt(root,"D"+Math.Max(1,5-Get("xp")/100),U("Chrome/Rank"),White);
-   Txt(root,bc.ToString("N0",System.Globalization.CultureInfo.InvariantCulture)+" BC",U("Chrome/Txt_BC"),White);
-   Txt(root,gold.ToString("N0",System.Globalization.CultureInfo.InvariantCulture)+" G",U("Chrome/Coins"),Gold);
-   if(page=="Main"){
-    Emblem(1244,43,"B","BC   /   cosmetics and sets",Teal);
-    Emblem(1244,80,"G","Gold   /   packs and sets",Gold);
-    Emblem(463,66,"R","Local rank   /   "+Get("xp")+" XP",Gold);
-   }
-   if(page!="Main"&&page!="Result")Btn("BACK",U("Chrome/Btn_BACK"),Back);
-  }
+  if(page=="Edit"&&classic)Node(root,"Collection panels",U("Edit/Lights"));
+  if(page!="Battle"&&page!="Edit"&&page!="Main")Header();
   int room=page=="Shop"?4:page=="Result"?8:page=="Story"?11:page=="FreeBattle"?1:page=="Main"?3:
    page=="Customization"||page=="Battle"?Look("mat"):page=="Ranked"?6:page=="Edit"||page=="DeckEditor"?5:2;
   SetPlaymat(room,page=="Battle");

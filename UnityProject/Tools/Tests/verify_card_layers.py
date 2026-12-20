@@ -55,21 +55,16 @@ for name, parts in {
     assert prefab.count("CanvasRenderer:") == prefab.count("\nGameObject:") - 1, name
 print("Layer checks passed for 61 illustrations and 2 templates", dict(counts))
 
-# All print regions must preserve the complete image and reserve a separate footer.
+# All print regions must preserve the complete image and let the count float above the artwork.
 for code in catalog:
     source = assets / 'Texture/Resources/BSC/Cards' / (code+'.png')
     with source.open('rb') as f:
         w,h = struct.unpack('>II', f.read(24)[16:24])
     for screen in (1080,2160):
-        for width,height,margin in [(364,524,0),(102,102*1.46*.845,1),(144,210*.845,1)]:
+        for width,height,margin in [(383,559,0),(124,181,1),(111,162,1)]:
             ratio = min((width-2*margin)/w,(height-2*margin)/h)*screen/900
             assert 0 < w*ratio <= width*screen/900+.01
             assert 0 < h*ratio <= height*screen/900+.01
-for cols,first,pitch,x0,x1,top,y0,y1 in [(6,493,110,427,1109,155,80,565),(4,1187,112,1121,1589,304,210,707)]:
-    assert x0 <= first-51 and first+(cols-1)*pitch+51 <= x1
-    assert y0 <= top-74.46 and top+2*161+74.46 <= y1
-print('Full card fit and deck grid checks passed')
-
 frame = assets / 'Texture/Resources/BSC/PrintFace'
 for name, dimensions in [('Inlay',(1038,1516)),('Filigree',(1038,1516)),('Jewel',(128,128))]:
     path = frame / (name+'.png')
@@ -80,8 +75,24 @@ for code, card in catalog.items():
     assert 0 <= card['reduce'] <= 4
     assert (frame.parent / 'Restored' / (code+'.jpg')).is_file()
     assert card['kind'] in ('Spirit','Magic','Nexus')
-for scale in (1.2,2.4):
-    # Even the hovered selected card clears the buttons and adjacent row.
-    assert (149*.74*1.072/2-16)*scale < (61-15)*scale
-    assert (61+15)*scale < (161-149*1.072/2)*scale
-print('Layered print inputs and selected card bounds passed')
+# Match the two live bands to their arrows and header rules.
+import re
+desk = (ui/'DeckDesk.cs').read_text()
+for i in (0,1):
+    def value(key):
+        return int(re.search(r'\b'+key+r'=shelf\?(\d+):(\d+)',desk)[1+i])
+    count, pitch, width, height = map(value, ('count','step','w','h'))
+    for scale in (1.2,2.4):
+        centers = [round(scale*(1018+((2*j-count+1)*pitch)//2)) for j in range(count)]
+        span = width*1.035*scale
+        assert centers[0]-span/2 >= 494*scale and centers[-1]+span/2 <= 1542*scale
+        assert min(b-a for a,b in zip(centers,centers[1:])) >= span
+        assert height*1.035/2 < 114
+menu = (assets/'Prefabs/Resources/BSC/MainMenu.prefab').read_text()
+major = [part for part in menu.split('--- !u!1 &') if '  major: 1' in part]
+assert len(major)==6
+for i,part in enumerate(major):
+    assert 'm_SizeDelta: {x: 516.667, y: 60}' in part
+    y = float(re.search(r'm_AnchoredPosition: .*y: -([0-9.]+)',part)[1])
+    assert abs(y*1.2-(336+i*88)) < .01
+print('Layered print, menu and deck band checks passed')

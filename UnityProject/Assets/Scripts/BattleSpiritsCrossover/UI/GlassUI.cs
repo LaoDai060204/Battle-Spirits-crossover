@@ -1,0 +1,53 @@
+using UnityEngine;
+using UnityEngine.UI;
+namespace BattleSpiritsCrossover {
+ public sealed partial class Arena {
+  Texture2D glassSky;
+  void Glass(Transform parent,int x,int y,int width,int height){
+   Tile(parent,x,y,width,height,Ink);
+   int l=x-width/2,t=y-height/2;
+   Tile(parent,x,t,width,1,Border);Tile(parent,x,t+1,width,1,new Color(1,1,1,.06f));
+   Tile(parent,x,t+height,width,1,Border);
+   Tile(parent,l,y,1,height,Border);Tile(parent,l+width,y,1,height,Border);
+  }
+  Text Label(Transform parent,string value,int x,int y,int w,int h,Color color,int size=17,bool bold=false){
+   var label=MediaLabel(parent,value,x,y,w,h,color);
+   label.fontStyle=bold?FontStyle.Bold:FontStyle.Normal;
+   label.resizeTextMinSize=10;label.fontSize=label.resizeTextMaxSize=size;
+   label.alignment=TextAnchor.MiddleCenter;
+   return label;
+  }
+  void Heading(Transform parent,string value,int x,int y,int width){
+   var tab=Tile(parent,x,y,width,42,White).gameObject.AddComponent<MetalButton>();
+   tab.major=tab.header=true;
+   var title=Label(parent,value,x,y,width,43,White,26,true);
+   title.fontStyle=FontStyle.BoldAndItalic;
+   var shadow=title.gameObject.AddComponent<Shadow>();shadow.effectDistance=new Vector2(1,-1);
+   shadow.effectColor=new Color(0,0,0,.48f);
+  }
+  RectTransform KeyButton(Transform p,string text,int x,int y,int width,int height,System.Action action,bool active=false){
+   var button=PlaceUI(Btn(text,U("MainMenu/Btn_HOW_TO_PLAY"),action,active,p),x,y,width,height);
+   var label=button.Find("Caption").GetComponent<Text>();
+   label.rectTransform.offsetMin=new Vector2(width>120?8:2,1);
+   label.rectTransform.offsetMax=-label.rectTransform.offsetMin;
+   label.resizeTextMaxSize=height>40?19:16;
+   return button;
+  }
+  void Header(){
+   Tile(root,800,27,1600,54,Ink);
+   Tile(root,800,53,1600,1,Border);
+   Tile(root,11,27,6,52,ThemeColor(Mathf.Clamp(Look("banner",5),0,11)));
+   Tile(root,58,26,68,45,White,actors[avatar]).uvRect=new Rect(.285f,.67f,.43f,.29f);
+   Label(root,names[avatar],165,27,130,40,White,19,true);
+   Label(root,"D"+System.Math.Max(1,5-Get("xp")/100),261,27,58,33,Teal,18,true);
+   string Count(int n)=>n.ToString("N0",System.Globalization.CultureInfo.InvariantCulture);
+   int right=page=="Main"||page=="Result"?1580:1390;
+   Emblem(right-345,26,"B","Battle credits",Sky);
+   Label(root,Count(bc)+" BC",right-262,27,130,36,White,17,true);
+   Tile(root,right-186,26,1,24,Border);
+   Emblem(right-152,26,"G","Gold",White);
+   Label(root,Count(gold)+" G",right-68,27,136,36,White,17,true);
+   if(page!="Main"&&page!="Result")KeyButton(root,"BACK",1502,26,152,36,Back);
+  }
+ }
+}
