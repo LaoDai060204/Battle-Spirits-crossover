@@ -1,0 +1,86 @@
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace BattleSpiritsCrossover {
+ public sealed partial class Arena {
+  // Full illustrations and full card prints have distinct caches. The original
+  // reader and the card backs never consume this layer.
+  readonly Dictionary<string,Texture2D> illustrations=new Dictionary<string,Texture2D>();
+  Texture2D artSky;
+  Texture2D CleanPicture(int id,bool small){
+   const string folder="Picture/Artwork";
+   if(small){
+    var preview=ReadArt(id,folder+"/Preview");
+    if(preview)return preview;
+   }
+   return ReadArt(id,folder);
+  }
+  Texture2D ReadArt(int id,string folder){
+   var code=db.cards[id].code;
+   var key=folder+"/"+code;
+   if(illustrations.TryGetValue(key,out var hit))return hit;
+   var alias=files.Alternate(code);
+   var tex=alias!=null?Picture(alias,folder):null;
+   if(!tex)tex=Picture(code,folder);
+   illustrations[key]=tex;
+   return tex;
+  }
+  Texture2D ArtSky(){
+   if(artSky)return artSky;
+   // A single shared, tinted backdrop behind transparent character cutouts.
+   artSky=Paint(512,512,(u,v)=>{
+    float x=u-.5f,y=v-.52f,r=Mathf.Sqrt(x*x+y*y);
+    float ray=Mathf.Cos(28*Mathf.Atan2(y,x)+6*r);
+    float light=Mathf.Clamp01(1.06f-1.8f*r);
+    float rim=Mathf.Clamp01(1-Mathf.Abs(r-.38f)*260);
+    float k=.09f+light*light*.84f+rim*.28f+ray*light*.055f;
+    return new Color(k,k+.024f,k+.091f,1);
+   });
+   return artSky;
+  }
+  void PresentArt(RawImage view,int id,bool zoom=false){
+   var rect=view.rectTransform;
+   var size=rect.rect.size;
+   float ratio=size.x/Mathf.Max(1,size.y);
+   bool tile=!zoom&&ratio<1;
+   var image=CleanPicture(id,tile);
+   if(!image&&db.cards[id].model)image=Model(id);
+   var overlay=rect.Find("Illustration") as RectTransform;
+   if(!image){
+    if(overlay)overlay.gameObject.SetActive(false);
+    var print=CardImage(id);
+    BindImage(view,print);
+    view.uvRect=Crop(print,StyleFor(db.cards[id]),ratio);
+    return;
+   }
+   BindImage(view,ArtSky(),Color.Lerp(Suit(db.cards[id]),Color.white,.23f));
+   if(!overlay){
+    overlay=(RectTransform)new GameObject("Illustration",typeof(RectTransform),typeof(CanvasRenderer),typeof(RawImage)).transform;
+    overlay.SetParent(rect,false);
+    overlay.SetAsFirstSibling(); // keep the foil rim above it on recycled rail slots
+    overlay.anchorMin=overlay.anchorMax=overlay.pivot=new Vector2(.5f,.5f);
+   }
+   overlay.gameObject.SetActive(true);
+   var face=overlay.GetComponent<RawImage>();
+   face.raycastTarget=false;
+   BindImage(face,image);
+   float scale=Mathf.Min(size.x/image.width,size.y/image.height);
+   // Avoid hiding heads under the two upper badges on deck tiles.
+   if(tile)scale=Mathf.Min(scale,size.y*.81f/image.height);
+   overlay.sizeDelta=new Vector2(image.width*scale,image.height*scale);
+   overlay.anchoredPosition=tile?Vector2.down*(size.y*.035f):Vector2.zero;
+  }
+  static bool LiveArtReady(Transform pane){
+   if(!pane)return false;
+   var target=Layer(pane,"ArtMask");
+   var child=target.transform.Find("Illustration");
+   if(child&&child.gameObject.activeSelf){
+    var face=child.GetComponent<RawImage>();
+    return face.texture&&face.texture!=Texture2D.whiteTexture&&face.uvRect==new Rect(0,0,1,1)
+     &&face.rectTransform.rect.width>0&&face.rectTransform.rect.height>0;
+   }
+   return target.texture&&target.texture!=Texture2D.whiteTexture&&target.uvRect.height<1;
+  }
+ }
+}

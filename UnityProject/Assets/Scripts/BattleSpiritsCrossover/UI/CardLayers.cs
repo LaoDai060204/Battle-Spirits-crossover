@@ -72,11 +72,7 @@ namespace BattleSpiritsCrossover {
    float w=Mathf.Min(s.right-s.left,(s.bottom-top)*ratio),h=w/ratio;
    return new Rect(Mathf.Clamp(s.focus-w/2,s.left,s.right-w),1-(top+s.bottom+h)/2,w,h);
   }
-  void Artwork(RectTransform r,int id){
-   var target=Layer(r,"ArtMask");var tex=CardImage(id);var size=target.rectTransform.rect.size;
-   BindImage(target,tex);target.uvRect=Crop(tex,StyleFor(db.cards[id]),size.x/Mathf.Max(1,size.y));
-   // The UV rectangle clips the picture itself. No duplicate texture or stencil pass.
-  }
+  void Artwork(RectTransform r,int id)=>PresentArt(Layer(r,"ArtMask"),id);
   float Letter(Transform rootView,string path,string label,float size,Color tint,bool bold=false,bool body=false,bool number=false){
    var slot=(RectTransform)rootView.Find(path);
    bool title=path=="Name";

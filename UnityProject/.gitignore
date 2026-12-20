@@ -22,3 +22,5 @@
 /Picture/Art/*.png
 /Picture/Closeup/*.png
 /Video/Art/*.mp4
+
+/Picture/Artwork/**/*.png

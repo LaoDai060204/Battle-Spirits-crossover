@@ -84,8 +84,7 @@ namespace BattleSpiritsCrossover {
     var hit=Box(pad,U("FieldSpirit/Box__3",w:width),Color.clear);
     float center=width*.5f;
     float deckWidth=Mathf.Min(width*.61f,100);
-    var face=CardImage(u.id);
-    float floorHeight=deckWidth*face.height/face.width;
+    float floorHeight=deckWidth*1.46f;
     var plinth=Node(pad,"Tilted print",U("FieldSpirit/Node_Tilted_print",x:center-deckWidth/2,y:-floorHeight/2,w:deckWidth,h:floorHeight));
     plinth.localRotation=Quaternion.Euler(68,0,0);
     var print=Node(plinth,"Orientation",U("FieldSpirit/Node_Orientation",w:deckWidth,h:floorHeight));
