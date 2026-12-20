@@ -122,15 +122,34 @@ public static class DuelChecks {
  }
  [MenuItem("Crossover/Validate assets and simulate 320 matches")]
  public static void Run(){
+  string stage="startup";
+  void Stage(string name){
+   stage=name;
+   Debug.Log("BSC_STAGE "+name);
+  }
+  try{
+   ValidateProject(Stage);
+  }catch(Exception error){
+   Debug.LogError("BSC_VALIDATION_FAILED ["+stage+"] "+error);
+   throw;
+  }
+ }
+ static void ValidateProject(Action<string> stage){
+  stage("Unity version, audio cues and script assemblies");
   CheckCompilation();
+  stage("Card effects");
   EffectValidation.Validate();
+  stage("LivePlaymat shader");
   var shader=Resources.Load<Shader>("BSC/LivePlaymat");
   Check(shader!=null&&!ShaderUtil.ShaderHasError(shader),"LivePlaymat shader");
+  stage("UI prefabs and bindings");
   CheckLayouts();
+  stage("Audio samples");
   foreach(string sound in new[]{"cardFan1","cardSlide1","cardPlace1","chipLay1","chipsCollide1","chipsHandle2"}){
    var clip=Resources.Load<AudioClip>("BSC/Sfx/"+sound);
    Check(clip!=null&&clip.samples>0,sound);
   }
+  stage("Card catalog and portraits");
   var c=Resources.Load<TextAsset>("BSC/Catalog");
   Check(c!=null,"Missing card catalog");
   var db=JsonUtility.FromJson<Catalog>(c.text);
@@ -138,19 +157,23 @@ public static class DuelChecks {
   Check(db.cards.Count(x=>x.exSymbol)==23&&db.cards.Count(x=>x.inherit)==14&&db.cards.Count(x=>x.SoulMagic)==10,"EX / Succession / Soul Magic flags");
   foreach(string id in new[]{"Actors/Hime","Actors/Rei","Actors/Toya","Actors/Miyabi","Actors/Akuto","Actors/Shion","Skins","Hero"})
    Check(Resources.Load<Texture2D>("BSC/"+id)!=null,id);
+  stage("Spirit and support artwork");
   foreach(var card in db.cards){
    string path="BSC/"+(card.model?"Models/":"Artwork/")+card.code;
    var art=Resources.Load<Texture2D>(path);
    Check(art&&art.width>=512&&art.height>=512&&art.filterMode==FilterMode.Trilinear,path);
   }
+  stage("Layered frames and restored illustrations");
   foreach(string part in new[]{"Inlay","Filigree","Jewel"})
    Check(Resources.Load<Texture2D>("BSC/PrintFace/"+part)!=null,"Missing card frame "+part);
   foreach(var row in db.cards)
    Check(Resources.Load<Texture2D>("BSC/Restored/"+row.code)!=null,"Missing card illustration "+row.code);
+  stage("Print and model shaders");
   var clarity=Resources.Load<Shader>("BSC/PrintClarity");
   Check(clarity&&!ShaderUtil.ShaderHasError(clarity),"Print clarity shader");
   var paint=Resources.Load<Shader>("BSC/Enamel");
   Check(paint&&!ShaderUtil.ShaderHasError(paint),"Figure shader");
+  stage("Spirit rigs");
   var rigs=FigureLibrary.Read().rigs.ToDictionary(x=>x.code);
   Check(rigs.Count==db.cards.Count(x=>x.model),"Figure count");
   foreach(var spirit in db.cards.Where(x=>x.model)){
@@ -165,19 +188,24 @@ public static class DuelChecks {
    Check(body.vertexCount>0&&body.bindposes.Length==rig.bones.Length&&body.boneWeights.Length==body.vertexCount,rig.code+" skin");
    UnityEngine.Object.DestroyImmediate(body);
   }
+  stage("Reliefs and field prefabs");
   var samples=Resources.Load<TextAsset>("BSC/Reliefs");
   Check(samples!=null,"Missing Spirit reliefs");
   var heights=JsonUtility.FromJson<ReliefBook>(samples.text).Decode();
   Check(heights.Count==db.cards.Count(x=>x.model),"Unexpected relief count");
   Check(Resources.Load<GameObject>("BSC/UI/FieldSpirit").GetComponentInChildren<SpiritRelief>(true)!=null,"Missing SpiritRelief");
   Check(Resources.Load<GameObject>("BSC/UI/SetupEffects").GetComponentInChildren<ClashLayer>(true)!=null,"Missing ClashLayer");
+  stage("Original print imports");
   foreach(var card in db.cards){
    if(card.model)Check(heights.ContainsKey(card.code),card.code+" height field");
    Check(File.Exists("Assets/Texture/Resources/BSC/Cards/"+card.code+".png"),card.code);
    var printed=Resources.Load<Texture2D>("BSC/Cards/"+card.code);
-   Check(printed&&printed.mipmapCount>1&&printed.filterMode==FilterMode.Trilinear,card.code+" full print filtering");
+   Check(printed!=null,"Missing original print "+card.code);
+   Check(printed.mipmapCount>1&&printed.filterMode==FilterMode.Trilinear,
+    card.code+" expected mipmaps and Trilinear, got mipmapCount="+printed.mipmapCount+" filter="+printed.filterMode);
    if(card.model)Check(File.Exists("Assets/Texture/Resources/BSC/Models/"+card.code+".png"),card.code+" model");
   }
+  stage("320 CPU matches");
   for(int i=0;i<320;i++){
    var d=new Duel(db,db.Recipe(i%4),db.Recipe(i/4%4),i);
    for(int j=0;j<3000&&!d.over;j++){
