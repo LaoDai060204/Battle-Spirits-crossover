@@ -7,7 +7,7 @@ namespace BattleSpiritsCrossover {
   bool smoke;
   int phase,frames;
   int reportedPhase=-1;
-  bool smokeFailed;
+  bool smokeFailed,smokePassed;
   float deadline,startedSmoke;
   int startFrame;
   Duel previousMatch;
@@ -33,7 +33,7 @@ namespace BattleSpiritsCrossover {
    button.onClick.Invoke();frames=0;phase++;
   }
   void SmokeStep(){
-   if(smokeFailed)return;
+   if(smokeFailed||smokePassed)return;
    if(reportedPhase!=phase){
     reportedPhase=phase;
     Debug.Log("BSC_SMOKE_STAGE phase="+phase+" page="+page);
@@ -169,7 +169,11 @@ namespace BattleSpiritsCrossover {
      Canvas.ForceUpdateCanvases();
      var elapsed=Time.realtimeSinceStartup-startedSmoke;
      Debug.Log("CLUB_SMOKE_AVG_FPS "+((Time.frameCount-startFrame)/elapsed).ToString("F2",System.Globalization.CultureInfo.InvariantCulture));
-     Debug.Log("CLUB_SMOKE_PASS");phase++;Application.Quit(0);break;
+     // Editor exit is deferred. Phase 21 belongs to Test Hand, not shutdown.
+     if(smokeFailed)return;
+     smokePassed=true;
+     Debug.Log("CLUB_SMOKE_PASS");
+     Application.Quit(0);return;
    }
   }
  }
