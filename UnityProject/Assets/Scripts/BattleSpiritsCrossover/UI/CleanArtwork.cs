@@ -14,7 +14,14 @@ namespace BattleSpiritsCrossover {
     var preview=ReadArt(id,folder+"/Preview");
     if(preview)return preview;
    }
-   return ReadArt(id,folder);
+   var full=ReadArt(id,folder);
+   if(full)return full;
+   var card=db.cards[id];
+   if(card.model)return Model(id);
+   string key="BSC/Artwork/"+card.code;
+   if(!illustrations.TryGetValue(key,out var bundled))
+    illustrations[key]=bundled=Resources.Load<Texture2D>(key);
+   return bundled;
   }
   Texture2D ReadArt(int id,string folder){
    var code=db.cards[id].code;
@@ -45,16 +52,12 @@ namespace BattleSpiritsCrossover {
    float ratio=size.x/Mathf.Max(1,size.y);
    bool tile=!zoom&&ratio<1;
    var image=CleanPicture(id,tile);
-   if(!image&&db.cards[id].model)image=Model(id);
    var overlay=rect.Find("Illustration") as RectTransform;
+   BindImage(view,ArtSky(),Color.Lerp(Suit(db.cards[id]),Color.white,.23f));
    if(!image){
     if(overlay)overlay.gameObject.SetActive(false);
-    var print=CardImage(id);
-    BindImage(view,print);
-    view.uvRect=Crop(print,StyleFor(db.cards[id]),ratio);
     return;
    }
-   BindImage(view,ArtSky(),Color.Lerp(Suit(db.cards[id]),Color.white,.23f));
    if(!overlay){
     overlay=(RectTransform)new GameObject("Illustration",typeof(RectTransform),typeof(CanvasRenderer),typeof(RawImage)).transform;
     overlay.SetParent(rect,false);
@@ -80,7 +83,7 @@ namespace BattleSpiritsCrossover {
     return face.texture&&face.texture!=Texture2D.whiteTexture&&face.uvRect==new Rect(0,0,1,1)
      &&face.rectTransform.rect.width>0&&face.rectTransform.rect.height>0;
    }
-   return target.texture&&target.texture!=Texture2D.whiteTexture&&target.uvRect.height<1;
+   return false;
   }
  }
 }

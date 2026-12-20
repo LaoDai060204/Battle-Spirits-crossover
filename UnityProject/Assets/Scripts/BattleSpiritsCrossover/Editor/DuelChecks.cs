@@ -138,6 +138,11 @@ public static class DuelChecks {
   Check(db.cards.Count(x=>x.exSymbol)==23&&db.cards.Count(x=>x.inherit)==14&&db.cards.Count(x=>x.SoulMagic)==10,"EX / Succession / Soul Magic flags");
   foreach(string id in new[]{"Actors/Hime","Actors/Rei","Actors/Toya","Actors/Miyabi","Actors/Akuto","Actors/Shion","Skins","Hero"})
    Check(Resources.Load<Texture2D>("BSC/"+id)!=null,id);
+  foreach(var card in db.cards){
+   string path="BSC/"+(card.model?"Models/":"Artwork/")+card.code;
+   var art=Resources.Load<Texture2D>(path);
+   Check(art&&art.width>=512&&art.height>=512&&art.filterMode==FilterMode.Trilinear,path);
+  }
   var paint=Resources.Load<Shader>("BSC/Enamel");
   Check(paint&&!ShaderUtil.ShaderHasError(paint),"Figure shader");
   var rigs=FigureLibrary.Read().rigs.ToDictionary(x=>x.code);

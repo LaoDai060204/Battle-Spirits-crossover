@@ -1,4 +1,4 @@
-"""Check all live card layers against the shipped prints. No Unity or PIL needed."""
+"""Check all live card layers against the standalone illustrations. No Unity or PIL needed."""
 from pathlib import Path
 from collections import Counter
 import json
@@ -27,17 +27,23 @@ for code, card in catalog.items():
     assert grade in {"X", "M", "R", "C"} and (grade == "X") == ("-X" in code), code
     counts[grade] += 1
     assert english[code]["effect"].strip() and style["family"].isascii(), code
-    path = assets / "Texture/Resources/BSC/Cards" / (code + ".png")
+    assert set(style) == {"code","family","rarity"}, code
+    path = assets / "Texture/Resources/BSC" / ("Models" if card["model"] else "Artwork") / (code + ".png")
     with path.open("rb") as stream:
         header = stream.read(24)
     assert header[:8] == b"\x89PNG\r\n\x1a\n", code
     w, h = struct.unpack(">II", header[16:])
-    assert 0 <= style["left"] < style["focus"] < style["right"] <= 1, code
-    for aspect in [94/140, 390/249, 1.55, 512/266, 406/214]:
-        top = style["portraitTop" if aspect < 1 else "top"]
-        assert 0 < top < style["bottom"] < .5, code
-        width = min((style["right"]-style["left"])*w, (style["bottom"]-top)*h*aspect)
-        assert width > 200 and width / aspect > 200, code
+    for factor in (1,2):
+        for x,y in ((94,140),(390,249),(512,266),(406,214)):
+            width,height = x*factor,y*factor
+            scale = min(width/w,height*(.81 if x<y else 1)/h)
+            offset = height*.035 if x<y else 0
+            assert 0 < scale*w <= width+.001 and scale*h+2*offset <= height+.001, code
+
+ui = assets / "Scripts/BattleSpiritsCrossover/UI"
+for script in ("CleanArtwork.cs","CardLayers.cs"):
+    source = (ui/script).read_text()
+    assert "Crop(" not in source and "CardImage(" not in source, script
 
 for name, parts in {
     "DeckCardTile": ["CostBadge", "CountBadge", "RarityTag", "KeyStar", "HoverHighlight", "DimOverlay"],
@@ -47,4 +53,4 @@ for name, parts in {
     for part in parts + ["ArtMask", "Cost", "Rarity", "FrameBorder", "Prism"]:
         assert prefab.count("  m_Name: " + part + "\n") == 1, (name, part)
     assert prefab.count("CanvasRenderer:") == prefab.count("\nGameObject:") - 1, name
-print("Layer checks passed for 61 prints and 2 templates", dict(counts))
+print("Layer checks passed for 61 illustrations and 2 templates", dict(counts))

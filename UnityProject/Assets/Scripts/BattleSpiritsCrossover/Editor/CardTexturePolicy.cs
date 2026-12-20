@@ -4,7 +4,7 @@ using UnityEngine;
 namespace BattleSpiritsCrossover.EditorTools {
  public sealed class CardTexturePolicy : AssetPostprocessor {
   const string Root="Assets/Texture/Resources/BSC/";
-  public override uint GetVersion()=>3;
+  public override uint GetVersion()=>4;
   // Clear only the light neutral backdrop connected to the outside border.
   // Internal highlights on hair, eyes and armour are preserved.
   void OnPostprocessTexture(Texture2D texture){
@@ -32,7 +32,8 @@ namespace BattleSpiritsCrossover.EditorTools {
   }
   void OnPreprocessTexture(){
    bool face=assetPath.StartsWith(Root+"Cards/");
-   bool model=assetPath.StartsWith(Root+"Models/");
+   bool artwork=assetPath.StartsWith(Root+"Artwork/");
+   bool model=artwork||assetPath.StartsWith(Root+"Models/");
    if(assetPath.StartsWith(Root+"Actors/")){
     var actor=(TextureImporter)assetImporter;
     actor.alphaSource=TextureImporterAlphaSource.FromInput;
@@ -54,7 +55,7 @@ namespace BattleSpiritsCrossover.EditorTools {
    t.wrapMode=TextureWrapMode.Clamp;
    t.mipmapEnabled=model;
    t.streamingMipmaps=false;
-   if(face){
+   if(face||artwork){
     var defaults=t.GetDefaultPlatformTextureSettings();
     defaults.format=TextureImporterFormat.RGBA32;
     defaults.maxTextureSize=4096;
@@ -63,18 +64,18 @@ namespace BattleSpiritsCrossover.EditorTools {
     t.swizzleR=TextureImporterSwizzle.R;
     t.swizzleG=TextureImporterSwizzle.G;
     t.swizzleB=TextureImporterSwizzle.B;
-    t.swizzleA=TextureImporterSwizzle.One;
+    if(face)t.swizzleA=TextureImporterSwizzle.One;
    }
    t.filterMode=model?FilterMode.Trilinear:FilterMode.Bilinear;
    t.anisoLevel=4;
    t.mipMapBias=-.25f;
    t.maxTextureSize=4096;
-   t.textureCompression=face?TextureImporterCompression.Uncompressed:TextureImporterCompression.CompressedHQ;
+   t.textureCompression=(face||artwork)?TextureImporterCompression.Uncompressed:TextureImporterCompression.CompressedHQ;
    t.crunchedCompression=false;
   }
   [MenuItem("Crossover/Art/Reimport cards and models")]
   static void Reimport(){
-   foreach(string folder in new[]{"Cards","Models"})
+   foreach(string folder in new[]{"Cards","Models","Artwork"})
     foreach(var guid in AssetDatabase.FindAssets("t:Texture2D",new[]{Root+folder}))
      AssetDatabase.ImportAsset(AssetDatabase.GUIDToAssetPath(guid),ImportAssetOptions.ForceUpdate);
   }

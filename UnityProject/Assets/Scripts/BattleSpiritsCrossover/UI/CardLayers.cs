@@ -10,7 +10,6 @@ namespace BattleSpiritsCrossover {
  public sealed partial class Arena {
   [Serializable] sealed class PrintStyle {
    public string code="",rarity="",family="";
-   public float left=.115f,right=.937f,portraitTop=.12f,top=.17f,bottom=.475f,focus=.525f;
   }
   [Serializable] sealed class PrintStyles {public PrintStyle[] cards=Array.Empty<PrintStyle>();}
   readonly Dictionary<string,PrintStyle> styles=new Dictionary<string,PrintStyle>();
@@ -33,11 +32,10 @@ namespace BattleSpiritsCrossover {
    var data=Resources.Load<TextAsset>("BSC/CardPresentation");
    try{
     if(data)foreach(var row in JsonUtility.FromJson<PrintStyles>(data.text)?.cards??Array.Empty<PrintStyle>()){
-     if(row!=null&&!string.IsNullOrEmpty(row.code)&&row.left>=0&&row.right<=1&&row.left<row.right&&
-        row.top>=0&&row.portraitTop>=0&&row.bottom>Mathf.Max(row.top,row.portraitTop)&&row.bottom<=1)
+     if(row!=null&&!string.IsNullOrEmpty(row.code))
       styles[row.code]=row;
     }
-   }catch(ArgumentException ex){Debug.LogWarning("Card crop overrides skipped. "+ex.Message);}
+   }catch(ArgumentException ex){Debug.LogWarning("Card presentation overrides skipped. "+ex.Message);}
    disc=Paint(128,128,(x,y)=>{
     float d=Vector2.Distance(new Vector2(x,y),new Vector2(.5f,.5f));
     return d>.49f?Color.clear:d>.43f?White:Paper;
@@ -66,12 +64,6 @@ namespace BattleSpiritsCrossover {
   static RawImage Layer(Transform parent,string path)=>parent.Find(path).GetComponent<RawImage>();
   static Color Suit(Card c)=>suits[Mathf.Clamp(c.side,0,suits.Length-1)];
   static Color Grade(string grade)=>grade=="X"?new Color(1,.74f,.13f):grade=="M"?suits[1]:grade=="R"?suits[3]:new Color(.64f,.71f,.8f);
-  static Rect Crop(Texture image,PrintStyle s,float aspect){
-   float top=aspect<1?s.portraitTop:s.top;
-   float ratio=aspect*image.height/image.width;
-   float w=Mathf.Min(s.right-s.left,(s.bottom-top)*ratio),h=w/ratio;
-   return new Rect(Mathf.Clamp(s.focus-w/2,s.left,s.right-w),1-(top+s.bottom+h)/2,w,h);
-  }
   void Artwork(RectTransform r,int id)=>PresentArt(Layer(r,"ArtMask"),id);
   float Letter(Transform rootView,string path,string label,float size,Color tint,bool bold=false,bool body=false,bool number=false){
    var slot=(RectTransform)rootView.Find(path);

@@ -30,6 +30,13 @@ for card in catalog:
     verify(root/'Assets/Texture/Resources/BSC/Cards'/(code+'.png'))
     if card['model']:
         verify(root/'Assets/Texture/Resources/BSC/Models'/(code+'.png'), True)
+    else:
+        path = root/'Assets/Texture/Resources/BSC/Artwork'/(code+'.png')
+        w,h = verify(path,True)
+        assert w>=840 and h>=650, code
+        meta = path.with_suffix('.png.meta').read_text()
+        for field in ('textureCompression: 0','enableMipMap: 1','filterMode: 2','nPOTScale: 0','alphaIsTransparency: 1'):
+            assert field in meta, (code,field)
     for folder in ('','Preview'):
         for name in dict.fromkeys((aliases.get(code,code),code)):
             path = root/'Picture/Artwork'/folder/(name+'.png')
@@ -41,6 +48,6 @@ for card in catalog:
             break
         else:
             if not folder:
-                totals['Spirit' if card['model'] else 'UV'] += 1
-assert totals['Full']+totals['Spirit']+totals['UV'] == 61
-print('61 print routes verified', dict(totals))
+                totals['Spirit' if card['model'] else 'Artwork'] += 1
+assert totals['Full']+totals['Spirit']+totals['Artwork'] == 61
+print('61 artwork routes verified', dict(totals))
