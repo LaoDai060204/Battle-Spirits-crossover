@@ -46,11 +46,19 @@ namespace BattleSpiritsCrossover {
      if(page!="Edit"||!CardImage(pick)||CardImage(pick)==Texture2D.whiteTexture){
       Debug.LogError("Deck art missing");return;
      }
-     var pane=root.Find("InspectorCardView");
-     if(!pane||!pane.Find("Effects/Body")||!LiveArtReady(pane)||
-        !pane.Find("Effects").GetComponent<UnityEngine.UI.ScrollRect>()){
-      Debug.LogError("Missing live card layers");return;
+     var pane=root.Find("DeckPrint");
+     var full=pane?Layer(pane,"ArtMask"):null;
+     if(!full||full.texture!=CardImage(pick)||full.uvRect!=new Rect(0,0,1,1)||
+        !pane.Find("PrintTitle")||!pane.Find("PrintStats")){
+      Debug.LogError("Missing full print or live deck labels");return;
      }
+     ClickTest("DETAILS");phase=27;break;
+    case 27:
+     var inspector=root.GetComponentsInChildren<ScrollRect>().FirstOrDefault(x=>x.transform.parent.name=="InspectorCardView");
+     if(!inspector||!inspector.content||!LiveArtReady(inspector.transform.parent)){
+      Debug.LogError("Missing readable card details");return;
+     }
+     Close();
      ClickTest("TEST HAND");phase=21;break;
     case 21: ClickTest("REDRAW");break;
     case 22: Close();ClickTest("DECK STYLE");break;

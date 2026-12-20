@@ -27,6 +27,8 @@ namespace BattleSpiritsCrossover {
    return "<color=#"+color+"><b>"+m.Value+"</b></color>";
   });
   void InitCardLayers(){
+   var clarity=Resources.Load<Shader>("BSC/PrintClarity");
+   if(clarity&&clarity.isSupported)printClarity=new Material(clarity);
    cardTemplate=Resources.Load<GameObject>("BSC/DeckCardTile").GetComponent<RectTransform>();
    inspectorTemplate=Resources.Load<GameObject>("BSC/InspectorCardView").GetComponent<RectTransform>();
    var data=Resources.Load<TextAsset>("BSC/CardPresentation");
@@ -67,14 +69,14 @@ namespace BattleSpiritsCrossover {
   void Artwork(RectTransform r,int id)=>PresentArt(Layer(r,"ArtMask"),id);
   float Letter(Transform rootView,string path,string label,float size,Color tint,bool bold=false,bool body=false,bool number=false){
    var slot=(RectTransform)rootView.Find(path);
-   bool title=path=="Name";
+   bool title=path=="Name"||path=="PrintTitle";
    if(cardFont){
     var t=slot.GetComponent<TextMeshProUGUI>()??slot.gameObject.AddComponent<TextMeshProUGUI>();
     t.font=cardFont;t.fontSharedMaterial=number?numerals:cardFont.material;t.raycastTarget=false;
     t.fontSize=size;t.fontStyle=bold?FontStyles.Bold:FontStyles.Normal;t.color=tint;t.richText=true;
     t.alignment=body?TextAlignmentOptions.TopLeft:TextAlignmentOptions.Center;
     t.enableAutoSizing=title;
-    if(title){t.fontSizeMin=16;t.fontSizeMax=20;}
+    if(title){t.fontSizeMin=15;t.fontSizeMax=size;}
     t.text=label;
     return body?t.GetPreferredValues(label,slot.rect.width,Mathf.Infinity).y:0;
    }
@@ -82,11 +84,11 @@ namespace BattleSpiritsCrossover {
    backup.font=reading;backup.fontSize=Mathf.RoundToInt(size);backup.color=tint;backup.raycastTarget=false;
    backup.fontStyle=bold?FontStyle.Bold:FontStyle.Normal;backup.supportRichText=true;
    backup.alignment=body?TextAnchor.UpperLeft:TextAnchor.MiddleCenter;backup.resizeTextForBestFit=title;
-   backup.resizeTextMinSize=16;backup.resizeTextMaxSize=20;backup.lineSpacing=body?1.28f:1;
+   backup.resizeTextMinSize=15;backup.resizeTextMaxSize=Mathf.RoundToInt(size);backup.lineSpacing=body?1.28f:1;
    backup.text=Regex.Replace(label,@"</?line-height[^>]*>","");
    return body?backup.preferredHeight:0;
   }
-  void FinishArt(RectTransform r,int id,bool foil){
+  void FinishArt(RectTransform r,int id,bool foil,bool print=false){
    var c=db.cards[id];
    Layer(r,"FrameBorder").color=Suit(c);
    var art=Layer(r,"ArtMask");
@@ -102,23 +104,27 @@ namespace BattleSpiritsCrossover {
     }
     inset.gameObject.SetActive(true);
    }else if(art.transform.Find("FoilRim") is Transform oldRim)oldRim.gameObject.SetActive(false);
-   Artwork(r,id);
+   if(!print)Artwork(r,id);
    var shine=r.Find("Prism").GetComponent<Prism>();
    shine.gameObject.SetActive(foil||Rare(c));shine.raycastTarget=false;shine.strength=foil?.44f:.24f;
   }
   void DressTile(RectTransform r,int id,int count=-1,bool key=false,bool dim=false,bool? finish=null){
-   var c=db.cards[id];var grade=StyleFor(c).rarity;
-   FinishArt(r,id,finish??Get("foil"+id)>0);
-   float unit=r.rect.width/100;
+   FinishArt(r,id,finish??Get("foil"+id)>0,true);
    var ring=Layer(r,"HoverHighlight");BindImage(ring,tileHighlight,Gold);ring.enabled=false;
-   var cost=Layer(r,"CostBadge");BindImage(cost,disc,Rare(c)?Gold:Color.Lerp(Suit(c),White,.35f));
-   Letter(r,"Cost",c.cost.ToString(),18*unit,White,true,false,true);
-   Layer(r,"RarityTag").color=Grade(grade);
-   Letter(r,"Rarity",grade,13*unit,Paper,true);
-   Layer(r,"CountBadge").color=new Color(.02f,.04f,.1f,.86f);
-   r.Find("CountBadge").gameObject.SetActive(count>=0);r.Find("Count").gameObject.SetActive(count>=0);
-   if(count>=0)Letter(r,"Count","x"+count,15*unit,White,true);
-   BindImage(Layer(r,"KeyStar"),star,Gold);r.Find("KeyStar").gameObject.SetActive(key);
+   // These labels already exist in the original card. Never double-print them.
+   foreach(var part in new[]{"CostBadge","Cost","RarityTag","Rarity","KeyStar"})
+    r.Find(part).gameObject.SetActive(false);
+   float w=r.rect.width,h=r.rect.height;
+   float footer=count>=0?h*.155f:0;
+   FitPrint(Layer(r,"ArtMask"),CardImage(id),w,h-footer,1);
+   r.Find("CountBadge").gameObject.SetActive(count>=0);
+   r.Find("Count").gameObject.SetActive(count>=0);
+   if(count>=0){
+    PlaceFooter((RectTransform)r.Find("CountBadge"),w,footer);
+    PlaceFooter((RectTransform)r.Find("Count"),w,footer);
+    Layer(r,"CountBadge").color=new Color(.02f,.03f,.09f,.98f);
+    Letter(r,"Count",(key?"KEY  ":"")+"x"+count,w*(key?.174f:.21f),Gold,true,false,true);
+   }
    Layer(r,"DimOverlay").color=new Color(0,0,0,dim?.45f:0);
   }
   void TileHover(RectTransform r,Pulse pulse){

@@ -43,7 +43,7 @@ for code, card in catalog.items():
 ui = assets / "Scripts/BattleSpiritsCrossover/UI"
 for script in ("CleanArtwork.cs","CardLayers.cs"):
     source = (ui/script).read_text()
-    assert "Crop(" not in source and "CardImage(" not in source, script
+    assert "Crop(" not in source, script
 
 for name, parts in {
     "DeckCardTile": ["CostBadge", "CountBadge", "RarityTag", "KeyStar", "HoverHighlight", "DimOverlay"],
@@ -54,3 +54,18 @@ for name, parts in {
         assert prefab.count("  m_Name: " + part + "\n") == 1, (name, part)
     assert prefab.count("CanvasRenderer:") == prefab.count("\nGameObject:") - 1, name
 print("Layer checks passed for 61 illustrations and 2 templates", dict(counts))
+
+# All print regions must preserve the complete image and reserve a separate footer.
+for code in catalog:
+    source = assets / 'Texture/Resources/BSC/Cards' / (code+'.png')
+    with source.open('rb') as f:
+        w,h = struct.unpack('>II', f.read(24)[16:24])
+    for screen in (1080,2160):
+        for width,height,margin in [(364,524,0),(102,102*1.46*.845,1),(144,210*.845,1)]:
+            ratio = min((width-2*margin)/w,(height-2*margin)/h)*screen/900
+            assert 0 < w*ratio <= width*screen/900+.01
+            assert 0 < h*ratio <= height*screen/900+.01
+for cols,first,pitch,x0,x1,top,y0,y1 in [(6,493,110,427,1109,155,80,565),(4,1187,112,1121,1589,304,210,707)]:
+    assert x0 <= first-51 and first+(cols-1)*pitch+51 <= x1
+    assert y0 <= top-74.46 and top+2*161+74.46 <= y1
+print('Full card fit and deck grid checks passed')

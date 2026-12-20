@@ -1,6 +1,6 @@
 # Đối chiếu nguồn tranh ngày 20/12/2026
 
-Bản hiển thị mặc định là tranh AI tái dựng từ ảnh thẻ có sẵn, xuất JPEG 3840 × 2730 và 960 × 682. Xem [CardLayers](CardLayers.md).
+Deck Desk dùng bản in PNG gốc. Zoom Art dùng tranh AI tái dựng từ ảnh thẻ có sẵn, xuất JPEG 3840 × 2730 và 960 × 682. Xem [CardLayers](CardLayers.md).
 
 Các liên kết dùng để nhận diện mã lá và tác giả của ấn bản được liệt kê. Một số trang giới thiệu phiên bản Secret, có thể khác hình trong dự án. Chưa xác minh được tệp tranh toàn cảnh cho phép đưa vào bản game phát hành. Không có ảnh nào từ các trang này được đóng gói.
 

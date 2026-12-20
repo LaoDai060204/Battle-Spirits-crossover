@@ -51,9 +51,9 @@ namespace BattleSpiritsCrossover {
    reader.paper=Img(view,tex,U("CardReader/Img_tex")).rectTransform;
    reader.paper.anchorMin=reader.paper.anchorMax=new Vector2(.5f,.5f);
    reader.caption=Txt(panel,"",U("CardReader/Txt"),Teal);
-   reader.SetZoom(1);
-   Btn("FIT",U("CardReader/Btn_FIT"),()=>reader.SetZoom(0),false,panel);
-   Btn("1:1",U("CardReader/Btn_11"),()=>reader.SetZoom(1),true,panel);
+   reader.SetZoom(0);
+   Btn("FIT",U("CardReader/Btn_FIT"),()=>reader.SetZoom(0),true,panel);
+   Btn("1:1",U("CardReader/Btn_11"),()=>reader.SetZoom(1),false,panel);
    Btn("2X",U("CardReader/Btn_2X"),()=>reader.SetZoom(2),false,panel);
    Btn("DETAILS",U("CardReader/Btn_DETAILS"),()=>{Close();Inspect(id);},false,panel);
   }

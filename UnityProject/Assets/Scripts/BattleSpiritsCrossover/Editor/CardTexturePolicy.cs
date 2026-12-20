@@ -4,7 +4,7 @@ using UnityEngine;
 namespace BattleSpiritsCrossover.EditorTools {
  public sealed class CardTexturePolicy : AssetPostprocessor {
   const string Root="Assets/Texture/Resources/BSC/";
-  public override uint GetVersion()=>4;
+  public override uint GetVersion()=>5;
   // Clear only the light neutral backdrop connected to the outside border.
   // Internal highlights on hair, eyes and armour are preserved.
   void OnPostprocessTexture(Texture2D texture){
@@ -53,7 +53,7 @@ namespace BattleSpiritsCrossover.EditorTools {
    t.alphaSource=model?TextureImporterAlphaSource.FromInput:TextureImporterAlphaSource.None;
    t.alphaIsTransparency=model;
    t.wrapMode=TextureWrapMode.Clamp;
-   t.mipmapEnabled=model;
+   t.mipmapEnabled=true;
    t.streamingMipmaps=false;
    if(face||artwork){
     var defaults=t.GetDefaultPlatformTextureSettings();
@@ -66,9 +66,9 @@ namespace BattleSpiritsCrossover.EditorTools {
     t.swizzleB=TextureImporterSwizzle.B;
     if(face)t.swizzleA=TextureImporterSwizzle.One;
    }
-   t.filterMode=model?FilterMode.Trilinear:FilterMode.Bilinear;
+   t.filterMode=FilterMode.Trilinear;
    t.anisoLevel=4;
-   t.mipMapBias=-.25f;
+   t.mipMapBias=face?-.35f:-.25f;
    t.maxTextureSize=4096;
    t.textureCompression=(face||artwork)?TextureImporterCompression.Uncompressed:TextureImporterCompression.CompressedHQ;
    t.crunchedCompression=false;

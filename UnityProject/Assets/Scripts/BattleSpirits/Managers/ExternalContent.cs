@@ -36,10 +36,13 @@ namespace BattleSpiritsCrossover {
    foreach(var folder in folders){
     string path=files.PathOf(folder+"/"+code+".png");
     if(!File.Exists(path))continue;
-    var source=new Texture2D(2,2,TextureFormat.RGBA32,false,false);
+    bool print=folder=="Picture/DIY"||folder=="Picture/CardGenerated"||folder=="Picture/Art";
+    var source=new Texture2D(2,2,TextureFormat.RGBA32,print,false);
     try{
      if(new FileInfo(path).Length<=33554432&&ImageConversion.LoadImage(source,File.ReadAllBytes(path),true)){
-      source.name=code;source.filterMode=FilterMode.Bilinear;source.wrapMode=TextureWrapMode.Clamp;
+      source.name=code;source.filterMode=print?FilterMode.Trilinear:FilterMode.Bilinear;
+      if(print)source.mipMapBias=-.35f;
+      source.wrapMode=TextureWrapMode.Clamp;
       decodedPrints.Add(source);
       return source;
      }

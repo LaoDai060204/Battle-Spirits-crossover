@@ -117,7 +117,8 @@
   ],
   "Shaders": [
     "BSC/Enamel",
-    "BSC/LivePlaymat"
+    "BSC/LivePlaymat",
+    "BSC/PrintClarity"
   ],
   "Texture": [
     "BSC/Actors/Akuto",

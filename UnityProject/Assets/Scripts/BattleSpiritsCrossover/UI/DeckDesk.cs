@@ -38,7 +38,7 @@ namespace BattleSpiritsCrossover {
    void PreviewDesk(int id){
     if(current&&pick==id)return;
     if(current){current.gameObject.SetActive(false);Destroy(current.gameObject);}
-    pick=id;current=Inspector(root,id,213,369,396,698);
+    pick=id;current=DeckPrint(root,id,d[id]);
     var art=Layer(current,"ArtMask");art.raycastTarget=true;
     art.gameObject.AddComponent<Button>().onClick.AddListener(()=>ReadPrint(id));
    }
@@ -56,7 +56,7 @@ namespace BattleSpiritsCrossover {
     Checkpoint();pick=id;d[id]+=delta;Refresh();
    }
    void Grid(int[] source,bool shelf){
-    int cols=shelf?5:8,count=cols*3,last=Math.Max(0,(source.Length-1)/count);
+    int cols=shelf?4:6,count=cols*3,last=Math.Max(0,(source.Length-1)/count);
     int currentPage=Math.Min(last,shelf?shelfPage:deskPage);
     void Scroll(int step){
      int to=CardRail.Index(currentPage+step,last+1);
@@ -69,9 +69,9 @@ namespace BattleSpiritsCrossover {
      });
     }
     for(int j=0;j<count&&currentPage*count+j<source.Length;j++){
-     int id=source[currentPage*count+j],x=(shelf?1175:474)+(j%cols)*(shelf?90:84),y=(shelf?305:160)+j/cols*151;
+     int id=source[currentPage*count+j],x=(shelf?1187:493)+(j%cols)*(shelf?112:110),y=(shelf?304:155)+j/cols*161;
 
-     var r=Mini(root,id,x,y,shelf?84:78,()=>Move(id,shelf?1:-1));
+     var r=Mini(root,id,x,y,102,()=>Move(id,shelf?1:-1));
      var pulse=r.GetComponent<Pulse>();pulse.onHover+=()=>PreviewDesk(id);
      pulse.right=()=>Move(id,-1);pulse.wheel=Scroll;
      DressTile(r,id,shelf?Owned(id):d[id],id==draftKey,Owned(id)==0);

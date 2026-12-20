@@ -28,7 +28,7 @@ public sealed partial class Arena {
   string alt=files.Alternate(code);
   if(alt!=null)t=Picture(alt,"Picture/DIY","Picture/CardGenerated","Picture/Art");
   if(!t)t=Picture(code,"Picture/DIY","Picture/CardGenerated","Picture/Art");
-  if(!t&&Application.isEditor)t=Picture(code,"Assets/Texture/Resources/BSC/Cards");
+  // Editor and Player both use the imported mip chain for bundled prints.
   if(t)return covers[id]=t;
   t=Resources.Load<Texture2D>("BSC/Cards/"+code);
   if(t)return covers[id]=t;

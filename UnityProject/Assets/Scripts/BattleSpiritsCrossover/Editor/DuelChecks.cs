@@ -143,6 +143,8 @@ public static class DuelChecks {
    var art=Resources.Load<Texture2D>(path);
    Check(art&&art.width>=512&&art.height>=512&&art.filterMode==FilterMode.Trilinear,path);
   }
+  var clarity=Resources.Load<Shader>("BSC/PrintClarity");
+  Check(clarity&&!ShaderUtil.ShaderHasError(clarity),"Print clarity shader");
   var paint=Resources.Load<Shader>("BSC/Enamel");
   Check(paint&&!ShaderUtil.ShaderHasError(paint),"Figure shader");
   var rigs=FigureLibrary.Read().rigs.ToDictionary(x=>x.code);
@@ -168,6 +170,8 @@ public static class DuelChecks {
   foreach(var card in db.cards){
    if(card.model)Check(heights.ContainsKey(card.code),card.code+" height field");
    Check(File.Exists("Assets/Texture/Resources/BSC/Cards/"+card.code+".png"),card.code);
+   var printed=Resources.Load<Texture2D>("BSC/Cards/"+card.code);
+   Check(printed&&printed.mipmapCount>1&&printed.filterMode==FilterMode.Trilinear,card.code+" full print filtering");
    if(card.model)Check(File.Exists("Assets/Texture/Resources/BSC/Models/"+card.code+".png"),card.code+" model");
   }
   for(int i=0;i<320;i++){
