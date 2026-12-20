@@ -52,6 +52,18 @@ namespace BattleSpiritsCrossover {
         !pane.Find("PrintTitle")||!pane.Find("PrintStats")){
       Debug.LogError("Missing full print or live deck labels");return;
      }
+     var focus=full.GetComponent<PrintFocus>();
+     if(!focus||!focus.panel||!focus.rules||!focus.rules.content){
+      Debug.LogError("Missing deck reading layer");return;
+     }
+     focus.OnPointerEnter(null);
+     if(!focus.panel.gameObject.activeInHierarchy||focus.rules.content.rect.height<focus.rules.viewport.rect.height){
+      Debug.LogError("Deck reading layer failed to open");return;
+     }
+     focus.OnPointerExit(null);
+     if(focus.panel.gameObject.activeSelf||full.texture!=CardImage(pick)){
+      Debug.LogError("Original print was not restored");return;
+     }
      ClickTest("DETAILS");phase=27;break;
     case 27:
      var inspector=root.GetComponentsInChildren<ScrollRect>().FirstOrDefault(x=>x.transform.parent.name=="InspectorCardView");

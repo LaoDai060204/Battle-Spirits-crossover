@@ -131,6 +131,13 @@ namespace BattleSpiritsCrossover {
    var rim=Layer(r,"HoverHighlight");
    pulse.onHover+=()=>rim.enabled=true;pulse.leave+=()=>rim.enabled=false;
   }
+  string EffectCopy(Card c){
+   string effects=(c.SoulMagic?"Soul Magic   ":"")+(c.inherit?"EX Succession   ":"")+(c.releaseLv2?"True Release   ":"");
+   if(effects!="")effects+="\n";
+   effects+=c.effect;
+   if(!string.IsNullOrEmpty(c.clubText)&&(duel==null||duel.clubPlus))effects+="\n\nCLUB+   "+c.clubText;
+   return effects;
+  }
   RectTransform Inspector(Transform parent,int id,int x,int y,int width,int height){
    var r=PlaceUI(Instantiate(inspectorTemplate,parent,false),x,y,width,height);
    r.name="InspectorCardView";
@@ -154,10 +161,7 @@ namespace BattleSpiritsCrossover {
    var content=(RectTransform)new GameObject("Body",typeof(RectTransform),typeof(CanvasRenderer)).transform;
    content.SetParent(window.transform,false);content.anchorMin=new Vector2(0,1);content.anchorMax=Vector2.one;
    content.pivot=new Vector2(.5f,1);content.sizeDelta=Vector2.zero;content.anchoredPosition=Vector2.zero;
-   string effects=(c.SoulMagic?"Soul Magic   ":"")+(c.inherit?"EX Succession   ":"")+(c.releaseLv2?"True Release   ":"");
-   if(effects!="")effects+="\n";
-   effects+=c.effect;
-   if(!string.IsNullOrEmpty(c.clubText)&&(duel==null||duel.clubPlus))effects+="\n\nCLUB+   "+c.clubText;
+   string effects=EffectCopy(c);
    float h=Letter(window.transform,"Body","<line-height=128%>"+Emphasize(effects)+"</line-height>",17,White,false,true);
    content.sizeDelta=new Vector2(0,Mathf.Ceil(h)+8);scroll.content=content;
    return r;

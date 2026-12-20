@@ -38,6 +38,7 @@ namespace BattleSpiritsCrossover {
    view.name="ArtMask";
    FitPrint(view,CardImage(id),364,524,0);
    view.rectTransform.anchoredPosition+=Vector2.down*65;
+   AddPrintFocus(view,c);
    Label("PrintStats","COST "+c.cost+"   REDUCE "+c.reduce+"   /   "+c.kind+"  x"+copies,608,31,20,White);
    if(c.kind!="Magic"){
     void Row(int n,int core,int bp,string color){

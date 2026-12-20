@@ -46,6 +46,15 @@ Shader "UI/Crossover/PrintClarity"
     float2 dx=ddx(i.uv),dy=ddy(i.uv);
     float footprint=max(length(dx*_MainTex_TexelSize.zw),length(dy*_MainTex_TexelSize.zw));
     half4 col=tex2D(_MainTex,i.uv);
+    // For reduced prints, sample four quarter-pixel positions from a finer mip.
+    // Use the screen-space basis so rotated cards retain the same sampling pattern.
+    float2 u=(dx+dy)*.25;
+    float2 v=(dx-dy)*.25;
+    half3 detail=(tex2Dbias(_MainTex,float4(i.uv+u,0,-.55)).rgb+
+                  tex2Dbias(_MainTex,float4(i.uv-u,0,-.55)).rgb+
+                  tex2Dbias(_MainTex,float4(i.uv+v,0,-.55)).rgb+
+                  tex2Dbias(_MainTex,float4(i.uv-v,0,-.55)).rgb)*.25;
+    col.rgb=lerp(col.rgb,detail,saturate((footprint-1)*.75));
     // Mild local contrast after minification, with limited halos on printed type.
     half3 avg=(tex2D(_MainTex,i.uv+dx).rgb+tex2D(_MainTex,i.uv-dx).rgb+
                tex2D(_MainTex,i.uv+dy).rgb+tex2D(_MainTex,i.uv-dy).rgb)*.25;
