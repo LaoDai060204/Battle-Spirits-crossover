@@ -84,7 +84,7 @@ namespace BattleSpiritsCrossover {
   static bool LiveArtReady(Transform pane){
    if(!pane)return false;
    var target=Layer(pane,"ArtMask");
-   var child=target.transform.Find("Illustration");
+   var child=target.transform.Find("PrintedFace/Illustration");
    if(child&&child.gameObject.activeSelf){
     var face=child.GetComponent<RawImage>();
     return face.texture&&face.texture!=Texture2D.whiteTexture&&face.uvRect==new Rect(0,0,1,1)

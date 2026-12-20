@@ -6,7 +6,7 @@ Canvas giữ bố cục 16:9 và căn giữa khi màn hình rộng hoặc hẹp 
 
 ## Xem và thay ảnh
 
-1. Mở Deck Builder, vào Edit Deck, rê chuột lên lá rồi bấm ảnh lớn bên trái. Màn đọc mở ở chế độ Fit. Bấm Details để đọc hiệu ứng dưới dạng chữ riêng. Chế độ 1:1 hiển thị mỗi pixel ảnh đã nhập bằng một pixel đầu ra. Kéo để đọc chữ, cuộn để phóng to quanh con trỏ hoặc chọn Fit và 2X. Màn đọc không có lớp phản chiếu.
+1. Mở Deck Builder, vào Edit Deck, chọn lá rồi bấm phần tranh lớn bên trái. Màn đọc mở ở chế độ Fit. Bấm Details để đọc hiệu ứng dưới dạng chữ riêng. Chế độ 1:1 hiển thị mỗi pixel ảnh đã nhập bằng một pixel đầu ra. Kéo để đọc chữ, cuộn để phóng to quanh con trỏ hoặc chọn Fit và 2X. Màn đọc không có lớp phản chiếu.
 2. Tìm mã thẻ trong [CardAssets.csv](CardAssets.csv). Bảng ghi lại kích thước tệp gốc của phiên bản này. Tên tiếng Anh và thông số nằm trong Assets/Resources/BSC/Catalog.json. Chữ in sẵn trên PNG chỉ đổi khi bạn thay ảnh.
 3. Để thay mặt thẻ, dùng PNG có cùng mã trong Assets/Texture/Resources/BSC/Cards. Ví dụ với Scud Beast, thay Cards/26RBS01-003.png. Nên giữ tỷ lệ rộng/cao khoảng 0,685 và dùng bản gốc rõ chữ. Muốn có nhiều chi tiết hơn khi phóng lớn cần ảnh nguồn lớn hơn. Không ghi đè các tệp .meta.
 4. Texture cho mô hình 3D nằm ở Assets/Texture/Resources/BSC/Models. Thay đúng mã PNG nền trong suốt. Muốn đổi tư thế hoặc bố cục, cập nhật các mốc trong Tools/Sculpt.py rồi chạy python Tools/Sculpt.py và python Tools/Tests/verify_sculpt.py. Ảnh ở Picture/Closeup chỉ thay phần minh họa riêng, không thay lưới đã dựng.

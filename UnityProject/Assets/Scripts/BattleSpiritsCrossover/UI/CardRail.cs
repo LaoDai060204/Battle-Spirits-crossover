@@ -87,11 +87,18 @@ namespace BattleSpiritsCrossover {
    Box(clip,U("Rail/Box__2"),Color.clear).raycastTarget=true;
    var rail=clip.gameObject.GetComponent<CardRail>();rail.ids=ids;
    rail.blocked=()=>modal!=null||busy;
+   RectTransform counter=null;
    var faces=new RectTransform[7];var shown=new int[7];
    for(int i=0;i<7;i++){
     int k=i;
     var slot=rail.slots[i]=Node(clip,"Slot",U("Rail/Node_Slot"));
-    var t=Node(slot,"Card",U("Rail/Node_Card"));
+    RectTransform container=slot;
+    if(i==3){
+     container=Node(slot,"Center face",U("Rail/Node_Slot"));
+     container.localScale=Vector3.one*.79f;
+     container.anchoredPosition+=Vector2.up*20;
+    }
+    var t=Node(container,"Card",U("Rail/Node_Card"));
     var edge=Box(t,U("Rail/Box__3"),i==3?Gold:new Color(.14f,.39f,.42f));
     faces[i]=PlaceUI(Instantiate(cardTemplate,t,false),72,105,144,210);
     var pulse=Bind(t,edge,()=>{if(k==3)Preview(shown[k]);else rail.Shift(k-3);},true);
@@ -99,6 +106,10 @@ namespace BattleSpiritsCrossover {
    }
    rail.paint=(slot,id)=>{
     shown[slot]=id;
+    if(slot==3){
+     if(counter){counter.gameObject.SetActive(false);Destroy(counter.gameObject);}
+     counter=QuantityButtons(rail.slots[3],id,72,194);
+    }
     DressTile(faces[slot],id,upper?Owned(id):d[id],id==draftKey,Owned(id)==0);
    };
    bool initial=true;

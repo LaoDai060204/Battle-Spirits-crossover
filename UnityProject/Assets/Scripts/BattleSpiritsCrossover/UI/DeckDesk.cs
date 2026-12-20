@@ -47,13 +47,19 @@ namespace BattleSpiritsCrossover {
    ActionKey(root,"DETAILS",114,836,182,()=>Inspect(pick));
    ActionKey(root,"KEY CARD",312,836,189,()=>{if(d[pick]>0){Checkpoint();draftKey=pick;Refresh();}});
    MediaLabel(root,Title(side)+"    /    "+total+" OF 60    /    "+(db.Legal(d)?"READY":"INVALID"),768,53,646,54,db.Legal(d)?Teal:Red);
-   void Move(int id,int delta){
+   RectTransform activeSlot=null,controls=null;
+   void SelectSlot(RectTransform holder,int id,bool shelf,int x,int y){
     if(modal)return;
-    if(delta<0&&d[id]==0)return;
-    if(delta>0&&(total>=60||ids.Where(i=>db.cards[i].title==db.cards[id].title).Sum(i=>d[i])>=3)){
-     Notice("Maximum 60 cards and 3 copies per name");return;
+    if(activeSlot){
+     activeSlot.localScale=Vector3.one;
+     activeSlot.anchoredPosition+=Vector2.down*16;
     }
-    Checkpoint();pick=id;d[id]+=delta;Refresh();
+    if(controls){controls.gameObject.SetActive(false);Destroy(controls.gameObject);}
+    activeSlot=holder;quantityId=id;quantityShelf=shelf;
+    holder.localScale=Vector3.one*.74f;
+    holder.anchoredPosition+=Vector2.up*16;
+    PreviewDesk(id);
+    controls=QuantityButtons(root,id,x,y+61);
    }
    void Grid(int[] source,bool shelf){
     int cols=shelf?4:6,count=cols*3,last=Math.Max(0,(source.Length-1)/count);
@@ -71,10 +77,16 @@ namespace BattleSpiritsCrossover {
     for(int j=0;j<count&&currentPage*count+j<source.Length;j++){
      int id=source[currentPage*count+j],x=(shelf?1187:493)+(j%cols)*(shelf?112:110),y=(shelf?304:155)+j/cols*161;
 
-     var r=Mini(root,id,x,y,102,()=>Move(id,shelf?1:-1));
-     var pulse=r.GetComponent<Pulse>();pulse.onHover+=()=>PreviewDesk(id);
-     pulse.right=()=>Move(id,-1);pulse.wheel=Scroll;
+     var holder=Node(root,"Slot",U("Rail/Node_Slot"));
+     PlaceUI(holder,x,y,102,150);
+     var r=PlaceUI(Instantiate(cardTemplate,holder,false),51,75,102,149);
+     r.name=(shelf?"Library ":"Deck ")+db.cards[id].code;
      DressTile(r,id,shelf?Owned(id):d[id],id==draftKey,Owned(id)==0);
+     var pulse=Bind(r,Layer(r,"FrameBorder"),()=>SelectSlot(holder,id,shelf,x,y),true);
+     TileHover(r,pulse);
+     pulse.onHover+=()=>{if(!activeSlot)PreviewDesk(id);};
+     pulse.wheel=Scroll;
+     if(quantityId==id&&quantityShelf==shelf)SelectSlot(holder,id,shelf,x,y);
     }
     int mid=shelf?1355:768,line=shelf?732:590;
     ActionKey(root,"<",mid-150,line,92,()=>Scroll(-1));
@@ -82,6 +94,7 @@ namespace BattleSpiritsCrossover {
     ActionKey(root,">",mid+150,line,92,()=>Scroll(1));
    }
    Grid(list,false);Grid(pool,true);
+   if(!activeSlot)quantityId=-1;
    for(int i=0;i<9;i++){
     int n=list.Where(j=>Math.Min(8,db.cards[j].cost)==i).Sum(j=>d[j]),x=496+i*68;
     int h=Math.Min(58,4*n);

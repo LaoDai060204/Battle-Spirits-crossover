@@ -143,6 +143,10 @@ public static class DuelChecks {
    var art=Resources.Load<Texture2D>(path);
    Check(art&&art.width>=512&&art.height>=512&&art.filterMode==FilterMode.Trilinear,path);
   }
+  foreach(string part in new[]{"Inlay","Filigree","Jewel"})
+   Check(Resources.Load<Texture2D>("BSC/PrintFace/"+part)!=null,"Missing card frame "+part);
+  foreach(var row in db.cards)
+   Check(Resources.Load<Texture2D>("BSC/Restored/"+row.code)!=null,"Missing card illustration "+row.code);
   var clarity=Resources.Load<Shader>("BSC/PrintClarity");
   Check(clarity&&!ShaderUtil.ShaderHasError(clarity),"Print clarity shader");
   var paint=Resources.Load<Shader>("BSC/Enamel");

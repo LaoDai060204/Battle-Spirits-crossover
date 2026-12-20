@@ -69,3 +69,19 @@ for cols,first,pitch,x0,x1,top,y0,y1 in [(6,493,110,427,1109,155,80,565),(4,1187
     assert x0 <= first-51 and first+(cols-1)*pitch+51 <= x1
     assert y0 <= top-74.46 and top+2*161+74.46 <= y1
 print('Full card fit and deck grid checks passed')
+
+frame = assets / 'Texture/Resources/BSC/PrintFace'
+for name, dimensions in [('Inlay',(1038,1516)),('Filigree',(1038,1516)),('Jewel',(128,128))]:
+    path = frame / (name+'.png')
+    raw = path.read_bytes()
+    assert struct.unpack('>II',raw[16:24]) == dimensions and raw[25]==6, name
+    assert path.with_suffix('.png.meta').is_file()
+for code, card in catalog.items():
+    assert 0 <= card['reduce'] <= 4
+    assert (frame.parent / 'Restored' / (code+'.jpg')).is_file()
+    assert card['kind'] in ('Spirit','Magic','Nexus')
+for scale in (1.2,2.4):
+    # Even the hovered selected card clears the buttons and adjacent row.
+    assert (149*.74*1.072/2-16)*scale < (61-15)*scale
+    assert (61+15)*scale < (161-149*1.072/2)*scale
+print('Layered print inputs and selected card bounds passed')

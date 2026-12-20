@@ -1,79 +1,115 @@
 using UnityEngine;
 using UnityEngine.UI;
-using UnityEngine.EventSystems;
+using System.Text.RegularExpressions;
 
 namespace BattleSpiritsCrossover {
- // Keep the original face and its pointer target fixed while the rules are shown.
- public sealed class PrintFocus : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler {
-  public RectTransform panel;
-  public ScrollRect rules;
-  public void OnPointerEnter(PointerEventData e){
-   if(!panel)return;
-   panel.gameObject.SetActive(true);
-   rules.StopMovement();
-   rules.content.anchoredPosition=Vector2.zero;
-  }
-  public void OnPointerExit(PointerEventData e){
-   if(panel)panel.gameObject.SetActive(false);
-  }
- }
-
  public sealed partial class Arena {
-  static RectTransform FocusSlot(Transform parent,string name,float x,float y,float width,float height){
-   var slot=(RectTransform)new GameObject(name,typeof(RectTransform),typeof(CanvasRenderer)).transform;
-   slot.SetParent(parent,false);
-   slot.anchorMin=slot.anchorMax=slot.pivot=new Vector2(0,1);
-   slot.anchoredPosition=new Vector2(x,-y);
-   slot.sizeDelta=new Vector2(width,height);
-   return slot;
+  // Coordinates in the 1038 x 1516 reference print. Reuse parts on carousel rebind.
+  readonly System.Collections.Generic.Dictionary<string,Texture2D> printParts=new System.Collections.Generic.Dictionary<string,Texture2D>();
+  Texture2D PrintPart(string key){
+   if(!printParts.TryGetValue(key,out var t))
+    printParts[key]=t=Resources.Load<Texture2D>("BSC/PrintFace/"+key);
+   return t;
   }
-
-  void AddPrintFocus(RawImage print,Card c){
-   // All 61 bundled prints have their title band at approximately half height.
-   var size=print.rectTransform.rect.size;
-   float w=size.x*.90f, h=size.y*.475f;
-   var plate=FocusSlot(print.transform,"LivePrint",size.x*.05f,size.y*.48f,w,h);
-   void Strip(string name,float top,float height,Color color){
-    var img=FocusSlot(plate,name,0,top,w,height).gameObject.AddComponent<RawImage>();
-    img.color=color;img.raycastTarget=false;
+  static RectTransform PrintSlot(Transform parent,string name,float x,float y,float w,float h){
+   var r=parent.Find(name) as RectTransform;
+   if(!r){
+    r=(RectTransform)new GameObject(name,typeof(RectTransform),typeof(CanvasRenderer)).transform;
+    r.SetParent(parent,false);
    }
-   Strip("Paper",0,h,new Color(.023f,.033f,.058f,1));
-   Strip("Nameplate",0,69,Color.Lerp(Paper,Suit(c),.25f));
-   Strip("Top",0,2,Gold);
-   Strip("Edge",68,1,Gold);
-   Strip("Base",h-2,2,Suit(c));
-   FocusSlot(plate,"Lineage",4,2,w-8,21);
-   Letter(plate,"Lineage",StyleFor(c).family,15,Gold,true);
-   FocusSlot(plate,"PrintTitle",5,23,w-10,44);
-   Letter(plate,"PrintTitle",c.title,20,White,true);
-   bool magic=c.kind=="Magic";
-   float gutter=magic?0:74;
-   void Rank(int n,int cores,int power,string tint){
-    string key="Rank"+n;
-    FocusSlot(plate,key,2,74+55*(n-1),70,51);
-    var label="<color=#"+tint+">"+cores+"  Lv"+n+"</color>";
-    if(power>0)label+="\n"+power;
-    Letter(plate,key,label,17,White,true,false,true);
+   r.anchorMin=r.anchorMax=new Vector2(0,1);
+   r.pivot=new Vector2(.5f,.5f);
+   r.sizeDelta=new Vector2(w,h);
+   r.anchoredPosition=new Vector2(x+w*.5f,-y-h*.5f);
+   return r;
+  }
+  static RawImage PrintImage(Transform parent,string name,Texture tex,Color color,float x,float y,float w,float h){
+   var r=PrintSlot(parent,name,x,y,w,h);
+   var img=r.GetComponent<RawImage>()??r.gameObject.AddComponent<RawImage>();
+   img.raycastTarget=false;
+   BindImage(img,tex?tex:Texture2D.whiteTexture,color);
+   return img;
+  }
+  // Rebind this subtree in place, including when a carousel slot changes card.
+  void PrintLayout(RawImage art,int id,bool large){
+   var c=db.cards[id];var info=StyleFor(c);
+   BindImage(art,ArtSky(),Color.Lerp(Suit(c),Paper,.74f));
+   var plate=PrintSlot(art.transform,"PrintedFace",0,0,1038,1516);
+   plate.pivot=new Vector2(.5f,.5f);
+   plate.anchorMin=plate.anchorMax=new Vector2(.5f,.5f);
+   plate.anchoredPosition=Vector2.zero;
+   float k=Mathf.Min(art.rectTransform.rect.width/1038f,art.rectTransform.rect.height/1516f);
+   plate.localScale=new Vector3(k,k,1);
+   plate.SetAsFirstSibling();
+   var picture=CleanPicture(id,!large,out _);
+   float w=1038,h=picture?w*picture.height/picture.width:738;
+   if(h>1516){w*=1516/h;h=1516;}
+   // Fill the opening between the curved gold cap and the nameplate.
+   float artTop=h<764?764-h:0;
+   var face=PrintImage(plate,"Illustration",picture,White,(1038-w)/2,artTop,w,h);
+   if(printClarity)face.material=printClarity;
+   var metal=new Color(1,.83f,.49f);
+   var ink=Color.Lerp(Suit(c),Color.black,.16f);
+   var gem=PrintPart("Jewel");
+   void Fill(string name,Color tint,int x,int y,int width,int height,Texture tex=null){
+    PrintImage(plate,name,tex,tint,x,y,width,height);
    }
-   if(!magic){
-    Rank(1,c.Minimum,c.bp,"53DCFF");
-    Rank(2,c.level,c.high,"FFAE50");
-    if(c.HasLv3)Rank(3,c.lv3Cores,c.lv3BP,"CA99FF");
+   void TypeLine(string name,string s,int x,int y,int width,int height,int size,Color color){
+    PrintSlot(plate,name,x,y,width,height);
+    Letter(plate,name,s,size,color,true,false,true);
    }
-   var box=FocusSlot(plate,"Rules",gutter+5,76,w-gutter-12,h-84);
-   var hit=box.gameObject.AddComponent<RawImage>();hit.color=Color.clear;hit.raycastTarget=true;
-   box.gameObject.AddComponent<RectMask2D>();
-   var scroll=box.gameObject.AddComponent<ScrollRect>();
-   scroll.viewport=box;scroll.horizontal=false;scroll.inertia=false;
-   scroll.movementType=ScrollRect.MovementType.Clamped;scroll.scrollSensitivity=40;
-   var body=FocusSlot(box,"Body",0,0,box.rect.width,box.rect.height);
-   float needed=Letter(box,"Body",Emphasize(EffectCopy(c)),18,White,false,true);
-   body.sizeDelta=new Vector2(box.rect.width,Mathf.Max(box.rect.height,Mathf.Ceil(needed)+6));
-   scroll.content=body;
-   if(needed>box.rect.height)Strip("ScrollCue",h-6,3,Gold);
-   var focus=print.gameObject.AddComponent<PrintFocus>();
-   focus.panel=plate;focus.rules=scroll;
-   plate.gameObject.SetActive(false);
+   Fill("Veil",new Color(.015f,.015f,.05f,.58f),40,853,958,594);
+   Fill("Inlay",ink,0,0,1038,1516,PrintPart("Inlay"));
+   Fill("Filigree",White,0,0,1038,1516,PrintPart("Filigree"));
+   Fill("CostStone",ink,42,43,111,111,gem);
+   TypeLine("CostValue",c.cost.ToString(),30,34,134,123,c.cost>9?70:92,White);
+   for(int j=0;j<4;j++){
+    int y=100+(2*j-c.reduce+1)*22;
+    int x=183-Mathf.RoundToInt((y-100)*(y-100)*.004f);
+    var pip=PrintImage(plate,"Reduction"+j,gem,Suit(c),x-20,y-20,40,40);
+    pip.gameObject.SetActive(j<c.reduce);
+   }
+   TypeLine("TypeFlag",c.kind.ToUpperInvariant(),-26,284,170,60,34,White);
+   plate.Find("TypeFlag").localRotation=Quaternion.Euler(0,0,-90);
+   TypeLine("Lineage",info.family,348,734,342,46,Mathf.Clamp(550/Mathf.Max(1,info.family.Length),16,27),White);
+   TypeLine("Title",c.title,65,783,908,78,54,White);
+   for(int i=0;i<3;i++){
+    var row=PrintSlot(plate,"Level"+i,70,887+i*151,146,142);
+    bool show=c.kind!="Magic"&&(i<2||c.HasLv3);
+    row.gameObject.SetActive(show);if(!show)continue;
+    int core=i==0?c.Minimum:i==1?c.level:c.lv3Cores;
+    int bp=i==0?c.bp:i==1?c.high:c.lv3BP;
+    PrintImage(row,"Trim",null,metal,0,0,141,55);
+    PrintImage(row,"Chip",null,i==0?new Color(.01f,.42f,.79f):i==1?new Color(.94f,.32f,.02f):suits[1],4,4,133,47);
+    PrintSlot(row,"Level",0,0,141,55);
+    Letter(row,"Level",core+"  Lv"+(i+1),33,White,true,false,true);
+    PrintSlot(row,"Power",-8,51,157,69);
+    Letter(row,"Power",bp>0?bp.ToString():"",bp>=10000?45:53,White,true,false,true);
+   }
+   Fill("Symbol",Suit(c),858,1310,100,100,gem);
+   TypeLine("SymbolText",c.exSymbol?"EX":"",859,1310,98,100,33,White);
+   TypeLine("Serial",info.rarity+"    "+c.code,546,1436,442,47,31,White);
+   TypeLine("Finish",Get("foil"+id)>0?"FOIL":"",90,1380,140,50,30,Gold);
+   int left=c.kind=="Magic"?83:232;
+   var window=PrintImage(plate,"Effects",null,Color.clear,left,885,963-left,420);
+   var box=window.rectTransform;
+   window.raycastTarget=large;
+   var body=PrintSlot(box,"Body",0,0,963-left,420);
+   body.pivot=new Vector2(0,1);body.anchoredPosition=Vector2.zero;
+   var rules=Regex.Replace(Emphasize(EffectCopy(c)),@"(?i)\b(Summon|Attack|Block|Main|When Summoned|When Attacking):","<color=#83DEFF><b>$1:</b></color>");
+   float used=0;
+   for(int font=large?40:34;font>=16;font-=2){
+    used=Letter(box,"Body",rules,font,White,true,true,true);
+    if(used<=412||large)break;
+   }
+   if(large){
+    if(!box.GetComponent<RectMask2D>())box.gameObject.AddComponent<RectMask2D>();
+    var scroll=box.GetComponent<ScrollRect>()??box.gameObject.AddComponent<ScrollRect>();
+    scroll.viewport=box;scroll.horizontal=false;scroll.movementType=ScrollRect.MovementType.Clamped;
+    scroll.scrollSensitivity=85;body.sizeDelta=new Vector2(963-left,Mathf.Max(420,Mathf.Ceil(used)+8));
+    scroll.content=body;
+    Fill("More",used>412?Gold:Color.clear,left,1307,963-left,4);
+   }
   }
  }
 }

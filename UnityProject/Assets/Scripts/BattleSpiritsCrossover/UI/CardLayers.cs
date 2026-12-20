@@ -14,7 +14,7 @@ namespace BattleSpiritsCrossover {
   [Serializable] sealed class PrintStyles {public PrintStyle[] cards=Array.Empty<PrintStyle>();}
   readonly Dictionary<string,PrintStyle> styles=new Dictionary<string,PrintStyle>();
   RectTransform inspectorTemplate;
-  Texture2D disc,star,shadeStrip,tileHighlight;
+  Texture2D tileHighlight;
   TMP_FontAsset cardFont;
   Material numerals;
   static readonly Color Paper=new Color(10/255f,15/255f,31/255f);
@@ -38,17 +38,7 @@ namespace BattleSpiritsCrossover {
       styles[row.code]=row;
     }
    }catch(ArgumentException ex){Debug.LogWarning("Card presentation overrides skipped. "+ex.Message);}
-   disc=Paint(128,128,(x,y)=>{
-    float d=Vector2.Distance(new Vector2(x,y),new Vector2(.5f,.5f));
-    return d>.49f?Color.clear:d>.43f?White:Paper;
-   });
-   shadeStrip=Paint(256,2,(x,y)=>Color.Lerp(new Color(.65f,.65f,.65f),new Color(.14f,.16f,.23f),x));
    tileHighlight=Paint(128,188,(x,y)=>x<.025f||x>.975f||y<.018f||y>.982f?White:Color.clear);
-   star=Paint(128,128,(x,y)=>{
-    x-=.5f;y-=.5f;
-    float a=Mathf.Repeat(Mathf.Atan2(x,y)+Mathf.PI/5,2*Mathf.PI/5)-Mathf.PI/5;
-    return Mathf.Sqrt(x*x+y*y)*Mathf.Cos(1.05f-Mathf.Abs(a))<.232f?White:Color.clear;
-   });
    try{
    if(Resources.Load("TMP Settings")&&Shader.Find("TextMeshPro/Mobile/Distance Field")){
     var source=Resources.Load<Font>("BSC/InterfaceFont")??Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
@@ -65,18 +55,16 @@ namespace BattleSpiritsCrossover {
   PrintStyle StyleFor(Card c)=>styles.TryGetValue(c.code,out var v)?v:new PrintStyle{rarity=Rare(c)?"X":"?",family=c.code};
   static RawImage Layer(Transform parent,string path)=>parent.Find(path).GetComponent<RawImage>();
   static Color Suit(Card c)=>suits[Mathf.Clamp(c.side,0,suits.Length-1)];
-  static Color Grade(string grade)=>grade=="X"?new Color(1,.74f,.13f):grade=="M"?suits[1]:grade=="R"?suits[3]:new Color(.64f,.71f,.8f);
-  void Artwork(RectTransform r,int id)=>PresentArt(Layer(r,"ArtMask"),id);
   float Letter(Transform rootView,string path,string label,float size,Color tint,bool bold=false,bool body=false,bool number=false){
    var slot=(RectTransform)rootView.Find(path);
-   bool title=path=="Name"||path=="PrintTitle";
+   bool title=path=="Name"||path=="PrintTitle"||path=="Title"||path=="Lineage";
    if(cardFont){
     var t=slot.GetComponent<TextMeshProUGUI>()??slot.gameObject.AddComponent<TextMeshProUGUI>();
     t.font=cardFont;t.fontSharedMaterial=number?numerals:cardFont.material;t.raycastTarget=false;
     t.fontSize=size;t.fontStyle=bold?FontStyles.Bold:FontStyles.Normal;t.color=tint;t.richText=true;
     t.alignment=body?TextAlignmentOptions.TopLeft:TextAlignmentOptions.Center;
     t.enableAutoSizing=title;
-    if(title){t.fontSizeMin=15;t.fontSizeMax=size;}
+    if(title){t.fontSizeMin=path=="Lineage"?10:15;t.fontSizeMax=size;}
     t.text=label;
     return body?t.GetPreferredValues(label,slot.rect.width,Mathf.Infinity).y:0;
    }
@@ -84,13 +72,13 @@ namespace BattleSpiritsCrossover {
    backup.font=reading;backup.fontSize=Mathf.RoundToInt(size);backup.color=tint;backup.raycastTarget=false;
    backup.fontStyle=bold?FontStyle.Bold:FontStyle.Normal;backup.supportRichText=true;
    backup.alignment=body?TextAnchor.UpperLeft:TextAnchor.MiddleCenter;backup.resizeTextForBestFit=title;
-   backup.resizeTextMinSize=15;backup.resizeTextMaxSize=Mathf.RoundToInt(size);backup.lineSpacing=body?1.28f:1;
+   backup.resizeTextMinSize=path=="Lineage"?10:15;backup.resizeTextMaxSize=Mathf.RoundToInt(size);backup.lineSpacing=body?1.28f:1;
    backup.text=Regex.Replace(label,@"</?line-height[^>]*>","");
    return body?backup.preferredHeight:0;
   }
-  void FinishArt(RectTransform r,int id,bool foil,bool print=false){
+  void FinishArt(RectTransform r,int id,bool foil){
    var c=db.cards[id];
-   Layer(r,"FrameBorder").color=Suit(c);
+   Layer(r,"FrameBorder").color=Color.Lerp(Paper,Suit(c),.31f);
    var art=Layer(r,"ArtMask");
    if(foil||Rare(c)){
     var inset=art.transform.Find("FoilRim");
@@ -104,19 +92,19 @@ namespace BattleSpiritsCrossover {
     }
     inset.gameObject.SetActive(true);
    }else if(art.transform.Find("FoilRim") is Transform oldRim)oldRim.gameObject.SetActive(false);
-   if(!print)Artwork(r,id);
+
    var shine=r.Find("Prism").GetComponent<Prism>();
    shine.gameObject.SetActive(foil||Rare(c));shine.raycastTarget=false;shine.strength=foil?.44f:.24f;
   }
   void DressTile(RectTransform r,int id,int count=-1,bool key=false,bool dim=false,bool? finish=null){
-   FinishArt(r,id,finish??Get("foil"+id)>0,true);
+   FinishArt(r,id,finish??Get("foil"+id)>0);
    var ring=Layer(r,"HoverHighlight");BindImage(ring,tileHighlight,Gold);ring.enabled=false;
-   // These labels already exist in the original card. Never double-print them.
+   // The layered face owns the cost, rarity and rules.
    foreach(var part in new[]{"CostBadge","Cost","RarityTag","Rarity","KeyStar"})
     r.Find(part).gameObject.SetActive(false);
    float w=r.rect.width,h=r.rect.height;
    float footer=count>=0?h*.155f:0;
-   FitPrint(Layer(r,"ArtMask"),CardImage(id),w,h-footer,1);
+   LayoutFace(Layer(r,"ArtMask"),id,w,h-footer,1,false);
    r.Find("CountBadge").gameObject.SetActive(count>=0);
    r.Find("Count").gameObject.SetActive(count>=0);
    if(count>=0){
@@ -141,29 +129,10 @@ namespace BattleSpiritsCrossover {
   RectTransform Inspector(Transform parent,int id,int x,int y,int width,int height){
    var r=PlaceUI(Instantiate(inspectorTemplate,parent,false),x,y,width,height);
    r.name="InspectorCardView";
-   var c=db.cards[id];var style=StyleFor(c);
+   foreach(string part in new[]{"Header","Surface","Name","Type","Cost","Reduce","Rarity","Family","Stats","Levels","Divider","Effects"})
+    r.Find(part).gameObject.SetActive(false);
    FinishArt(r,id,Get("foil"+id)>0);
-   Layer(r,"Surface").color=Paper;BindImage(Layer(r,"Header"),shadeStrip,Suit(c));
-   Layer(r,"Stats").color=new Color(.08f,.14f,.23f);Layer(r,"Divider").color=Suit(c);
-   Letter(r,"Name",c.title,20,White,true);
-   Letter(r,"Type",c.kind.ToUpperInvariant()+"   /   "+c.code+(c.exSymbol?"   /   EX":""),14,White,true);
-   Letter(r,"Cost","COST  "+c.cost,17,White,true,false,true);
-   Letter(r,"Reduce","REDUCE  "+(c.reduce==0?"0":new string('●',c.reduce)),15,Color.Lerp(Suit(c),White,.45f),true);
-   Letter(r,"Rarity",style.rarity+(Get("foil"+id)>0?"  FOIL":""),15,Grade(style.rarity),true);
-   Letter(r,"Family",style.family,15,White);
-   string Level(int level,int cores,int bp)=>"<color=#3DE0FF>Lv"+level+"</color>    "+cores+" Core"+(cores==1?"":"s")+(bp>0?"     <b>"+bp+" BP</b>":"");
-   string levels=c.kind=="Magic"?(c.SoulMagic?"Soul Magic":"Magic"):Level(1,c.Minimum,c.bp)+"\n"+Level(2,c.level,c.high)+(c.HasLv3?"\n"+Level(3,c.lv3Cores,c.lv3BP):"");
-   Letter(r,"Levels",levels,17,White);
-   var window=Layer(r,"Effects");window.color=Paper;window.raycastTarget=true;
-   window.gameObject.AddComponent<RectMask2D>();
-   var scroll=window.gameObject.AddComponent<ScrollRect>();scroll.viewport=window.rectTransform;
-   scroll.horizontal=false;scroll.movementType=ScrollRect.MovementType.Clamped;scroll.scrollSensitivity=32;
-   var content=(RectTransform)new GameObject("Body",typeof(RectTransform),typeof(CanvasRenderer)).transform;
-   content.SetParent(window.transform,false);content.anchorMin=new Vector2(0,1);content.anchorMax=Vector2.one;
-   content.pivot=new Vector2(.5f,1);content.sizeDelta=Vector2.zero;content.anchoredPosition=Vector2.zero;
-   string effects=EffectCopy(c);
-   float h=Letter(window.transform,"Body","<line-height=128%>"+Emphasize(effects)+"</line-height>",17,White,false,true);
-   content.sizeDelta=new Vector2(0,Mathf.Ceil(h)+8);scroll.content=content;
+   LayoutFace(Layer(r,"ArtMask"),id,width,height,1,true);
    return r;
   }
  }

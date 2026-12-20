@@ -11,15 +11,14 @@ namespace BattleSpiritsCrossover {
   }
 
   Material printClarity;
-  void FitPrint(RawImage target,Texture2D source,float width,float height,float margin){
-   BindImage(target,source);
-   if(printClarity)target.material=printClarity;
-   float scale=Mathf.Min((width-2*margin)/source.width,(height-2*margin)/source.height);
+  void LayoutFace(RawImage target,int id,float width,float height,float margin,bool large){
+   float scale=Mathf.Min((width-2*margin)/1038f,(height-2*margin)/1516f);
    var slot=target.rectTransform;
    slot.anchorMin=slot.anchorMax=new Vector2(.5f,1);
    slot.pivot=new Vector2(.5f,.5f);
-   slot.sizeDelta=new Vector2(source.width,source.height)*scale;
+   slot.sizeDelta=new Vector2(1038,1516)*scale;
    slot.anchoredPosition=new Vector2(0,-height*.5f);
+   PrintLayout(target,id,large);
   }
 
   RectTransform DeckPrint(Transform parent,int id,int copies){
@@ -36,9 +35,9 @@ namespace BattleSpiritsCrossover {
    Label("PrintTitle",c.title,33,62,25,Gold);
    var view=Tile(panel,198,327,364,524,White);
    view.name="ArtMask";
-   FitPrint(view,CardImage(id),364,524,0);
+   LayoutFace(view,id,364,524,0,true);
    view.rectTransform.anchoredPosition+=Vector2.down*65;
-   AddPrintFocus(view,c);
+
    Label("PrintStats","COST "+c.cost+"   REDUCE "+c.reduce+"   /   "+c.kind+"  x"+copies,608,31,20,White);
    if(c.kind!="Magic"){
     void Row(int n,int core,int bp,string color){

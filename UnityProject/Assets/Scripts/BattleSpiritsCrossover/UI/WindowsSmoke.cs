@@ -48,26 +48,34 @@ namespace BattleSpiritsCrossover {
      }
      var pane=root.Find("DeckPrint");
      var full=pane?Layer(pane,"ArtMask"):null;
-     if(!full||full.texture!=CardImage(pick)||full.uvRect!=new Rect(0,0,1,1)||
-        !pane.Find("PrintTitle")||!pane.Find("PrintStats")){
-      Debug.LogError("Missing full print or live deck labels");return;
+     if(!full||!LiveArtReady(pane)||!full.transform.Find("PrintedFace/Filigree")||
+        !full.transform.Find("PrintedFace/Effects/Body").gameObject.activeInHierarchy){
+      Debug.LogError("Missing visible print layers");return;
      }
-     var focus=full.GetComponent<PrintFocus>();
-     if(!focus||!focus.panel||!focus.rules||!focus.rules.content){
-      Debug.LogError("Missing deck reading layer");return;
+     var first=root.GetComponentsInChildren<Button>().FirstOrDefault(button=>{
+      if(!button.name.StartsWith("Deck "))return false;
+      int index=System.Array.FindIndex(db.cards,row=>row.code==button.name.Substring(5));
+      return index>=0&&decks[side][index]>1;
+     });
+     if(!first){Debug.LogError("No repeated starter card in grid");return;}
+     var original=(int[])decks[side].Clone();
+     first.onClick.Invoke();
+     if(!original.SequenceEqual(decks[side])||!root.Find("Quantity/+")){
+      Debug.LogError("Card selection changed the deck or omitted copy controls");return;
      }
-     focus.OnPointerEnter(null);
-     if(!focus.panel.gameObject.activeInHierarchy||focus.rules.content.rect.height<focus.rules.viewport.rect.height){
-      Debug.LogError("Deck reading layer failed to open");return;
-     }
-     focus.OnPointerExit(null);
-     if(focus.panel.gameObject.activeSelf||full.texture!=CardImage(pick)){
-      Debug.LogError("Original print was not restored");return;
-     }
+     int chosen=pick;
+     root.Find("Quantity/-").GetComponent<Button>().onClick.Invoke();
+     if(decks[side][chosen]!=original[chosen]-1){Debug.LogError("Minus failed");return;}
+     var plus=root.Find("Quantity/+");
+     if(!plus||!plus.GetComponent<Button>().IsInteractable()){Debug.LogError("Missing plus");return;}
+     plus.GetComponent<Button>().onClick.Invoke();
+     if(!original.SequenceEqual(decks[side])){Debug.LogError("Plus failed");return;}
+     UndoEdit();UndoEdit();
+     if(!original.SequenceEqual(decks[side])){Debug.LogError("Quantity undo failed");return;}
      ClickTest("DETAILS");phase=27;break;
     case 27:
-     var inspector=root.GetComponentsInChildren<ScrollRect>().FirstOrDefault(x=>x.transform.parent.name=="InspectorCardView");
-     if(!inspector||!inspector.content||!LiveArtReady(inspector.transform.parent)){
+     var inspector=modal.Find("InspectorCardView");
+     if(!inspector||!inspector.Find("ArtMask/PrintedFace/Effects/Body")||!LiveArtReady(inspector)){
       Debug.LogError("Missing readable card details");return;
      }
      Close();

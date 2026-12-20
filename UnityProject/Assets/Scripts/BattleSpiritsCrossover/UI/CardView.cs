@@ -95,7 +95,7 @@ public sealed partial class Arena {
  }
  int typeFilter;
  readonly string[] kinds={"ALL","Spirit","Nexus","Magic"};
- void BeginEdit(){shade=4;mana=-1;word=deskPage=shelfPage=0;ownedOnly=false;typeFilter=0;pick=Key();draftKey=sourcePos=deckPos=pick;filter=db.cards[pick].side;undo.Clear();Open("Edit");}
+ void BeginEdit(){quantityId=-1;shade=4;mana=-1;word=deskPage=shelfPage=0;ownedOnly=false;typeFilter=0;pick=Key();draftKey=sourcePos=deckPos=pick;filter=db.cards[pick].side;undo.Clear();Open("Edit");}
  readonly System.Collections.Generic.Stack<(int[] list,int key)> undo=new System.Collections.Generic.Stack<(int[],int)>();
  void Checkpoint(){undo.Push(((int[])decks[side].Clone(),draftKey));}
  void UndoEdit(){if(undo.Count==0)return;var state=undo.Pop();decks[side]=state.list;draftKey=state.key;Refresh();}
@@ -118,11 +118,8 @@ public sealed partial class Arena {
   int units=activeIds.Where(i=>db.cards[i].bp>0).Sum(i=>d[i]);
   Txt(root,"DECK   /   "+total+" CARDS      "+units+" SPIRITS      "+(total-units)+" SUPPORT      "+(total>=40?"READY":"NEED "+(40-total)),U("Edit/Txt_DECK"),Gold);
   Rail(activeIds,443,false);
-  Btn("REMOVE",U("Edit/Btn_REMOVE"),()=>{if(d[pick]>0){Checkpoint();d[pick]--;Refresh();}});
-  Btn("ADD",U("Edit/Btn_ADD"),()=>{if(total>=60||Enumerable.Range(0,d.Length).Where(i=>db.cards[i].title==db.cards[pick].title).Sum(i=>d[i])>=3){
-    Txt(Panel(),"Maximum 60 cards and 3 per name",U("Edit/Txt_Maximum_60_cards_and_3_per"));return;
-   }
-   Checkpoint();d[pick]++;deckPos=pick;Refresh();});
+  Btn("REMOVE",U("Edit/Btn_REMOVE"),()=>ChangeCopies(pick,-1));
+  Btn("ADD",U("Edit/Btn_ADD"),()=>ChangeCopies(pick,1));
   Btn("KEY CARD",U("Edit/Btn_KEY_CARD"),()=>{if(d[pick]>0){Checkpoint();draftKey=pick;Refresh();}});
   Btn("DETAILS",U("Edit/Btn_DETAILS"),()=>Inspect(pick));
   Btn("SAVE   /   "+total+" CARDS",U("Edit/Btn_SAVE"),()=>{
