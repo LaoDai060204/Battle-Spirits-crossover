@@ -1,5 +1,7 @@
 # Battle Spirits Crossover | Club edition
 
+[Hướng dẫn bản Club và kiểm thử trên Windows](Docs/ClubSeason.md)
+
 [33 mục cần kiểm tra](Docs/Checklist33.md) · [Báo cáo QA](Docs/QA_VALIDATION.json) · [Phim triệu hồi](Video/Art/README.md). Bản nâng cấp cần chạy lại `.\PlayCheck.ps1` trên Windows.
 
 [Build và kiểm tra Windows](Docs/Windows.md) · [Âm thanh](Docs/Sound.md)

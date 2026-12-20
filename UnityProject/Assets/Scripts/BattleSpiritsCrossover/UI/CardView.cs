@@ -41,7 +41,11 @@ public sealed partial class Arena {
   float w=tileWidth>0?tileWidth:slot.Width;
   slot.Place(r,w*1.46f);r.sizeDelta=new Vector2(w,w*1.46f);
   DressTile(r,id,finish:finish);
-  if(click!=null)TileHover(r,Bind(r,Layer(r,"FrameBorder"),click,true));
+  if(click!=null){
+   var interaction=Bind(r,Layer(r,"FrameBorder"),click,true);
+   TileHover(r,interaction);
+   interaction.right=()=>{if(!modal&&!busy&&!transitioning&&viewing==null)Inspect(id);};
+  }
   return r;
  }
  void Inspect(int id){
@@ -73,6 +77,7 @@ public sealed partial class Arena {
    Box(root,U("DeckEditor/Box",y:y),Ink);var fill=Box(root,U("DeckEditor/Box__2",y:y,w:Mathf.Min(n*30,479)),Gold);
    if(n>0)StartCoroutine(GrowBar(fill.rectTransform,i*.051f));Txt(root,n.ToString(),U("DeckEditor/Txt_nToString",y:y));
   }
+  SleeveIcon(root,681,233,67,Look("skin"));
   int id=Key();
   Txt(root,"KEY CARD",U("DeckEditor/KeyLabel"),Gold);
   Txt(root,db.cards[id].title,U("DeckEditor/KeyName"));

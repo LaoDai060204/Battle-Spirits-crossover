@@ -22,7 +22,7 @@ namespace BattleSpiritsCrossover {
    LoadBank();LoadSignatures();InitCinema();
   }
   void ClearEffects(){
-   coreSequence++;StopCinema();observedDraws=-1;effects.ClearAll();signatures.ResetLayer();marks.Clear();departed.Clear();
+   ResetPerformance();coreSequence++;StopCinema();observedDraws=-1;effects.ClearAll();signatures.ResetLayer();marks.Clear();departed.Clear();
    aimed=guarding=highlight=null;myLife=theirLife=5;
   }
   void Emit(DuelCue cue,Vector2 at,Color team,Vector2? target=null){
@@ -80,7 +80,18 @@ namespace BattleSpiritsCrossover {
     var u=pair.Key;var at=pair.Value;
     bool mine=duel.me.field.Contains(u);
     if(!marks.TryGetValue(u,out var old)){
-     if(u!=deferredSummon){Emit(DuelCue.Summon,at,tones[u.card.side]);Signature(u.id,at,!mine);StartCoroutine(SummonScene(u.id,at,false,true));}
+     if(u!=deferredSummon){
+      Emit(DuelCue.Summon,at,tones[u.card.side]);Signature(u.id,at,!mine);
+      bool key=u.id==(mine?Key():keys[Rival]);
+      bool special=key||Rare(u.card);
+      bool first=seen.Add(u.id+(mine?0:db.cards.Length));
+      int pace=Get("pace",1);
+      if(quiz==null&&special){
+       expressionUntil[mine?0:1]=Time.unscaledTime+1.1f;
+       Speak(mine?avatar:enemy,"summon",mine);
+      }
+      if(key||pace==0||pace==1&&(first||special))StartCoroutine(SummonScene(u.id,at,false,true));
+     }
     }
     else if(old.cores!=u.cores){
      StartCoroutine(CoreTransfer(at,old.cores,u.cores,coreSequence));
@@ -89,16 +100,16 @@ namespace BattleSpiritsCrossover {
      Emit(DuelCue.Buff,at,u.cores<old.cores||u.boost<old.boost?Red:Teal);
     marks[u]=new FieldMark{at=at,mine=mine,cores=u.cores,boost=u.boost,rotation=u.exhaustion*90};
    }
-   if(myLife>duel.me.life)Emit(DuelCue.Life,new Vector2(48,733),Red);
-   if(theirLife>duel.bot.life)Emit(DuelCue.Life,new Vector2(48,158),Red);
+   if(myLife>duel.me.life)BreakLife(true);
+   if(theirLife>duel.bot.life)BreakLife(false);
    myLife=duel.me.life;theirLife=duel.bot.life;
    if(aimed!=duel.pending&&duel.pending!=null&&locations.TryGetValue(duel.pending,out var origin)){
     bool mine=duel.active==duel.me;
-    Speak(mine?avatar:enemy,"attack");
+
     Emit(DuelCue.Attack,origin,mine?Teal:Red,TargetPoint(null,mine));
    }
    if(guarding!=duel.blocker&&duel.blocker!=null&&locations.TryGetValue(duel.blocker,out var block))
-    {Speak(duel.other==duel.me?avatar:enemy,"guard");StartCoroutine(Deflect(duel.blocker.id,block,Get("pace",1)==2?.32f:.62f));Emit(DuelCue.Guard,block,Teal);Signature(duel.blocker.id,block,duel.other==duel.bot,.7f);}
+    {StartCoroutine(Deflect(duel.blocker.id,block,Get("pace",1)==2?.32f:.62f));Emit(DuelCue.Guard,block,Teal);Signature(duel.blocker.id,block,duel.other==duel.bot,.7f);}
    if(highlight!=focus&&focus!=null&&locations.TryGetValue(focus,out var selected))
     Emit(DuelCue.Highlight,selected,Gold);
    aimed=duel.pending;guarding=duel.blocker;highlight=focus;

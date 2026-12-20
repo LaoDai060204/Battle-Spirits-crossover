@@ -7,7 +7,7 @@ namespace BattleSpiritsCrossover {
    const float width=512;
    var panel=Node(root,"Inspection",U("Inspection/Node_Inspection",w:width));
    Box(panel,U("Inspection/Box",w:width+8),Gold).raycastTarget=true;
-   if(flipped)Sleeve(panel,duel.bot.field.Contains(u)||duel.bot.trash.Contains(u)?0:Look("skin"),U("Inspection/Sleeve",w:width));
+   if(flipped)Sleeve(panel,duel.bot.field.Contains(u)||duel.bot.trash.Contains(u)?RivalSkin:Look("skin"),U("Inspection/Sleeve",w:width));
    else Inspector(panel,id,256,372,512,734);
    Btn("ZOOM ART",U("Inspection/Btn_ZOOM_ART"),()=>{
     var m=Panel();Art(m,id,U("Inspection/Art"),true);

@@ -36,7 +36,7 @@ public sealed partial class Arena:MonoBehaviour {
   b.navigation=new Navigation{mode=Navigation.Mode.None};
   var pulse=t.GetComponent<Pulse>();pulse.enabled=true;pulse.rim=g;pulse.idle=g.color;pulse.card=card;
   pulse.onHover=()=>PlayCue(ClubCue.Hover,.16f);
-  b.onClick.AddListener(()=>{if(busy||transitioning)return;PlayCue(ClubCue.Click,.43f);Burst(t.position,false);action();});return pulse;
+  b.onClick.AddListener(()=>{if(busy||transitioning||Time.unscaledTime<freezeUntil)return;PlayCue(ClubCue.Click,.43f);Burst(t.position,false);action();});return pulse;
  }
  Texture2D Paint(int w,int h,Func<float,float,Color> fn){
   var t=new Texture2D(w,h,TextureFormat.RGBA32,false);t.wrapMode=TextureWrapMode.Clamp;
@@ -72,11 +72,8 @@ public sealed partial class Arena:MonoBehaviour {
   font=Resources.Load<Font>("BSC/InterfaceFont");
   reading=Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
   if(!font)font=reading;
-#if UNITY_STANDALONE_WIN || UNITY_EDITOR_WIN
-  var installed=Font.GetOSInstalledFontNames();
-  if(installed.Contains("Bahnschrift"))font=Font.CreateDynamicFontFromOSFont("Bahnschrift",34);
-  if(installed.Contains("Segoe UI"))reading=Font.CreateDynamicFontFromOSFont("Segoe UI",25);
-#endif
+  // Use the same packaged face in the Editor and Windows player.
+  if(font)reading=font;
   var bundled=Resources.Load<TextAsset>("BSC/Catalog");
   try{if(bundled)db=JsonUtility.FromJson<Catalog>(bundled.text);}
   catch(ArgumentException e){Debug.LogWarning(e.Message);}
@@ -106,7 +103,9 @@ public sealed partial class Arena:MonoBehaviour {
  void Start(){if(bootFailed)return;Open("Main");LoadPresentation();}
  void Update(){
   if(bootFailed)return;
-  FitScreen();TickPlaymat();Mix();
+  if(hoverTip&&(!tipOwner||!tipOwner.isActiveAndEnabled||!tipOwner.hover))ClearHint();
+  FitScreen();TickPlaymat();Mix();PerformanceTick();
+  if(Time.unscaledTime<freezeUntil)return;
   if(smoke){SmokeStep();return;}
   if(transitioning)return;
 
@@ -119,7 +118,7 @@ public sealed partial class Arena:MonoBehaviour {
   if(page=="Battle"&&!busy&&modal==null)BotTick();
  }
  bool CanBackAt(Vector2 position){
-  if((page!="Battle"&&(page!="Edit"||classic))||modal||!EventSystem.current)return true;
+  if(modal||!EventSystem.current)return true;
   var hits=new System.Collections.Generic.List<RaycastResult>();
   EventSystem.current.RaycastAll(new PointerEventData(EventSystem.current){position=position},hits);
   return hits.Count==0||hits[0].gameObject.GetComponentInParent<Pulse>()?.right==null;
@@ -134,6 +133,9 @@ public sealed partial class Arena:MonoBehaviour {
  }
  bool resetStyle;
  void Open(string n){
+  if(relayLeg!=0&&n!="Battle"&&n!="Result"){
+   side=relayLead;relayLeg=0;
+  }
   resetStyle=n=="Customization";
   if(n!="Battle")quiz=null;
   if(n=="Edit")classic=false;
@@ -156,7 +158,7 @@ public sealed partial class Arena:MonoBehaviour {
   }
   Box(root,U("Chrome/Box"),Teal);Box(root,U("Chrome/Box__2"),Teal);
   if(page!="Battle"&&page!="Edit"){
-   Img(root,plate,U("Chrome/Img_plate__2"),Teal);Img(root,plate,U("Chrome/Img_plate__3"),Ink);
+   Img(root,plate,U("Chrome/Img_plate__2"),ThemeColor(Mathf.Clamp(Look("banner",5),0,11)));Img(root,plate,U("Chrome/Img_plate__3"),Ink);
    Portrait(root,avatar,U("Chrome/Portrait"));
    Txt(root,names[avatar],U("Chrome/Txt_D"));
    Img(root,plate,U("Chrome/Img_plate__4"),Teal);Img(root,plate,U("Chrome/Img_plate__5"),Ink);

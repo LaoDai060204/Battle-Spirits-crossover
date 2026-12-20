@@ -8,7 +8,7 @@ namespace BattleSpiritsCrossover {
   public void OnPointerClick(PointerEventData e){if(e.button==PointerEventData.InputButton.Right)right?.Invoke();}
   public void OnScroll(PointerEventData e){if(wheel!=null)wheel(e.scrollDelta.y>0?-1:1);else if(transform.parent)ExecuteEvents.ExecuteHierarchy(transform.parent.gameObject,e,ExecuteEvents.scrollHandler);}
   public bool hover,down,card,liftHand;
-  float lifted;
+  float lifted,shift;
   public Graphic rim;
   public Color idle;
   public System.Action onHover;
@@ -41,6 +41,10 @@ namespace BattleSpiritsCrossover {
    if(liftHand){
     float y=down?0:heat*18;var rect=(RectTransform)transform;
     rect.anchoredPosition+=Vector2.up*(y-lifted);lifted=y;
+   }
+   if(metal&&!card&&!metal.major&&((RectTransform)transform).sizeDelta.x>=140){
+    float x=heat*12;
+    ((RectTransform)transform).anchoredPosition+=Vector2.right*(x-shift);shift=x;
    }
    if(metal)metal.Paint(heat,travel,compression);
    else rim.color=Color.Lerp(Color.Lerp(idle,new Color(1,.83f,.15f),heat),Color.white,compression);

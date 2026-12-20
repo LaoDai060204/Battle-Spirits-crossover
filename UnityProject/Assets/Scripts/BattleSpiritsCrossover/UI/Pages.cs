@@ -83,6 +83,7 @@ public sealed partial class Arena {
    j<Mathf.Clamp(count,1,5)?Gold:new Color(.29f,.33f,.43f),starBadge);
  }
  void League(){
+  if(Get("stage")==5)ActionKey(root,"TAG FINAL",1416,722,238,TagMenu);
   int round=Mathf.Clamp(Get("stage"),0,5);
   Txt(root,"LOCAL LEAGUE    /    SEASON "+(1+Get("cups")),U("Ranked/Txt_LOCAL_LEAGUE_SEASON"),Gold);
   Txt(root,"WIN   +3,000 G   +200 BC   +1 PACK      /      FINAL   +600 BC   +SLEEVE",U("Ranked/Txt_Six_CPU_rivals_A_loss_keep"));
@@ -98,9 +99,10 @@ public sealed partial class Arena {
    int k=i;var bot=Profile(i);
    int cx=203+i*237;
    Tile(root,cx,310,214,43,Ink);
-   MediaLabel(root,bot.name,cx+15,310,165,38,Gold);
+   MediaLabel(root,new[]{"AGGRO","MID GUARD","REMOVAL","SOUL RAMP","TEMPO","TACTICAL"}[i],cx+15,310,165,38,Teal);
    Tile(root,cx-77,310,26,26,tones[rivalDecks[i]],Gate());
    MediaLabel(root,new[]{"A","G","C","R","T","B"}[i],cx-77,310,20,21,White);
+   SleeveIcon(root,cx+78,456,39,new[]{5,1,2,6,3,4}[i]);
    Tile(root,cx,492,176,34,Ink);
    Stars(cx,492,bot.stars,24);
    if(i<round||Get("cups")>0)ActionKey(root,"REPLAY +G",203+i*237,645,210,()=>{enemy=k;Launch(false,false,true);});
@@ -138,7 +140,7 @@ public sealed partial class Arena {
   StartCoroutine(Slide(Btn("CARD SHOP",U("MainMenu/Btn_CARD_SHOP"),()=>Open("Shop"),false),4*.22f));
   StartCoroutine(Slide(Btn("CUSTOMIZATION",U("MainMenu/Btn_CUSTOMIZATION"),()=>Open("Customization"),false),5*.22f));
   Box(root,U("MainMenu/Box"),Ink);
-  Btn("HOW TO PLAY",U("MainMenu/Btn_HOW_TO_PLAY"),Guide);
+  Btn("HOW TO PLAY",U("MainMenu/Btn_HOW_TO_PLAY"),()=>LessonMenu(true));
   MusicButton();
   ActionKey(root,"REPLAYS",820,860,230,()=>ReplayLibrary(),true);
   ActionKey(root,Get("voice",1)==1?"VOICE ON":"VOICE OFF",1080,860,240,()=>{Set("voice",1-Get("voice",1));Refresh();});
@@ -168,10 +170,12 @@ public sealed partial class Arena {
   string[][] dialogue={
    new[]{"Everyone remembers their first draw. I remember what I kept back.","One fighter for the attack, one to protect my last Life?","Exactly. See if you can keep your nerve when the field fills up."},
    new[]{"Hime told me you plan a turn ahead. Try planning for two.","You saved cores for a Flash. I saw you pass.","A pass is only the end if you pass too. Shall we?"},
-   new[]{"The club trophy used to sit beside the classroom door.","I always wondered whose name would go on it next.","Only one way to find out. Show me your strongest deck."}
+   new[]{"The Cross Grand Prix started at one table in this shop.","I always wondered whose name would go on it next.","Only one way to find out. Show me your strongest deck."}
   };
   var p=Panel();int who=index==1?(avatar==chapter?4:avatar):chapter;
-  Img(p,actors[who],U("Dialogue/Img_actorswho"));
+  if(index==0||index==2)StoryBackdrop(p);
+  var speakerImage=Img(p,actors[who],U("Dialogue/Img_actorswho"));
+  StartCoroutine(PreviewIn(speakerImage.rectTransform));
   Txt(p,names[who],U("Dialogue/Txt_nameswho"),Gold);
   Txt(p,dialogue[chapter][index],U("Dialogue/Txt_dialoguechapterindex"));
   var skip=Tile(p,800,410,1540,745,Color.clear);
@@ -180,8 +184,8 @@ public sealed partial class Arena {
   Btn(index==2?"DUEL":"NEXT",U("Dialogue/Btn_DUEL"),()=>Dialogue(index+1),true,p);
  }
  void Story(){
-  Hero(chapter);string[] titles={"The First Card","The Battle Expands","Crossing Paths"};
-  string[] lines={"The club is almost empty. Hime deals your first hand and waits for your move.","Rei commands the tide. Keep a fighter ready to block her counterattack.","Shion has reached the final. Break through his defenses to claim the club title."};
+  Hero(chapter);string[] titles={"Shop Battle","Club Qualifier","Cross Grand Prix"};
+  string[] lines={"The club is almost empty. Hime deals your first hand and waits for your move.","Rei commands the tide. Keep a fighter ready to block her counterattack.","Shion has reached the final. Break through his defenses to claim the Grand Prix title."};
   Txt(root,"STORY MODE",U("Story/Txt_STORY_MODE"),Gold);
   for(int i=0;i<3;i++){int k=i;
    if(Get("chapter")>=i)Btn("0"+(i+1)+"   /   "+titles[i],U("Story/Btn_0",y:i*106),()=>{chapter=k;Refresh();},chapter==i);
@@ -190,6 +194,7 @@ public sealed partial class Arena {
   Txt(root,lines[chapter],U("Story/Txt_lineschapter"));
   MediaLabel(root,"+3,000 G    +200 BC    /    "+(chapter<Get("chapter")?"CLEARED":db.cards[keys[chapter]].title+(chapter==0?"  + PLAYMAT":chapter==1?"  + SLEEVE":"")),1102,680,790,44,Gold);
   ActionKey(root,"BATTLE SUKI QUIZ",311,845,408,QuizList);
+  ActionKey(root,"PRACTICE",685,845,282,()=>LessonMenu(true));
   Btn("START CHAPTER",U("Story/Btn_START_CHAPTER"),()=>Dialogue(0),true);
  }
  Color Mat(int n)=>new[]{new Color(.075f,.087f,.11f),new Color(.017f,.22f,.21f),new Color(.22f,.04f,.11f),new Color(.07f,.09f,.28f)}[n%4];

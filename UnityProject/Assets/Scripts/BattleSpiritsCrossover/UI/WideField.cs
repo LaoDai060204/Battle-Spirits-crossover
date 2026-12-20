@@ -26,7 +26,7 @@ namespace BattleSpiritsCrossover {
     Box(root,U("Battle/Box__2",y:y),Silver);
     foreach(int x in new[]{170,800,1400})Box(root,U("Battle/Box__3",x:x-4,y:y-4),Silver).rectTransform.localRotation=Quaternion.Euler(0,0,45);
    }
-   for(int i=0;i<d.bot.hand.Count;i++)Sleeve(root,0,U("Battle/Sleeve",x:i*Mathf.Min(70,280f/d.bot.hand.Count)));
+   for(int i=0;i<d.bot.hand.Count;i++)Sleeve(root,RivalSkin,U("Battle/Sleeve",x:i*Mathf.Min(70,280f/d.bot.hand.Count)));
    Txt(root,"× "+d.bot.hand.Count,U("Battle/Txt"));
    Img(root,plate,U("Battle/Img_plate"),mine?Teal:Red);
    Img(root,plate,U("Battle/Img_plate__2"),Ink);
@@ -74,7 +74,7 @@ namespace BattleSpiritsCrossover {
    else if(d.pending!=null)EffectPanel();
    Commands(control,blocking,prompt);
    if(quiz!=null){
-    MediaLabel(root,quiz.goal,800,137,860,42,Gold);
+    MediaLabel(root,LessonHint(),800,137,860,42,Gold);
     ActionKey(root,"RESET",1377,140,200,()=>StartQuiz(quiz));
    }
   }
@@ -87,7 +87,9 @@ namespace BattleSpiritsCrossover {
    int ay=top?22:722;
    Img(root,plate,U("SideHud/Img_plate",y:ay),ink);
    Img(root,plate,U("SideHud/Img_plate__2",y:ay+4),Ink);
-   Portrait(root,top?enemy:(viewing?.hero??avatar),U("SideHud/Portrait",y:ay+5));
+   heads[top?1:0]=Portrait(root,top?enemy:(viewing?.hero??avatar),U("SideHud/Portrait",y:ay+5));
+   int banner=top?RivalMat:Mathf.Clamp(Look("banner"),0,11);
+   Tile(root,800,ay+91,152,4,ThemeColor(banner));
    int y=top?158:733;
    Img(root,glow,U("SideHud/Img_glow",y:y-103),ink);
    for(int i=0;i<2;i++){
@@ -107,12 +109,13 @@ namespace BattleSpiritsCrossover {
     Box(root,U("SideHud/Box__2",x:bx,y:by),new Color(.17f,.61f,1)).rectTransform.localRotation=Quaternion.Euler(0,0,45);
     Img(root,glow,U("SideHud/Img_glow__2",x:bx-1,y:by-4),White);
    }
+   SoulBadge(p,top);
    Txt(root,p.soul?"SOUL READY":p.soulHost!=null?"SOUL ON FIELD":"SOUL SPENT",U("SideHud/Txt_SOUL_READY",y:top?220:649),ink);
    int deckY=top?222:425;
    Img(root,Gate(),U("SideHud/Img_Gate",y:deckY-31),Silver);
    var pile=Node(root,"Deck",U("SideHud/Node_Deck",y:deckY));
    pile.localRotation=Quaternion.Euler(0,0,top?-38:38);
-   Sleeve(pile,top?0:Look("skin"),U("SideHud/Sleeve"));
+   Sleeve(pile,top?RivalSkin:Look("skin"),U("SideHud/Sleeve"));
    Txt(root,p.deck.Count.ToString(),U("SideHud/Txt_pdeckCountToString",y:deckY+29));
    int ty=top?53:600;
    Box(root,U("SideHud/Box__3",y:ty),new Color(0,0,0,.38f));
@@ -139,6 +142,11 @@ namespace BattleSpiritsCrossover {
     float y=(u==focus?637:714)+a*a*2;
     if(viewing==null&&d.Actor==d.me&&(FlashPayable(u)||Payable(u)))Img(root,glow,U("HandFan/Img_glow",x:x-54,y:y-60),Teal);
     var card=Face(root,u.id,U("HandFan/Face",x:x,y:y),false,()=>Choose(u));
+    if(viewing==null&&u.id==Key()){
+     var edge=Layer(card,"FrameBorder");edge.color=Gold;
+     card.GetComponent<Pulse>().idle=Gold;
+     Tile(card,card.rect.width>0?(int)card.rect.width/2:50,3,(int)card.rect.width,5,Gold);
+    }
     if(viewing==null&&!smoke){
      var pulse=card.GetComponent<Pulse>();
      var hint=MediaLabel(root,"COST "+u.card.cost+"  >  "+d.me.Quote(u,d.flash).fee,(int)x+58,605,227,42,Gold);

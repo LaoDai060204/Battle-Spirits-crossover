@@ -32,7 +32,7 @@ namespace BattleSpiritsCrossover {
   bool Payable(Piece u)=>!duel.over&&!duel.attack&&duel.active==duel.me&&
     (u.card.kind=="Magic"||duel.me.field.Count<20)&&duel.me.Affordable(u);
   void AskEffect(Piece source,bool quick){
-   if(quiz!=null)return;
+   if(quiz!=null&&(duel.turn!=3||duel.over))return;
    if(duel.Actor!=duel.me||!(quick?FlashPayable(source):Payable(source))){Choose(source);return;}
    var pool=duel.me.Candidates(source).ToList();
    if(pool.Count>0){
@@ -96,6 +96,7 @@ namespace BattleSpiritsCrossover {
    int place=u.card.Minimum;
    if((me.soul||me.soulHost!=null)&&me.Price(u,mode)+place>=me.Available)
     mode=me.Price(u,mode)>0?SoulUse.Pay:SoulUse.Place;
+   if(quiz!=null)mode=quiz.Suggest(me,u);
    void Draw(int offset){
     Close();var p=Panel();
     int fee=me.Price(u,mode);

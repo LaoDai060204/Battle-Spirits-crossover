@@ -84,6 +84,7 @@ namespace BattleSpiritsCrossover {
      DressTile(r,id,shelf?Owned(id):d[id],id==draftKey,Owned(id)==0);
      var pulse=Bind(r,Layer(r,"FrameBorder"),()=>SelectSlot(holder,id,shelf,x,y),true);
      TileHover(r,pulse);
+     pulse.right=()=>{if(!modal&&!busy&&!transitioning)Inspect(id);};
      pulse.onHover+=()=>{if(!activeSlot)PreviewDesk(id);};
      pulse.wheel=Scroll;
      if(quantityId==id&&quantityShelf==shelf)SelectSlot(holder,id,shelf,x,y);
@@ -113,7 +114,8 @@ namespace BattleSpiritsCrossover {
    ActionKey(root,"BACK",549,836,205,Back);
    ActionKey(root,"RAILS",768,836,205,()=>{classic=true;Refresh();});
    ActionKey(root,"SAVE",987,836,205,()=>SaveDesk(d),db.Legal(d));
-   ActionKey(root,"DECK STYLE",1355,831,399,()=>StylePanel(true));
+   SleeveIcon(root,1170,830,46,Look("skin"));
+   ActionKey(root,"DECK STYLE",1387,831,335,()=>StylePanel(true));
   }
   void TestHand(int[] d){
    var pool=Enumerable.Range(0,d.Length).SelectMany(i=>Enumerable.Repeat(i,d[i])).ToList();

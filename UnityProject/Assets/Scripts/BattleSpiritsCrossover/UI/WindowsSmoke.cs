@@ -161,11 +161,21 @@ namespace BattleSpiritsCrossover {
     case 17: ClickTest("BATTLE SUKI QUIZ");break;
     case 18:
      var item=files.Json<Challenges>("Puzzle/CardEffect/Challenges.json");
-     if(item?.challenges==null||item.challenges.Length!=3){Debug.LogError("Training data missing");return;}
+     if(item?.challenges==null||item.challenges.Length!=12||item.lessons?.Length!=4){Debug.LogError("Training data missing");return;}
      StartQuiz(item.challenges[0]);phase++;frames=0;break;
     case 19: ClickTest("RESET");break;
     case 20:
      if(quiz==null||duel.me.field.Count!=1||duel.bot.life!=1){Debug.LogError("Quiz reset failed");return;}
+     var practice=files.Json<Challenges>("Puzzle/CardEffect/Challenges.json");
+     foreach(var exercise in new[]{practice.lessons[0],practice.lessons[3]}){
+      StartQuiz(exercise);
+      var card=duel.me.hand.Single();
+      AskEffect(card,duel.flash);
+      if(!modal||!modal.GetComponentsInChildren<Button>().Any(b=>b.name=="CONFIRM")){
+       Debug.LogError("Practice payment missing "+exercise.key);return;
+      }
+      CancelPayment();Close();
+     }
      Canvas.ForceUpdateCanvases();
      var elapsed=Time.realtimeSinceStartup-startedSmoke;
      Debug.Log("CLUB_SMOKE_AVG_FPS "+((Time.frameCount-startFrame)/elapsed).ToString("F2",System.Globalization.CultureInfo.InvariantCulture));

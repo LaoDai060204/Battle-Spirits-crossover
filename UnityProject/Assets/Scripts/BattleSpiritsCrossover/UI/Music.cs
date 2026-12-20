@@ -26,17 +26,19 @@ namespace BattleSpiritsCrossover {
   }
   void Mix(){
    audioOut.volume=Gain(0)*Gain(2);
-   foreach(var voice in voices)if(voice)voice.volume=audioOut.volume;
+   for(int v=0;v<voices.Length;v++)if(voices[v])
+    voices[v].volume=audioOut.volume*(v!=2&&Time.unscaledTime<duckUntil?.35f:1);
    if(speaker){speaker.volume=.87f*Gain(0)*Gain(3);speaker.pitch=Get("style3")==1?1.08f:1;}
 
    int id=page=="Battle"?(duel.me.life<=2||duel.bot.life<=2?2:1):page=="Result"&&won?3:0;
    if(id!=current&&tracks[id]!=null){
     current=id;channel=1-channel;
-    var src=output[channel];src.Stop();src.clip=tracks[id];src.volume=0;src.Play();
+    var src=output[channel];src.Stop();src.pitch=page=="Battle"&&league?1+.012f*enemy:1;src.clip=tracks[id];src.volume=0;src.Play();
    }
    for(int i=0;i<2;i++){
     var src=output[i];float target=i==channel?Gain(0)*Gain(1)*volume*(busy?.042f:.098f):0;
-    src.volume=Mathf.MoveTowards(src.volume,target,Time.unscaledDeltaTime*.47f);
+    if(Time.unscaledTime<duckUntil)target*=.2f;
+    src.volume=Mathf.MoveTowards(src.volume,target,Time.unscaledDeltaTime*(Time.unscaledTime<duckUntil?2.6f:.47f));
     if(src.volume==0&&i!=channel&&src.isPlaying)src.Stop();
    }
   }

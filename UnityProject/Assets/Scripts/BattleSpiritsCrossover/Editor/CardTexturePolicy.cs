@@ -4,7 +4,7 @@ using UnityEngine;
 namespace BattleSpiritsCrossover.EditorTools {
  public sealed class CardTexturePolicy : AssetPostprocessor {
   const string Root="Assets/Texture/Resources/BSC/";
-  public override uint GetVersion()=>5;
+  public override uint GetVersion()=>6;
   // Clear only the light neutral backdrop connected to the outside border.
   // Internal highlights on hair, eyes and armour are preserved.
   void OnPostprocessTexture(Texture2D texture){
@@ -28,7 +28,25 @@ namespace BattleSpiritsCrossover.EditorTools {
     if(i>=w)Visit(i-w);
     if(i<pixels.Length-w)Visit(i+w);
    }
-   if(tail>0&&tail<pixels.Length*.88f)texture.SetPixels32(pixels);
+   if(tail==0||tail>=pixels.Length*.88f)return;
+   // Soften light matte pixels touching the removed background only.
+   // Do not expand the flood into the artwork or erase enclosed highlights.
+   void Feather(int i){
+    var c=pixels[i];if(c.a!=255)return;
+    int lo=Mathf.Min(c.r,Mathf.Min(c.g,c.b)),hi=Mathf.Max(c.r,Mathf.Max(c.g,c.b));
+    if(lo<154||hi-lo>40)return;
+    float a=Mathf.Clamp((237-lo)/83f,.32f,.99f);
+    byte Recover(byte channel)=>(byte)Mathf.Clamp(Mathf.RoundToInt(237+(channel-237)/a),0,255);
+    pixels[i]=new Color32(Recover(c.r),Recover(c.g),Recover(c.b),(byte)(255*a));
+   }
+   for(int head=0;head<tail;head++){
+    int i=queue[head];
+    if(i%w!=0)Feather(i-1);
+    if(i%w!=w-1)Feather(i+1);
+    if(i>=w)Feather(i-w);
+    if(i<pixels.Length-w)Feather(i+w);
+   }
+   texture.SetPixels32(pixels);
   }
   void OnPreprocessTexture(){
    bool face=assetPath.StartsWith(Root+"Cards/");

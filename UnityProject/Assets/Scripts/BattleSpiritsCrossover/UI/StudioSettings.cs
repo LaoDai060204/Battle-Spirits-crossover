@@ -31,14 +31,14 @@ namespace BattleSpiritsCrossover {
   }
   string DeckKey(string key)=>"look."+side+"."+key;
   int Look(string key,int def=0)=>Get(DeckKey(key),Get(key,def));
-  int trialMat,trialSkin,trialAvatar;
+  int trialMat,trialSkin,trialAvatar,trialVoice,trialBanner;
   void StylePanel(bool fromDeck=false,bool reset=true){
-   if(reset){trialMat=Look("mat");trialSkin=Look("skin");trialAvatar=Look("avatar",4);}
+   if(reset){trialMat=Look("mat");trialSkin=Look("skin");trialAvatar=Look("avatar",4);trialVoice=Mathf.Clamp(Look("voicePack",trialAvatar),0,5);trialBanner=Mathf.Clamp(Look("banner"),0,11);}
    if(fromDeck)Close();
    var p=fromDeck?Panel():root;
    void Again(){if(fromDeck)StylePanel(true,false);else Refresh();}
    SetPlaymat(trialMat,true);
-   Tile(p,1168,338,748,428,Teal);
+   Tile(p,1168,338,750,430,ThemeColor(trialBanner));
    Tile(p,1168,338,742,422,backgroundFrame?White:Mat(trialMat),backgroundFrame);
    var back=Tile(p,1320,343,160,230,Get("style1")==1?Gold:White,skins);
    back.uvRect=trialSkin==0?UV(skins,423,286,326,469):UV(skins,873+189*(trialSkin%4),266+187*(trialSkin/4),147,162);
@@ -64,6 +64,8 @@ namespace BattleSpiritsCrossover {
     var touch=Tile(p,x,y-20,159,92,Color.clear);touch.raycastTarget=true;
     touch.gameObject.AddComponent<Button>().onClick.AddListener(()=>option.GetComponent<Button>().onClick.Invoke());
    }
+   if(tab==2)ActionKey(p,"VOICE   /   "+names[trialVoice],213,585,340,()=>{trialVoice=(trialVoice+1)%6;Again();Speak(trialVoice,"start",false);});
+   if(tab==2)ActionKey(p,"BANNER   /   "+ThemeNames[trialBanner],563,585,345,()=>{trialBanner=(trialBanner+1)%12;Again();});
    for(int i=0;i<4;i++)Fader(p,i,598+i*54);
    ActionKey(p,"SUMMON   /   "+new[]{"FULL","SMART","FAST"}[Mathf.Clamp(Get("pace",1),0,2)],219,710,350,()=>{Set("pace",(Get("pace",1)+1)%3);Again();});
    ActionKey(p,"AI   /   "+(Get("fast")==1?"FAST":"NORMAL"),560,710,300,()=>{Set("fast",1-Get("fast"));Again();});
@@ -74,7 +76,7 @@ namespace BattleSpiritsCrossover {
      if(global){Set(key,value);if(!smoke)PlayerPrefs.DeleteKey("club1."+DeckKey(key));}
      else Set(DeckKey(key),value);
     }
-    Assign("skin",trialSkin);Assign("mat",trialMat);Assign("avatar",trialAvatar);
+    Assign("skin",trialSkin);Assign("mat",trialMat);Assign("avatar",trialAvatar);Assign("voicePack",trialVoice);Assign("banner",trialBanner);
     if(!smoke)PlayerPrefs.Save();Close();Refresh();
    }
    if(!fromDeck)ActionKey(p,"SOUND TEST",335,846,445,SoundTest);

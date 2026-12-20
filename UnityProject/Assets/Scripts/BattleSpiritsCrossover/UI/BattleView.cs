@@ -8,7 +8,8 @@ public sealed partial class Arena {
  float next;
  bool won;
  bool practiceRound;
- void Launch(bool campaign,bool ladder=false,bool practice=false){
+ void Launch(bool campaign,bool ladder=false,bool practice=false,int leg=0){
+  relayLeg=leg;
   practiceRound=practice;
   ClearEffects();arrivals.Clear();candidate=0;hideTray=flipped=showTerms=false;
   quiz=null;seen.Clear();peakDamage=bestPower=0;mvp=-1;bonus="";
@@ -16,7 +17,9 @@ public sealed partial class Arena {
   story=campaign;
   BeginMatch();
   duel.clubPlus=!campaign&&!ladder&&!practice&&Get("clubPlus")==1;
-  offset=0;next=Time.unscaledTime+.4f;Open("Battle");Speak(league?enemy:avatar,"start");
+  offset=0;next=Time.unscaledTime+.4f;skipScene=false;Open("Battle");
+  if(!smoke&&Get("pace",1)!=2&&!effects.light)StartCoroutine(GateOpen());
+  else Speak(enemy,"start",false);
  }
  int offset;
  void Choose(Piece u){
@@ -46,12 +49,16 @@ public sealed partial class Arena {
  IEnumerator ShowMove(Piece u,bool strike,Piece block){
   skipScene=false;
   int pace=Get("pace",1);
-  bool first=seen.Add(u.id);
-  bool full=pace==0||pace==1&&(first||Rare(u.card));
+
   busy=true;
   if(strike)audioOut.PlayOneShot(boom,.32f);else PlayCue(ClubCue.Place,.56f);
   bool mine=strike?duel.active==duel.me:duel.me.field.Contains(u)||duel.me.trash.Contains(u);
-  if(!strike&&u.card.model&&(!(league||practiceRound)||Rare(u.card)))Speak(mine?avatar:enemy,"summon");
+  bool key=!strike&&u.id==(mine?Key():keys[Rival]);
+  bool special=!strike&&(key||Rare(u.card));
+  bool first=!strike&&seen.Add(u.id+(mine?0:db.cards.Length));
+  bool full=key||pace==0||pace==1&&(first||special||strike&&Rare(u.card));
+  if(special||!strike&&duel.flash)expressionUntil[mine?0:1]=Time.unscaledTime+1.1f;
+  if(special)Speak(mine?avatar:enemy,"summon",mine);
   var pane=Node(fx,"Cut-in",U("CutIn/Node_Cutin"));
   var strip=Img(pane,plate,U("CutIn/Img_plate"),mine?Teal:Red);
   Img(strip.transform,plate,U("CutIn/Img_plate__2"),Ink);
@@ -112,7 +119,7 @@ public sealed partial class Arena {
   if(!strike&&locations.ContainsKey(u)&&u.card.model&&full&&!skipScene)yield return SummonScene(u.id,dst);
   if(!strike)RevealStand();
   if(skipScene)StopCinema();
-  if(strike&&!skipScene&&full&&!effects.light)yield return new WaitForSecondsRealtime(.06f);
+  if(strike&&block!=null&&!skipScene&&full&&!effects.light)yield return new WaitForSecondsRealtime(.06f);
   if(!skipScene)yield return Impact(dst,strike,block!=null,strike?(mine?Teal:Red):new Color(1,.25f,.95f));
   if(strike){
    int before=duel.other.life,power=duel.Power;
@@ -120,6 +127,7 @@ public sealed partial class Arena {
    busy=false;
    ResolveInput(duel.Resolve,()=>{finished=true;busy=true;});
    while(!finished)yield return null;
+   if(before>duel.other.life&&!skipScene&&!smoke)yield return new WaitForSecondsRealtime(.06f);
    if(mine){
     int hit=before-duel.other.life;peakDamage=Mathf.Max(peakDamage,hit);
     int score=power+hit*100000;if(score>bestPower){bestPower=score;mvp=u.id;}
@@ -162,6 +170,15 @@ public sealed partial class Arena {
   if(quiz!=null){QuizDone();return;}
   won=duel.deckOut?duel.active==duel.bot:duel.me.life>0;
   SaveMatch();
+  if(relayLeg==1&&won){
+   Open("Ranked");var intermission=Panel();
+   MediaLabel(intermission,"TAG FINAL    /    1 OF 2 WON",800,254,900,62,Gold);
+   MediaLabel(intermission,Title(side)+"    >    "+Title(relayPartner),800,360,1050,60,Teal);
+   ActionKey(intermission,"FACE MIYABI",800,535,430,()=>{
+    Close();side=relayPartner;enemy=5;Launch(false,true,false,2);
+   },true);
+   return;
+  }
   Set(won?"wins":"losses",1+Get(won?"wins":"losses"));
   if(league&&won){
    Set("stage",(enemy+1)%6);
@@ -181,13 +198,14 @@ public sealed partial class Arena {
     if(enemy==5){Set("prism1",1);bonus+="   /   PRISM SLEEVE UNLOCKED";}
    }
   }else{Set("gold",gold+50);
-  }Open("Result");Speak(league||practiceRound?enemy:avatar,((league||practiceRound)?!won:won)?"win":"loss");
+  }Open("Result");Speak(league||practiceRound?enemy:avatar,((league||practiceRound)?!won:won)?"win":"loss",!league&&!practiceRound);
  }
  void Result(){
   Hero(avatar);Txt(root,won?"VICTORY":"DEFEAT",U("Result/Txt_VICTORY"),Gold);
   Txt(root,"LOCAL PROGRESS   /   "+Get("xp")+" XP",U("Result/Txt_LOCAL_PROGRESS"));
   Box(root,U("Result/Box"),Ink);Box(root,U("Result/Box__2",w:6.25f*(Get("xp")%100)),Teal);
   Txt(root,won?(league&&enemy==5?"CHAMPION   +18 XP   +800 BC   +3000 GOLD":"+18 XP     +200 BC     +3000 GOLD"):"REGROUP    /    +50 GOLD",U("Result/Txt_CHAMPION_18_XP_800_BC"),Gold);
+  if(story)MediaLabel(root,names[chapter]+"    /    "+(won?new[]{"Keep that card. You earned your place at the club.","The final table is yours. Make every core count.","Take the cup. Next time, I want a rematch."}[chapter]:"Play me again. Watch what I keep in reserve."),1112,834,900,52,White);
   Recap();
  }
 }

@@ -108,6 +108,8 @@ namespace BattleSpiritsCrossover {
    }
    if(!title.font)title.font=font;title.text=label;if(accent)title.color=Gold;
    var pulse=Bind(t,rim,act);
+   pulse.onHover+=()=>Hint(pulse,label);
+   pulse.leave+=()=>{if(tipOwner==pulse)ClearHint();};
    if(metal.major){
     title.color=White;
     if(accent)highlighted=metal;
@@ -118,8 +120,8 @@ namespace BattleSpiritsCrossover {
    }
    return t;
   }
-  void Portrait(Transform p,int i,UiPart slot){
-   Img(p,actors[i],slot,Get("style2")==1?new Color(.86f,1,.98f):White).uvRect=new Rect(.285f,.67f,.43f,.29f);
+  RawImage Portrait(Transform p,int i,UiPart slot){
+   var portrait=Img(p,actors[i],slot,Get("style2")==1?new Color(.86f,1,.98f):White);portrait.uvRect=new Rect(.285f,.67f,.43f,.29f);return portrait;
   }
   void Sleeve(Transform p,int i,UiPart slot){
    Img(p,skins,slot,Get("style1")==1?Gold:White).uvRect=i==0?UV(skins,423,286,326,469):UV(skins,873+189*(i%4),266+187*(i/4),147,162);

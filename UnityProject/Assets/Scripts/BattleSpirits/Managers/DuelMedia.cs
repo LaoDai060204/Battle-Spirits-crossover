@@ -18,9 +18,9 @@ namespace BattleSpiritsCrossover {
    if(speaker){speaker.Stop();if(speaker.clip)Destroy(speaker.clip);speaker.clip=null;}
    if(subtitle)Destroy(subtitle);
   }
-  void Speak(int who,string cue){
+  void Speak(int who,string cue,bool playerVoice=true){
    if(smoke||viewing!=null||Get("voice",1)==0)return;
-   if(Get("style3")==1&&who==avatar)who=Get("voicePack")%6;
+   if(playerVoice&&who==avatar)who=Mathf.Clamp(Look("voicePack",Get("style3")==1?Get("voicePack"):avatar),0,5);
    Silence();StartCoroutine(Say(who,cue,serial));
   }
   IEnumerator Say(int who,string cue,int ticket){

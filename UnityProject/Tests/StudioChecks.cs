@@ -32,20 +32,28 @@ static class StudioChecks {
     Check(d.over,"bot timeout "+style.name);total++;
    }
   }
-  var puzzles=JsonDocument.Parse(File.ReadAllText(Path.Combine(project,"Puzzle/CardEffect/Challenges.json"))).RootElement.GetProperty("challenges");
-  Check(puzzles.GetArrayLength()==3,"quiz count");
-  foreach(var item in puzzles.EnumerateArray()){
-   var d=new Duel(db,db.Recipe(0),db.Recipe(1),937);
-   d.turn=3;d.attack=true;d.bot.life=item.GetProperty("life").GetInt32();
-   d.me.hand.Clear();d.bot.hand.Clear();
-   void Put(Player p,string id){
-    int index=Array.FindIndex(db.cards,c=>c.code==id);
-    p.field.Add(new Piece{card=db.cards[index],id=index,cores=1});p.reserve--;
+  var book=JsonSerializer.Deserialize<Challenges>(File.ReadAllText(Path.Combine(project,"Puzzle/CardEffect/Challenges.json")),new JsonSerializerOptions{IncludeFields=true});
+  Check(book.challenges.Length==12&&book.lessons.Length==4,"quiz count");
+  var all=book.challenges.Concat(book.lessons).ToArray();
+  Check(all.Select(q=>q.key).Distinct().Count()==all.Length,"unique reward keys");
+  foreach(var item in all){
+   var d=item.Create(db);
+   Check(!item.Solved(d)&&d.Actor==d.me,"start "+item.key);
+   if(item.key=="level")Check(d.Core(d.me.field[0],1),"level up");
+   foreach(var card in d.me.hand.ToArray()){
+    Check(d.me.StageCost(card,new int[d.me.field.Count],card.card.Minimum,item.Suggest(d.me,card),out _),"confirm "+item.key);
+    Check(d.flash?d.Flash(card):d.Play(card),"payment "+item.key);
+    Check(d.me.Spent>=0&&d.me.reserve>=0,"reserve "+item.key);
    }
-   foreach(var id in item.GetProperty("allies").EnumerateArray())Put(d.me,id.GetString());
-   if(item.TryGetProperty("guard",out var guard))Put(d.bot,guard.GetString());
-   for(int i=0;i<80&&!d.over&&d.turn==3;i++)ClubBot.Act(d);
-   Check(d.bot.life==0&&d.turn==3,"quiz not solvable");
+   d.attack=true;
+   for(int i=0;i<80&&!d.over;i++){
+    if(d.flash)d.Pass();
+    else if(d.window==2)d.Defend(d.bot.field.FirstOrDefault(d.Ready));
+    else if(d.window==4)d.Resolve();
+    else if(!d.Declare(d.me.field.FirstOrDefault(d.CanAttack)))break;
+   }
+   Check(item.Solved(d),"quiz not solvable "+item.key);
+   Check(!item.Solved(item.Create(db)),"reset "+item.key);
   }
   var player=new Player(db,db.Recipe(0),new Random(1));
   var magic=new Piece{card=db.cards.First(c=>c.SoulMagic&&c.cost>=2)};
@@ -60,6 +68,6 @@ static class StudioChecks {
   Check(player.soul&&player.reserve==30-fee,"keep soul");
   player.keepSoul=false;Check(player.Fee(magic)==1,"soul discount");
   player.Spend(magic);Check(!player.soul,"pay soul");
-  Console.WriteLine(total+" profile matches, 3 quizzes, 4 pack pools and Soul Core checks passed");
+  Console.WriteLine(total+" profile matches, 12 quizzes, 4 lessons, 4 pack pools and Soul Core checks passed");
  }
 }

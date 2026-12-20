@@ -1,5 +1,258 @@
-{"challenges":[
- {"goal":"Attack with Scud Beast to take the last Life.","allies":["26RBS01-003"],"life":1},
- {"goal":"Win this turn with two direct attacks.","allies":["26RBS01-003","26RBS02-002"],"life":2},
- {"goal":"Break the guard and land a direct hit this turn.","allies":["26RBS01-003","26RBS02-002"],"guard":"26RBS01-003","life":1}
-]}
+{
+  "challenges": [
+    {
+      "key": "first",
+      "goal": "Attack to take the last Life.",
+      "allies": [
+        "26RBS01-003"
+      ],
+      "life": 1,
+      "guards": [],
+      "hand": [],
+      "reserve": 1,
+      "step": "attack"
+    },
+    {
+      "key": "pair",
+      "goal": "Land two direct hits.",
+      "allies": [
+        "26RBS01-003",
+        "26RBS02-002"
+      ],
+      "life": 2,
+      "guards": [],
+      "hand": [],
+      "reserve": 1,
+      "step": "attack"
+    },
+    {
+      "key": "guard",
+      "goal": "Break the guard and strike again.",
+      "allies": [
+        "26RBS01-003",
+        "26RBS02-002"
+      ],
+      "life": 1,
+      "guards": [
+        "26RBS02-002"
+      ],
+      "hand": [],
+      "reserve": 1,
+      "step": "attack"
+    },
+    {
+      "key": "three",
+      "goal": "Spend every attack to win.",
+      "allies": [
+        "26RBS01-003",
+        "26RBS02-002",
+        "26RBS01-019"
+      ],
+      "life": 3,
+      "guards": [],
+      "hand": [],
+      "reserve": 1,
+      "step": "attack"
+    },
+    {
+      "key": "discount",
+      "goal": "Summon with one red reduction.",
+      "allies": [
+        "26RBS02-002"
+      ],
+      "life": 2,
+      "guards": [],
+      "hand": [
+        "26RBS01-003"
+      ],
+      "reserve": 3,
+      "step": "main"
+    },
+    {
+      "key": "drain",
+      "goal": "Drain the blocker with Soul Core.",
+      "allies": [
+        "26RBS01-019"
+      ],
+      "life": 1,
+      "guards": [
+        "26RBS01-003"
+      ],
+      "hand": [
+        "26RSD02-014"
+      ],
+      "reserve": 1,
+      "step": "main"
+    },
+    {
+      "key": "tap",
+      "goal": "Exhaust the defender before battle.",
+      "allies": [
+        "26RSD03-002"
+      ],
+      "life": 1,
+      "guards": [
+        "26RBS01-019"
+      ],
+      "hand": [
+        "26RSD03-014"
+      ],
+      "reserve": 1,
+      "step": "main"
+    },
+    {
+      "key": "split",
+      "goal": "Remove one guard and break the other.",
+      "allies": [
+        "26RBS01-003",
+        "26RBS02-002"
+      ],
+      "life": 1,
+      "guards": [
+        "26RBS01-003",
+        "26RBS01-019"
+      ],
+      "hand": [
+        "26RSD01-014"
+      ],
+      "reserve": 1,
+      "step": "main"
+    },
+    {
+      "key": "storm",
+      "goal": "Fit three targets under 7000 BP.",
+      "allies": [
+        "26RBS01-003"
+      ],
+      "life": 1,
+      "guards": [
+        "26RBS02-002",
+        "26RBS02-002",
+        "26RBS02-002"
+      ],
+      "hand": [
+        "26RBS03-087"
+      ],
+      "reserve": 1,
+      "step": "main"
+    },
+    {
+      "key": "flash",
+      "goal": "Clear the blocker during Flash.",
+      "allies": [
+        "26RBS02-002"
+      ],
+      "life": 1,
+      "guards": [
+        "26RBS01-003"
+      ],
+      "hand": [
+        "26RSD01-014"
+      ],
+      "reserve": 1,
+      "step": "flash"
+    },
+    {
+      "key": "sprint",
+      "goal": "Make two hits through two guards.",
+      "allies": [
+        "26RBS01-003",
+        "26RBS02-002",
+        "26RBS02-002"
+      ],
+      "life": 2,
+      "guards": [
+        "26RBS01-019",
+        "26RBS01-003"
+      ],
+      "hand": [
+        "26RSD01-014"
+      ],
+      "reserve": 1,
+      "step": "main"
+    },
+    {
+      "key": "final",
+      "goal": "Clear both guards and summon a third attacker.",
+      "allies": [
+        "26RBS02-002",
+        "26RBS02-002"
+      ],
+      "life": 3,
+      "guards": [
+        "26RBS01-003",
+        "26RBS02-002"
+      ],
+      "hand": [
+        "26RBS03-087",
+        "26RBS01-003"
+      ],
+      "reserve": 3,
+      "step": "main"
+    }
+  ],
+  "lessons": [
+    {
+      "key": "pay",
+      "goal": "Summon the 3-cost Spirit for 2 + 1 core. Attack twice.",
+      "allies": [
+        "26RBS02-002"
+      ],
+      "life": 2,
+      "guards": [],
+      "hand": [
+        "26RBS01-003"
+      ],
+      "reserve": 3,
+      "step": "main"
+    },
+    {
+      "key": "level",
+      "goal": "Add 1 core to reach Lv2. Pay Soul for Bite and drain the guard.",
+      "allies": [
+        "26RBS01-019"
+      ],
+      "life": 1,
+      "guards": [
+        "26RBS02-002"
+      ],
+      "hand": [
+        "26RSD02-014"
+      ],
+      "reserve": 2,
+      "step": "main"
+    },
+    {
+      "key": "soul",
+      "goal": "Use your blue symbol and Soul Core to exhaust the guard. Attack.",
+      "allies": [
+        "26RSD03-002"
+      ],
+      "life": 1,
+      "guards": [
+        "26RBS01-003"
+      ],
+      "hand": [
+        "26RSD03-014"
+      ],
+      "reserve": 1,
+      "step": "main"
+    },
+    {
+      "key": "window",
+      "goal": "Choose Hurricane in Flash, target the blocker and pass.",
+      "allies": [
+        "26RBS02-002"
+      ],
+      "life": 1,
+      "guards": [
+        "26RBS01-003"
+      ],
+      "hand": [
+        "26RSD01-014"
+      ],
+      "reserve": 1,
+      "step": "flash"
+    }
+  ]
+}

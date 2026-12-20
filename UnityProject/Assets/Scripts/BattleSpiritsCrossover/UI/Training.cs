@@ -3,8 +3,6 @@ using System.Linq;
 using UnityEngine;
 namespace BattleSpiritsCrossover {
  public sealed partial class Arena {
-  [Serializable] sealed class Challenges { public Challenge[] challenges=null; }
-  [Serializable] sealed class Challenge { public string goal=null,guard=null;public string[] allies=null;public int life=1; }
   [Serializable] sealed class Profiles { public BotProfile[] profiles=null; }
   BotProfile[] profiles;
   BotProfile Profile(int index){
@@ -12,37 +10,53 @@ namespace BattleSpiritsCrossover {
    return index<profiles.Length&&profiles[index]!=null?profiles[index]:new BotProfile();
   }
   Challenge quiz;
-  void QuizList(){
-   Close();var p=Panel();
-   MediaLabel(p,"BATTLE SUKI QUIZ   /   WIN IN ONE TURN",800,175,1040,69,Gold);
-   int i=0;
-   foreach(var item in files.Json<Challenges>("Puzzle/CardEffect/Challenges.json")?.challenges??Array.Empty<Challenge>()){
-    if(item?.allies==null||item.allies.Length<1||item.allies.Length>4||item.life<1||item.life>5||
-      !item.allies.All(id=>db.cards.Any(c=>c.code==id&&c.bp>0))||
-      !string.IsNullOrEmpty(item.guard)&&!db.cards.Any(c=>c.code==item.guard&&c.bp>0))continue;
-    ActionKey(p,"0"+(i+1)+"    /    "+item.goal,800,305+116*i,1200,()=>StartQuiz(item));
-    if(++i==4)break;
+  void QuizList()=>LessonMenu(false);
+  void LessonMenu(bool tutorial){
+   Close();
+   if(page=="Battle")Open("Story");
+   var p=Panel();
+   var book=files.Json<Challenges>("Puzzle/CardEffect/Challenges.json");
+   var rows=tutorial?book?.lessons:book?.challenges;
+   if(tutorial)ActionKey(p,"RULES",1340,106,223,()=>{Close();Guide();});
+   MediaLabel(p,tutorial?"CLUB PRACTICE   /   GUIDED DUELS":"BATTLE SUKI QUIZ   /   ONE TURN",800,105,1060,66,Gold);
+   int n=0;
+   foreach(var item in rows??Array.Empty<Challenge>()){
+    if(item==null||!item.Valid(db))continue;
+    int x=tutorial?800:315+485*(n/4),y=285+99*(n%4);
+    if(n%4==0)MediaLabel(p,tutorial?"LEARN ON THE FIELD":new[]{"BASICS","COMBOS","LETHAL"}[n/4],x,194,420,45,Teal);
+    bool done=Get("clear."+item.key)>0;
+    ActionKey(p,(done?"OK  /  ":"")+(n+1)+"   "+item.goal,x,y,tutorial?1150:466,()=>StartQuiz(item),done);
+    if(++n==(tutorial?4:12))break;
    }
-   if(i==0)MediaLabel(p,"Restore Puzzle/CardEffect/Challenges.json",800,410,900,53,Red);
+   if(n==0)MediaLabel(p,"Restore Puzzle/CardEffect/Challenges.json",800,410,900,53,Red);
+   MediaLabel(p,"FIRST CLEAR    +300 G",800,679,680,48,Gold);
+   ActionKey(p,tutorial?"BATTLE SUKI QUIZ":"PRACTICE LESSONS",800,753,480,()=>LessonMenu(!tutorial));
   }
   void StartQuiz(Challenge item){
    Close();ClearEffects();arrivals.Clear();seen.Clear();focus=null;skipScene=false;quiz=item;story=league=practiceRound=false;enemy=1;
-   matchLog=null;duel=new Duel(db,db.Recipe(0),db.Recipe(1),937);
-   duel.turn=3;duel.attack=true;duel.bot.life=item.life;duel.me.hand.Clear();duel.bot.hand.Clear();
-   void Spawn(Player owner,string code){
-    int id=Array.FindIndex(db.cards,c=>c.code==code);
-    owner.field.Add(new Piece{id=id,card=db.cards[id],cores=1});owner.reserve--;
-   }
-   foreach(string id in item.allies)Spawn(duel.me,id);
-   if(!string.IsNullOrEmpty(item.guard))Spawn(duel.bot,item.guard);
-   hideTray=false;offset=0;next=0;Open("Battle");
+   matchLog=null;duel=item.Create(db);
+   myLife=duel.me.life;theirLife=duel.bot.life;
+   hideTray=false;offset=candidate=0;next=0;Open("Battle");
+  }
+  string LessonHint(){
+   var me=duel.me;
+   if(duel.flash&&duel.Actor==me)return me.hand.Any(FlashPayable)?"Select the Magic card, then USE FLASH. Choose PAY COST and confirm.":"PASS to close your Flash window.";
+   if(duel.attack)return "Select a ready Spirit and press ATTACK. Take "+duel.bot.life+" more Life this turn.";
+   if(quiz.key=="level"&&!me.field.Any(x=>x.high))return "Select your Spirit, then + CORE. Use a normal core to reach Lv2.";
+   if(me.hand.Count==0)return "Enter ATTACK STEP, then select a ready Spirit.";
+   if(quiz.key=="pay")return "Matching symbol reduces 3 to 2. Select the card and pay 2 + 1 to summon.";
+   return quiz.goal;
   }
   void QuizDone(){
    Close();var p=Panel();focus=null;
    var back=p.GetComponentsInChildren<UnityEngine.UI.Button>().First(b=>b.name=="BACK");
    back.onClick.RemoveAllListeners();
    back.onClick.AddListener(()=>Open("Story"));
-   MediaLabel(p,duel.bot.life<=0?"SOLVED":"TRY AGAIN",800,327,960,100,Gold);
+   bool win=quiz.Solved(duel);
+   bool first=win&&Get("clear."+quiz.key)==0;
+   if(first){Set("clear."+quiz.key,1);Set("gold",gold+300);}
+   MediaLabel(p,win?(first?"SOLVED    +300 G":"SOLVED"):"TRY AGAIN",800,327,960,100,Gold);
+   ActionKey(p,"LESSON LIST",800,646,355,()=>LessonMenu(new[]{"pay","level","soul","window"}.Contains(quiz.key)));
    ActionKey(p,"RESET",588,530,300,()=>StartQuiz(quiz));
    ActionKey(p,"CHAPTERS",1012,530,300,()=>Open("Story"));
   }
@@ -53,6 +67,7 @@ namespace BattleSpiritsCrossover {
    MediaLabel(root,"TURN "+duel.turn+"    /    BEST HIT "+peakDamage+" LIFE    /    MVP   "+(mvp<0?"-":db.cards[mvp].title),1110,604,838,62,Teal);
    MediaLabel(root,bonus,1110,655,790,36,Gold);
    ActionKey(root,league&&won?"NEXT OPPONENT":"REMATCH",827,762,313,()=>{
+    if(relayLeg!=0&&!won){side=relayLead;enemy=4;Launch(false,true,false,1);return;}
     if(league&&won)enemy=Get("stage");
     Launch(story,league,practiceRound);
    },true);
