@@ -50,4 +50,8 @@ for card in catalog:
             if not folder:
                 totals['Spirit' if card['model'] else 'Artwork'] += 1
 assert totals['Full']+totals['Spirit']+totals['Artwork'] == 61
-print('61 artwork routes verified', dict(totals))
+print('61 fallback routes verified', dict(totals))
+
+# Test AI assets separately so the original fallback route remains covered.
+import runpy
+runpy.run_path(str(root/'Tools/Tests/verify_restored.py'))

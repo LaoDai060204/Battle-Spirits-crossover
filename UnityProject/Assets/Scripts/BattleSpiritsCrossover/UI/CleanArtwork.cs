@@ -8,7 +8,8 @@ namespace BattleSpiritsCrossover {
   // reader and the card backs never consume this layer.
   readonly Dictionary<string,Texture2D> illustrations=new Dictionary<string,Texture2D>();
   Texture2D artSky;
-  Texture2D CleanPicture(int id,bool small){
+  Texture2D CleanPicture(int id,bool small,out bool restored){
+   restored=false;
    const string folder="Picture/Artwork";
    if(small){
     var preview=ReadArt(id,folder+"/Preview");
@@ -17,6 +18,10 @@ namespace BattleSpiritsCrossover {
    var full=ReadArt(id,folder);
    if(full)return full;
    var card=db.cards[id];
+   string previewKey="BSC/Restored/"+card.code;
+   if(!illustrations.TryGetValue(previewKey,out var standard))
+    illustrations[previewKey]=standard=Resources.Load<Texture2D>(previewKey);
+   if(standard){restored=true;return standard;}
    if(card.model)return Model(id);
    string key="BSC/Artwork/"+card.code;
    if(!illustrations.TryGetValue(key,out var bundled))
@@ -46,12 +51,12 @@ namespace BattleSpiritsCrossover {
    });
    return artSky;
   }
-  void PresentArt(RawImage view,int id,bool zoom=false){
+  void PresentArt(RawImage view,int id,bool zoom=false,bool highResolution=false){
    var rect=view.rectTransform;
    var size=rect.rect.size;
    float ratio=size.x/Mathf.Max(1,size.y);
    bool tile=!zoom&&ratio<1;
-   var image=CleanPicture(id,tile);
+   var image=CleanPicture(id,tile,out bool restored);
    var overlay=rect.Find("Illustration") as RectTransform;
    BindImage(view,ArtSky(),Color.Lerp(Suit(db.cards[id]),Color.white,.23f));
    if(!image){
@@ -68,6 +73,8 @@ namespace BattleSpiritsCrossover {
    var face=overlay.GetComponent<RawImage>();
    face.raycastTarget=false;
    BindImage(face,image);
+   if(highResolution&&restored)
+    face.gameObject.AddComponent<RestoredZoom>().Open(db.cards[id].code);
    float scale=Mathf.Min(size.x/image.width,size.y/image.height);
    // Avoid hiding heads under the two upper badges on deck tiles.
    if(tile)scale=Mathf.Min(scale,size.y*.81f/image.height);

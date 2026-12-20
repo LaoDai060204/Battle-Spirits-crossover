@@ -10,7 +10,7 @@ namespace BattleSpiritsCrossover {
    if(flipped)Sleeve(panel,duel.bot.field.Contains(u)||duel.bot.trash.Contains(u)?0:Look("skin"),U("Inspection/Sleeve",w:width));
    else Inspector(panel,id,256,372,512,734);
    Btn("ZOOM ART",U("Inspection/Btn_ZOOM_ART"),()=>{
-    var m=Panel();Art(m,id,U("Inspection/Art"));
+    var m=Panel();Art(m,id,U("Inspection/Art"),true);
    },false,panel);
    Btn(flipped?"FRONT":"FLIP",U("Inspection/Btn_FRONT"),()=>{flipped=!flipped;Refresh();},false,panel);
    Btn("GLOSSARY",U("Inspection/Btn_GLOSSARY"),()=>{showTerms=!showTerms;Refresh();},showTerms,panel);

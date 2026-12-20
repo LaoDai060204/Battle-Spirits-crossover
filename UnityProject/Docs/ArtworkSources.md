@@ -1,10 +1,12 @@
 # Đối chiếu nguồn tranh ngày 20/12/2026
 
+Bản hiển thị mặc định là tranh AI tái dựng từ ảnh thẻ có sẵn, xuất JPEG 3840 × 2730 và 960 × 682. Xem [CardLayers](CardLayers.md).
+
 Các liên kết dùng để nhận diện mã lá và tác giả của ấn bản được liệt kê. Một số trang giới thiệu phiên bản Secret, có thể khác hình trong dự án. Chưa xác minh được tệp tranh toàn cảnh cho phép đưa vào bản game phát hành. Không có ảnh nào từ các trang này được đóng gói.
 
 Ví dụ đối chiếu bổ sung cho 26RBS01-X03 tại [Studio Encount](https://www.studioencount.com/2026/04/13/%E3%83%90%E3%83%88%E3%83%AB%E3%82%B9%E3%83%94%E3%83%AA%E3%83%83%E3%83%84-%E3%83%96%E3%83%BC%E3%82%B9%E3%82%BF%E3%83%BC%E3%83%91%E3%83%83%E3%82%AF-26rbs01-%E5%89%B5%E4%B8%96%E3%81%AE%E9%BC%93%E5%8B%95/).
 
-| Mã | Tên trong game | Họa sĩ theo nguồn | Cách hiển thị mặc định |
+| Mã | Tên trong game | Họa sĩ theo nguồn | Ảnh dự phòng |
 |---|---|---|---|
 | [26RBS01-003](https://fullahead-tcg.com/shopdetail/000000048615/bs-26rbs/page6/recommend/) | Scud Beast | 真時未砂 | PNG Spirit |
 | [26RBS01-019](https://fullahead-tcg.com/shopdetail/000000048631/bs-26rbs01/page3/recommend/) | Burukureiten | 猫囃子 | PNG Spirit |

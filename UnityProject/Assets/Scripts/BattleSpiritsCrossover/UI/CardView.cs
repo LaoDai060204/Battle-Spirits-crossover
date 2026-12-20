@@ -57,7 +57,7 @@ public sealed partial class Arena {
   line.sizeDelta=Vector2.zero;line.anchoredPosition=Vector2.zero;
   Letter(summary,"Summary",Emphasize(c.Rule),19,White);
   Txt(p,c.code+"   /   FOIL × "+Get("foil"+id),U("Inspect/Txt_FOIL"),Teal);
-  Btn("ZOOM ART",U("Inspect/Btn_ZOOM_ART"),()=>{Close();var m=Panel();Art(m,id,U("Inspect/Art__2"));Btn("DETAILS",U("Inspect/Btn_DETAILS"),()=>{Close();Inspect(id);},true,m);},false,p);
+  Btn("ZOOM ART",U("Inspect/Btn_ZOOM_ART"),()=>{Close();var m=Panel();Art(m,id,U("Inspect/Art__2"),true);Btn("DETAILS",U("Inspect/Btn_DETAILS"),()=>{Close();Inspect(id);},true,m);},false,p);
   Btn("FLIP",U("Inspect/Btn_FLIP"),()=>{Close();var m=Panel();Sleeve(m,Look("skin"),U("Inspect/Sleeve"));Btn("FRONT",U("Inspect/Btn_FRONT"),()=>{Close();Inspect(id);},false,m);},false,p);
  }
  int Key(){
