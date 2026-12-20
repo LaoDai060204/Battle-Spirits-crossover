@@ -6,6 +6,8 @@ namespace BattleSpiritsCrossover {
   // Opt-in Play Mode or standalone test. Use starter decks and suppress progression writes.
   bool smoke;
   int phase,frames;
+  int reportedPhase=-1;
+  bool smokeFailed;
   float deadline,startedSmoke;
   int startFrame;
   Duel previousMatch;
@@ -17,15 +19,25 @@ namespace BattleSpiritsCrossover {
    Application.logMessageReceived+=WatchErrors;
   }
   void WatchErrors(string message,string trace,LogType type){
-   if(type==LogType.Error||type==LogType.Exception||type==LogType.Assert)Application.Quit(2);
+   if(smokeFailed||!(type==LogType.Error||type==LogType.Exception||type==LogType.Assert))return;
+   smokeFailed=true;
+   Debug.Log("BSC_SMOKE_FAILED phase="+phase+" page="+page+" "+type+" "+message+"\n"+trace);
+   Application.Quit(2);
   }
   void ClickTest(string label){
-   var button=root.GetComponentsInChildren<Button>().Single(b=>b.name==label);
+   var matches=root.GetComponentsInChildren<Button>().Where(b=>b.name==label).ToArray();
+   if(matches.Length!=1)throw new System.InvalidOperationException("Expected one "+label+" on "+page+", found "+matches.Length);
+   var button=matches[0];
    if(!button.IsInteractable())throw new System.InvalidOperationException(label);
    Debug.Log("SMOKE click "+label);
    button.onClick.Invoke();frames=0;phase++;
   }
   void SmokeStep(){
+   if(smokeFailed)return;
+   if(reportedPhase!=phase){
+    reportedPhase=phase;
+    Debug.Log("BSC_SMOKE_STAGE phase="+phase+" page="+page);
+   }
    if(Time.realtimeSinceStartup>deadline){Debug.LogError("Smoke timeout "+page);return;}
    if(busy||transitioning||++frames<10)return;
    switch(phase){
@@ -47,9 +59,10 @@ namespace BattleSpiritsCrossover {
       Debug.LogError("Deck art missing");return;
      }
      var pane=root.Find("DeckPrint");
-     var full=pane?Layer(pane,"ArtMask"):null;
+     var full=pane?pane.Find("ArtMask"):null;
+     var body=full?full.Find("PrintedFace/Effects/Body"):null;
      if(!full||!LiveArtReady(pane)||!full.transform.Find("PrintedFace/Filigree")||
-        !full.transform.Find("PrintedFace/Effects/Body").gameObject.activeInHierarchy){
+        !body||!body.gameObject.activeInHierarchy){
       Debug.LogError("Missing visible print layers");return;
      }
      var first=root.GetComponentsInChildren<Button>().FirstOrDefault(button=>{
@@ -59,15 +72,22 @@ namespace BattleSpiritsCrossover {
      });
      if(!first){Debug.LogError("No repeated starter card in grid");return;}
      var original=(int[])decks[side].Clone();
+     Debug.Log("SMOKE click "+first.name);
      first.onClick.Invoke();
      if(!original.SequenceEqual(decks[side])||!root.Find("Quantity/+")){
       Debug.LogError("Card selection changed the deck or omitted copy controls");return;
      }
      int chosen=pick;
-     root.Find("Quantity/-").GetComponent<Button>().onClick.Invoke();
+     var minus=root.Find("Quantity/-");
+     if(!minus||!minus.GetComponent<Button>()||!minus.GetComponent<Button>().IsInteractable()){
+      Debug.LogError("Minus unavailable for "+db.cards[chosen].code);return;
+     }
+     Debug.Log("SMOKE click minus "+db.cards[chosen].code);
+     minus.GetComponent<Button>().onClick.Invoke();
      if(decks[side][chosen]!=original[chosen]-1){Debug.LogError("Minus failed");return;}
      var plus=root.Find("Quantity/+");
      if(!plus||!plus.GetComponent<Button>().IsInteractable()){Debug.LogError("Missing plus");return;}
+     Debug.Log("SMOKE click plus "+db.cards[chosen].code);
      plus.GetComponent<Button>().onClick.Invoke();
      if(!original.SequenceEqual(decks[side])){Debug.LogError("Plus failed");return;}
      UndoEdit();UndoEdit();
