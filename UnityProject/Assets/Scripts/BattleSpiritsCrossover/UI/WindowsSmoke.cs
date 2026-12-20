@@ -46,6 +46,11 @@ namespace BattleSpiritsCrossover {
      if(page!="Edit"||!CardImage(pick)||CardImage(pick)==Texture2D.whiteTexture){
       Debug.LogError("Deck art missing");return;
      }
+     var pane=root.Find("InspectorCardView");
+     if(!pane||!pane.Find("Effects/Body")||!Layer(pane,"ArtMask").texture||
+        Layer(pane,"ArtMask").uvRect.height>=1||!pane.Find("Effects").GetComponent<UnityEngine.UI.ScrollRect>()){
+      Debug.LogError("Missing live card layers");return;
+     }
      ClickTest("TEST HAND");phase=21;break;
     case 21: ClickTest("REDRAW");break;
     case 22: Close();ClickTest("DECK STYLE");break;

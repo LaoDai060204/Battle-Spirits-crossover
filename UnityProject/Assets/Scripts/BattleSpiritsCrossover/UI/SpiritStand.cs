@@ -92,7 +92,8 @@ namespace BattleSpiritsCrossover {
     print.localRotation=Quaternion.Euler(0,0,90*u.exhaustion);
     Box(print,U("FieldSpirit/Box__4",w:deckWidth+4,h:floorHeight+5),Ink);
     Box(print,U("FieldSpirit/Box__5",w:deckWidth+4,h:floorHeight+4),tint);
-    Img(print,face,U("FieldSpirit/Img_face",w:deckWidth,h:floorHeight));
+    var baseTile=PlaceUI(Instantiate(cardTemplate,print,false),(int)(deckWidth/2),(int)(floorHeight/2),(int)deckWidth,(int)floorHeight);
+    DressTile(baseTile,u.id);
     Img(pad,glow,U("FieldSpirit/Img_glow__2",w:width),new Color(tint.r,tint.g,tint.b,.72f));
     var circle=Img(pad,Gate(),U("FieldSpirit/Img_Gate",w:width),tint);
     var shadow=Img(pad,glow,U("FieldSpirit/Img_glow__3",x:center-width*.43f,w:width*.86f),new Color(0,0,0,.93f));
@@ -133,14 +134,14 @@ namespace BattleSpiritsCrossover {
     stand.button=button;stand.phase=x*.013f;stand.selected=selected;stand.spent=u.tired;
    }
    if(!shield&&viewing==null)target.GetComponent<Pulse>().right=()=>{
-    if(!busy&&!modal&&!transitioning)ReadPrint(u.id);
+    if(!busy&&!modal&&!transitioning)Inspect(u.id);
    };
    var pulse=target.GetComponent<Pulse>();
    if(pulse&&u.card.bp>0&&u.ToNext>0){
     var tip=MediaLabel(root,"+"+u.ToNext+" CORE   >   Lv"+(u.Level+1)+"   "+Mathf.Max(0,u.NextBP+u.boost)+" BP",(int)x,(int)y-102,327,38,Gold);
     tip.gameObject.SetActive(false);
     pulse.onHover+=()=>{if(tip){tip.gameObject.SetActive(true);tip.transform.SetAsLastSibling();}};
-    pulse.leave=()=>{if(tip)tip.gameObject.SetActive(false);};
+    pulse.leave+=()=>{if(tip)tip.gameObject.SetActive(false);};
    }
    if(shield){
     var group=target.GetComponent<CanvasGroup>()??target.gameObject.AddComponent<CanvasGroup>();group.alpha=.46f;group.blocksRaycasts=false;

@@ -34,23 +34,15 @@ namespace BattleSpiritsCrossover {
    }).ToArray();
    Tile(root,213,447,408,864,Ink);Tile(root,768,447,682,864,new Color(.04f,.085f,.15f,.96f));
    Tile(root,1355,447,468,864,Ink);
-   var name=MediaLabel(root,"",213,55,383,63,Gold);
-   var image=Tile(root,213,353,356,519,White);
-   var stats=MediaLabel(root,"",213,672,387,103,White);
-   stats.supportRichText=true;stats.font=reading;
+   RectTransform current=null;
    void PreviewDesk(int id){
-    pick=id;var c=db.cards[id];name.text=c.title;var tex=CardImage(id);image.texture=tex;
-    image.rectTransform.sizeDelta=new Vector2(519f*tex.width/tex.height,519);
-    stats.text="COST "+c.cost+"    REDUCE "+c.reduce+"    /    "+c.kind+"   x"+Owned(id)+"\n"+
-     (c.bp>0?"<color=#2BE4FF>Lv1</color>    1 CORE      "+c.bp+" BP\n<color=#FFC94A>Lv2</color>    "+c.level+" CORES    "+c.high+" BP\n":"")+
-     (c.kind=="Nexus"?"Lv1    0 CORES     Lv2    "+c.level+" CORES\n":"")+
-     (c.HasLv3?"<color=#DAA4FF>Lv3</color>    "+c.lv3Cores+" CORES    "+c.lv3BP+" BP\n":"")+
-     (c.kind=="Magic"?"<color=#FFC94A>FLASH</color>  ":"")+(c.SoulMagic?"<color=#2BE4FF>SOUL MAGIC</color>  ":"")+
-     (!string.IsNullOrEmpty(c.clubSkill)?"<color=#DAA4FF>CLUB+</color>":"");
+    if(current&&pick==id)return;
+    if(current){current.gameObject.SetActive(false);Destroy(current.gameObject);}
+    pick=id;current=Inspector(root,id,213,369,396,698);
+    var art=Layer(current,"ArtMask");art.raycastTarget=true;
+    art.gameObject.AddComponent<Button>().onClick.AddListener(()=>ReadPrint(id));
    }
    PreviewDesk(pick);
-   image.raycastTarget=true;
-   image.gameObject.AddComponent<Button>().onClick.AddListener(()=>ReadPrint(pick));
    ActionKey(root,"SIGNATURE PREVIEW",213,762,369,()=>{galleryMode=0;foilGallery=Get("foil"+pick)>0;GalleryCard(pick);},true);
    ActionKey(root,"DETAILS",114,836,182,()=>Inspect(pick));
    ActionKey(root,"KEY CARD",312,836,189,()=>{if(d[pick]>0){Checkpoint();draftKey=pick;Refresh();}});
@@ -64,7 +56,7 @@ namespace BattleSpiritsCrossover {
     Checkpoint();pick=id;d[id]+=delta;Refresh();
    }
    void Grid(int[] source,bool shelf){
-    int cols=shelf?4:6,count=cols*3,last=Math.Max(0,(source.Length-1)/count);
+    int cols=shelf?5:8,count=cols*3,last=Math.Max(0,(source.Length-1)/count);
     int currentPage=Math.Min(last,shelf?shelfPage:deskPage);
     void Scroll(int step){
      int to=CardRail.Index(currentPage+step,last+1);
@@ -77,13 +69,12 @@ namespace BattleSpiritsCrossover {
      });
     }
     for(int j=0;j<count&&currentPage*count+j<source.Length;j++){
-     int id=source[currentPage*count+j],x=(shelf?1186:492)+(j%cols)*110,y=(shelf?310:167)+j/cols*161;
-     if(id==draftKey)Tile(root,x,y,107,155,Gold);
-     var r=Mini(root,id,x,y,99,()=>Move(id,shelf?1:-1));
+     int id=source[currentPage*count+j],x=(shelf?1175:474)+(j%cols)*(shelf?90:84),y=(shelf?305:160)+j/cols*151;
+
+     var r=Mini(root,id,x,y,shelf?84:78,()=>Move(id,shelf?1:-1));
      var pulse=r.GetComponent<Pulse>();pulse.onHover+=()=>PreviewDesk(id);
      pulse.right=()=>Move(id,-1);pulse.wheel=Scroll;
-     Tile(root,x,y+54,96,30,Ink);
-     MediaLabel(root,(id==draftKey?"KEY  ":"")+"x"+(shelf?Owned(id):d[id]),x,y+54,93,28,Gold);
+     DressTile(r,id,shelf?Owned(id):d[id],id==draftKey,Owned(id)==0);
     }
     int mid=shelf?1355:768,line=shelf?732:590;
     ActionKey(root,"<",mid-150,line,92,()=>Scroll(-1));

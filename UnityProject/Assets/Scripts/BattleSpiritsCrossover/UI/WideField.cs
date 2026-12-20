@@ -144,9 +144,9 @@ namespace BattleSpiritsCrossover {
      var hint=MediaLabel(root,"COST "+u.card.cost+"  >  "+d.me.Quote(u,d.flash).fee,(int)x+58,605,227,42,Gold);
      hint.gameObject.SetActive(false);
      pulse.onHover+=()=>{if(!hint||busy)return;hint.gameObject.SetActive(true);hint.transform.SetAsLastSibling();};
-     pulse.leave=()=>{if(hint)hint.gameObject.SetActive(false);};
+     pulse.leave+=()=>{if(hint)hint.gameObject.SetActive(false);};
      pulse.liftHand=true;
-     pulse.right=()=>{if(!modal&&!busy&&!transitioning)ReadPrint(u.id);};
+     pulse.right=()=>{if(!modal&&!busy&&!transitioning)Inspect(u.id);};
      pulse.wheel=step=>{if(!busy&&!modal&&n>8){offset+=step;Refresh();}};
     }
     if(focus==u)picked=card;

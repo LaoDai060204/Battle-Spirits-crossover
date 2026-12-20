@@ -50,6 +50,8 @@
   ],
   "Prefabs": [
     "BSC/CardView",
+    "BSC/DeckCardTile",
+    "BSC/InspectorCardView",
     "BSC/MainMenu",
     "BSC/UI/Battle",
     "BSC/UI/Benchmark",
@@ -93,6 +95,7 @@
     "BSC/UI/TrialRoom"
   ],
   "Resources": [
+    "BSC/CardPresentation",
     "BSC/CardSignatures",
     "BSC/Catalog",
     "BSC/DuelEffects",

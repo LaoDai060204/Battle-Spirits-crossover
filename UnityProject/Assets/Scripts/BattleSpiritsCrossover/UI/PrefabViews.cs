@@ -125,11 +125,12 @@ namespace BattleSpiritsCrossover {
    Img(p,skins,slot,Get("style1")==1?Gold:White).uvRect=i==0?UV(skins,423,286,326,469):UV(skins,873+189*(i%4),266+187*(i/4),147,162);
   }
   void Art(Transform parent,int id,UiPart slot){
-   var image=Raised(id)?Model(id):null;
-   if(!image)image=CardImage(id);
-   var t=Img(parent,image,slot).rectTransform;
-   float scale=Mathf.Min(t.sizeDelta.x/image.width,t.sizeDelta.y/image.height);
-   t.sizeDelta=new Vector2(image.width*scale,image.height*scale);
+   var image=CardImage(id);
+   var view=Img(parent,image,slot);var t=view.rectTransform;
+   float ratio=1.55f;
+   float h=Mathf.Min(t.sizeDelta.y,t.sizeDelta.x/ratio);
+   t.sizeDelta=new Vector2(h*ratio,h);
+   view.uvRect=Crop(image,StyleFor(db.cards[id]),ratio);
   }
  }
 }

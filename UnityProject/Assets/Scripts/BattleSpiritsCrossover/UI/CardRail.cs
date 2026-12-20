@@ -75,7 +75,7 @@ namespace BattleSpiritsCrossover {
    if(preview!=null&&pick==id)return;
    pick=id;
    if(preview!=null)Destroy(preview.gameObject);
-   preview=Face(root,id,U("Edit/Face"),true,()=>Inspect(id));
+   preview=Inspector(root,id,252,423,406,602);
    StartCoroutine(PreviewIn(preview));
    detailLine.text=db.cards[id].title+"   /   "+db.cards[id].code+"   /   "+decks[side][id]+" OF 3";
   }
@@ -87,21 +87,19 @@ namespace BattleSpiritsCrossover {
    Box(clip,U("Rail/Box__2"),Color.clear).raycastTarget=true;
    var rail=clip.gameObject.GetComponent<CardRail>();rail.ids=ids;
    rail.blocked=()=>modal!=null||busy;
-   var faces=new RawImage[7];var tags=new Text[7];var shown=new int[7];
+   var faces=new RectTransform[7];var shown=new int[7];
    for(int i=0;i<7;i++){
     int k=i;
     var slot=rail.slots[i]=Node(clip,"Slot",U("Rail/Node_Slot"));
     var t=Node(slot,"Card",U("Rail/Node_Card"));
     var edge=Box(t,U("Rail/Box__3"),i==3?Gold:new Color(.14f,.39f,.42f));
-    faces[i]=Img(t,null,U("Rail/Img_null"));
-    Img(t,plate,U("Rail/Img_plate"),Ink);
-    tags[i]=Txt(t,"",U("Rail/Txt"));
-    Bind(t,edge,()=>{if(k==3)Preview(shown[k]);else rail.Shift(k-3);},true);
+    faces[i]=PlaceUI(Instantiate(cardTemplate,t,false),72,105,144,210);
+    var pulse=Bind(t,edge,()=>{if(k==3)Preview(shown[k]);else rail.Shift(k-3);},true);
+    TileHover(faces[i],pulse);
    }
    rail.paint=(slot,id)=>{
-    shown[slot]=id;BindImage(faces[slot],CardImage(id));
-    tags[slot].text=(id==draftKey?"KEY  ":Get("foil"+id)>0?"FOIL  ":"")+"× "+d[id];
-    tags[slot].color=id==draftKey?Gold:White;
+    shown[slot]=id;
+    DressTile(faces[slot],id,upper?Owned(id):d[id],id==draftKey,Owned(id)==0);
    };
    bool initial=true;
    rail.selected=id=>{if(upper)sourcePos=id;else deckPos=id;if(!initial)Preview(id);};

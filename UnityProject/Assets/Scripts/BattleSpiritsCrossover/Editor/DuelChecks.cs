@@ -68,7 +68,7 @@ public static class DuelChecks {
  [MenuItem("Crossover/Validate UI prefabs")]
  public static void CheckLayouts(){
   var layouts=Resources.LoadAll<GameObject>("BSC/UI").ToDictionary(x=>x.name);
-  foreach(var name in new[]{"MainMenu","CardView"}){
+  foreach(var name in new[]{"MainMenu","CardView","DeckCardTile","InspectorCardView"}){
    var asset=Resources.Load<GameObject>("BSC/"+name);
    Check(asset!=null,name);
    layouts.Add(name,asset);
@@ -78,6 +78,11 @@ public static class DuelChecks {
   var canvas=layouts["Canvas"];
   Check(canvas.GetComponent<UnityEngine.UI.CanvasScaler>()!=null&&canvas.GetComponent<UnityEngine.UI.GraphicRaycaster>()!=null,"Canvas components");
   Check(canvas.transform.Find("Viewport")&&canvas.transform.Find("EventSystem"),"Canvas hierarchy");
+  foreach(var name in new[]{"DeckCardTile","InspectorCardView"}){
+   var layer=layouts[name].transform;
+   foreach(var part in new[]{"FrameBorder","ArtMask","Cost","Rarity","Prism"})
+    Check(layer.Find(part)&&layer.Find(part).GetComponent<CanvasRenderer>(),name+" / "+part);
+  }
   var card=layouts["CardView"];
   Check(card.transform.Find("Print")&&card.transform.Find("Border")&&card.GetComponentInChildren<Prism>(true),"CardView layers");
   foreach(var asset in layouts.Values){

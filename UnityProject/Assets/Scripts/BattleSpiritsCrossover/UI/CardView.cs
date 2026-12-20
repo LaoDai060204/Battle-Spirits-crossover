@@ -35,29 +35,27 @@ public sealed partial class Arena {
   Debug.LogError("Missing card print: BSC/Cards/"+code+".png");
   return Texture2D.whiteTexture;
  }
- RectTransform Face(Transform p,int id,UiPart slot,bool detail=false,Action click=null,bool? finish=null){
-  var c=db.cards[id];var image=CardImage(id);float w=slot.Width,h=w*image.height/image.width;
+ RectTransform Face(Transform p,int id,UiPart slot,bool detail=false,Action click=null,bool? finish=null,float tileWidth=0){
   var r=Instantiate(cardTemplate,p,false);
-  r.name=c.code;slot.Place(r,h);
-  bool foil=finish??(Get("foil"+id)>0);
-  var edge=r.Find("Border").GetComponent<RawImage>();
-  edge.color=foil?Gold:tones[c.side];
-  var print=r.Find("Print").GetComponent<RawImage>();
-  BindImage(print,image);
-  if(foil||detail){
-   var prism=r.Find("Prism").GetComponent<Prism>();prism.gameObject.SetActive(true);
-   prism.raycastTarget=false;prism.strength=foil?.52f:.16f;
-  }
-  if(click!=null)Bind(r,edge,click,true);
+  r.name=db.cards[id].code;
+  float w=tileWidth>0?tileWidth:slot.Width;
+  slot.Place(r,w*1.46f);r.sizeDelta=new Vector2(w,w*1.46f);
+  DressTile(r,id,finish:finish);
+  if(click!=null)TileHover(r,Bind(r,Layer(r,"FrameBorder"),click,true));
   return r;
  }
  void Inspect(int id){
-  var p=Panel();var c=db.cards[id];
-  Face(p,id,U("Inspect/Face"),false,()=>ReadPrint(id));
-  Btn("READ CARD    /    1:1",U("Inspect/Btn_READ_CARD_11"),()=>ReadPrint(id),true,p);
+  Close();var p=Panel();var c=db.cards[id];
+  Inspector(p,id,386,396,512,744);
+  Btn("VIEW ORIGINAL PRINT",U("Inspect/Btn_READ_CARD_11"),()=>ReadPrint(id),true,p);
   Txt(p,c.title,U("Inspect/Txt_ctitle"),Gold);
   Art(p,id,U("Inspect/Art"));
-  Txt(p,c.Rule,U("Inspect/Txt_cRule"));
+  var summary=Node(p,"Rules reference",U("Inspect/Txt_cRule"));
+  summary.GetComponent<Text>().enabled=false;
+  var line=(RectTransform)new GameObject("Summary",typeof(RectTransform),typeof(CanvasRenderer)).transform;
+  line.SetParent(summary,false);line.anchorMin=Vector2.zero;line.anchorMax=Vector2.one;
+  line.sizeDelta=Vector2.zero;line.anchoredPosition=Vector2.zero;
+  Letter(summary,"Summary",Emphasize(c.Rule),19,White);
   Txt(p,c.code+"   /   FOIL × "+Get("foil"+id),U("Inspect/Txt_FOIL"),Teal);
   Btn("ZOOM ART",U("Inspect/Btn_ZOOM_ART"),()=>{Close();var m=Panel();Art(m,id,U("Inspect/Art__2"));Btn("DETAILS",U("Inspect/Btn_DETAILS"),()=>{Close();Inspect(id);},true,m);},false,p);
   Btn("FLIP",U("Inspect/Btn_FLIP"),()=>{Close();var m=Panel();Sleeve(m,Look("skin"),U("Inspect/Sleeve"));Btn("FRONT",U("Inspect/Btn_FRONT"),()=>{Close();Inspect(id);},false,m);},false,p);

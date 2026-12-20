@@ -4,12 +4,11 @@ namespace BattleSpiritsCrossover {
  public sealed partial class Arena {
   void InPlayPrint(Piece u){
    int id=u.id;
-   var tex=CardImage(id);
-   float width=748f*tex.width/tex.height;
+   const float width=512;
    var panel=Node(root,"Inspection",U("Inspection/Node_Inspection",w:width));
    Box(panel,U("Inspection/Box",w:width+8),Gold).raycastTarget=true;
    if(flipped)Sleeve(panel,duel.bot.field.Contains(u)||duel.bot.trash.Contains(u)?0:Look("skin"),U("Inspection/Sleeve",w:width));
-   else Img(panel,tex,U("Inspection/Img_tex",w:width));
+   else Inspector(panel,id,256,372,512,734);
    Btn("ZOOM ART",U("Inspection/Btn_ZOOM_ART"),()=>{
     var m=Panel();Art(m,id,U("Inspection/Art"));
    },false,panel);

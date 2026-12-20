@@ -12,9 +12,8 @@ namespace BattleSpiritsCrossover {
    PlaceUI(t.rectTransform,x,y,w,h);t.raycastTarget=false;return t;
   }
   RectTransform Mini(Transform p,int id,int x,int y,int w,Action click=null){
-   var r=Face(p,id,U("SignatureGallery/Face"),false,click);
-   var pic=CardImage(id);
-   return PlaceUI(r,x,y,w,Mathf.RoundToInt(w*(float)pic.height/pic.width));
+   var r=Face(p,id,U("SignatureGallery/Face"),false,click,tileWidth:w);
+   return PlaceUI(r,x,y,w,Mathf.RoundToInt(w*1.46f));
   }
   static bool Rare(Card c)=>PackRules.Rare(c);
   int Owned(int id){
