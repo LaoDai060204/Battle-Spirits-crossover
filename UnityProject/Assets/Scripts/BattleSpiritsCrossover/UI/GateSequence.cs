@@ -6,7 +6,7 @@ using UnityEngine.UI;
 namespace BattleSpiritsCrossover {
  public sealed partial class Arena {
   float duckUntil,freezeUntil,reactionReady;
-  readonly float[] expressionUntil=new float[2];
+  readonly float[] expressionUntil=new float[2],confidence=new float[2],pressure=new float[2];
   readonly RawImage[] heads=new RawImage[2],soulHalo=new RawImage[2];
   readonly int[] soulState={-1,-1};
   readonly bool[] charged=new bool[2];
@@ -16,7 +16,7 @@ namespace BattleSpiritsCrossover {
   void ResetPerformance(){
    duckUntil=freezeUntil=reactionReady=0;
    for(int i=0;i<2;i++){
-    expressionUntil[i]=0;soulState[i]=-1;heads[i]=soulHalo[i]=null;
+    expressionUntil[i]=confidence[i]=pressure[i]=0;soulState[i]=-1;heads[i]=soulHalo[i]=null;
    }
   }
   void SoulBadge(Player player,bool top){
@@ -47,10 +47,15 @@ namespace BattleSpiritsCrossover {
     if(soulHalo[i])soulHalo[i].rectTransform.localScale=Vector3.one*SoulScale(i,now);
     var portrait=heads[i];if(!portrait)continue;
     bool danger=(i==0?duel.me:duel.bot).life<=2;
-    float accent=Mathf.SmoothStep(0,1,(expressionUntil[i]-now)*2);
-    if(lowLifeEdge[i])lowLifeEdge[i].color=danger
-     ?Color.Lerp(Border,Red,.65f+.35f*Mathf.Sin(now*Mathf.PI*2/1.5f)):Color.Lerp(Border,Gold,accent);
-    PortraitBlend.Frame(portrait,detail==0?0:now+i*2,accent,danger);
+    // A key play briefly takes priority even when a player is under pressure.
+    float dt=Time.unscaledDeltaTime;
+    confidence[i]=Mathf.MoveTowards(confidence[i],now<expressionUntil[i]?1:0,dt*(now<expressionUntil[i]?7:3.5f));
+    pressure[i]=Mathf.MoveTowards(pressure[i],danger?1:0,dt*4);
+    float accent=Mathf.SmoothStep(0,1,confidence[i]);
+    float tense=Mathf.SmoothStep(0,1,pressure[i])*(1-accent);
+    float pulse=.65f+.35f*Mathf.Sin(now*Mathf.PI*2/1.5f);
+    if(lowLifeEdge[i])lowLifeEdge[i].color=Color.Lerp(Color.Lerp(Border,Red,tense*pulse),Gold,accent);
+    PortraitBlend.Frame(portrait,detail==0?0:now+i*2,accent,tense);
    }
   }
   void BreakLife(bool mine,bool preview=false){
@@ -59,7 +64,7 @@ namespace BattleSpiritsCrossover {
    float now=Time.unscaledTime;
    if(now<freezeUntil)return;
    duckUntil=now+.30f;freezeUntil=now+.06f;
-   expressionUntil[mine?0:1]=now+.65f;
+   expressionUntil[mine?0:1]=0;
    if(preview)return;
    if(now>=reactionReady){
     reactionReady=now+2.3f;
@@ -93,6 +98,8 @@ namespace BattleSpiritsCrossover {
    var board=root;var mat=surface.rectTransform;
    var veil=Tile(fx,800,450,1600,900,new Color(.01f,.02f,.08f,.45f));
    veil.name="Gate sequence";veil.raycastTarget=true;var panel=veil.rectTransform;
+   SkipHint(panel);
+   var fade=veil.gameObject.AddComponent<CanvasGroup>();
    var faces=new RectTransform[2];
    for(int i=0;i<2;i++){
     int actor=i==0?avatar:enemy;
@@ -125,20 +132,24 @@ namespace BattleSpiritsCrossover {
     var dest=j<5?Crystal(top,j):new Vector2((top?272:1356)+(j==8?207:72+(j-5)*26),top?43:790);
     targets[i]=new Vector2(dest.x,-dest.y);
    }
-   if(story)MediaLabel(panel,new[]{"SHOP BATTLE","CLUB QUALIFIER","CROSS GRAND PRIX"}[chapter],800,745,740,50,Teal);
+   if(story)MediaLabel(panel,new[]{"SHOP BATTLE","CLUB QUALIFIER","CROSS GRAND PRIX"}[chapter],800,677,740,50,Teal);
    if(!smoke&&!skipScene)Speak(enemy,"start",false);
    int played=-1;
    var initial=mat.localScale;
-   for(float t=0;t<1.68f&&!skipScene;t+=Time.unscaledDeltaTime){
+   for(float t=0;t<1.62f&&!skipScene;t+=Time.unscaledDeltaTime){
     float zoom=Mathf.SmoothStep(0,1,t/.8f);
     mat.localScale=initial*(1.19f-.19f*zoom);
     board.localScale=Vector3.one*(.83f+.17f*zoom);
-    float slide=Mathf.SmoothStep(0,1,t/.48f)-Mathf.SmoothStep(0,1,(t-1.06f)/.46f);
-    for(int i=0;i<2;i++)faces[i].anchoredPosition=new Vector2(800,-450)+new Vector2(1340-962*slide,386-255*slide)*(i==0?-1:1);
+    float enter=Mathf.SmoothStep(0,1,t/.45f);
+    float exit=Mathf.Clamp01((t-1.03f)/.42f);
+    fade.alpha=1-Mathf.SmoothStep(0,1,(t-1.38f)/.24f);
+    var hold=new Vector2(378,131);
+    var offset=Vector2.Lerp(new Vector2(1340,386),hold,enter)+new Vector2(936,306)*(exit*exit);
+    for(int i=0;i<2;i++)faces[i].anchoredPosition=new Vector2(800,-450)+offset*(i==0?-1:1);
     for(int i=0;i<18;i++){
-     int j=i/2;float v=Mathf.Clamp01((t-.43f-j*.084f)/.49f);
+     int j=i/2;float v=Mathf.Clamp01((t-.34f-j*.079f)/.47f);
      float progress=Mathf.SmoothStep(0,1,v);
-     float arc=Mathf.Sin(progress*Mathf.PI);
+     float arc=4*progress*(1-progress);
      gems[i].localScale=Vector3.one*Mathf.Clamp01(v*7)*(1+.42f*arc);
      gems[i].anchoredPosition=Vector2.Lerp(new Vector2(800,-450),targets[i],progress)+new Vector2(-55-j*9,92+j*6)*((i%2==0?1:-1)*arc);
      if(v>=1&&j>played){played=j;PlayCue(ClubCue.Core,.56f,.78f+j*.109f);}

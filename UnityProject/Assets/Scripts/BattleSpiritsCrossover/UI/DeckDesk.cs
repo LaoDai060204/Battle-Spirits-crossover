@@ -125,7 +125,16 @@ namespace BattleSpiritsCrossover {
   }
   void DeckStatus(int[] deck,int total){
    bool ok=db.Legal(deck);
-   var status=Label(root,total+" / 60"+(ok?"":"   INVALID"),730,27,203,38,ok?Teal:Red,17,true);
+   var status=Label(root,total+" / 60"+(ok?"":"\nINVALID"),569,27,99,47,ok?Teal:Red,17,true);
+   status.lineSpacing=1;
+   var counts=Tile(root,730,27,207,43,Footer,plate).rectTransform;
+   counts.name="Deck breakdown";
+   void Kind(string kind,int x){
+    int n=Enumerable.Range(0,deck.Length).Where(i=>db.cards[i].kind==kind).Sum(i=>deck[i]);
+    Label(counts,kind.ToUpperInvariant(),x,12,64,18,Sky,13,true);
+    Label(counts,n.ToString(),x,31,64,21,White,16,true);
+   }
+   Kind("Spirit",36);Kind("Nexus",104);Kind("Magic",172);
    status.name="Deck status";
    if(ok)return;
    int gap=total<40?40-total:total-60;
@@ -135,12 +144,46 @@ namespace BattleSpiritsCrossover {
    else if(deck.Any(n=>n<0))reason="Card counts cannot be negative";
    status.raycastTarget=true;
    var hover=status.gameObject.AddComponent<Pulse>();
-   var tip=Tile(root,730,85,502,56,Footer);
+   var tip=Tile(root,569,85,502,56,Footer);
    tip.name="Deck warning";
    Label(tip.transform,reason,251,28,482,51,White,16);
    tip.gameObject.SetActive(false);
    hover.onHover=()=>{tip.transform.SetAsLastSibling();tip.gameObject.SetActive(true);};
    hover.leave=()=>tip.gameObject.SetActive(false);
+  }
+  void CostCurve(int[] list,int[] deck){
+   var tip=Tile(root,1200,0,740,40,Footer).rectTransform;
+   tip.name="Cost tooltip";
+   Tile(tip,370,1,740,2,Teal);
+   var title=Label(tip,"",370,21,716,34,Teal,17,true);
+   title.name="Cost summary";
+   var rows=Label(tip,"",370,53,708,22,White,15);
+   rows.alignment=TextAnchor.MiddleLeft;rows.lineSpacing=1;
+   tip.gameObject.SetActive(false);
+   void Slot(int cost){
+    var ids=list.Where(i=>Math.Min(db.cards[i].cost,8)==cost).ToArray();
+    int n=ids.Sum(i=>deck[i]),x=1024+cost*64;
+    string bracket=cost==8?"8+":cost.ToString();
+    Label(root,bracket,x-18,434,27,29,Sky,13,true);
+    int h=Math.Min(24,2*n);
+    if(h>0)Tile(root,x-1,446-h/2,8,h,Teal);
+    Label(root,n.ToString(),x+17,434,26,27,White,14,true);
+    var hit=Tile(root,x,434,62,32,Color.clear);
+    hit.name="Cost slot "+cost;hit.raycastTarget=true;
+    var pulse=hit.gameObject.AddComponent<Pulse>();
+    pulse.onHover=()=>{
+     if(modal||filterPopup||transitioning)return;
+     int height=22*Math.Max(1,ids.Length);
+     PlaceUI(tip,Mathf.Min(x,1200),409-(height+50)/2,740,height+50);
+     title.text="COST "+bracket+"    /    "+n+(n==1?" CARD":" CARDS");
+     PlaceUI(rows.rectTransform,370,40+height/2,708,height);
+     rows.text=n==0?"No cards at this cost":string.Join("\n",ids.Select(i=>"×"+deck[i]+"    "+db.cards[i].kind+"    /    "+db.cards[i].title));
+     hit.color=new Color(1,1,1,.10f);
+     tip.SetAsLastSibling();tip.gameObject.SetActive(true);
+    };
+    pulse.leave=()=>{hit.color=Color.clear;tip.gameObject.SetActive(false);};
+   }
+   for(int k=0;k<9;k++)Slot(k);
   }
   void Desk(){
    var d=decks[side];int total=d.Sum();
@@ -163,7 +206,7 @@ namespace BattleSpiritsCrossover {
    Heading(root,"DECK EDIT",191,27,235);
    Tile(root,191,52,236,3,Teal);
    SleeveIcon(root,345,27,30,Look("skin"));
-   Label(root,Title(side),496,27,251,44,White,20,true);
+   Label(root,Title(side),444,27,144,44,White,17,true);
    DeckStatus(d,total);
    var results=Label(root,"",1364,27,104,36,White,16);
    RawImage selectedEdge=null,hoveredEdge=null;
@@ -196,10 +239,7 @@ namespace BattleSpiritsCrossover {
    KeyButton(root,"FILTER",1240,27,126,38,()=>Filters((a,b,c,e,f)=>Matches(a,b,c,e,f).Length,()=>{DrawChips();UpdatePool();}));
    KeyButton(root,"SAVE",1500,27,151,38,()=>{SaveDesk(d);if(page=="DeckEditor")StartCoroutine(DeckNotice("DECK SAVED",null));},db.Legal(d));
    Glass(root,227,450,413,760);
-   var preview=DeckPrint(root,pick,d[pick]);
-   int chosen=pick;
-   var art=Layer(preview,"ArtMask");art.raycastTarget=true;
-   art.gameObject.AddComponent<Button>().onClick.AddListener(()=>ReadPrint(chosen));
+   DeckPrint(root,pick,d[pick]);
    KeyButton(root,"SIGNATURE PREVIEW",101,798,148,34,()=>{galleryMode=0;foilGallery=Get("foil"+pick)>0;GalleryCard(pick);});
    KeyButton(root,"DETAILS",215,798,77,34,()=>Inspect(pick));
    KeyButton(root,"KEY CARD",301,798,91,34,()=>{if(d[pick]>0){Checkpoint();draftKey=pick;Refresh();}});
@@ -274,7 +314,12 @@ namespace BattleSpiritsCrossover {
     }
     if(source.Length==0){
      if(shelf)KeyButton(band,"CLEAR FILTERS",1018,cy,332,43,()=>{
-      query="";shade=4;mana=-1;typeFilter=word=shelfPage=0;ownedOnly=false;Refresh();
+      shade=4;mana=-1;typeFilter=word=0;ownedOnly=false;
+      DrawChips();
+      SetDeskQuery("");
+      searchField.text="";
+      searchField.transform.Find("Clear search").gameObject.SetActive(false);
+      UpdatePool();
      });
      else Label(band,"ADD FROM CARD POOL",1018,cy,332,43,White);
     }
@@ -286,15 +331,8 @@ namespace BattleSpiritsCrossover {
    UpdatePool();Band(list,false);
    Tile(root,1018,434,1123,32,Ink);
    Label(root,"LEFT   +1     /     RIGHT   -1",613,434,279,30,White,15,true);
-   int Kind(string kind)=>list.Where(i=>db.cards[i].kind==kind).Sum(i=>d[i]);
-   Label(root,"SPIRIT "+Kind("Spirit")+"     NEXUS "+Kind("Nexus")+"     MAGIC "+Kind("Magic"),949,434,385,30,White,15);
-   Label(root,"COST",1194,434,75,30,Teal,14);
-   for(int k=0;k<9;k++){
-    int n=list.Where(i=>Math.Min(db.cards[i].cost,8)==k).Sum(i=>d[i]);
-    int h=Math.Min(24,2*n);
-    if(h>0)Tile(root,1248+k*36,446-h/2,24,h,Teal);
-    Label(root,n.ToString(),1248+k*36,434,31,28,White,13,true);
-   }
+   Label(root,"COST CURVE    /    HOVER",873,434,223,30,Teal,14,true);
+   CostCurve(list,d);
    Tile(root,800,880,1600,40,Footer);
    KeyButton(root,"TEST HAND",240,880,234,35,()=>TestHand(d));
    KeyButton(root,"BOT LAB",520,880,234,35,()=>{if(db.Legal(d))TrialRoom();else Notice("Save a legal deck first");});

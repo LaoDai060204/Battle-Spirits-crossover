@@ -28,6 +28,7 @@ namespace BattleSpiritsCrossover {
     length=spec.seconds*(fast?.54f:1),mirror=top?-1:1,scale=scale};
    cursor=(cursor+1)%cues.Length;animating=true;SetVerticesDirty();
   }
+  internal bool HasCues=>animating;
   public void ResetLayer(){Array.Clear(cues,0,cues.Length);animating=false;cursor=0;frame=-1;SetVerticesDirty();}
   void Update(){
    if(!animating)return;

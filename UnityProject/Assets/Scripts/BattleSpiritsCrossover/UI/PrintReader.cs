@@ -24,7 +24,11 @@ namespace BattleSpiritsCrossover {
   }
   void LateUpdate(){
    if(!paper)return;
-   if(!layered&&!Mathf.Approximately(Scale,previousScale))SetZoom(zoom);
+   if(!layered&&!Mathf.Approximately(Scale,previousScale)){
+    // Opening the panel also scales its viewport. Preserve an early wheel/drag input.
+    var center=paper.anchoredPosition;
+    ApplyZoom(zoom);Pan(center);
+   }
    if(target<=0||target==zoom)return;
    float step=Mathf.Lerp(zoom,target,1-Mathf.Exp(-24*Time.unscaledDeltaTime));
    if(Mathf.Abs(step-target)<.001f)step=target;
@@ -86,6 +90,7 @@ namespace BattleSpiritsCrossover {
    reader.paper=Img(view,tex,U("CardReader/Img_tex")).rectTransform;
    if(printClarity)reader.paper.GetComponent<RawImage>().material=printClarity;
    reader.paper.anchorMin=reader.paper.anchorMax=new Vector2(.5f,.5f);
+   FaceSheen(reader.paper,id);
    reader.caption=Txt(panel,"",U("CardReader/Txt"),Teal);
    reader.SetZoom(0);
    Btn("FIT",U("CardReader/Btn_FIT"),()=>reader.SetZoom(0),true,panel);

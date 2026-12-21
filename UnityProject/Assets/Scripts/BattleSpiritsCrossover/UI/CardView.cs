@@ -48,11 +48,43 @@ public sealed partial class Arena {
   }
   return r;
  }
+ RectTransform detailView,retiringDetail;
+ IEnumerator DetailMotion(RectTransform panel,CanvasGroup group,bool opening){
+  float start=opening?0:group.alpha;
+  for(float t=0;t<1;t+=Time.unscaledDeltaTime/.12f){
+   if(!panel||panel!=(opening?detailView:retiringDetail))yield break;
+   float a=Mathf.SmoothStep(start,opening?1:0,t);
+   group.alpha=a;panel.localScale=Vector3.one*(.96f+.04f*a);
+   yield return null;
+  }
+  if(!panel)yield break;
+  if(opening&&panel==detailView){group.alpha=1;panel.localScale=Vector3.one;}
+  if(!opening&&panel==retiringDetail){Destroy(panel.gameObject);retiringDetail=null;}
+ }
+ bool DismissDetail(){
+  if(!detailView||modal!=detailView)return false;
+  // Hand control back immediately, even while the old art fades.
+  var old=detailView;var group=old.GetComponent<CanvasGroup>();
+  group.blocksRaycasts=false;group.interactable=false;
+  detailView=modal=null;retiringDetail=old;
+  foreach(var zoom in old.GetComponentsInChildren<RestoredZoom>())zoom.CancelLoad();
+  StopCinema();if(page=="Edit")SetPlaymat(5,false);
+  StartCoroutine(DetailMotion(old,group,false));
+  return true;
+ }
  RectTransform DetailPanel(){
-  Close();var p=Panel();
+  if(retiringDetail){retiringDetail.gameObject.SetActive(false);Destroy(retiringDetail.gameObject);retiringDetail=null;}
+  Close();var p=Panel();detailView=p;
+  var group=p.GetComponent<CanvasGroup>()??p.gameObject.AddComponent<CanvasGroup>();
+  StartCoroutine(DetailMotion(p,group,true));
+  var back=p.Find("BACK");
+  if(back){
+   var click=back.GetComponent<Button>().onClick;
+   click.RemoveAllListeners();click.AddListener(()=>DismissDetail());
+  }
   var outside=Layer(p,"Box");
   outside.color=new Color(0,0,0,page=="Battle"?.31f:.67f);
-  outside.gameObject.AddComponent<Button>().onClick.AddListener(Close);
+  outside.gameObject.AddComponent<Button>().onClick.AddListener(()=>DismissDetail());
   return p;
  }
  void Inspect(int id){

@@ -46,7 +46,7 @@ namespace BattleSpiritsCrossover {
     if(cardFont){
      var mat=cardFont.material;
      mat.EnableKeyword("UNDERLAY_ON");mat.SetColor("_UnderlayColor",new Color(0,0,0,.6f));mat.SetFloat("_UnderlayOffsetY",-1);
-     numerals=new Material(mat);numerals.SetFloat("_OutlineWidth",.15f);numerals.SetColor("_OutlineColor",Color.black);
+     numerals=new Material(mat);numerals.EnableKeyword("OUTLINE_ON");numerals.SetFloat("_OutlineWidth",.15f);numerals.SetColor("_OutlineColor",Color.black);
     }
    }
    }catch(Exception ex){cardFont=null;Debug.LogWarning(ex.Message);}
@@ -76,9 +76,29 @@ namespace BattleSpiritsCrossover {
    backup.text=Regex.Replace(label,@"</?line-height[^>]*>","");
    return body?backup.preferredHeight:0;
   }
-  void FinishArt(RectTransform r,int id,bool foil){
+  bool ShowSheen(int id){
+   // A foil finish can add a static rim. Only X-Rare and the active KEY move.
+   return Rare(db.cards[id])||id==(page=="Edit"?draftKey:Key());
+  }
+  void FaceSheen(RectTransform view,int id,bool key=false){
+   bool visible=key||ShowSheen(id);
+   var slot=view.Find("Prism") as RectTransform;
+   if(!slot&&!visible)return;
+   if(!slot){
+    slot=(RectTransform)new GameObject("Prism",typeof(RectTransform),typeof(CanvasRenderer),typeof(Prism)).transform;
+    slot.SetParent(view,false);
+    slot.anchorMin=Vector2.zero;slot.anchorMax=Vector2.one;
+    slot.sizeDelta=slot.anchoredPosition=Vector2.zero;
+   }
+   slot.gameObject.SetActive(visible);
+   if(!visible)return;
+   var shine=slot.GetComponent<Prism>();
+   shine.raycastTarget=false;
+   shine.strength=Rare(db.cards[id])?.135f:.105f;
+  }
+  void FinishArt(RectTransform r,int id,bool foil,bool key=false){
    var c=db.cards[id];
-   Layer(r,"FrameBorder").color=Color.Lerp(Paper,Suit(c),.86f);
+   Layer(r,"FrameBorder").color=Suit(c);
    var art=Layer(r,"ArtMask");
    if(foil||Rare(c)){
     var inset=art.transform.Find("FoilRim");
@@ -93,17 +113,16 @@ namespace BattleSpiritsCrossover {
     inset.gameObject.SetActive(true);
    }else if(art.transform.Find("FoilRim") is Transform oldRim)oldRim.gameObject.SetActive(false);
 
-   var shine=r.Find("Prism").GetComponent<Prism>();
-   shine.gameObject.SetActive(foil||Rare(c));shine.raycastTarget=false;shine.strength=foil?.44f:.24f;
+   FaceSheen(r,id,key);
   }
   void DressTile(RectTransform r,int id,int count=-1,bool key=false,bool dim=false,bool? finish=null){
-   FinishArt(r,id,finish??Get("foil"+id)>0);
+   FinishArt(r,id,finish??Get("foil"+id)>0,key);
    var ring=Layer(r,"HoverHighlight");BindImage(ring,tileHighlight,Gold);ring.enabled=false;
    // The layered face owns the cost, rarity and rules.
    foreach(var part in new[]{"CostBadge","Cost","RarityTag","Rarity","KeyStar"})
     r.Find(part).gameObject.SetActive(false);
    float w=r.rect.width,h=r.rect.height;
-   LayoutFace(Layer(r,"ArtMask"),id,w,h,1,false);
+   LayoutFace(Layer(r,"ArtMask"),id,w,h,Mathf.Clamp(w*.014f,1,2),false);
    r.Find("CountBadge").gameObject.SetActive(false);
    var number=(RectTransform)r.Find("Count");number.gameObject.SetActive(count>=0);
    if(count<0&&r.Find("KeyBase") is Transform prior)prior.gameObject.SetActive(false);
@@ -119,9 +138,13 @@ namespace BattleSpiritsCrossover {
     badge.raycastTarget=false;
     var backing=badge.rectTransform;
     backing.anchorMin=backing.anchorMax=backing.pivot=new Vector2(1,0);
-    backing.sizeDelta=number.sizeDelta;backing.anchoredPosition=number.anchoredPosition;
+    backing.sizeDelta=number.sizeDelta+new Vector2(2,1);
+    backing.anchoredPosition=number.anchoredPosition-new Vector2(1,.5f);
+    var badgeEdge=badge.GetComponent<Outline>()??badge.gameObject.AddComponent<Outline>();
+    badgeEdge.effectColor=Color.black;badgeEdge.effectDistance=new Vector2(.85f,-.85f);
     backing.SetAsLastSibling();
     Letter(r,"Count","×"+count.ToString("00"),size,count==0?Red:White,true,false,true);
+    // TMP uses the shared outlined material. Only the uGUI fallback needs a mesh outline.
     var legacy=number.GetComponent<Text>();
     if(legacy){
      var outline=legacy.GetComponent<Outline>()??legacy.gameObject.AddComponent<Outline>();
@@ -137,6 +160,8 @@ namespace BattleSpiritsCrossover {
      int diameter=Mathf.RoundToInt(size*1.35f),cx=Mathf.RoundToInt(inset+diameter*.5f);
      int cy=Mathf.RoundToInt(h-inset-diameter*.5f);
      var mark=PrintImage(r,"KeyBase",null,Footer,cx-diameter*.5f,cy-diameter*.5f,diameter,diameter);
+     var keyEdge=mark.GetComponent<Outline>()??mark.gameObject.AddComponent<Outline>();
+     keyEdge.effectColor=Color.black;keyEdge.effectDistance=new Vector2(.85f,-.85f);
      mark.transform.SetAsLastSibling();
      BindImage(star,starBadge,Gold);PlaceUI(star.rectTransform,cx,cy,diameter-3,diameter-3);star.transform.SetAsLastSibling();
     }
@@ -161,7 +186,13 @@ namespace BattleSpiritsCrossover {
    foreach(string part in new[]{"Header","Surface","Name","Type","Cost","Reduce","Rarity","Family","Stats","Levels","Divider","Effects"})
     r.Find(part).gameObject.SetActive(false);
    FinishArt(r,id,Get("foil"+id)>0);
-   LayoutFace(Layer(r,"ArtMask"),id,width,height,1,true);
+   var art=Layer(r,"ArtMask");
+   LayoutFace(art,id,width,height,1,true);
+   // Attach the prefab sheen to the moving sheet so zoom and pan stay registered.
+   var sheen=(RectTransform)r.Find("Prism");
+   sheen.SetParent(art.transform,false);
+   sheen.anchorMin=Vector2.zero;sheen.anchorMax=Vector2.one;
+   sheen.sizeDelta=sheen.anchoredPosition=Vector2.zero;
    return r;
   }
  }

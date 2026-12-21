@@ -27,8 +27,13 @@ public sealed partial class Arena:MonoBehaviour {
  readonly string[] actorFiles={"Hime","Rei","Shion","Akuto","Toya","Miyabi"};
  readonly int[] rivalDecks={2,3,0,1,0,1};
  string[] names={"HIME","REI","SHION","AKUTO","TOYA","MIYABI"};
- int Get(string key,int def=0)=>smoke?def:PlayerPrefs.GetInt("club1."+key,def);
- void Set(string key,int v){if(smoke)return;PlayerPrefs.SetInt("club1."+key,v);PlayerPrefs.Save();}
+ // Isolate reward/pack assertions from real saves and keep other smoke defaults fixed.
+ int smokeGold=300000;
+ int Get(string key,int def=0)=>smoke?(key=="gold"?smokeGold:def):PlayerPrefs.GetInt("club1."+key,def);
+ void Set(string key,int v){
+  if(smoke){if(key=="gold")smokeGold=v;return;}
+  PlayerPrefs.SetInt("club1."+key,v);PlayerPrefs.Save();
+ }
  int avatar=>Mathf.Clamp(Look("avatar",4),0,actors.Length-1);
  int bc=>Get("bc",3000);
  int gold=>Get("gold",300000);
@@ -150,12 +155,13 @@ public sealed partial class Arena:MonoBehaviour {
  void Back(){
   if(choosing||CloseDeskControl())return;
   if(viewing!=null){ExitReplay();return;}
-  if(modal!=null){CancelPayment();Close();if(quiz!=null&&(duel.over||duel.turn!=3))Open("Story");return;}
+  if(modal!=null){if(DismissDetail())return;CancelPayment();Close();if(quiz!=null&&(duel.over||duel.turn!=3))Open("Story");return;}
   if(page=="Battle"){if(focus!=null){focus=null;Refresh();}else Pause();return;}
   if(page=="Edit"){decks[side]=Read(side);Open("DeckEditor");return;}
   if(page!="Main")Open("Main");
  }
- bool resetStyle;
+ bool resetStyle,enteringPage;
+ string drawnPage;
  void Open(string n){
   if(relayLeg!=0&&n!="Battle"&&n!="Result"){
    side=relayLead;relayLeg=0;
@@ -183,7 +189,8 @@ public sealed partial class Arena:MonoBehaviour {
   if(page!="Battle"&&page!="Edit"&&page!="Main")Header();
   int room=page=="Shop"?4:page=="Result"?8:page=="Story"?11:page=="FreeBattle"?1:page=="Main"?3:
    page=="Customization"||page=="Battle"?Look("mat"):page=="Ranked"?6:page=="Edit"||page=="DeckEditor"?5:2;
-  SetPlaymat(room,page=="Battle");
+  if(page!="Customization")SetPlaymat(room,page=="Battle");
+  enteringPage=page!=drawnPage;drawnPage=page;
   switch(page){
    case "Main":Home();break;case "FreeBattle":Opponents();break;case "Story":Story();break;
    case "Customization":StylePanel(false,resetStyle);resetStyle=false;break;case "DeckEditor":Decks();break;case "Edit":if(classic)Edit();else Desk();break;

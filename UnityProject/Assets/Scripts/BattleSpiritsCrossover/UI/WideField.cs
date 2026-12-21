@@ -10,6 +10,53 @@ namespace BattleSpiritsCrossover {
   static readonly Color Silver=new Color(.8f,.86f,.9f,.32f);
   readonly List<System.Action> hudPass=new List<System.Action>();
   readonly List<RectTransform> raisedLayer=new List<RectTransform>();
+  readonly List<RectTransform> combatOverlays=new List<RectTransform>();
+  void BindFieldHint(Pulse pulse,Piece unit,float x,float y){
+   if(!pulse||unit.card.bp<=0||viewing!=null)return;
+   string posture=unit.tired?"EXHAUSTED":"ACTIVE";
+   string nextLevel=unit.ToNext>0?"+"+unit.ToNext+" CORE  >  Lv"+(unit.Level+1)+"   "+Mathf.Max(0,unit.NextBP+unit.boost)+" BP":"MAX LEVEL";
+   int cx=Mathf.Clamp((int)x,193,1248);
+   var tip=Tile(root,cx,(int)y-91,369,34,Footer);
+   Tile(tip.transform,3,17,3,26,unit.tired?Border:Teal);
+   Label(tip.transform,posture,66,17,114,30,unit.tired?White:Teal,15,true);
+   Label(tip.transform,nextLevel,246,17,237,30,White,16,true);
+   tip.gameObject.SetActive(false);
+   pulse.onHover+=()=>{
+    if(!tip||busy||modal||transitioning)return;
+    tip.transform.SetAsLastSibling();tip.gameObject.SetActive(true);
+   };
+   pulse.leave+=()=>{if(tip)tip.gameObject.SetActive(false);};
+  }
+  System.Collections.IEnumerator DriftDelta(RectTransform item,CanvasGroup group){
+   Vector2 origin=item.anchoredPosition;
+   for(float t=0;item&&item.gameObject.activeSelf&&t<1;t+=Time.unscaledDeltaTime/.65f){
+    item.anchoredPosition=origin+Vector2.up*(34*t*(2-t));
+    group.alpha=Mathf.Clamp01((1-t)*3);
+    yield return null;
+   }
+   combatOverlays.Remove(item);
+   if(item)Destroy(item.gameObject);
+  }
+  void CombatDelta(int x,int y,string text,Color tint,int width=136){
+   if(smoke||viewing!=null||skipScene)return;
+   var tag=Tile(fx,x,y,width,29,Ink).rectTransform;
+   tag.name="Combat delta";
+   var group=tag.gameObject.AddComponent<CanvasGroup>();
+   group.interactable=group.blocksRaycasts=false;
+   Label(tag,text,width/2,14,width-5,27,tint,16,true);
+   combatOverlays.Add(tag);
+   StartCoroutine(DriftDelta(tag,group));
+  }
+  // Compare against the same immutable snapshot that ObserveBoard updates once per draw.
+  void FieldDelta(Piece u,int bp,float x,float y,float gap){
+   if(!marks.TryGetValue(u,out var old)||u.card.bp<=0)return;
+   int delta=bp-old.bp;
+   bool changed=(old.rotation!=0)!=u.tired;
+   int width=Mathf.Min(140,(int)gap-3);
+   int top=(int)y-48;
+   if(delta!=0)CombatDelta((int)x,top,(delta>0?"+":"")+delta+" BP",delta>0?Teal:Red,width);
+   if(changed)CombatDelta((int)x,top-(delta==0?0:30),u.tired?"EXHAUSTED":"REFRESHED",u.tired?White:Sky,width);
+  }
   void Board(){
    hudPass.Clear();raisedLayer.Clear();
    var d=duel;
@@ -49,6 +96,7 @@ namespace BattleSpiritsCrossover {
       bool marked=u==focus||u==d.pending||u==d.blocker||blocking&&p==d.me&&d.Ready(u);
       float w=Mathf.Min(rear?83:92,(gap-9)/1.46f);
       FieldUnit(u,x,y,w,Mathf.Min(188,gap-4),bp,marked);
+      FieldDelta(u,bp,x,y,gap);
      }
     }
    }
@@ -66,6 +114,8 @@ namespace BattleSpiritsCrossover {
    raisedLayer.Clear();
    foreach(var draw in hudPass)draw();hudPass.Clear();
    if(viewing!=null){HandFan();ReplayControls();return;}
+   if(myLife>d.me.life)CombatDelta(1373,733,"-"+(myLife-d.me.life)+" LIFE",Red);
+   if(theirLife>d.bot.life)CombatDelta(273,122,"-"+(theirLife-d.bot.life)+" LIFE",Red);
    RecordBoard();ObserveBoard();
    bool prompt=control&&(blocking||d.flash);
    if(!prompt)hideTray=false;

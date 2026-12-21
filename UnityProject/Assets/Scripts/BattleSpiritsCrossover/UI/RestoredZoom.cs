@@ -38,8 +38,14 @@ namespace BattleSpiritsCrossover {
    request=null;
   }
 
+  public void CancelLoad(){
+   if(request==null)return;
+   StopAllCoroutines();
+   request.Abort();request.Dispose();request=null;
+  }
+
   void OnDestroy(){
-   if(request!=null){request.Abort();request.Dispose();request=null;}
+   CancelLoad();
    if(owned)Destroy(owned);
   }
  }

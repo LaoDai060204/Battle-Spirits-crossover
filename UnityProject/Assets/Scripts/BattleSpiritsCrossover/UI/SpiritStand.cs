@@ -136,13 +136,7 @@ namespace BattleSpiritsCrossover {
    if(!shield&&viewing==null)target.GetComponent<Pulse>().right=()=>{
     if(!busy&&!modal&&!transitioning)Inspect(u.id);
    };
-   var pulse=target.GetComponent<Pulse>();
-   if(pulse&&u.card.bp>0&&u.ToNext>0){
-    var tip=MediaLabel(root,"+"+u.ToNext+" CORE   >   Lv"+(u.Level+1)+"   "+Mathf.Max(0,u.NextBP+u.boost)+" BP",(int)x,(int)y-102,327,38,Gold);
-    tip.gameObject.SetActive(false);
-    pulse.onHover+=()=>{if(tip){tip.gameObject.SetActive(true);tip.transform.SetAsLastSibling();}};
-    pulse.leave+=()=>{if(tip)tip.gameObject.SetActive(false);};
-   }
+   BindFieldHint(target.GetComponent<Pulse>(),u,x,y);
    if(shield){
     var group=target.GetComponent<CanvasGroup>()??target.gameObject.AddComponent<CanvasGroup>();group.alpha=.46f;group.blocksRaycasts=false;
    }

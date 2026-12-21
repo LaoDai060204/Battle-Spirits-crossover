@@ -15,11 +15,12 @@ public sealed partial class Arena {
    Img(root,plate,U("Hero/Img_plate"),Teal);
    Img(root,plate,U("Hero/Img_plate__2"),Ink);
   }
-  if(page=="Main" && Get("backgroundQuality",1)!=0)StartCoroutine(Wallpaper(root));
+  bool animate=Get("backgroundQuality",1)!=0;
+  if(page=="Main"&&animate)StartCoroutine(Wallpaper(root));
   if(page=="Main"){
    Tile(root,335,338,750,627,new Color(.25f,1,.9f,.44f),glow);
    var orbit=Tile(root,344,470,685,685,new Color(.54f,.30f,1,.55f),Gate());
-   StartCoroutine(Spin(orbit.rectTransform));
+   if(animate)StartCoroutine(Spin(orbit.rectTransform));
   }
   var a=Img(root,actors[id],U("Hero/Img_id4toyaactorsid"));
   if(page=="Main"){
@@ -32,7 +33,7 @@ public sealed partial class Arena {
    Txt(root,names[id],U("Hero/Txt_namesid"),Teal);}
   }
   StartCoroutine(Entrance(a));
-  for(int i=0;i<25;i++)StartCoroutine(Drift(Img(root,glow,U("Hero/Img_glow__2",w:i%4*6,h:i%4*6),i%2==0?White:Sky),i));
+  if(animate)for(int i=0;i<18;i++)StartCoroutine(Drift(Img(root,glow,U("Hero/Img_glow__2",w:i%4*6,h:i%4*6),i%2==0?White:Sky),i));
  }
  IEnumerator Drift(RawImage g,int i){
   while(g!=null&&g.isActiveAndEnabled){
@@ -46,15 +47,20 @@ public sealed partial class Arena {
  }
  IEnumerator Entrance(RawImage pic){
   Vector2 target=pic.rectTransform.anchoredPosition;
-  for(float u=0;u<1&&pic!=null;u+=Time.unscaledDeltaTime*2.8f){
-   pic.rectTransform.anchoredPosition=target+Vector2.left*275*Mathf.Pow(1-u,3);
+  for(float u=0;enteringPage&&u<1&&pic;u+=Time.unscaledDeltaTime/.20f){
+   pic.rectTransform.anchoredPosition=target+Vector2.left*92*Mathf.Pow(1-u,3);
    pic.color=new Color(1,1,1,Mathf.Clamp01(4*u));yield return null;
   }
   if(pic!=null){pic.color=White;pic.rectTransform.anchoredPosition=target;}
+  if(Get("backgroundQuality",1)==0)yield break;
+  var offset=Vector2.zero;
   while(pic&&page=="Main"&&pic.isActiveAndEnabled){
    var pt=StagePointer();
-   pic.rectTransform.anchoredPosition=target+new Vector2((pt.x-800)*.012f,(450-pt.y)*.012f+3*Mathf.Sin(Time.unscaledTime*1.8f));
-   pic.transform.localScale=new Vector3(1,1+.005f*Mathf.Sin(Time.unscaledTime*1.8f),1);
+   var aim=new Vector2(Mathf.Clamp((pt.x-800)*.008f,-6,6),Mathf.Clamp((450-pt.y)*.008f,-3,3));
+   offset=Vector2.Lerp(offset,aim,1-Mathf.Exp(-9*Time.unscaledDeltaTime));
+   float rise=Mathf.Sin(Time.unscaledTime*1.35f);
+   pic.rectTransform.anchoredPosition=target+offset+Vector2.up*(1.6f*rise);
+   pic.transform.localScale=new Vector3(1,1+.004f*rise,1);
    yield return null;
   }
  }
@@ -79,6 +85,8 @@ public sealed partial class Arena {
   int round=Mathf.Clamp(Get("stage"),0,5);
   Heading(root,"LOCAL LEAGUE   /   SEASON "+(1+Get("cups")),364,121,536);
   Label(root,"WIN   +3,000 G   +200 BC   +1 PACK      /      FINAL   +600 BC   +SLEEVE",1073,121,821,44,White);
+  Label(root,round+" / 6 LEAGUE",207,163,211,30,Sky,15,true);
+  for(int i=0;i<6;i++)Tile(root,341+i*52,163,45,4,i<round?Teal:Border);
   string[] styles={"AGGRO","MID GUARD","REMOVAL","SOUL RAMP","TEMPO","TACTICAL"};
   for(int i=0;i<6;i++){
    int k=i,cx=320+i%3*480,y=295+i/3*232;
@@ -122,24 +130,30 @@ public sealed partial class Arena {
   Hero(avatar);
   Header();
   const int center=1175;
-  Tile(root,center,154,714,211,new Color(.22f,.74f,.97f,.24f),glow);
-  Label(root,"BATTLE  SPIRITS",center,107,324,48,Sky,31,true);
-  for(int side=-1;side<=1;side+=2){
-   Tile(root,center+side*218,107,134,2,Teal);
-   Tile(root,center+side*145,107,8,8,Sky).rectTransform.localRotation=Quaternion.Euler(0,0,45);
-   Tile(root,center+side*148,226,272,1,Border);
+  Tile(root,center,151,690,184,new Color(Sky.r,Sky.g,Sky.b,.17f),glow);
+  Label(root,"BATTLE  SPIRITS",center,102,324,46,Sky,30,true);
+  for(int direction=-1;direction<=1;direction+=2){
+   int wing=center+direction*218;
+   Tile(root,wing,102,130,2,Teal);
+   Tile(root,wing-direction*18,108,90,1,Border);
+   Tile(root,center+direction*147,102,9,9,Sky).rectTransform.localRotation=Quaternion.Euler(0,0,45);
+   Tile(root,center+direction*145,225,256,1,Border);
+   Tile(root,center+direction*71,225,107,2,Teal);
+   Tile(root,center+direction*13,225,3,21,Sky).rectTransform.localRotation=Quaternion.Euler(0,0,-36*direction);
   }
-  var logo=Label(root,"CROSSOVER",center,174,640,106,Color.Lerp(White,Sky,.13f),88,true);
-  logo.fontStyle=FontStyle.BoldAndItalic;
+  var logo=Label(root,"CROSSOVER",center,168,630,102,White,88,true);
+  logo.fontStyle=FontStyle.BoldAndItalic;logo.lineSpacing=1;
+  logo.gameObject.AddComponent<SilverHeading>();
   var relief=logo.gameObject.AddComponent<Shadow>();
   relief.effectDistance=new Vector2(0,-3);relief.effectColor=Border;
-  Tile(root,center,226,10,10,Teal).rectTransform.localRotation=Quaternion.Euler(0,0,45);
-  StartCoroutine(Slide(Btn("STORY MODE",U("MainMenu/Btn_STORY_MODE"),()=>Open("Story"),true),0*.22f));
-  StartCoroutine(Slide(Btn("FREE BATTLE",U("MainMenu/Btn_FREE_BATTLE"),()=>Open("FreeBattle"),false),1*.22f));
-  StartCoroutine(Slide(Btn("LOCAL LEAGUE",U("MainMenu/Btn_LOCAL_LEAGUE"),()=>Open("Ranked"),false),2*.22f));
-  StartCoroutine(Slide(Btn("DECK BUILDER",U("MainMenu/Btn_DECK_BUILDER"),()=>Open("DeckEditor"),false),3*.22f));
-  StartCoroutine(Slide(Btn("CARD SHOP",U("MainMenu/Btn_CARD_SHOP"),()=>Open("Shop"),false),4*.22f));
-  StartCoroutine(Slide(Btn("CUSTOMIZATION",U("MainMenu/Btn_CUSTOMIZATION"),()=>Open("Customization"),false),5*.22f));
+  Tile(root,center,225,12,12,Teal).rectTransform.localRotation=Quaternion.Euler(0,0,45);
+  Tile(root,center,225,6,6,White).rectTransform.localRotation=Quaternion.Euler(0,0,45);
+  StartCoroutine(Slide(Btn("STORY MODE",U("MainMenu/Btn_STORY_MODE"),()=>Open("Story"),true),0*.05f));
+  StartCoroutine(Slide(Btn("FREE BATTLE",U("MainMenu/Btn_FREE_BATTLE"),()=>Open("FreeBattle"),false),1*.05f));
+  StartCoroutine(Slide(Btn("LOCAL LEAGUE",U("MainMenu/Btn_LOCAL_LEAGUE"),()=>Open("Ranked"),false),2*.05f));
+  StartCoroutine(Slide(Btn("DECK BUILDER",U("MainMenu/Btn_DECK_BUILDER"),()=>Open("DeckEditor"),false),3*.05f));
+  StartCoroutine(Slide(Btn("CARD SHOP",U("MainMenu/Btn_CARD_SHOP"),()=>Open("Shop"),false),4*.05f));
+  StartCoroutine(Slide(Btn("CUSTOMIZATION",U("MainMenu/Btn_CUSTOMIZATION"),()=>Open("Customization"),false),5*.05f));
   Tile(root,800,882,1600,37,new Color(0,0,0,.82f));
   KeyButton(root,"HOW TO PLAY",113,882,188,31,()=>LessonMenu(true));
   MusicButton();

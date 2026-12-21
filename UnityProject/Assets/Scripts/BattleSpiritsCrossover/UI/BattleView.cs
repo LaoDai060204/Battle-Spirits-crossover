@@ -39,6 +39,20 @@ public sealed partial class Arena {
   Btn("GUIDE",U("Pause/Btn_GUIDE"),()=>{Close();Guide();},false,p);
   Btn("CONCEDE",U("Pause/Btn_CONCEDE"),()=>{duel.me.life=0;Finish();},false,p);
  }
+ GameObject moveHint;
+ GameObject SkipHint(Transform parent){
+  var chip=Tile(parent,800,724,186,32,Ink);
+  chip.name="Skip hint";
+  Tile(chip.transform,3,16,2,21,Teal);
+  Label(chip.transform,"CLICK TO SKIP",94,16,174,29,White,14,true);
+  return chip.gameObject;
+ }
+ void ClearCombatOverlays(){
+  if(moveHint){moveHint.SetActive(false);Destroy(moveHint);}
+  moveHint=null;
+  foreach(var item in combatOverlays)if(item){item.gameObject.SetActive(false);Destroy(item.gameObject);}
+  combatOverlays.Clear();
+ }
  void CastFX(Piece u){
   focus=null;
   deferredSummon=u;
@@ -87,6 +101,7 @@ public sealed partial class Arena {
   float duration=!full?.20f:1.06f;
   float travel=duration*.32f;
   if(!full)strip.gameObject.SetActive(false);
+  else moveHint=SkipHint(fx);
   if(full&&strike&&Raised(u.id)){
    duration=duration-travel+.72f;
    travel=.72f;
@@ -120,6 +135,7 @@ public sealed partial class Arena {
   }
   if(!strike&&locations.ContainsKey(u)&&u.card.model&&full&&!skipScene)yield return SummonScene(u.id,dst);
   if(!strike)RevealStand();
+  if(moveHint){moveHint.SetActive(false);Destroy(moveHint);moveHint=null;}
 
   if(strike&&block!=null&&!skipScene&&full&&!effects.light)yield return new WaitForSecondsRealtime(.06f);
   if(!skipScene)yield return Impact(dst,strike,block!=null,strike?(mine?Teal:Red):new Color(1,.25f,.95f));
@@ -207,7 +223,7 @@ public sealed partial class Arena {
   Hero(avatar);Txt(root,won?"VICTORY":"DEFEAT",U("Result/Txt_VICTORY"),Gold);
   Txt(root,"LOCAL PROGRESS   /   "+Get("xp")+" XP",U("Result/Txt_LOCAL_PROGRESS"));
   Box(root,U("Result/Box"),Ink);Box(root,U("Result/Box__2",w:6.25f*(Get("xp")%100)),Teal);
-  Txt(root,won?(league&&enemy==5?"CHAMPION   +18 XP   +800 BC   +3000 GOLD":"+18 XP     +200 BC     +3000 GOLD"):"REGROUP    /    +50 GOLD",U("Result/Txt_CHAMPION_18_XP_800_BC"),Gold);
+  RewardTally(Txt(root,won?(league&&enemy==5?"CHAMPION   +18 XP   +800 BC   +3000 GOLD":"+18 XP     +200 BC     +3000 GOLD"):"REGROUP    /    +50 GOLD",U("Result/Txt_CHAMPION_18_XP_800_BC"),Gold));
   if(story)MediaLabel(root,names[chapter]+"    /    "+(won?new[]{"Keep that card. You earned your place at the club.","The final table is yours. Make every core count.","Take the cup. Next time, I want a rematch."}[chapter]:"Play me again. Watch what I keep in reserve."),1112,834,900,52,White);
   Recap();
  }

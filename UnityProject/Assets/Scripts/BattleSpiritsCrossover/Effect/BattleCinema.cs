@@ -84,7 +84,8 @@ namespace BattleSpiritsCrossover {
    if(!secondary&&!preview&&!smoke&&!effects.light&&Get("pace",1)!=2&&Presentation==2){
     var state=new FilmState();
     yield return Film(layer,id,new Vector2(800,417),state);
-    if(!layer||layer!=movieLayer||skipScene){RevealStand();yield break;}
+    if(!layer||layer!=movieLayer)yield break;
+    if(skipScene){RevealStand();yield break;}
     if(state.complete){
      Emit(DuelCue.Summon,at,Hue(id));
      RevealStand();
@@ -119,7 +120,7 @@ namespace BattleSpiritsCrossover {
     gate.Frame(ClashLayer.Mode.Gate,at,pos+Vector2.up*(tall*size*.46f),t,light,compact);
     yield return null;
    }
-   if(!secondary&&!preview)RevealStand();
+   if(!secondary&&!preview&&layer&&layer==movieLayer)RevealStand();
    if(gate)Destroy(gate.gameObject);
    if(mesh)Destroy(mesh.gameObject);
   }

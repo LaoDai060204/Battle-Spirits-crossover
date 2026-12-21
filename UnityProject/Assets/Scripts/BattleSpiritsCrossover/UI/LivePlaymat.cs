@@ -18,7 +18,9 @@ namespace BattleSpiritsCrossover {
   }
   Material backgroundMaterial;
   RenderTexture backgroundFrame;
-  RawImage surface,bloom;
+  RawImage surface,bloom,edgeShade;
+  Texture2D edgeRamp;
+  float tension;
   FacetBackdrop fallback;
   PlaymatDust motes;
   Animation breathing;
@@ -49,6 +51,14 @@ namespace BattleSpiritsCrossover {
    breathing.AddClip(breath,breath.name);
    motes=Node(layer,"Stardust",U("LiveBackdrop/Node_Stardust")).gameObject.GetComponent<PlaymatDust>();
    motes.Init(glow);
+   // One small alpha ramp under the HUD. Also works on the shader fallback.
+   edgeRamp=Paint(256,144,(u,v)=>{
+    float x=Mathf.Abs(2*u-1),y=Mathf.Abs(2*v-1);
+    float distance=Mathf.Max(x,y)+.13f*Mathf.Min(x,y);
+    return new Color(1,1,1,Mathf.SmoothStep(0,1,(distance-.73f)/.37f));
+   });
+   edgeShade=Tile(layer,800,450,1600,900,Color.clear,edgeRamp);
+   edgeShade.enabled=false;
   }
 
   void PlaymatSettings(){
@@ -66,6 +76,7 @@ namespace BattleSpiritsCrossover {
    detail=q; theme=id; inDuel=battle;
    Color tone=ThemeColor(id),rim=ThemeColor((id+5)%Palette.Length);
    motes.Configure(rim,q,battle);
+   if(!battle){tension=0;edgeShade.enabled=false;}
    bloom.rectTransform.anchoredPosition=new Vector2(battle?800:470,-450);
    bloom.color=new Color(tone.r,tone.g,tone.b,battle?.048f:.18f);
    breathing.Stop();
@@ -93,10 +104,21 @@ namespace BattleSpiritsCrossover {
   void TickPlaymat(){
    if(theme<0)return;
    float now=Time.unscaledTime;
+   if(inDuel){
+    bool pressed=duel!=null&&(duel.me.life<=2||duel.bot.life<=2);
+    float nextTension=Mathf.MoveTowards(tension,pressed?1:0,Time.unscaledDeltaTime*3);
+    if(tension!=nextTension){
+     tension=nextTension;
+     edgeShade.enabled=tension>0;
+     edgeShade.color=Color.Lerp(new Color32(11,18,32,0),new Color32(11,18,32,148),tension);
+     surface.color=Color.Lerp(new Color(.83f,.87f,.91f),new Color(.73f,.84f,.97f),tension);
+     fallback.color=surface.color;
+    }
+   }
    bool lost=backgroundFrame && !backgroundFrame.IsCreated();
    if(!lost && now<nextDraw)return;
    nextDraw=detail==0?float.PositiveInfinity:now+1f/(detail==1?20:30)-.0001f;
-   if(detail!=0)motes.Sample();
+   if(detail!=0)motes.Sample(tension);
    if(!backgroundFrame)return;
    if(lost && !backgroundFrame.Create()){
     DropFrame();
@@ -125,6 +147,7 @@ namespace BattleSpiritsCrossover {
    DropFrame();
    if(backgroundMaterial)Destroy(backgroundMaterial);
    if(breath)Destroy(breath);
+   if(edgeRamp)Destroy(edgeRamp);
   }
  }
 }

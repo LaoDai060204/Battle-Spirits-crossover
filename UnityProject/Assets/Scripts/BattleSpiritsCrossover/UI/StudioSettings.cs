@@ -32,6 +32,19 @@ namespace BattleSpiritsCrossover {
   string DeckKey(string key)=>"look."+side+"."+key;
   int Look(string key,int def=0)=>Get(DeckKey(key),Get(key,def));
   int trialMat,trialSkin,trialAvatar,trialVoice,trialBanner;
+  System.Collections.IEnumerator StyleReceipt(bool global){
+   bool editing=page=="Edit";
+   var toast=Tile(root,800,editing?829:96,490,36,Footer).rectTransform;
+   toast.name="Style receipt";
+   var group=toast.gameObject.AddComponent<CanvasGroup>();group.blocksRaycasts=false;
+   Tile(toast,2,18,3,36,Teal);
+   Label(toast,global?"Style Saved":"Saved to "+Title(side),245,18,460,32,White,17,true);
+   for(float t=0;toast&&t<1.4f;t+=Time.unscaledDeltaTime){
+    group.alpha=Mathf.Clamp01((1.4f-t)*4);
+    yield return null;
+   }
+   if(toast)Destroy(toast.gameObject);
+  }
   void StylePanel(bool fromDeck=false,bool reset=true){
    if(reset){
     trialMat=Mathf.Clamp(Look("mat"),0,ThemeNames.Length-1);
@@ -51,7 +64,7 @@ namespace BattleSpiritsCrossover {
    back.uvRect=trialSkin==0?UV(skins,423,286,326,469):UV(skins,873+189*(trialSkin%4),266+187*(trialSkin/4),147,162);
    Tile(p,970,340,176,356,Get("style2")==1?new Color(.86f,1,.98f):White,actors[trialAvatar]);
    Tile(p,1168,519,742,48,Ink);
-   Label(p,ThemeNames[trialMat]+"   /   "+names[trialAvatar],1168,519,691,42,White,18,true);
+   Label(p,ThemeNames[trialMat]+"   /   "+names[trialAvatar]+"   /   SLEEVE "+(trialSkin+1)+"   /   VOICE "+names[trialVoice],1168,519,691,42,White,18,true);
    for(int i=0;i<3;i++){
     int k=i;ActionKey(p,new[]{"SLEEVES","PLAYMATS","AVATARS"}[i],156+235*i,166,211,()=>{tab=k;Again();},tab==i);
    }
@@ -87,6 +100,7 @@ namespace BattleSpiritsCrossover {
     }
     Assign("skin",trialSkin);Assign("mat",trialMat);Assign("avatar",trialAvatar);Assign("voicePack",trialVoice);Assign("banner",trialBanner);
     if(!smoke)PlayerPrefs.Save();Close();Refresh();
+    StartCoroutine(StyleReceipt(global));
    }
    if(!fromDeck)ActionKey(p,"SOUND TEST",335,846,445,SoundTest);
    ActionKey(p,"APPLY GLOBAL",818,846,291,()=>Save(true));

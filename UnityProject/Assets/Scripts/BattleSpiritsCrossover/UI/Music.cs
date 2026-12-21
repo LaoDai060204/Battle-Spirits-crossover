@@ -26,6 +26,14 @@ namespace BattleSpiritsCrossover {
   }
   float duckMix;
   float VoiceGain(int slot)=>audioOut.volume*(slot==2?1:1-.65f*duckMix);
+  float MusicGain()=>Gain(0)*Gain(1)*volume*(busy?.042f:.098f);
+  bool MixRecovered(){
+   if(duckMix>.001f||Time.unscaledTime<duckUntil)return false;
+   float normal=Gain(0)*Gain(2);
+   if(Mathf.Abs(audioOut.volume-normal)>.001f)return false;
+   foreach(var voice in voices)if(voice&&Mathf.Abs(voice.volume-normal)>.001f)return false;
+   return current<0||!output[channel].clip||Mathf.Abs(output[channel].volume-MusicGain())<.001f;
+  }
   void Mix(){
    bool duck=Time.unscaledTime<duckUntil;
    duckMix=Mathf.MoveTowards(duckMix,duck?1:0,Time.unscaledDeltaTime*(duck?24:4));
@@ -40,9 +48,10 @@ namespace BattleSpiritsCrossover {
     var src=output[channel];src.Stop();src.pitch=1;src.clip=tracks[id];src.volume=0;src.Play();
    }
    for(int i=0;i<2;i++){
-    var src=output[i];float target=i==channel?Gain(0)*Gain(1)*volume*(busy?.042f:.098f):0;
+    var src=output[i];float target=i==channel?MusicGain():0;
     if(i==channel){
-     float pitch=page=="Battle"&&league?1+.007f*Mathf.Clamp(enemy,0,5):1;
+     float round=Mathf.Clamp(enemy,0,5)/5f;
+     float pitch=page=="Battle"&&league?1+.04f*Mathf.SmoothStep(0,1,round):1;
      src.pitch=Mathf.MoveTowards(src.pitch,pitch,.14f*Time.unscaledDeltaTime);
     }
     target*=1-.8f*duckMix;

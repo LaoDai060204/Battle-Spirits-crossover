@@ -15,8 +15,11 @@ namespace BattleSpiritsCrossover {
    return copies<3;
   }
   System.Collections.IEnumerator DeckNotice(string text,RectTransform face){
-   var notice=Tile(root,800,829,508,36,Footer).rectTransform;
-   Label(notice,text,254,18,488,34,Teal,16,true);
+   bool editing=page=="Edit";
+   int width=editing?676:304;
+   var notice=Tile(root,editing?1018:1344,828,width,36,Footer).rectTransform;
+   notice.name="Deck notice";
+   Label(notice,text,width/2,18,width-20,34,Teal,16,true);
    var fade=notice.gameObject.AddComponent<CanvasGroup>();fade.blocksRaycasts=false;
    RawImage highlight=null;
    if(face)highlight=Tile(face,(int)(face.rect.width/2),(int)(face.rect.height/2),(int)face.rect.width,(int)face.rect.height,Teal);

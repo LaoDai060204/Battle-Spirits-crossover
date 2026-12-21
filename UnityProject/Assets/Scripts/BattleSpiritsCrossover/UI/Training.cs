@@ -19,12 +19,13 @@ namespace BattleSpiritsCrossover {
    var rows=tutorial?book?.lessons:book?.challenges;
    if(tutorial)ActionKey(p,"RULES",1340,106,223,()=>{Close();Guide();});
    Heading(p,tutorial?"CLUB PRACTICE   /   GUIDED DUELS":"BATTLE SUKI QUIZ   /   ONE TURN",800,105,808);
-   int n=0;
+   int n=0,cleared=0;
    foreach(var item in rows??Array.Empty<Challenge>()){
     if(item==null||!item.Valid(db))continue;
     int x=tutorial?800:315+485*(n/4),y=285+99*(n%4);
     if(n%4==0)MediaLabel(p,tutorial?"LEARN ON THE FIELD":new[]{"BASICS","COMBOS","LETHAL"}[n/4],x,194,420,45,Teal);
     bool done=Get("clear."+item.key)>0;
+    if(done)cleared++;
     int width=tutorial?1150:466;
     Label(p,(done?"CLEARED":"GOAL")+"   "+(n+1).ToString("00"),x,y-41,width,24,done?Teal:Sky,14,true);
     KeyButton(p,item.goal,x,y,width,54,()=>{
@@ -41,6 +42,12 @@ namespace BattleSpiritsCrossover {
     },done);
     if(++n==(tutorial?4:12))break;
    }
+   if(n>0){
+    Label(p,cleared+" / "+n+(tutorial?" PRACTICE":" QUIZZES"),227,97,274,36,White,17,true);
+    Tile(p,227,124,240,3,Border);
+    int filled=240*cleared/n;
+    if(filled>0)Tile(p,107+filled/2,124,filled,3,Teal);
+   }
    if(n==0)MediaLabel(p,"Restore Puzzle/CardEffect/Challenges.json",800,410,900,53,Red);
    Label(p,"FIRST CLEAR PER "+(tutorial?"LESSON":"QUIZ")+"    +300 G    /    ENOUGH FOR ONE BOOSTER PACK",800,679,1240,48,White,18,true);
    ActionKey(p,tutorial?"BATTLE SUKI QUIZ":"PRACTICE LESSONS",800,753,480,()=>LessonMenu(!tutorial));
@@ -54,9 +61,18 @@ namespace BattleSpiritsCrossover {
    if(restarting){
     var message=Tile(root,800,223,339,40,Footer);
     Label(message.transform,"FIELD RESET",170,20,328,34,Teal,17,true);
-    Destroy(message.gameObject,.65f);
+    message.name="Reset confirmation";
+    StartCoroutine(ResetFeedback(message.gameObject.AddComponent<CanvasGroup>()));
     PlayCue(ClubCue.Draw,.32f);
    }
+  }
+  System.Collections.IEnumerator ResetFeedback(CanvasGroup group){
+   group.blocksRaycasts=false;
+   for(float t=0;group&&t<.82f;t+=Time.unscaledDeltaTime){
+    group.alpha=Mathf.Clamp01((.82f-t)/.18f);
+    yield return null;
+   }
+   if(group)Destroy(group.gameObject);
   }
   string LessonHint(){
    var me=duel.me;
@@ -86,6 +102,23 @@ namespace BattleSpiritsCrossover {
   readonly System.Collections.Generic.HashSet<int> seen=new System.Collections.Generic.HashSet<int>();
   int peakDamage,mvp,bestPower;
   string bonus;
+  void RewardTally(UnityEngine.UI.Text label){
+   label.fontStyle=FontStyle.Bold;
+   if(!smoke)StartCoroutine(CountRewards(label,won,league&&enemy==5));
+  }
+  System.Collections.IEnumerator CountRewards(UnityEngine.UI.Text label,bool victory,bool champion){
+   // Presentation only. Finish already committed the winnings.
+   string final=label.text;
+   for(float t=0;label&&t<1;t+=Time.unscaledDeltaTime/.74f){
+    float progress=1-(1-t)*(1-t)*(1-t);
+    int xp=Mathf.FloorToInt(18*progress);
+    int credits=Mathf.FloorToInt((champion?800:200)*progress);
+    int coins=Mathf.FloorToInt((victory?3000:50)*progress);
+    label.text=(victory?(champion?"CHAMPION   ":"")+"+"+xp+" XP   +"+credits+" BC   ":"REGROUP    /    ")+"+"+coins+" GOLD";
+    yield return null;
+   }
+   if(label)label.text=final;
+  }
   void Recap(){
    Glass(root,1110,634,838,100);
    Label(root,"TURN "+duel.turn+"    /    BEST HIT "+peakDamage+" LIFE    /    MVP   "+(mvp<0?"-":db.cards[mvp].title),1110,611,808,48,White,17,true);

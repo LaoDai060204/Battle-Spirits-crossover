@@ -102,13 +102,69 @@ namespace BattleSpiritsCrossover {
    hover.OnPointerExit(pointer);
    if(warning.gameObject.activeSelf)throw new System.InvalidOperationException("Deck hint did not dismiss");
   }
+  void CheckDeckPreview(){
+   var pointer=new UnityEngine.EventSystems.PointerEventData(UnityEngine.EventSystems.EventSystem.current);
+   var tooltip=root.Find("Cost tooltip");
+   for(int cost=0;cost<=8;cost++){
+    var slot=root.Find("Cost slot "+cost).GetComponent<Pulse>();
+    slot.OnPointerEnter(pointer);
+    int total=Enumerable.Range(0,db.cards.Length).Where(i=>Mathf.Min(8,db.cards[i].cost)==cost).Sum(i=>decks[side][i]);
+    string expected="COST"+(cost==8?"8+":cost.ToString())+"/"+total+(total==1?"CARD":"CARDS");
+    if(!tooltip||!tooltip.gameObject.activeInHierarchy||
+       tooltip.Find("Cost summary").GetComponent<Text>().text.Replace(" ","")!=expected)
+     throw new System.InvalidOperationException("Cost tooltip mismatch at "+cost);
+    slot.OnPointerExit(pointer);
+    if(tooltip.gameObject.activeSelf)throw new System.InvalidOperationException("Cost tooltip did not close");
+   }
+   root.Find("DeckPrint/ArtMask").GetComponent<Button>().onClick.Invoke();
+   if(!modal||modal!=detailView)throw new System.InvalidOperationException("Preview did not open the inspector");
+   var panel=modal;
+   var picture=panel.Find("InspectorCardView/ArtMask/PrintedFace/Illustration");
+   CleanPicture(pick,false,out var restored);
+   if(!picture||!picture.GetComponent<RawImage>().texture||(restored&&!picture.GetComponent<RestoredZoom>()))
+    throw new System.InvalidOperationException("Missing inspector illustration or zoom loader");
+   panel.Find("Box").GetComponent<Button>().onClick.Invoke();
+   if(modal||detailView||panel.GetComponent<CanvasGroup>().blocksRaycasts)
+    throw new System.InvalidOperationException("Dismissed inspector still captures the mouse");
+  }
+  void CheckDuplicateRefund(){
+   int id=0,before=gold,owned=acquired[id];
+   try{
+    acquired[id]=3;
+    if(!GrantPackCard(id).Contains("+30 G")||gold!=before+30||acquired[id]!=3)
+     throw new System.InvalidOperationException("Duplicate did not refund 30 G at the copy cap");
+   }finally{acquired[id]=owned;Set("gold",before);}
+  }
+  void CheckPaymentGuard(Piece card){
+   var owner=duel.me;
+   int reserve=owner.reserve;
+   var unit=owner.field.Single();
+   int cores=unit.cores;
+   void Press(string label)=>modal.GetComponentsInChildren<Button>().Single(b=>b.name==label).onClick.Invoke();
+   if(!modal.Find("Soul confirmation")||modal.Find("Core loss warning"))
+    throw new System.InvalidOperationException("Practice did not start with a safe Soul proposal");
+   Press("+");
+   var warning=modal.Find("Core loss warning");
+   if(!warning||!warning.GetComponent<Text>().text.Contains("TO TRASH")||
+      !modal.Find("Core source 0").GetComponent<Text>().text.Contains("LAST CORE"))
+    throw new System.InvalidOperationException("Last core withdrawal did not warn of Spirit loss");
+   Press("-");
+   if(modal.Find("Core loss warning"))throw new System.InvalidOperationException("Stale depletion warning");
+   Press("CONFIRM");
+   if(!modal.Find("PAY WITH SOUL CORE")||!modal.Find("REVIEW"))
+    throw new System.InvalidOperationException("Suggested Soul payment skipped acknowledgment");
+   Press("REVIEW");
+   if(!modal.Find("Soul confirmation")||!owner.soul||owner.reserve!=reserve||owner.Prepared(card)||
+      unit.cores!=cores||!owner.field.Contains(unit)||!owner.hand.Contains(card))
+    throw new System.InvalidOperationException("Review staged or spent cores before authorization");
+  }
   void CheckOpening(){
    var initial=surface.rectTransform.localScale;
    var sequence=GateOpen();
    if(!sequence.MoveNext()||!busy)throw new System.InvalidOperationException("Gate did not start");
    var veil=fx.Find("Gate sequence");
    SkipAt(Vector2.zero);
-   if(skipScene||!veil)throw new System.InvalidOperationException("Invalid gate skip region");
+   if(skipScene||!veil||!veil.Find("Skip hint"))throw new System.InvalidOperationException("Invalid gate skip region or hint");
    SkipAt(new Vector2(800,450));
    if(!skipScene||sequence.MoveNext()||busy||skipScene||veil.gameObject.activeSelf||
       root.localScale!=Vector3.one||surface.rectTransform.localScale!=initial)
@@ -125,6 +181,14 @@ namespace BattleSpiritsCrossover {
    }
    BreakLife(true,true);
    if(duckUntil<=Time.unscaledTime)throw new System.InvalidOperationException("Life break did not duck music");
+   var projection=Cinema();
+   moveHint=SkipHint(projection);
+   Signature(0,new Vector2(800,450),false,.5f);
+   float recovery=duckUntil;
+   SkipCinematics();
+   if(movieLayer||projection.gameObject.activeSelf||moveHint||combatOverlays.Count!=0||
+      fragmentCount!=0||effects.HasShots||signatures.HasCues||duckUntil!=recovery)
+    throw new System.InvalidOperationException("Skip left effects active or disrupted audio recovery");
   }
   void SmokeStep(){
    if(smokeFailed||smokePassed)return;
@@ -150,6 +214,7 @@ namespace BattleSpiritsCrossover {
     case 1: ClickTest("EDIT DECK");break;
     case 2:
      CheckDeckSearch();
+     CheckDeckPreview();
      if(page!="Edit"||!CardImage(pick)||CardImage(pick)==Texture2D.whiteTexture){
       Debug.LogError("Deck art missing");return;
      }
@@ -219,7 +284,10 @@ namespace BattleSpiritsCrossover {
      CheckOpening();phase=51;frames=0;break;
     case 51:
      if(Time.unscaledTime<duckUntil+.65f)return;
-     if(duckMix>.001f){Debug.LogError("Life break mix failed to recover");return;}
+     if(!MixRecovered()){
+      if(Time.unscaledTime>duckUntil+2f)Debug.LogError("Life break mix failed to recover");
+      return;
+     }
      phase=5;frames=0;break;
     case 5:
      if(page=="Result"){
@@ -255,7 +323,7 @@ namespace BattleSpiritsCrossover {
     case 31:
      Close();Open("Main");phase=11;frames=0;break;
     case 11: ClickTest("CARD SHOP");break;
-    case 12: ClickTest("x1   /   300 G");break;
+    case 12: CheckDuplicateRefund();ClickTest("x1   /   300 G");break;
     case 13: ClickTest("TEAR OPEN");break;
     case 14: if(root.GetComponentsInChildren<Button>().Any(b=>b.name=="REVEAL ALL"))ClickTest("REVEAL ALL");break;
     case 15: ClickTest("DONE");break;
@@ -293,6 +361,7 @@ namespace BattleSpiritsCrossover {
       if(!modal||!modal.GetComponentsInChildren<Button>().Any(b=>b.name=="CONFIRM")){
        Debug.LogError("Practice payment missing "+exercise.key);return;
       }
+      if(exercise.key=="pay")CheckPaymentGuard(card);
       CancelPayment();Close();
      }
      Canvas.ForceUpdateCanvases();

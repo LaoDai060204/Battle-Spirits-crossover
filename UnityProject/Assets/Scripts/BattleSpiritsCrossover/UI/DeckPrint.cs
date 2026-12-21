@@ -34,6 +34,15 @@ namespace BattleSpiritsCrossover {
    view.name="ArtMask";
    LayoutFace(view,id,286,418,0,true);
    view.rectTransform.anchoredPosition+=Vector2.down*74;
+   // The separate rules box owns scrolling. Every point on the printed preview opens the inspector.
+   var embedded=Layer(view.transform,"PrintedFace/Effects");
+   embedded.raycastTarget=false;
+   var miniScroll=embedded.GetComponent<ScrollRect>();
+   if(miniScroll)miniScroll.enabled=false;
+   view.raycastTarget=true;
+   var inspect=view.gameObject.AddComponent<Button>();
+   inspect.transition=Selectable.Transition.None;
+   inspect.onClick.AddListener(()=>Inspect(id));
 
    Label(panel,"COST "+c.cost+"     /     REDUCE "+c.reduce,198,508,390,26,White,17,true);
    if(c.kind!="Magic"){

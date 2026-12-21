@@ -41,6 +41,8 @@ namespace BattleSpiritsCrossover {
    float k=Mathf.Min(art.rectTransform.rect.width/1038f,art.rectTransform.rect.height/1516f);
    plate.localScale=new Vector3(k,k,1);
    plate.SetAsFirstSibling();
+   // Other card prefabs already own a Prism above the art.
+   if(large&&art.transform.parent.name=="DeckPrint")FaceSheen(art.rectTransform,id);
    var picture=CleanPicture(id,!large,out _);
    float w=1038,h=picture?w*picture.height/picture.width:738;
    if(h>1516){w*=1516/h;h=1516;}

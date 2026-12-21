@@ -6,7 +6,7 @@ namespace BattleSpiritsCrossover {
   readonly Dictionary<DuelCue,AudioClip> effectSounds=new Dictionary<DuelCue,AudioClip>();
   readonly Dictionary<Piece,FieldMark> marks=new Dictionary<Piece,FieldMark>();
   readonly List<Piece> departed=new List<Piece>();
-  struct FieldMark {public Vector2 at;public bool mine;public int cores,boost,rotation;}
+  struct FieldMark {public Vector2 at;public bool mine;public int cores,boost,rotation,bp;}
   Piece aimed,guarding,highlight,deferredSummon;
   int myLife,theirLife;
   float lastEffectSound;
@@ -23,7 +23,7 @@ namespace BattleSpiritsCrossover {
   }
   // Cancel only the presentation. Keep field history and life counters intact.
   void SkipCinematics(){
-   coreSequence++;
+   coreSequence++;ClearCombatOverlays();
    StopCinema();
    effects.ClearAll();
    signatures.ResetLayer();
@@ -105,7 +105,10 @@ namespace BattleSpiritsCrossover {
     }
     else if(old.boost!=u.boost)
      Emit(DuelCue.Buff,at,u.cores<old.cores||u.boost<old.boost?Red:Teal);
-    marks[u]=new FieldMark{at=at,mine=mine,cores=u.cores,boost=u.boost,rotation=u.exhaustion*90};
+    marks[u]=new FieldMark{
+     at=at,mine=mine,cores=u.cores,boost=u.boost,rotation=u.exhaustion*90,
+     bp=u==duel.pending?duel.Power:u==duel.blocker?duel.Defense:(mine?duel.me:duel.bot).BP(u)
+    };
    }
    if(myLife>duel.me.life)BreakLife(true);
    if(theirLife>duel.bot.life)BreakLife(false);

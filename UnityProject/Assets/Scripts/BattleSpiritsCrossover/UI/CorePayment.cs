@@ -120,10 +120,12 @@ namespace BattleSpiritsCrossover {
     if(u.skill=="ritenia")bonus+="   /   MAX "+me.RiteniaLimit(u)+" BP";
     MediaLabel(p,"COST "+u.card.cost+" > "+fee+"    PLACE "+place+bonus,800,159,1240,48,White);
     Glass(p,800,213,1032,46);
-    Label(p,"RESERVE   "+Mathf.Clamp(remaining,0,regular)+" / "+regular+"   NORMAL",496,213,397,39,Teal,18,true);
+    bool safe=legal&&take.Sum()==0&&mode==SoulUse.Keep;
+    Tile(p,291,213,4,40,safe?Teal:legal?Border:Red);
+    Label(p,"RESERVE   "+Mathf.Clamp(remaining,0,regular)+" / "+regular+"   NORMAL",496,213,397,39,safe?Teal:White,18,true).name="Core budget";
     Label(p,"FIELD   "+take.Sum(),798,213,170,39,White,17,true);
-    string advice=remaining<0?"RETURN "+(-remaining)+" EXCESS":remaining>regular?"NEED "+(remaining-regular)+" MORE":!legal?"ADJUST SOUL":take.Sum()==0?"RESERVE FIRST":"FIELD PAYMENT";
-    Label(p,advice,1095,213,372,39,legal?Sky:Red,17,true);
+    string advice=remaining<0?"RETURN "+(-remaining)+" EXCESS":remaining>regular?"NEED "+(remaining-regular)+" MORE":!legal?"ADJUST SOUL":safe?"RESERVE ONLY":acknowledgeSoul?"REVIEW SOUL CORE":mode!=SoulUse.Keep?"SOUL SELECTED":"FIELD PAYMENT";
+    Label(p,advice,1095,213,372,39,!legal?Red:safe?Teal:mode==SoulUse.Keep?Sky:Gold,17,true);
     if(me.soul||me.soulHost!=null){
      string host=me.soul?"RESERVE":"FIELD #"+(me.field.IndexOf(me.soulHost)+1);
      Label(p,"SOUL   /   "+host,325,286,330,55,mode==SoulUse.Keep?White:Gold,18,true);
@@ -146,6 +148,7 @@ namespace BattleSpiritsCrossover {
      Mini(p,v.id,x,483,100);
      MediaLabel(p,"#"+(i+1)+"  "+v.card.title,x,581,320,54,White);
      var state=Label(p,"TAKE "+take[i]+" / "+available+(depleted?"   LAST CORE":""),x,630,316,44,depleted?Red:Teal,17,true);
+     state.name="Core source "+i;
      if(depleted)StartCoroutine(Blink(state));
      if(take[i]>0)ActionKey(p,"-",x-64,691,115,()=>{take[i]--;Draw(offset);});
      if(take[i]<available)ActionKey(p,"+",x+64,691,115,()=>{take[i]++;Draw(offset);});
@@ -155,9 +158,13 @@ namespace BattleSpiritsCrossover {
     var lost=Enumerable.Range(0,me.field.Count).Where(Depletes).Select(i=>"#"+(i+1)).ToArray();
     string soul=mode==SoulUse.Keep?"KEEP SOUL":mode==SoulUse.Pay?"PAY WITH SOUL CORE":"PLACE SOUL CORE";
     if(lost.Length>0){
-     var warning=Label(p,"TO TRASH   "+string.Join(", ",lost)+"    /    "+soul,766,844,1134,43,Red,17,true);
+     Tile(p,763,844,1110,43,Footer);
+     Tile(p,211,844,4,43,Red);
+     var warning=Label(p,"TO TRASH   "+string.Join(", ",lost)+"    /    "+soul,766,844,1092,43,Red,17,true);
+     warning.name="Core loss warning";
      StartCoroutine(Blink(warning));
-    }else if(mode!=SoulUse.Keep)Label(p,soul,800,844,740,43,Gold,17,true);
+    }else if(mode!=SoulUse.Keep)Label(p,(acknowledgeSoul?"REVIEW   /   ":"")+soul,800,844,740,43,Gold,17,true);
+    if(acknowledgeSoul&&legal)Label(p,"SOUL CONFIRMATION REQUIRED",800,732,540,26,Gold,15,true).name="Soul confirmation";
     if(legal)ActionKey(p,"CONFIRM",800,777,390,()=>{
      if(acknowledgeSoul){
       acknowledgeSoul=false;

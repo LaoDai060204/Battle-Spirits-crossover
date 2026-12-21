@@ -1,6 +1,19 @@
 using UnityEngine;
 using UnityEngine.UI;
 namespace BattleSpiritsCrossover {
+ // Shade actual glyph vertices so the emblem stays crisp at the Canvas resolution.
+ internal sealed class SilverHeading:BaseMeshEffect {
+  public override void ModifyMesh(VertexHelper mesh){
+   if(!IsActive())return;
+   var vertex=UIVertex.simpleVert;
+   for(int i=0;i<mesh.currentVertCount;i++){
+    mesh.PopulateUIVertex(ref vertex,i);
+    var tint=Color.Lerp(new Color32(160,199,220,255),Color.white,Mathf.Clamp01(.53f+vertex.position.y/57f));
+    tint.a=vertex.color.a/255f;vertex.color=tint;
+    mesh.SetUIVertex(vertex,i);
+   }
+  }
+ }
  public sealed partial class Arena {
   Texture2D glassSky;
   void Glass(Transform parent,int x,int y,int width,int height){
@@ -37,21 +50,21 @@ namespace BattleSpiritsCrossover {
    Tile(root,800,27,1600,54,Ink);
    Tile(root,800,53,1600,1,Border);
    var banner=ThemeColor(Mathf.Clamp(Look("banner",5),0,11));
-   Tile(root,11,27,6,52,banner);
-   Tile(root,58,50,68,2,banner);
-   Tile(root,58,26,68,45,White,actors[avatar]).uvRect=new Rect(.285f,.67f,.43f,.29f);
+   Tile(root,10,27,5,50,banner);
+   Tile(root,60,50,70,2,banner);
+   Tile(root,60,26,70,46,White,actors[avatar]).uvRect=new Rect(.285f,.67f,.43f,.29f);
    Label(root,names[avatar],165,27,130,40,White,19,true);
-   Tile(root,265,27,58,34,Border,plate);
-   Tile(root,265,27,56,32,Footer,plate);
+   Tile(root,265,27,60,36,Border,plate);
+   Tile(root,265,27,58,34,Footer,plate);
    Label(root,"D"+System.Math.Max(1,5-Get("xp")/100),265,27,54,32,Teal,18,true);
    string Count(int n)=>n.ToString("N0",System.Globalization.CultureInfo.InvariantCulture);
    int right=page=="Main"||page=="Result"?1580:1390;
-   Emblem(right-345,26,"B","Battle credits",Sky);
+   Emblem(right-345,27,"B","Battle credits",Sky);
    Label(root,Count(bc)+" BC",right-262,27,130,36,White,17,true);
-   Tile(root,right-186,26,1,24,Border);
-   Emblem(right-152,26,"G","Gold",White);
+   Tile(root,right-185,27,1,26,Border);
+   Emblem(right-150,27,"G","Gold",White);
    Label(root,Count(gold)+" G",right-68,27,136,36,White,17,true);
-   if(page!="Main"&&page!="Result")KeyButton(root,"BACK",1502,26,152,36,Back);
+   if(page!="Main"&&page!="Result")KeyButton(root,"BACK",1500,27,150,36,Back);
   }
  }
 }

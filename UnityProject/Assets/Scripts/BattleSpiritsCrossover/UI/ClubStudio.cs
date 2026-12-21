@@ -80,6 +80,14 @@ namespace BattleSpiritsCrossover {
    }
   }
   void Notice(string message){MediaLabel(Panel(),message,800,421,1200,130,Gold);}
+  // Credit the whole pack before animating so early dismissal cannot lose a refund.
+  string GrantPackCard(int id){
+   string badge=Grant(id,"Pack");
+   int past=Get("foil"+id);
+   Set("foil"+id,past+1);
+   if(badge=="+30 G")return past==0?"NEW FOIL   /   +30 G":"EXTRA   +30 G";
+   return past>0?badge:badge=="NEW"?"NEW FOIL":"NEW FOIL   /   "+badge;
+  }
   void BuyPacks(int count,bool reward=false){
    if(!reward&&gold<PackRules.Price*count){Notice("Insufficient gold");return;}
    int pity=Get("pity");
@@ -87,13 +95,7 @@ namespace BattleSpiritsCrossover {
    if(cards.Length==0){Notice("Check pack data");return;}
    if(reward)Set("bonusPacks",Get("bonusPacks")-1);else Set("gold",gold-PackRules.Price*count);
    var draws=new List<(int id,string badge)>();
-   foreach(int id in cards){
-    string label=Grant(id,"Pack");
-    int past=Get("foil"+id);
-    if(label=="+30 G")label="EXTRA   +30 G";
-    draws.Add((id,past>0?label:label=="NEW"?"NEW FOIL":"NEW FOIL   /   "+label));
-    Set("foil"+id,past+1);
-   }
+   foreach(int id in cards)draws.Add((id,GrantPackCard(id)));
    Set("pity",pity);Refresh();
    void Show(int index,bool opened){
     Close();var p=Panel();
@@ -122,7 +124,8 @@ namespace BattleSpiritsCrossover {
      var back=Tile(p,x,427,234,340,White,skins);
      if(rareCard){
       var edge=back.gameObject.AddComponent<Outline>();
-      edge.effectColor=Gold;edge.effectDistance=new Vector2(4,4);
+      edge.effectDistance=new Vector2(2,2);
+      StartCoroutine(RareEdge(p,back,edge,i));
      }back.uvRect=UV(skins,423,286,326,469);
      void Flip(){
       if(!back||!back.enabled)return;
@@ -136,9 +139,17 @@ namespace BattleSpiritsCrossover {
       }
       var front=Mini(p,row.id,x,427,234);
       StartCoroutine(FlipIn(front));
+      if(rareCard)StartCoroutine(RareBurst(p,x));
       Glass(p,x,647,248,68);
       Label(p,rareCard?"X-RARE":db.cards[row.id].kind.ToUpperInvariant(),x,632,238,27,rareCard?Gold:Sky,14,true);
-      Label(p,row.badge,x,661,238,30,row.badge.StartsWith("NEW")?Teal:White,17,true);
+      bool refund=row.badge.Contains("+30 G");
+      string caption=refund&&row.badge.StartsWith("NEW")?"NEW FOIL":"";
+      Tile(p,x,661,227,26,Footer);
+      if(caption!=""){
+       Label(p,caption,x-49,661,119,25,Teal,15,true);
+       Tile(p,x+13,661,1,17,Border);
+       Label(p,"+30 G",x+62,661,96,25,White,16,true);
+      }else Label(p,row.badge,x,661,224,26,row.badge.StartsWith("NEW")?Teal:White,16,true);
      }
      flips.Add(Flip);
      back.raycastTarget=true;
@@ -149,6 +160,25 @@ namespace BattleSpiritsCrossover {
     ActionKey(p,index+1<count?"NEXT PACK":"DONE",1005,749,343,()=>{if(index+1<count)Show(index+1,false);else Close();});
    }
    Show(0,false);
+  }
+  IEnumerator RareEdge(RectTransform panel,RawImage back,Outline edge,int slot){
+   while(panel&&panel==modal&&back&&back.enabled){
+    Color hue=Gold;
+    hue.a=.52f+.21f*Mathf.Sin(Time.unscaledTime*3+slot);
+    edge.effectColor=hue;
+    yield return null;
+   }
+  }
+  IEnumerator RareBurst(RectTransform panel,int x){
+   var pulse=Tile(panel,x,427,261,374,Color.clear,glow);
+   for(float t=0;t<1&&pulse&&panel==modal;t+=Time.unscaledDeltaTime/.36f){
+    float intensity=t<.32f?t/.32f:1-(t-.32f)/.68f;
+    Color hue=Gold;hue.a=.78f*intensity*intensity;
+    pulse.color=hue;
+    pulse.rectTransform.localScale=Vector3.one*(1+t*.34f);
+    yield return null;
+   }
+   if(pulse)Destroy(pulse.gameObject);
   }
   IEnumerator PackHint(RectTransform panel,RawImage halo){
    var hue=halo.color;

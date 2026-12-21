@@ -17,6 +17,7 @@ namespace BattleSpiritsCrossover {
      relayLead=side;relayPartner=partner;enemy=4;Close();Launch(false,true,false,1);
     });
    }
+   Label(p,Mathf.Clamp(Get("stage"),0,6)+" / 6 LEAGUE    ·    FINAL ROUND",800,774,880,38,Sky,17,true);
    Label(p,"WIN BOTH    /    +3,000 G    +800 BC    +1 PACK    +18 XP",800,706,1072,44,Teal,19,true);
   }
   void SleeveIcon(Transform p,int x,int y,int width,int index){
@@ -43,6 +44,7 @@ namespace BattleSpiritsCrossover {
     }
     Tile(p,630,380,3,340,Teal);
    }
+   Label(p,Mathf.Clamp(Get("chapter"),0,3)+" / 3 CHAPTERS",1050,184,490,34,Teal,16,true);
    Heading(p,new[]{"01   /   SHOP BATTLE","02   /   CLUB QUALIFIER","03   /   CROSS GRAND PRIX"}[chapter],1050,131,636);
   }
   static string HelpFor(string label){

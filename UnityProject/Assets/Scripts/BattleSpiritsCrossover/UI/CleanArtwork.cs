@@ -82,6 +82,7 @@ namespace BattleSpiritsCrossover {
    overlay.sizeDelta=new Vector2(image.width*scale,image.height*scale);
    overlay.anchoredPosition=tile?Vector2.down*(size.y*.035f):Vector2.zero;
    if(highResolution){
+    FaceSheen(overlay,id);
     view.raycastTarget=true;
     PrintReader.Attach(rect,overlay);
    }

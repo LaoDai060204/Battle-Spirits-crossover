@@ -15,6 +15,7 @@ namespace BattleSpiritsCrossover {
   readonly DuelEffectProfile[] profiles=new DuelEffectProfile[12];
   int cursor,lastTick;
   bool activeShots;
+  internal bool HasShots=>activeShots;
   public bool light;
   public void Configure(DuelEffectLibrary data){
    raycastTarget=false;
@@ -36,7 +37,7 @@ namespace BattleSpiritsCrossover {
    cursor=(index+1)%Capacity;activeShots=true;SetVerticesDirty();
   }
   public void ClearAll(){
-   System.Array.Clear(pool,0,pool.Length);activeShots=false;cursor=0;SetVerticesDirty();
+   System.Array.Clear(pool,0,pool.Length);activeShots=false;cursor=0;lastTick=-1;SetVerticesDirty();
   }
   void Update(){
    if(!activeShots)return;
