@@ -119,6 +119,8 @@ namespace BattleSpiritsCrossover {
     int y=274+39*i;
     var tint=i==current?Gold:i<current?new Color(1,1,1,.35f):White;
     Label(root,sequence[i],1518,y,132,34,tint,15,i==current);
+    if(i<current)Tile(root,1456,y,5,5,new Color(1,1,1,.35f));
+    if(i==current)Tile(root,1456,y,8,8,Gold).rectTransform.localRotation=Quaternion.Euler(0,0,45);
     if(i==current)Tile(root,1447,y,3,29,Gold);
    }
   }

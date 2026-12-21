@@ -5,11 +5,11 @@ namespace BattleSpiritsCrossover {
  public sealed class MetalButton:BaseMeshEffect {
   public bool major;
   public Color trim=new Color32(65,90,111,255);
-  [System.NonSerialized] public bool accent,header,search;
+  [System.NonSerialized] public bool accent,header;
   [System.NonSerialized] public Text caption;
   [System.NonSerialized] public float focus,sweep,pressure;
   void Caption(){
-   if(caption)caption.color=search||major&&accent?new Color32(11,18,32,255):Color.white;
+   if(caption)caption.color=major&&accent?new Color32(11,18,32,255):Color.white;
   }
   public void Mark(bool selected){
    accent=selected;Caption();graphic.SetVerticesDirty();
@@ -33,7 +33,7 @@ namespace BattleSpiritsCrossover {
    }
    Color gold=new Color32(255,212,59,255),green=new Color32(45,212,191,255);
    Color glass=new Color32(15,26,43,major?(byte)217:(byte)230);
-   Color inside=Color.Lerp(glass,new Color(.14f,.22f,.32f),focus);
+   Color inside=Color.Lerp(glass,new Color(.16f,.20f,.27f,glass.a),focus);
    bool selected=major?accent:focus>.05f;
    float b=selected?2.4f:1;
    float end=w-skew;
@@ -42,10 +42,9 @@ namespace BattleSpiritsCrossover {
     Fill(3,0,end-3,h-2,glass,glass);
     return;
    }
-   Color edge=selected?gold:trim;
+   Color edge=major&&accent?gold:Color.Lerp(trim,gold,focus);
    Fill(0,0,end,b,edge,edge);Fill(0,h-b,end,h,edge,edge);
    Fill(0,b,b,h-b,edge,edge);Fill(end-b,b,end,h-b,edge,edge);
-   if(search)inside=new Color32(226,232,240,249);
    Fill(b,b,end-b,h-b,major&&accent?gold:inside,major&&accent?new Color(1,.59f,.19f):inside);
    Fill(b,b,end-b,b+1,new Color(1,1,1,.06f),new Color(1,1,1,.06f));
    if(major)Fill(b,b,b+3.33f,h-b,accent?Color.white:green,accent?Color.white:green);

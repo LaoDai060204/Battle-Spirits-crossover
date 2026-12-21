@@ -20,7 +20,7 @@ namespace BattleSpiritsCrossover {
    int id=(int)cue;
    float now=Time.unscaledTime;
    if(!preview&&now<readyAt[id])return;
-   readyAt[id]=now+(cue==ClubCue.Hover?.075f:.035f);
+   readyAt[id]=now+(cue==ClubCue.Hover?.05f:.035f);
    var clip=bank[id];
    if(!clip){
     switch(cue){

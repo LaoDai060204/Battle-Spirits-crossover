@@ -111,6 +111,13 @@ namespace BattleSpiritsCrossover {
     number.anchorMin=number.anchorMax=number.pivot=new Vector2(1,0);
     number.sizeDelta=new Vector2(size*2.25f,size*1.35f);
     number.anchoredPosition=new Vector2(-2,2);
+    var badge=Layer(r,"CountBadge");
+    badge.gameObject.SetActive(true);
+    BindImage(badge,Texture2D.whiteTexture,new Color(0,0,0,.55f));
+    var backing=badge.rectTransform;
+    backing.anchorMin=backing.anchorMax=backing.pivot=new Vector2(1,0);
+    backing.sizeDelta=number.sizeDelta;backing.anchoredPosition=number.anchoredPosition;
+    backing.SetAsLastSibling();
     Letter(r,"Count","×"+count.ToString("00"),size,count==0?Red:White,true,false,true);
     var legacy=number.GetComponent<Text>();
     if(legacy){

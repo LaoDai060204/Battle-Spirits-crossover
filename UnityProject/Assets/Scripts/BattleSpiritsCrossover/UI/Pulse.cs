@@ -6,7 +6,7 @@ namespace BattleSpiritsCrossover {
   public System.Action right,leave;
   public System.Action<int> wheel;
   public void OnPointerClick(PointerEventData e){if(e.button==PointerEventData.InputButton.Right)right?.Invoke();}
-  public void OnScroll(PointerEventData e){if(wheel!=null)wheel(e.scrollDelta.y>0?-1:1);else if(transform.parent)ExecuteEvents.ExecuteHierarchy(transform.parent.gameObject,e,ExecuteEvents.scrollHandler);}
+  public void OnScroll(PointerEventData e){if(e.scrollDelta.y==0)return;if(wheel!=null)wheel(e.scrollDelta.y>0?-1:1);else if(transform.parent)ExecuteEvents.ExecuteHierarchy(transform.parent.gameObject,e,ExecuteEvents.scrollHandler);}
   public bool hover,down,card,liftHand;
   float lifted;
   public Graphic rim;
@@ -31,7 +31,7 @@ namespace BattleSpiritsCrossover {
   void Update(){
    if(!settling||!rim)return;
    float dt=Mathf.Min(.06f,Time.unscaledDeltaTime);
-   heat=Mathf.MoveTowards(heat,hover?1:0,dt*7);
+   heat=Mathf.MoveTowards(heat,hover?1:0,dt*12.5f);
    compression=Mathf.MoveTowards(compression,down?1:0,dt*13);
    travel=Mathf.Min(1,travel+dt*2.4f);
    release=Mathf.Max(0,release-dt*3.6f);
@@ -43,7 +43,7 @@ namespace BattleSpiritsCrossover {
     rect.anchoredPosition+=Vector2.up*(y-lifted);lifted=y;
    }
    if(metal)metal.Paint(heat,travel,compression);
-   else rim.color=Color.Lerp(Color.Lerp(idle,new Color(1,.83f,.15f),heat),Color.white,compression);
+   else rim.color=Color.Lerp(Color.Lerp(idle,new Color32(255,212,59,255),heat),Color.white,compression);
    settling=release>0||travel<1||heat!=(hover?1:0)||compression!=(down?1:0);
   }
  }

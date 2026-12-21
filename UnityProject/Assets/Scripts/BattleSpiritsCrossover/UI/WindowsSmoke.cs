@@ -32,6 +32,54 @@ namespace BattleSpiritsCrossover {
    Debug.Log("SMOKE click "+label);
    button.onClick.Invoke();frames=0;phase++;
   }
+  void CheckDeckSearch(){
+   var field=searchField;
+   var originalDeck=decks[side].ToArray();
+   var originalBand=root.GetComponentsInChildren<Pulse>().Single(p=>p.name=="Active Deck");
+   Button[] PoolButtons()=>root.GetComponentsInChildren<Button>().Where(b=>b.name.StartsWith("Library ")).ToArray();
+   if(!field||PoolButtons().Length!=8)throw new System.InvalidOperationException("Deck search not ready");
+   var scroller=root.GetComponentsInChildren<Pulse>().Single(p=>p.name=="Card Pool");
+   var wheel=new UnityEngine.EventSystems.PointerEventData(UnityEngine.EventSystems.EventSystem.current);
+   wheel.scrollDelta=new Vector2(0,-1);
+   scroller.OnScroll(wheel);
+   if(shelfPage!=1||deskPage!=0)throw new System.InvalidOperationException("Pool scroll leaked to deck");
+   var sample=db.cards[0];
+   field.text=sample.code.ToLowerInvariant();
+   if(field!=searchField||shelfPage!=0||PoolButtons().Single().name!="Library "+sample.code)
+    throw new System.InvalidOperationException("Live card ID lookup failed");
+   field.text=sample.title;
+   if(!PoolButtons().Any(b=>b.name=="Library "+sample.code))throw new System.InvalidOperationException("Name search failed");
+   if(!string.IsNullOrEmpty(sample.clubText)){
+    field.text=sample.clubText.Substring(0,System.Math.Min(60,sample.clubText.Length));
+    if(!PoolButtons().Any(b=>b.name=="Library "+sample.code))throw new System.InvalidOperationException("Effect search failed");
+   }
+   field.text="__no_such_card__";
+   if(PoolButtons().Length!=0)throw new System.InvalidOperationException("Empty search yielded cards");
+   field.transform.Find("Clear search").GetComponent<Button>().onClick.Invoke();
+   if(PoolButtons().Length!=8||field.text!=""||!originalBand.isActiveAndEnabled||!originalDeck.SequenceEqual(decks[side]))
+    throw new System.InvalidOperationException("Clearing search changed deck or lost results");
+   root.GetComponentsInChildren<Button>().Single(b=>b.name=="FILTER").onClick.Invoke();
+   filterPopup.Find("Filter 0").GetComponent<Button>().onClick.Invoke();
+   filterPopup.GetComponent<Button>().onClick.Invoke();
+   if(filterPopup||shade!=4)throw new System.InvalidOperationException("Dismissed filter changed card pool");
+   void ApplyFilter(string key){
+    root.GetComponentsInChildren<Button>().Single(b=>b.name=="FILTER").onClick.Invoke();
+    filterPopup.Find(key).GetComponent<Button>().onClick.Invoke();
+    filterPopup.Find("APPLY").GetComponent<Button>().onClick.Invoke();
+   }
+   ApplyFilter("Filter 0");
+   if(filterPopup||shade!=0||PoolButtons().Length==0||PoolButtons().Any(b=>!db.cards.Any(c=>c.side==0&&b.name=="Library "+c.code)))
+    throw new System.InvalidOperationException("Color filter not applied");
+   ApplyFilter("RESET");
+   if(shade!=4||PoolButtons().Length!=8)throw new System.InvalidOperationException("Filter reset failed");
+   if(originalDeck.Count(n=>n>0)>9){
+    originalBand.OnScroll(wheel);
+    if(deskPage!=1||shelfPage!=0)throw new System.InvalidOperationException("Deck scroll leaked to pool");
+    wheel.scrollDelta=new Vector2(0,1);
+    root.GetComponentsInChildren<Pulse>().Single(p=>p.name=="Active Deck").OnScroll(wheel);
+    if(deskPage!=0)throw new System.InvalidOperationException("Deck scroll did not return");
+   }
+  }
   void SmokeStep(){
    if(smokeFailed||smokePassed)return;
    if(reportedPhase!=phase){
@@ -55,6 +103,7 @@ namespace BattleSpiritsCrossover {
      ClickTest("DECK BUILDER");break;
     case 1: ClickTest("EDIT DECK");break;
     case 2:
+     CheckDeckSearch();
      if(page!="Edit"||!CardImage(pick)||CardImage(pick)==Texture2D.whiteTexture){
       Debug.LogError("Deck art missing");return;
      }
