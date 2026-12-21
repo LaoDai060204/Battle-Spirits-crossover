@@ -57,6 +57,9 @@ namespace BattleSpiritsCrossover {
     caption.rectTransform.offsetMin=caption.rectTransform.offsetMax=Vector2.zero;
     caption.resizeTextForBestFit=false;caption.fontSize=24;caption.alignment=TextAnchor.MiddleCenter;
     button.GetComponent<Button>().interactable=enabled;
+    // A secondary click here must never discard the unsaved deck via Arena.Back.
+    var pulse=button.GetComponent<Pulse>();
+    if(pulse)pulse.right=()=>{if(!busy&&!modal&&!transitioning)Inspect(id);};
     if(!enabled){
      var fade=button.gameObject.AddComponent<CanvasGroup>();
      fade.alpha=.36f;

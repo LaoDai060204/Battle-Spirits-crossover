@@ -100,6 +100,8 @@ public sealed partial class Arena {
    picture.gameObject.AddComponent<RestoredZoom>().Open(c.code);
   void ZoomArt(){
    var m=DetailPanel();Art(m,id,U("Inspect/Art__2"),true);
+   var reader=m.GetComponentInChildren<PrintReader>();
+   if(reader)reader.SetCaption(Label(m,"",293,842,548,42,White,15));
    Btn("DETAILS",U("Inspect/Btn_DETAILS"),()=>Inspect(id),true,m);
   }
   void Flip(){
@@ -108,12 +110,13 @@ public sealed partial class Arena {
    Btn("FRONT",U("Inspect/Btn_FRONT"),()=>Inspect(id),false,m);
   }
   if(battle){
-   Label(p,"WHEEL   ZOOM      /      DRAG   PAN",x,789,510,33,White,15);
+   card.GetComponent<PrintReader>().SetCaption(Label(p,"",x,789,510,33,White,15));
    KeyButton(p,"VIEW ORIGINAL PRINT",150,844,238,52,()=>ReadPrint(id));
    KeyButton(p,"ZOOM ART",352,844,148,52,ZoomArt);
    KeyButton(p,"FLIP",489,844,105,52,Flip);
    return;
   }
+  card.GetComponent<PrintReader>().SetCaption(Label(p,"",x,785,510,28,White,15));
   var backdrop=Tile(p,1122,404,836,766,Ink);
   backdrop.raycastTarget=true;
   Btn("VIEW ORIGINAL PRINT",U("Inspect/Btn_READ_CARD_11"),()=>ReadPrint(id),true,p);

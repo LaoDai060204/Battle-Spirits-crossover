@@ -30,6 +30,29 @@ namespace BattleSpiritsCrossover {
    BindImage(img,tex?tex:Texture2D.whiteTexture,color);
    return img;
   }
+  // One shared bevel for all ranks. The core number stays inside the hexagonal socket.
+  Texture2D rankEnamel;
+  Texture2D RankEnamel(){
+   if(rankEnamel)return rankEnamel;
+   rankEnamel=Paint(282,110,(u,v)=>{
+    float x=u*141,y=Mathf.Abs(v-.5f)*55;
+    float edge=Mathf.Min(Mathf.Min(x-.56f*y,141-x),27.5f-y);
+    if(edge<0)return Color.clear;
+    float socket=Mathf.Abs(x-30)+.56f*y;
+    float shine=Mathf.Clamp01(1-Mathf.Abs(v-.82f)*7);
+    float value=socket<29?.36f+.25f*v:.68f+.25f*v;
+    value+=shine*.23f;
+    return new Color(value,value,value,1);
+   });
+   return rankEnamel;
+  }
+  static string PrintedRules(string text){
+   // New paragraphs for independent triggers, preserving the actual catalog wording.
+   text=Regex.Replace(text,@"(?<=\.) +(?=Lv[123]\b|Flash:|Main:|Attack:|Block:)","\n");
+   string rich=Emphasize(text);
+   return Regex.Replace(rich,@"(?i)\b(Summon|Attack|Block|Destruction|Deploy|Main|When Summoned|When Attacking)(?=:|, once per turn)",
+    "<color=#83DEFF><b>$1</b></color>");
+  }
   // Rebind this subtree in place, including when a carousel slot changes card.
   void PrintLayout(RawImage art,int id,bool large){
    var c=db.cards[id];var info=StyleFor(c);
@@ -64,34 +87,44 @@ namespace BattleSpiritsCrossover {
    Fill("Veil",new Color(.015f,.015f,.05f,.58f),40,853,958,594);
    Fill("Inlay",ink,0,0,1038,1516,PrintPart("Inlay"));
    Fill("Filigree",White,0,0,1038,1516,PrintPart("Filigree"));
-   Fill("CostStone",ink,42,43,111,111,gem);
-   TypeLine("CostValue",c.cost.ToString(),30,34,134,123,c.cost>9?70:92,White);
+   Fill("CostStone",Color.Lerp(ink,Color.black,.34f),42,43,111,111,gem);
+   TypeLine("CostValue",c.cost.ToString(),30,34,134,123,c.cost>9?70:99,White);
    for(int j=0;j<4;j++){
     int y=100+(2*j-c.reduce+1)*22;
     int x=183-Mathf.RoundToInt((y-100)*(y-100)*.004f);
-    var pip=PrintImage(plate,"Reduction"+j,gem,Suit(c),x-20,y-20,40,40);
+    var bezel=PrintImage(plate,"Socket"+j,gem,metal,x-22,y-22,44,44);
+    bezel.gameObject.SetActive(j<c.reduce);
+    var pip=PrintImage(plate,"Reduction"+j,gem,Suit(c),x-18,y-18,36,36);
     pip.gameObject.SetActive(j<c.reduce);
    }
    TypeLine("TypeFlag",c.kind.ToUpperInvariant(),-26,284,170,60,34,White);
    plate.Find("TypeFlag").localRotation=Quaternion.Euler(0,0,-90);
    TypeLine("Lineage",info.family,348,734,342,46,Mathf.Clamp(550/Mathf.Max(1,info.family.Length),16,27),White);
-   TypeLine("Title",c.title,65,783,908,78,54,White);
+   TypeLine("Title",c.title,65,781,908,82,56,White);
    for(int i=0;i<3;i++){
     var row=PrintSlot(plate,"Level"+i,70,887+i*151,146,142);
     bool show=c.kind!="Magic"&&(i<2||c.HasLv3);
     row.gameObject.SetActive(show);if(!show)continue;
     int core=i==0?c.Minimum:i==1?c.level:c.lv3Cores;
     int bp=i==0?c.bp:i==1?c.high:c.lv3BP;
-    PrintImage(row,"Trim",null,metal,0,0,141,55);
-    PrintImage(row,"Chip",null,i==0?new Color(.01f,.42f,.79f):i==1?new Color(.94f,.32f,.02f):suits[1],4,4,133,47);
-    PrintSlot(row,"Level",0,0,141,55);
-    Letter(row,"Level",core+"  Lv"+(i+1),33,White,true,false,true);
+    var enamel=RankEnamel();
+    PrintImage(row,"Trim",enamel,metal,-3,-3,147,61);
+    PrintImage(row,"Chip",enamel,i==0?new Color(.01f,.42f,.79f):i==1?new Color(.94f,.32f,.02f):suits[1],1,1,139,53);
+    PrintSlot(row,"Cores",7,0,46,55);
+    Letter(row,"Cores",core.ToString(),core>=10?28:39,White,true,false,true);
+    PrintSlot(row,"Level",57,0,82,55);
+    Letter(row,"Level","Lv"+(i+1),34,White,true,false,true);
     PrintSlot(row,"Power",-8,51,157,69);
-    Letter(row,"Power",bp>0?bp.ToString():"",bp>=10000?45:53,White,true,false,true);
+    Letter(row,"Power",bp>0?bp.ToString():"",bp>=10000?46:56,White,true,false,true);
    }
    Fill("Symbol",Suit(c),858,1310,100,100,gem);
    TypeLine("SymbolText",c.exSymbol?"EX":"",859,1310,98,100,33,White);
-   TypeLine("Serial",info.rarity+"    "+c.code,546,1436,442,47,31,White);
+   var grade=info.rarity=="X"?Gold:info.rarity=="M"?new Color(.87f,.72f,1):
+    info.rarity=="R"?Sky:White;
+   Fill("GradePlate",grade,702,1445,48,33);
+   PrintSlot(plate,"Grade",700,1441,52,40);
+   Letter(plate,"Grade",info.rarity,29,Paper,true);
+   TypeLine("Serial",c.code,755,1437,229,47,30,White);
    TypeLine("Finish",Get("foil"+id)>0?"FOIL":"",90,1380,140,50,30,Gold);
    int left=c.kind=="Magic"?83:232;
    var window=PrintImage(plate,"Effects",null,Color.clear,left,885,963-left,420);
@@ -99,11 +132,14 @@ namespace BattleSpiritsCrossover {
    window.raycastTarget=false;
    var body=PrintSlot(box,"Body",0,0,963-left,420);
    body.pivot=new Vector2(0,1);body.anchoredPosition=Vector2.zero;
-   var rules=Regex.Replace(Emphasize(EffectCopy(c)),@"(?i)\b(Summon|Attack|Block|Main|When Summoned|When Attacking):","<color=#83DEFF><b>$1:</b></color>");
+   var rules=PrintedRules(EffectCopy(c));
    float used=0;
-   for(int font=large?40:34;font>=16;font-=2){
+   // The static DeckPrint cannot scroll, so fit its body just like the rail cards.
+   bool reader=large&&art.transform.parent.name!="DeckPrint";
+   int minFont=reader?34:16;
+   for(int font=large?40:34;font>=minFont;font-=2){
     used=Letter(box,"Body",rules,font,White,true,true,true);
-    if(used<=412||large)break;
+    if(used<=412)break;
    }
    if(large){
     window.raycastTarget=used>412;

@@ -75,7 +75,7 @@ namespace BattleSpiritsCrossover {
    if(theme==id && detail==q && inDuel==battle)return;
    detail=q; theme=id; inDuel=battle;
    Color tone=ThemeColor(id),rim=ThemeColor((id+5)%Palette.Length);
-   motes.Configure(rim,q,battle);
+   motes.Configure(battle?Color.Lerp(rim,new Color32(102,241,233,255),.75f):rim,q,battle);
    if(!battle){tension=0;edgeShade.enabled=false;}
    bloom.rectTransform.anchoredPosition=new Vector2(battle?800:470,-450);
    bloom.color=new Color(tone.r,tone.g,tone.b,battle?.048f:.18f);
@@ -84,6 +84,8 @@ namespace BattleSpiritsCrossover {
    fallback.color=surface.color;
    bloom.enabled=q>0;
    if(q>0)breathing.Play(breath.name);
+   // Leaving STATIC must restart sample ticks even on the fallback path.
+   nextDraw=0;
    if(!backgroundMaterial)return;
    int w=q==2?1280:q==1?800:960;
    if(!backgroundFrame || backgroundFrame.width!=w){
@@ -97,7 +99,6 @@ namespace BattleSpiritsCrossover {
    backgroundMaterial.SetFloat("_Field",battle?1:0);
    backgroundMaterial.SetColor("_Tone",tone);
    backgroundMaterial.SetColor("_Rim",Get("style0")==1?Gold:rim);
-   nextDraw=0;
    TickPlaymat();
   }
 

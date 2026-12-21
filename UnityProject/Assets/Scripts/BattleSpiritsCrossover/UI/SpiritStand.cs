@@ -12,8 +12,14 @@ namespace BattleSpiritsCrossover {
   public SpiritRelief relief;
   int lastLight=-1;
   Vector2 home;
+  Graphic contactShadow;
+  Color shadowTint;
   float emphasis;
-  void Start(){home=figure.anchoredPosition;}
+  void Start(){
+   home=figure.anchoredPosition;
+   contactShadow=shadow.GetComponent<Graphic>();
+   if(contactShadow)shadowTint=contactShadow.color;
+  }
   void LateUpdate(){
    float time=Time.unscaledTime;
    float t=Mathf.Clamp01((time-rise)*2.6f);
@@ -23,12 +29,22 @@ namespace BattleSpiritsCrossover {
    figure.anchoredPosition=home+new Vector2(Mathf.Sin(time+phase)*1.65f,bob+emphasis*6-32*(1-lift));
    figure.localScale=Vector3.one*(.65f+.35f*lift+.06f*emphasis);
    int frame=(int)(time*20);
-   if(relief&&lastLight!=frame){
+   bool sampleLight=lastLight!=frame;
+   if(relief&&sampleLight){
     float wave=Mathf.Sin(time*.88f+phase);
     relief.Pose(wave*(6+emphasis*5),3*Mathf.Cos(time*.79f+phase),.35f,Mathf.Repeat(time*.34f+phase,1));
     lastLight=frame;
    }
-   shadow.localScale=Vector3.one*(1-.025f*bob-.08f*emphasis);
+   // The base stays fixed on the card. Its contact shadow contracts as
+   // the Spirit floats upward and broadens when it settles into REST.
+   float air=Mathf.Clamp01((bob+3+emphasis*6)/12);
+   float spread=(spent?1.04f:1f)-.16f*air;
+   shadow.localScale=new Vector3(spread,spread*(.88f-.15f*air),1);
+   if(contactShadow&&sampleLight){
+    var tint=shadowTint;
+    tint.a*=lift*(1-.31f*air);
+    contactShadow.color=tint;
+   }
   }
  }
  public sealed partial class Arena {
@@ -73,7 +89,7 @@ namespace BattleSpiritsCrossover {
    // Keep the rig standing while the print below it rotates to indicate REST.
    var art=Raised(u.id)?ProjectionArt(u.id):null;
 
-   Color tint=selected?Gold:tones[u.card.side];
+   Color tint=selected?side:tones[u.card.side];
    RectTransform target;
    bool shield=duel.bot.field.Contains(u)&&duel.flash&&duel.Protected(duel.bot,u);
    if(art==null){
@@ -150,10 +166,10 @@ namespace BattleSpiritsCrossover {
    Label(pill,(soul?"S":"C")+u.cores,widthPx*57/100,14,widthPx*25/100,24,soul?amber:White,14,true);
    Tile(pill,widthPx*84/100,14,widthPx*27/100,20,Border);
    Label(pill,"Lv"+u.Level,widthPx*84/100,14,widthPx*27/100,22,White,14,true);
-   if(shield||symbols||u.tired||u==duel.blocker){
-    string label=shield?"PROTECTED":u==duel.blocker?"BLOCK":u.tired?"REST":"COST "+u.card.cost;
+   if(shield||symbols||u.tired||u==duel.blocker||u==duel.pending){
+    string label=shield?"PROTECTED":u==duel.blocker?"BLOCK":u==duel.pending?"ATTACK":u.tired?"REST":"COST "+u.card.cost;
     Img(root,plate,U("FieldSpirit/Img_plate__2",x:x-wide/2,y:y-h*.5f,w:wide),Ink);
-    Txt(root,label,U("FieldSpirit/Txt_label",x:x-wide/2,y:y-h*.5f,w:wide),Gold);
+    Txt(root,label,U("FieldSpirit/Txt_label",x:x-wide/2,y:y-h*.5f,w:wide),shield?Teal:u==duel.pending||u==duel.blocker?side:White);
    }
    });
   }

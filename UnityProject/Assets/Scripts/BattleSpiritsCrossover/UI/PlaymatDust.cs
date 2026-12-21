@@ -8,6 +8,7 @@ namespace BattleSpiritsCrossover {
   ParticleSystem systemFx;
   Texture halo;
   int count;
+  bool onField;
   public override Texture mainTexture=>halo?halo:Texture2D.whiteTexture;
   public void Init(Texture sprite){
    raycastTarget=false;
@@ -32,6 +33,7 @@ namespace BattleSpiritsCrossover {
   }
   public void Configure(Color tint,int quality,bool battle){
    systemFx.Stop(true,ParticleSystemStopBehavior.StopEmittingAndClear);
+   onField=battle;
    count=0;SetVerticesDirty();
    if(quality==0)return;
    var main=systemFx.main;
@@ -58,6 +60,13 @@ namespace BattleSpiritsCrossover {
     float life=1-item.remainingLifetime/item.startLifetime;
     float w=item.startSize*(.74f+.26f*Mathf.Sin(life*14));
     Color c=item.startColor;c.a*=Mathf.Clamp01(6*Mathf.Min(life,1-life));
+    if(onField){
+     // Keep glints along the rails and soften them under Spirit stat labels.
+     float rail=Mathf.Abs(p.y-35);
+     float edge=Mathf.Max(Mathf.Abs(p.x+24)/592f,rail/265f);
+     c.a*=Mathf.Lerp(.22f,1.35f,Mathf.Clamp01((edge-.69f)*3.4f));
+     w*=.78f;
+    }
     Quad(vh,p,w,w,c);
     if(item.startSize>17){
      c.a*=.84f;

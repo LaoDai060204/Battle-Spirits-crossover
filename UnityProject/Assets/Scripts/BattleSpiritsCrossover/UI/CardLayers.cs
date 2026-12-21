@@ -58,21 +58,23 @@ namespace BattleSpiritsCrossover {
   float Letter(Transform rootView,string path,string label,float size,Color tint,bool bold=false,bool body=false,bool number=false){
    var slot=(RectTransform)rootView.Find(path);
    bool title=path=="Name"||path=="PrintTitle"||path=="Title"||path=="Lineage";
+   bool fit=title||path=="Serial"||path=="Power"||path=="CostValue"||path=="TypeFlag"||path=="Cores"||path=="Level";
+   int minimum=path=="Lineage"?10:title?15:Mathf.RoundToInt(size*.72f);
    if(cardFont){
     var t=slot.GetComponent<TextMeshProUGUI>()??slot.gameObject.AddComponent<TextMeshProUGUI>();
     t.font=cardFont;t.fontSharedMaterial=number?numerals:cardFont.material;t.raycastTarget=false;
     t.fontSize=size;t.fontStyle=bold?FontStyles.Bold:FontStyles.Normal;t.color=tint;t.richText=true;
     t.alignment=body?TextAlignmentOptions.TopLeft:TextAlignmentOptions.Center;
-    t.enableAutoSizing=title;
-    if(title){t.fontSizeMin=path=="Lineage"?10:15;t.fontSizeMax=size;}
+    t.enableAutoSizing=fit;
+    if(fit){t.fontSizeMin=minimum;t.fontSizeMax=size;}
     t.text=label;
     return body?t.GetPreferredValues(label,slot.rect.width,Mathf.Infinity).y:0;
    }
    var backup=slot.GetComponent<Text>()??slot.gameObject.AddComponent<Text>();
    backup.font=reading;backup.fontSize=Mathf.RoundToInt(size);backup.color=tint;backup.raycastTarget=false;
    backup.fontStyle=bold?FontStyle.Bold:FontStyle.Normal;backup.supportRichText=true;
-   backup.alignment=body?TextAnchor.UpperLeft:TextAnchor.MiddleCenter;backup.resizeTextForBestFit=title;
-   backup.resizeTextMinSize=path=="Lineage"?10:15;backup.resizeTextMaxSize=Mathf.RoundToInt(size);backup.lineSpacing=body?1.28f:1;
+   backup.alignment=body?TextAnchor.UpperLeft:TextAnchor.MiddleCenter;backup.resizeTextForBestFit=fit;
+   backup.resizeTextMinSize=minimum;backup.resizeTextMaxSize=Mathf.RoundToInt(size);backup.lineSpacing=body?1.28f:1;
    backup.text=Regex.Replace(label,@"</?line-height[^>]*>","");
    return body?backup.preferredHeight:0;
   }

@@ -27,6 +27,45 @@ Shader "Hidden/Crossover/LivePlaymat"
     float3 q=frac(p.xyx*float3(.1031,.1030,.0973));
     q+=dot(q,q.yzx+33.33);return frac((q.x+q.y)*q.z);
    }
+   // Mirrored engraved scrolls. Coordinates are in the same 1600 x 900
+   // canvas as StageLines so the center ornament meets the combat axis.
+   float engraving(float2 q,float aa){
+    float2 curl=q-float2(511,236);
+    float arc=abs(length(curl*float2(.68,1))-38);
+    float cut=smoothstep(-28,0,curl.x+curl.y*.65);
+    float spiral=abs(length((curl-float2(19,0))*float2(.68,1))-25);
+    float inner=abs(length((curl-float2(19,11))*float2(.68,1))-14);
+    float scroll=band(arc,aa+1.4)*cut+
+                 band(spiral,aa+1.1)*saturate(.5-curl.y*.08)+
+                 band(inner,aa+.6)*saturate(.5+curl.y*.09);
+    float2 blade=(q-float2(424,251))/float2(77,12);
+    blade.y+=blade.x*1.5;
+    float leaf=1-smoothstep(.86,1.12,abs(blade.y)+blade.x*blade.x);
+    float2 edge=q-float2(599,274);
+    float miter=max(max(edge.x,edge.y),.7071*(edge.x+edge.y+34));
+    return .9*scroll+.64*leaf+band(miter,aa)*.82+band(miter+6,aa)*.32;
+   }
+   float3 playSurface(float2 uv,float3 motif,float t){
+    float2 pos=float2(uv.x,1-uv.y)*float2(1600,900)-float2(776,415);
+    float2 q=abs(pos);
+    float aa=max(.72,fwidth(pos.x)*.56);
+    float edge=smoothstep(.46,1.12,max(q.x/632,q.y/285));
+    float falloff=band(q.x,530)*band(q.y,250);
+    float weave=hashCell(floor(pos/4));
+    float3 ink=float3(.014,.016,.021)+(.014*falloff+.0025*weave);
+    // Keep the selected theme at the perimeter and leave the card rows calm.
+    float3 mat=ink+motif*(.022+.20*edge);
+    float3 silver=float3(.056,.066,.079);
+    mat+=silver*(.31*engraving(q,aa));
+    float jewel=q.x*.42+q.y;
+    float wing=band(q.y,1.2*aa)*(1-smoothstep(0,77,q.x));
+    mat+=silver*(band(jewel-9,aa)+.65*band(jewel-14,aa)+wing);
+    // A shallow luminous wake below the support row, behind the hand.
+    float wave=pos.y-270+12*sin(pos.x*.015+t)+5*cos(pos.x*.027-t);
+    float flare=band(pos.x-390*sin(.53*t),125);
+    mat+=float3(.012,.16,.19)*(.22+.78*flare)*band(wave,12)*(1-smoothstep(370,580,q.x));
+    return mat;
+   }
    float4 frag(v2f_img input):SV_Target {
     float2 uv=input.uv;
     float2 p=(uv-.5)*float2(1.777778,1);
@@ -81,7 +120,8 @@ Shader "Hidden/Crossover/LivePlaymat"
      col+=accent*band(ridge-.13,.12)*ray*ray*.18;
     }
     float vignette=1-.6*saturate(dot(p,p));
-    return float4(saturate(col*vignette*lerp(1,.52,_Field)),1);
+    if(_Field>.5)col=playSurface(uv,col,_Clock*1.6);
+    return float4(saturate(col*vignette),1);
    }
    ENDCG
   }

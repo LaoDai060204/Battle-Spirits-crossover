@@ -126,7 +126,7 @@ public sealed partial class Arena:MonoBehaviour {
   foreach(var audio in effectSounds.Values)if(audio)Destroy(audio);
   foreach(var clip in tracks)if(clip)Destroy(clip);
   foreach(var resource in new UnityEngine.Object[]{
-   gate,artSky,searchPill,glassSky,starBadge,plate,glow,tick,boom,tileHighlight,printClarity,numerals,cardFont
+   gate,artSky,rankEnamel,searchPill,glassSky,starBadge,plate,glow,tick,boom,tileHighlight,printClarity,numerals,cardFont
   })if(resource)Destroy(resource);
  }
  void Start(){if(bootFailed)return;Open("Main");LoadPresentation();}

@@ -116,7 +116,7 @@ namespace BattleSpiritsCrossover {
    if(aimed!=duel.pending&&duel.pending!=null&&locations.TryGetValue(duel.pending,out var origin)){
     bool mine=duel.active==duel.me;
 
-    Emit(DuelCue.Attack,origin,mine?Teal:Red,TargetPoint(null,mine));
+    Emit(DuelCue.Attack,origin,mine?Teal:Red,TargetPoint(duel.blocker,mine));
    }
    if(guarding!=duel.blocker&&duel.blocker!=null&&locations.TryGetValue(duel.blocker,out var block))
     {StartCoroutine(Deflect(duel.blocker.id,block,Get("pace",1)==2?.32f:.62f));Emit(DuelCue.Guard,block,Teal);Signature(duel.blocker.id,block,duel.other==duel.bot,.7f);}
@@ -136,7 +136,12 @@ namespace BattleSpiritsCrossover {
      var a=new Vector2(800,444);
      int id=db.cards[galleryIndex].model?galleryIndex:System.Array.FindIndex(db.cards,c=>c.model);
      if(cue==DuelCue.Summon)StartCoroutine(SummonScene(id,a,true));
-     if(cue==DuelCue.Attack)StartCoroutine(Charge(id,new Vector2(710,654),new Vector2(913,213),.72f,false));
+     if(cue==DuelCue.Attack){
+      var src=new Vector2(710,654);var dst=new Vector2(913,213);
+      StartCoroutine(Charge(id,src,dst,.72f,false));
+      Emit(cue,src,Teal,dst);
+      return;
+     }
      if(cue==DuelCue.Guard)StartCoroutine(Deflect(id,a,1.05f));
      if(cue==DuelCue.Break)StartCoroutine(Fracture(id,a,0));
      if(cue==DuelCue.Trail||cue==DuelCue.Grave)Emit(cue,new Vector2(565,559),Teal,new Vector2(1035,320));

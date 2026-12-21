@@ -123,6 +123,38 @@ namespace BattleSpiritsCrossover {
    CleanPicture(pick,false,out var restored);
    if(!picture||!picture.GetComponent<RawImage>().texture||(restored&&!picture.GetComponent<RestoredZoom>()))
     throw new System.InvalidOperationException("Missing inspector illustration or zoom loader");
+   var print=picture.parent;
+   var card=db.cards[pick];
+   string ReadSlot(string path){
+    var slot=print.Find(path);
+    if(!slot||!slot.gameObject.activeInHierarchy)return null;
+    var tmp=slot.GetComponent<TMPro.TextMeshProUGUI>();
+    return tmp?tmp.text:slot.GetComponent<Text>()?.text;
+   }
+   if(ReadSlot("Grade")!=StyleFor(card).rarity||ReadSlot("CostValue")!=card.cost.ToString())
+    throw new System.InvalidOperationException("Wrong cost or grade on "+card.code);
+   for(int j=0;j<4;j++){
+    bool visible=j<card.reduce;
+    if(print.Find("Socket"+j).gameObject.activeSelf!=visible||print.Find("Reduction"+j).gameObject.activeSelf!=visible)
+     throw new System.InvalidOperationException("Reduction socket mismatch on "+card.code);
+   }
+   for(int i=0;i<3;i++){
+    bool visible=card.kind!="Magic"&&(i<2||card.HasLv3);
+    string row="Level"+i;
+    int cores=i==0?card.Minimum:i==1?card.level:card.lv3Cores;
+    if(print.Find(row).gameObject.activeSelf!=visible||visible&&ReadSlot(row+"/Cores")!=cores.ToString())
+     throw new System.InvalidOperationException("Wrong level or Core cost on "+card.code+" "+row);
+   }
+   var reader=panel.Find("InspectorCardView").GetComponent<PrintReader>();
+   reader.SetZoom(2);
+   if(reader.paper.localScale.x!=2||!reader.caption||!reader.caption.text.StartsWith("200%"))
+    throw new System.InvalidOperationException("Inspector zoom indicator failed");
+   reader.paper.anchoredPosition=new Vector2(20,20);
+   pointer.button=UnityEngine.EventSystems.PointerEventData.InputButton.Left;
+   pointer.clickCount=2;
+   reader.OnPointerClick(pointer);
+   if(reader.paper.localScale.x!=1||reader.paper.anchoredPosition!=Vector2.zero||!reader.caption.text.StartsWith("100%"))
+    throw new System.InvalidOperationException("Double click did not restore print");
    panel.Find("Box").GetComponent<Button>().onClick.Invoke();
    if(modal||detailView||panel.GetComponent<CanvasGroup>().blocksRaycasts)
     throw new System.InvalidOperationException("Dismissed inspector still captures the mouse");
@@ -170,6 +202,9 @@ namespace BattleSpiritsCrossover {
       root.localScale!=Vector3.one||surface.rectTransform.localScale!=initial)
     throw new System.InvalidOperationException("Gate skip left overlays or zoom active");
    for(int i=0;i<2;i++){
+    var portrait=heads[i].rectTransform.anchoredPosition;
+    if(TargetPoint(null,i==1)!=new Vector2(portrait.x,-portrait.y))
+     throw new System.InvalidOperationException("Direct attack misses portrait "+i);
     if(!soulHalo[i]||!soulHalo[i].enabled)throw new System.InvalidOperationException("Opening Soul Core hidden");
     bool actual=charged[i];
     charged[i]=false;
@@ -246,6 +281,12 @@ namespace BattleSpiritsCrossover {
       Debug.LogError("Deck mouse edits did not round trip");return;
      }
      int chosen=pick;
+     var inline=root.Find("Active Deck/Quantity");
+     var readout=root.Find("Active Deck/Card readout");
+     if(!inline||!inline.Find("+")||!inline.Find("-")||!readout||
+        !readout.GetComponent<Text>().text.Contains(db.cards[chosen].code)||
+        inline.Find("+").GetComponent<Button>().IsInteractable()!=MayChange(chosen,1))
+      throw new System.InvalidOperationException("Inline deck controls do not match selected card");
      var minus=root.Find("Quantity/-");
      if(!minus||!minus.GetComponent<Button>()||!minus.GetComponent<Button>().IsInteractable()){
       Debug.LogError("Minus unavailable for "+db.cards[chosen].code);return;
@@ -253,7 +294,7 @@ namespace BattleSpiritsCrossover {
      Debug.Log("SMOKE click minus "+db.cards[chosen].code);
      minus.GetComponent<Button>().onClick.Invoke();
      if(decks[side][chosen]!=original[chosen]-1){Debug.LogError("Minus failed");return;}
-     var plus=root.Find("Quantity/+");
+     var plus=root.Find("Active Deck/Quantity/+");
      if(!plus||!plus.GetComponent<Button>().IsInteractable()){Debug.LogError("Missing plus");return;}
      Debug.Log("SMOKE click plus "+db.cards[chosen].code);
      plus.GetComponent<Button>().onClick.Invoke();

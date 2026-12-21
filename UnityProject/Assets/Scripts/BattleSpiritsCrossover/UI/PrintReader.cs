@@ -2,7 +2,7 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 namespace BattleSpiritsCrossover {
- public sealed class PrintReader:MonoBehaviour,IDragHandler,IScrollHandler {
+ public sealed class PrintReader:MonoBehaviour,IDragHandler,IScrollHandler,IPointerClickHandler {
   public RectTransform paper;
   public Text caption;
   public Canvas screen;
@@ -14,6 +14,26 @@ namespace BattleSpiritsCrossover {
   Vector2 cursor;
   float target;
   bool layered;
+  int displayed=-1;
+  public void SetCaption(Text label){
+   caption=label;displayed=-1;
+   if(!caption)return;
+   caption.raycastTarget=false;
+   caption.fontStyle=FontStyle.Normal;
+   UpdateCaption();
+  }
+  void UpdateCaption(){
+   if(!caption)return;
+   int percent=Mathf.RoundToInt((!layered&&zoom==0?Fit*Scale:zoom)*100);
+   if(percent==displayed)return;
+   displayed=percent;
+   string dimensions=layered?"":source.width+" x "+source.height+"   /   ";
+   caption.text=dimensions+percent+"%"+(layered?"   /   ":"\n")+"WHEEL ZOOM   /   DRAG PAN   /   DOUBLE-CLICK RESET";
+  }
+  public void OnPointerClick(PointerEventData e){
+   if(e.button==PointerEventData.InputButton.Left&&e.clickCount==2&&!e.dragging)
+    SetZoom(layered?1:0);
+  }
   public static void Attach(RectTransform view,RectTransform content){
    if(!view.GetComponent<RectMask2D>())view.gameObject.AddComponent<RectMask2D>();
    var reader=view.gameObject.AddComponent<PrintReader>();
@@ -47,19 +67,21 @@ namespace BattleSpiritsCrossover {
    if(layered){
     zoom=Mathf.Clamp(factor,1,4);
     paper.localScale=new Vector3(zoom,zoom,1);
+    UpdateCaption();
     return;
    }
    zoom=factor==0?0:Mathf.Clamp(factor,Mathf.Min(.25f,Fit*Scale),4);
    float size=zoom==0?Fit:zoom/Scale;
    paper.sizeDelta=new Vector2(source.width,source.height)*size;
-   caption.text=source.width+" x "+source.height+"   /   "+Mathf.RoundToInt(size*Scale*100)+"%    DRAG TO PAN";
+   UpdateCaption();
   }
   void Pan(Vector2 point){
    var limit=Vector2.Max(Vector2.zero,(paper.sizeDelta*(layered?zoom:1)-View.rect.size)*.5f);
    var pos=Vector2.Min(limit,Vector2.Max(-limit,point));
    if(!layered&&zoom==1){
     // Align the bottom left texture boundary to the framebuffer pixel grid.
-    var origin=(pos-paper.sizeDelta*.5f)*Scale+new Vector2(Screen.width,Screen.height)*.5f;
+    var camera=screen&&screen.renderMode!=RenderMode.ScreenSpaceOverlay?screen.worldCamera:null;
+    var origin=RectTransformUtility.WorldToScreenPoint(camera,View.position)+(pos-paper.sizeDelta*.5f)*Scale;
     pos+=new Vector2(Mathf.Round(origin.x)-origin.x,Mathf.Round(origin.y)-origin.y)/Scale;
    }
    paper.anchoredPosition=pos;
@@ -69,9 +91,10 @@ namespace BattleSpiritsCrossover {
    target=0;Pan(paper.anchoredPosition+e.delta/Scale);
   }
   public void OnScroll(PointerEventData e){
-   if(!RectTransformUtility.ScreenPointToLocalPointInRectangle(View,e.position,e.pressEventCamera,out var pt))return;
+   if(e.scrollDelta.y==0||!RectTransformUtility.ScreenPointToLocalPointInRectangle(View,e.position,e.enterEventCamera,out var pt))return;
    cursor=pt;
    if(zoom==0)zoom=Fit*Scale;
+   if(zoom<=0)return;
    float min=layered?1:Mathf.Min(Fit*Scale,1);
    float factor=Mathf.Pow(1.18f,Mathf.Clamp(e.scrollDelta.y,-2,2));
    target=Mathf.Clamp((target>0?target:zoom)*factor,min,4);
@@ -79,9 +102,9 @@ namespace BattleSpiritsCrossover {
  }
  public sealed partial class Arena {
   void ReadPrint(int id){
-   var panel=DetailPanel();
    var tex=CardImage(id);
    if(!tex||tex==Texture2D.whiteTexture){Inspect(id);return;}
+   var panel=DetailPanel();
    var view=Node(panel,"Print viewport",U("CardReader/Node_Print_viewport"));
    Box(view,U("CardReader/Box"),Ink).raycastTarget=true;
    var reader=view.gameObject.GetComponent<PrintReader>();
@@ -91,7 +114,9 @@ namespace BattleSpiritsCrossover {
    if(printClarity)reader.paper.GetComponent<RawImage>().material=printClarity;
    reader.paper.anchorMin=reader.paper.anchorMax=new Vector2(.5f,.5f);
    FaceSheen(reader.paper,id);
-   reader.caption=Txt(panel,"",U("CardReader/Txt"),Teal);
+   var label=Txt(panel,"",U("CardReader/Txt"),Teal);
+   label.resizeTextForBestFit=false;label.fontSize=16;label.lineSpacing=1;
+   reader.SetCaption(label);
    reader.SetZoom(0);
    Btn("FIT",U("CardReader/Btn_FIT"),()=>reader.SetZoom(0),true,panel);
    Btn("1:1",U("CardReader/Btn_11"),()=>reader.SetZoom(1),false,panel);

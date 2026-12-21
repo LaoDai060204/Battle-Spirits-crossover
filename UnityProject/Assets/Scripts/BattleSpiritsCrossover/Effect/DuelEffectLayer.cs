@@ -62,6 +62,40 @@ namespace BattleSpiritsCrossover {
     Line(v,last,next,width,c);last=next;
    }
   }
+  // A declaration pulse runs along the persistent target rail. Stop before the
+  // portrait so selecting an attacker never looks like life damage.
+  void RushPulse(VertexHelper v,Shot shot,float t,Color tint){
+   Vector2 delta=shot.end-shot.start;
+   float span=delta.magnitude;
+   if(span<82)return;
+   Vector2 dir=delta/span,n=new Vector2(-dir.y,dir.x);
+   float advance=(span-55)*Mathf.SmoothStep(0,1,t);
+   int tails=light?1:3;
+   for(int i=0;i<tails;i++){
+    float reach=advance-25*i;
+    if(reach<0)break;
+    float scale=1-.16f*i;
+    Vector2 tip=shot.start+dir*(30+reach);
+    Color core=Fade(Color.Lerp(tint,Color.white,.67f),scale*(1-t*t));
+    for(int sign=-1;sign<=1;sign+=2){
+     Vector2 wing=tip-dir*(17*scale)+n*(sign*24*scale);
+     if(!light)Line(v,tip,wing,14*scale,Fade(tint,.34f));
+     Line(v,tip,wing,6*scale,core);
+    }
+   }
+  }
+  // Two opposed arc segments leave the central figure and its stats visible.
+  void Crest(VertexHelper v,Vector2 at,float radius,float phase,float sweep,float width,Color tint){
+   int steps=light?6:14;
+   Vector2 last=Rad(phase)*radius;
+   for(int i=1;i<=steps;i++){
+    Vector2 next=Rad(phase+sweep*i/steps)*radius;
+    float weight=width*(1-.78f*i/steps);
+    Line(v,at+last,at+next,weight,tint);
+    Line(v,at-last,at-next,weight,tint);
+    last=next;
+   }
+  }
   protected override void OnPopulateMesh(VertexHelper v){
    v.Clear();activeShots=false;
    for(int j=0;j<Capacity;j++){
@@ -90,9 +124,14 @@ namespace BattleSpiritsCrossover {
     Ring(v,p,r*f*.42f,1,t*6,3,white,grave?4:10);return;
    }
    if(kind==DuelCue.Guard){
-    Ring(v,p,r*(.6f+.4f*travel),1,.52f,8,Fade(c,.4f),6);
-    Ring(v,p,r*(.6f+.4f*travel),1,.52f,2,white,6);
-    for(int i=0;i<6;i++)Ring(v,p+Rad(i*1.0472f)*(r*.5f),r*.26f,1,.52f,2,c,6);
+    float radius=r*(.63f+.37f*travel);
+    Ring(v,p,radius,1,.5236f,10,Fade(c,.35f),6);
+    Ring(v,p,radius,1,.5236f,2.5f,white,6);
+    for(int i=0;i<6;i++){
+     Vector2 facet=p+Rad(i*1.0472f)*(radius*.58f);
+     Ring(v,facet,radius*.325f,1,.5236f,1.8f,Fade(c,.74f),6);
+    }
+    Crest(v,p,radius+10,2.8f*travel,2.18f,5,c);
     return;
    }
    if(kind==DuelCue.Highlight){
@@ -108,6 +147,14 @@ namespace BattleSpiritsCrossover {
    if(kind==DuelCue.Flash){
     Ring(v,p,r*travel,1,3*t,4,c,4);Ring(v,p,r*f,1,-3*t,3,white,4);
     Line(v,p+Vector2.up*420,p,18*f,Fade(c,.45f));Line(v,p+Vector2.up*420,p,4*f,white);
+   }
+   if(kind==DuelCue.Attack)RushPulse(v,s,t,c);
+   if(kind==DuelCue.Hit){
+    Crest(v,p,r*(.3f+.88f*travel),-4.2f*travel,2.52f,8*f,white);
+    if(!light&&t>.14f){
+     float echo=(t-.14f)/.86f;
+     Crest(v,p,r*(.22f+.74f*echo),4*echo,2.08f,6*f,Fade(c,.85f));
+    }
    }
    if(kind==DuelCue.Attack||kind==DuelCue.Hit){
     Vector2 d=(s.end-s.start).normalized;

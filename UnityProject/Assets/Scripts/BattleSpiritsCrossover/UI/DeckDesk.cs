@@ -210,6 +210,12 @@ namespace BattleSpiritsCrossover {
    DeckStatus(d,total);
    var results=Label(root,"",1364,27,104,36,White,16);
    RawImage selectedEdge=null,hoveredEdge=null;
+   Text selectionLine=null;
+   void CaptionFor(int id){
+    if(!selectionLine)return;
+    var card=db.cards[id];
+    selectionLine.text=card.title+"    /    "+card.code+"    ·    "+d[id]+" IN DECK";
+   }
    RectTransform poolBand=null,deckBand=null;
    int renderedStart=-1;
    int[] visiblePool=null;
@@ -259,7 +265,7 @@ namespace BattleSpiritsCrossover {
     if(shelf)renderedStart=shelfPage=pos;else deskPage=pos;
     var old=shelf?poolBand:deckBand;
     if(old){
-     if(hoveredEdge&&hoveredEdge.transform.IsChildOf(old)){hoveredEdge=null;if(selectedEdge)selectedEdge.enabled=true;}
+     if(hoveredEdge&&hoveredEdge.transform.IsChildOf(old)){hoveredEdge=null;CaptionFor(pick);if(selectedEdge)selectedEdge.enabled=true;}
      if(selectedEdge&&selectedEdge.transform.IsChildOf(old))selectedEdge=null;
      old.gameObject.SetActive(false);Destroy(old.gameObject);
     }
@@ -270,7 +276,16 @@ namespace BattleSpiritsCrossover {
     var area=Tile(band,1018,cy,1123,shelf?328:336,Color.clear);
     area.raycastTarget=true;
     Glass(band,1018,cy,1123,shelf?328:336);
-    Label(band,shelf?"CARD POOL":"ACTIVE DECK",598,cy-136,240,35,White,20,true);
+    // Keep the two zones distinct even when the deck contains the same prints as the pool.
+    Tile(band,1018,cy,1120,219,shelf?new Color32(12,125,119,100):new Color32(39,57,79,140));
+    Tile(band,1018,cy,1120,218,shelf?new Color(0,1,.85f,.29f):new Color(.25f,.64f,1,.17f),glow);
+    Tile(band,598,cy-136,236,37,Footer,plate);
+    Label(band,shelf?"CARD POOL":"ACTIVE DECK",598,cy-136,205,35,White,20,true);
+    if(!shelf){
+     selectionLine=Label(band,"",1018,cy-136,596,34,White,16,true);
+     selectionLine.name="Card readout";
+     CaptionFor(pick);
+    }
     Tile(band,598,cy-114,210,2,Teal);
     Label(band,source.Length==0?"EMPTY":(pos+1)+" - "+Math.Min(pos+count,source.Length)+"   /   "+source.Length,1440,cy-136,223,36,White,16);
     void Move(int delta){
@@ -293,22 +308,37 @@ namespace BattleSpiritsCrossover {
      face.name=(shelf?"Library ":"Deck ")+db.cards[id].code;
      DressTile(face,id,shelf?Owned(id):d[id],id==draftKey,shelf&&Owned(id)==0);
      var edge=Layer(face,"HoverHighlight");bool selected=id==pick&&quantityShelf==shelf;
-     edge.enabled=selected;if(selected)selectedEdge=edge;
+     edge.enabled=selected;
+     if(selected){
+      selectedEdge=edge;
+      // Keep the controls outside the scaling face and inside this band's wheel target.
+      QuantityButtons(band,id,x,cy+h/2+25);
+      for(int corner=0;corner<4;corner++){
+       bool left=(corner&1)==0,top=(corner&2)==0;
+       Tile(face,left?8:w-8,top?-2:h+2,18,3,Teal);
+       Tile(face,left?0:w,top?4:h-4,3,12,Teal);
+      }
+     }
      void Change(int delta){
       if(busy||modal||transitioning)return;
       pick=quantityId=id;quantityShelf=shelf;
-      if(MayChange(id,delta))ChangeCopies(id,delta);else Refresh();
+      if(MayChange(id,delta))ChangeCopies(id,delta);
+      else{
+       Refresh();
+       string reason=delta<0?"NO COPIES IN DECK":total>=60?"DECK FULL   /   60 CARDS":"LIMIT   /   3 COPIES PER NAME";
+       StartCoroutine(DeckNotice(reason,null));
+      }
      }
      var pulse=Bind(face,Layer(face,"FrameBorder"),()=>Change(1),true);
      pulse.right=()=>Change(-1);pulse.wheel=Move;
      pulse.onHover+=()=>{
       if(selectedEdge)selectedEdge.enabled=false;
       if(hoveredEdge)hoveredEdge.enabled=false;
-      hoveredEdge=edge;edge.enabled=true;
+      hoveredEdge=edge;edge.enabled=true;CaptionFor(id);
      };
      pulse.leave+=()=>{
       if(hoveredEdge!=edge)return;
-      hoveredEdge=null;edge.enabled=false;
+      hoveredEdge=null;edge.enabled=false;CaptionFor(pick);
       if(selectedEdge)selectedEdge.enabled=true;
      };
     }
@@ -323,9 +353,9 @@ namespace BattleSpiritsCrossover {
      });
      else Label(band,"ADD FROM CARD POOL",1018,cy,332,43,White);
     }
-    Tile(band,1018,cy+127,1010,2,Border);
+    Tile(band,1018,cy+146,1010,2,Border);
     int bar=1010*count/Math.Max(count,source.Length);
-    Tile(band,513+bar/2+(1010-bar)*pos/Math.Max(1,last),cy+127,bar,3,Teal);
+    Tile(band,513+bar/2+(1010-bar)*pos/Math.Max(1,last),cy+146,bar,3,Teal);
     if(shelf)chips.SetAsLastSibling();
    }
    UpdatePool();Band(list,false);

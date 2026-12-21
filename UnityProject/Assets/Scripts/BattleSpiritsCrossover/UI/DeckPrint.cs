@@ -28,7 +28,14 @@ namespace BattleSpiritsCrossover {
    PlaceUI(panel,227,423,396,698);
    PrintSlot(panel,"PrintTitle",3,0,390,50);
    Letter(panel,"PrintTitle",c.title,21,White,true);
-   Label(panel,Title(c.side)+"   /   "+c.kind+"   ×"+copies,198,61,383,21,Teal,15,true);
+   Label(panel,Title(c.side)+"   /   "+c.kind+"   ×"+copies+"     ·     "+c.code,198,61,383,21,Teal,15,true);
+   var hue=Suit(c);
+   Tile(panel,198,283,394,422,new Color(hue.r,hue.g,hue.b,.49f),glow);
+   for(int i=0;i<2;i++){
+    int x=i==0?48:348;
+    Tile(panel,x,283,1,410,Border);
+    Tile(panel,x,283,3,53,hue);
+   }
 
    var view=Tile(panel,198,283,286,418,White);
    view.name="ArtMask";
@@ -42,13 +49,21 @@ namespace BattleSpiritsCrossover {
    view.raycastTarget=true;
    var inspect=view.gameObject.AddComponent<Button>();
    inspect.transition=Selectable.Transition.None;
-   inspect.onClick.AddListener(()=>Inspect(id));
+   void ReadCard(){
+    if(!modal&&!busy&&!transitioning)Inspect(id);
+   }
+   inspect.onClick.AddListener(ReadCard);
+   var pointer=view.GetComponent<Pulse>()??view.gameObject.AddComponent<Pulse>();
+   pointer.right=ReadCard;
+   pointer.onHover=()=>PlayCue(ClubCue.Hover,.16f);
 
    Label(panel,"COST "+c.cost+"     /     REDUCE "+c.reduce,198,508,390,26,White,17,true);
    if(c.kind!="Magic"){
     void Row(int n,int core,int bp){
      int x=198+(2*n-(c.HasLv3?4:3))*(c.HasLv3?65:94);
      int width=c.HasLv3?126:184;
+     Tile(panel,x,bp>0?546:536,width-4,bp>0?42:22,Footer);
+     Tile(panel,x-width/2+3,bp>0?546:536,2,bp>0?40:20,n==1?Sky:n==2?Teal:hue);
      Label(panel,"Lv"+n+"   ·   "+core+(core==1?" Core":" Cores"),x,536,width,22,Sky,15,true);
      if(bp>0)Label(panel,bp+" BP",x,557,width,21,White,16,true);
     }
