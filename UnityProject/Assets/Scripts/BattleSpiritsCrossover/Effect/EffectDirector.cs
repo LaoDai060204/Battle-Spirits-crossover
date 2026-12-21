@@ -21,8 +21,15 @@ namespace BattleSpiritsCrossover {
    impactSample=Clip("chipsCollide1");lifeSample=Clip("chipsHandle2");
    LoadBank();LoadSignatures();InitCinema();
   }
+  // Cancel only the presentation. Keep field history and life counters intact.
+  void SkipCinematics(){
+   coreSequence++;
+   StopCinema();
+   effects.ClearAll();
+   signatures.ResetLayer();
+  }
   void ClearEffects(){
-   ResetPerformance();coreSequence++;StopCinema();observedDraws=-1;effects.ClearAll();signatures.ResetLayer();marks.Clear();departed.Clear();
+   ResetPerformance();SkipCinematics();observedDraws=-1;marks.Clear();departed.Clear();
    aimed=guarding=highlight=null;myLife=theirLife=5;
   }
   void Emit(DuelCue cue,Vector2 at,Color team,Vector2? target=null){

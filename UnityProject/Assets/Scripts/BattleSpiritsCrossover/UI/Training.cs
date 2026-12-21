@@ -18,14 +18,16 @@ namespace BattleSpiritsCrossover {
    var book=files.Json<Challenges>("Puzzle/CardEffect/Challenges.json");
    var rows=tutorial?book?.lessons:book?.challenges;
    if(tutorial)ActionKey(p,"RULES",1340,106,223,()=>{Close();Guide();});
-   MediaLabel(p,tutorial?"CLUB PRACTICE   /   GUIDED DUELS":"BATTLE SUKI QUIZ   /   ONE TURN",800,105,1060,66,Gold);
+   Heading(p,tutorial?"CLUB PRACTICE   /   GUIDED DUELS":"BATTLE SUKI QUIZ   /   ONE TURN",800,105,808);
    int n=0;
    foreach(var item in rows??Array.Empty<Challenge>()){
     if(item==null||!item.Valid(db))continue;
     int x=tutorial?800:315+485*(n/4),y=285+99*(n%4);
     if(n%4==0)MediaLabel(p,tutorial?"LEARN ON THE FIELD":new[]{"BASICS","COMBOS","LETHAL"}[n/4],x,194,420,45,Teal);
     bool done=Get("clear."+item.key)>0;
-    ActionKey(p,(done?"OK  /  ":"")+(n+1)+"   "+item.goal,x,y,tutorial?1150:466,()=>{
+    int width=tutorial?1150:466;
+    Label(p,(done?"CLEARED":"GOAL")+"   "+(n+1).ToString("00"),x,y-41,width,24,done?Teal:Sky,14,true);
+    KeyButton(p,item.goal,x,y,width,54,()=>{
      StartQuiz(item);
      if(!tutorial)return;
      var intro=Panel();
@@ -40,21 +42,31 @@ namespace BattleSpiritsCrossover {
     if(++n==(tutorial?4:12))break;
    }
    if(n==0)MediaLabel(p,"Restore Puzzle/CardEffect/Challenges.json",800,410,900,53,Red);
-   MediaLabel(p,"FIRST CLEAR    +300 G",800,679,680,48,Gold);
+   Label(p,"FIRST CLEAR PER "+(tutorial?"LESSON":"QUIZ")+"    +300 G    /    ENOUGH FOR ONE BOOSTER PACK",800,679,1240,48,White,18,true);
    ActionKey(p,tutorial?"BATTLE SUKI QUIZ":"PRACTICE LESSONS",800,753,480,()=>LessonMenu(!tutorial));
   }
   void StartQuiz(Challenge item){
+   bool restarting=page=="Battle"&&quiz==item;
    Close();ClearEffects();arrivals.Clear();seen.Clear();focus=null;skipScene=false;quiz=item;story=league=practiceRound=false;enemy=1;
    matchLog=null;duel=item.Create(db);
    myLife=duel.me.life;theirLife=duel.bot.life;
    hideTray=false;offset=candidate=0;next=0;Open("Battle");
+   if(restarting){
+    var message=Tile(root,800,223,339,40,Footer);
+    Label(message.transform,"FIELD RESET",170,20,328,34,Teal,17,true);
+    Destroy(message.gameObject,.65f);
+    PlayCue(ClubCue.Draw,.32f);
+   }
   }
   string LessonHint(){
    var me=duel.me;
    if(duel.flash&&duel.Actor==me)return me.hand.Any(FlashPayable)?"Select the Magic card, then USE FLASH. Choose PAY COST and confirm.":"PASS to close your Flash window.";
-   if(duel.attack)return "Select a ready Spirit and press ATTACK. Take "+duel.bot.life+" more Life this turn.";
+   if(duel.pending!=null)return "Resolve this attack before choosing another Spirit.";
+   if(duel.attack)return "ATTACK   /   "+me.field.Count(duel.CanAttack)+" attackers ready   /   "+duel.bot.life+" opposing Life left.";
    if(quiz.key=="level"&&!me.field.Any(x=>x.high))return "Select your Spirit, then + CORE. Use a normal core to reach Lv2.";
-   if(me.hand.Count==0)return "Enter ATTACK STEP, then select a ready Spirit.";
+   if(me.hand.Count==0)return "Choose END MAIN, then select a ready Spirit.";
+   if(quiz.key=="level")return "Use Bite, pay with the Soul Core and drain the guard.";
+   if(quiz.key=="soul")return "Use your blue symbol and Soul Core to exhaust the guard.";
    if(quiz.key=="pay")return "Matching symbol reduces 3 to 2. Select the card and pay 2 + 1 to summon.";
    return quiz.goal;
   }
@@ -66,7 +78,7 @@ namespace BattleSpiritsCrossover {
    bool win=quiz.Solved(duel);
    bool first=win&&Get("clear."+quiz.key)==0;
    if(first){Set("clear."+quiz.key,1);Set("gold",gold+300);}
-   MediaLabel(p,win?(first?"SOLVED    +300 G":"SOLVED"):"TRY AGAIN",800,327,960,100,Gold);
+   Heading(p,win?(first?"SOLVED    +300 G":"SOLVED    /    ALREADY CLEARED"):"TRY AGAIN",800,327,718);
    ActionKey(p,"LESSON LIST",800,646,355,()=>LessonMenu(new[]{"pay","level","soul","window"}.Contains(quiz.key)));
    ActionKey(p,"RESET",588,530,300,()=>StartQuiz(quiz));
    ActionKey(p,"CHAPTERS",1012,530,300,()=>Open("Story"));
@@ -75,14 +87,18 @@ namespace BattleSpiritsCrossover {
   int peakDamage,mvp,bestPower;
   string bonus;
   void Recap(){
-   MediaLabel(root,"TURN "+duel.turn+"    /    BEST HIT "+peakDamage+" LIFE    /    MVP   "+(mvp<0?"-":db.cards[mvp].title),1110,604,838,62,Teal);
-   MediaLabel(root,bonus,1110,655,790,36,Gold);
+   Glass(root,1110,634,838,100);
+   Label(root,"TURN "+duel.turn+"    /    BEST HIT "+peakDamage+" LIFE    /    MVP   "+(mvp<0?"-":db.cards[mvp].title),1110,611,808,48,White,17,true);
+   Label(root,bonus,1110,655,790,36,Teal,16,true);
    ActionKey(root,league&&won?"NEXT OPPONENT":"REMATCH",827,762,313,()=>{
     if(relayLeg!=0&&!won){side=relayLead;enemy=4;Launch(false,true,false,1);return;}
     if(league&&won)enemy=Get("stage");
     Launch(story,league,practiceRound);
    },true);
-   ActionKey(root,"EDIT DECK",1134,762,272,BeginEdit);
+   ActionKey(root,"EDIT DECK",1134,762,272,()=>{
+    if(relayLeg!=0)side=relayLead;
+    BeginEdit();
+   });
    ActionKey(root,"MAIN MENU",1419,762,266,()=>Open("Main"));
    if(smoke)return;
    int count=0;

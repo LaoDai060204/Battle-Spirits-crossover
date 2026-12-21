@@ -14,7 +14,7 @@ public sealed partial class Arena:MonoBehaviour {
  static readonly Color Teal=new Color32(45,212,191,255),Gold=new Color32(255,212,59,255),
   Ink=new Color32(15,26,43,230),White=Color.white,Red=new Color32(244,63,94,255),
   Border=new Color32(65,90,111,255),Sky=new Color32(56,189,248,255),Footer=new Color32(5,8,15,255);
- RectTransform stage,root,fx,cardTemplate;
+ RectTransform runtimeCanvas,stage,root,fx,cardTemplate;
  Font font,reading;
  Texture2D plate,glow,skins,toya;
  AudioSource audioOut;
@@ -29,7 +29,7 @@ public sealed partial class Arena:MonoBehaviour {
  string[] names={"HIME","REI","SHION","AKUTO","TOYA","MIYABI"};
  int Get(string key,int def=0)=>smoke?def:PlayerPrefs.GetInt("club1."+key,def);
  void Set(string key,int v){if(smoke)return;PlayerPrefs.SetInt("club1."+key,v);PlayerPrefs.Save();}
- int avatar=>Look("avatar",4);
+ int avatar=>Mathf.Clamp(Look("avatar",4),0,actors.Length-1);
  int bc=>Get("bc",3000);
  int gold=>Get("gold",300000);
  Pulse Bind(RectTransform t,RawImage g,Action action,bool card=false){
@@ -63,7 +63,7 @@ public sealed partial class Arena:MonoBehaviour {
   clickSample=Resources.Load<AudioClip>("BSC/Sfx/chipLay1");
   tick=Sound(970,.11f);boom=Sound(185,.47f);
   MusicInit();
-  var canvas=views.Spawn("Canvas",null);
+  var canvas=runtimeCanvas=views.Spawn("Canvas",null);
   stage=(RectTransform)canvas.Find("Viewport");
   var input=canvas.Find("EventSystem").gameObject;
 #if ENABLE_INPUT_SYSTEM
@@ -91,7 +91,11 @@ public sealed partial class Arena:MonoBehaviour {
   skins=Load("Skins");toya=Load("Hero");
   if(!smoke)files.ApplyRoster(actorFiles,names,rivalDecks);
   for(int i=0;i<6;i++)actors[i]=Load("Actors/"+actorFiles[i]);
-  plate=Paint(1536,256,(x,y)=>x<.105f*y||x>.895f+.105f*y?Color.clear:new Color(.78f+.22f*y,.78f+.22f*y,1,1));
+  // Shared strips use clipped corners. Only major MetalButton tabs are skewed.
+  plate=Paint(512,128,(x,y)=>{
+   float corner=Mathf.Min(x,1-x)*512+Mathf.Min(y,1-y)*128;
+   return new Color(1,1,1,Mathf.Clamp01(corner-10));
+  });
   glow=Paint(384,384,(x,y)=>new Color(1,1,1,Mathf.Pow(Mathf.Max(0,1-2*Vector2.Distance(new Vector2(x,y),Vector2.one*.5f)),3)));
   InitCardLayers();
 
@@ -101,7 +105,25 @@ public sealed partial class Arena:MonoBehaviour {
   curtain.gameObject.SetActive(false);
   decks=new[]{Read(0),Read(1),Read(2),Read(3)};side=Mathf.Clamp(Get("side"),0,3);Inventory();
  }
- void OnDestroy(){ReleasePresentation();Silence();foreach(var sound in looseSounds)if(sound)Destroy(sound);foreach(var texture in decodedPrints)if(texture)Destroy(texture);SpiritFigure.Release();foreach(var c in cinemaClips)if(c)Destroy(c);if(smoke)Application.logMessageReceived-=WatchErrors;foreach(var sting in stingers.Values)if(sting!=null)Destroy(sting);foreach(var audio in effectSounds.Values)if(audio!=null)Destroy(audio);foreach(var clip in tracks)if(clip!=null)Destroy(clip);ReleasePlaymat();foreach(UnityEngine.Object o in new UnityEngine.Object[]{gate,artSky,searchPill,glassSky,starBadge,plate,glow,tick,boom,tileHighlight,printClarity,numerals,cardFont})if(o!=null)Destroy(o);}
+ void OnDestroy(){
+  if(smoke)Application.logMessageReceived-=WatchErrors;
+  StopAllCoroutines();
+  if(runtimeCanvas){
+   // The screen-space Canvas is a scene root, not a child of the Arena.
+   runtimeCanvas.gameObject.SetActive(false);
+   Destroy(runtimeCanvas.gameObject);
+  }
+  ReleasePresentation();Silence();ReleasePlaymat();SpiritFigure.Release();
+  foreach(var sound in looseSounds)if(sound)Destroy(sound);
+  foreach(var texture in decodedPrints)if(texture)Destroy(texture);
+  foreach(var clip in cinemaClips)if(clip)Destroy(clip);
+  foreach(var sting in stingers.Values)if(sting)Destroy(sting);
+  foreach(var audio in effectSounds.Values)if(audio)Destroy(audio);
+  foreach(var clip in tracks)if(clip)Destroy(clip);
+  foreach(var resource in new UnityEngine.Object[]{
+   gate,artSky,searchPill,glassSky,starBadge,plate,glow,tick,boom,tileHighlight,printClarity,numerals,cardFont
+  })if(resource)Destroy(resource);
+ }
  void Start(){if(bootFailed)return;Open("Main");LoadPresentation();}
  void Update(){
   if(bootFailed)return;

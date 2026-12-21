@@ -61,7 +61,7 @@ namespace BattleSpiritsCrossover {
    candidate=CardRail.Index(candidate,list.Length);
    int at=System.Array.IndexOf(list,focus);
    if(at>=0)candidate=at;
-   Box(root,U("Reactions/Box"),new Color(.025f,.028f,.034f,.94f)).raycastTarget=true;
+   Box(root,U("Reactions/Box"),Ink).raycastTarget=true;
    Box(root,U("Reactions/Box__2"),Teal);
    Txt(root,blocking?"CHOOSE A BLOCKER":"FLASH RESPONSE",U("Reactions/Txt_CHOOSE_A_BLOCKER"),Teal);
    int start=Mathf.Clamp(candidate-2,0,Mathf.Max(0,list.Length-5));
@@ -91,7 +91,7 @@ namespace BattleSpiritsCrossover {
    }
    if(!d.AttackOption(source)){Commit(null,false);return;}
    Close();var p=Panel();
-   MediaLabel(p,"CLUB+    /    "+source.card.title,800,115,1220,70,Gold);
+   TargetBanner(p,"CLUB+    /    "+source.card.title);
    MediaLabel(p,source.card.clubText??"",800,207,1150,88,White);
    if(source.card.clubSkill=="attackBoost"){
     Mini(p,source.id,800,460,220);
@@ -101,6 +101,7 @@ namespace BattleSpiritsCrossover {
     int count=Mathf.Min(5,targets.Length-offset);
     for(int i=0;i<count;i++){
      var unit=targets[offset+i];int x=800+(2*i-count+1)*137;
+     Tile(p,x,454,216,313,Gold);
      Mini(p,unit.id,x,454,210,()=>Commit(unit,false));
      MediaLabel(p,"#"+(1+d.other.field.IndexOf(unit))+"   "+d.other.BP(unit)+" BP",x,644,240,44,Teal);
     }
@@ -161,7 +162,7 @@ namespace BattleSpiritsCrossover {
    }else Txt(root,u==null?"RESOLVING":"Close card to resume",U("Commands/Txt_RESOLVING"),Teal);
   }
   System.Collections.IEnumerator Blink(UnityEngine.UI.Text warning){
-   while(warning){warning.color=Color.Lerp(Red,White,.43f+.43f*Mathf.Sin(Time.unscaledTime*8));yield return null;}
+   while(warning&&warning.isActiveAndEnabled){warning.color=Color.Lerp(Red,White,.20f+.20f*Mathf.Sin(Time.unscaledTime*6));yield return null;}
   }
   void RemoveCore(Piece u){
    if(u.cores>1&&duel.me.soulHost==u){

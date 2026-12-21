@@ -114,13 +114,16 @@ public sealed partial class Arena {
   Destroy(pane.gameObject);
   var cue=strike?(block!=null?DuelCue.Guard:DuelCue.Hit)
     :(u.card.kind=="Magic"?DuelCue.Flash:DuelCue.Summon);
-  Emit(cue,dst,accent);
-  Signature(u.id,dst,!mine,strike?.85f:1f);
+  if(!skipScene){
+   Emit(cue,dst,accent);
+   Signature(u.id,dst,!mine,strike?.85f:1f);
+  }
   if(!strike&&locations.ContainsKey(u)&&u.card.model&&full&&!skipScene)yield return SummonScene(u.id,dst);
   if(!strike)RevealStand();
-  if(skipScene)StopCinema();
+
   if(strike&&block!=null&&!skipScene&&full&&!effects.light)yield return new WaitForSecondsRealtime(.06f);
   if(!skipScene)yield return Impact(dst,strike,block!=null,strike?(mine?Teal:Red):new Color(1,.25f,.95f));
+  if(skipScene)SkipCinematics();
   if(strike){
    int before=duel.other.life,power=duel.Power;
    bool finished=false;

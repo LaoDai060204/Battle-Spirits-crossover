@@ -26,28 +26,45 @@ namespace BattleSpiritsCrossover {
    var panel=(RectTransform)new GameObject("DeckPrint",typeof(RectTransform)).transform;
    panel.SetParent(parent,false);
    PlaceUI(panel,227,423,396,698);
-   void Label(string key,string value,int y,int height,int size,Color tint){
-    var slot=(RectTransform)new GameObject(key,typeof(RectTransform),typeof(CanvasRenderer)).transform;
-    slot.SetParent(panel,false);
-    PlaceUI(slot,198,y,390,height);
-    Letter(panel,key,value,size,tint,true);
-   }
-   Label("PrintTitle",c.title,26,48,21,White);
-   var view=Tile(panel,198,333,383,559,White);
-   view.name="ArtMask";
-   LayoutFace(view,id,383,559,0,true);
-   view.rectTransform.anchoredPosition+=Vector2.down*54;
+   PrintSlot(panel,"PrintTitle",3,0,390,50);
+   Letter(panel,"PrintTitle",c.title,21,White,true);
+   Label(panel,Title(c.side)+"   /   "+c.kind+"   ×"+copies,198,61,383,21,Teal,15,true);
 
-   Label("PrintStats","COST "+c.cost+"   REDUCE "+c.reduce+"   /   "+c.kind+"  x"+copies,631,29,17,White);
+   var view=Tile(panel,198,283,286,418,White);
+   view.name="ArtMask";
+   LayoutFace(view,id,286,418,0,true);
+   view.rectTransform.anchoredPosition+=Vector2.down*74;
+
+   Label(panel,"COST "+c.cost+"     /     REDUCE "+c.reduce,198,508,390,26,White,17,true);
    if(c.kind!="Magic"){
-    void Row(int n,int core,int bp,string color){
-     string power=bp>0?"     "+bp+" BP":"";
-     Label("Level"+n,"<color=#"+color+">Lv"+n+"</color>    "+core+(core==1?" CORE":" CORES")+power,
-      645+n*15,16,14,White);
+    void Row(int n,int core,int bp){
+     int x=198+(2*n-(c.HasLv3?4:3))*(c.HasLv3?65:94);
+     int width=c.HasLv3?126:184;
+     Label(panel,"Lv"+n+"   ·   "+core+(core==1?" Core":" Cores"),x,536,width,22,Sky,15,true);
+     if(bp>0)Label(panel,bp+" BP",x,557,width,21,White,16,true);
     }
-    Row(1,c.Minimum,c.bp,"55DDFF");
-    Row(2,c.level,c.high,"D9EFF7");
-    if(c.HasLv3)Row(3,c.lv3Cores,c.lv3BP,"DCAAFF");
+    Row(1,c.Minimum,c.bp);
+    Row(2,c.level,c.high);
+    if(c.HasLv3)Row(3,c.lv3Cores,c.lv3BP);
+   }
+   int top=c.kind=="Magic"?526:c.kind=="Nexus"?551:572;
+   int height=698-top;
+   var viewport=Tile(panel,198,top+height/2,390,height,Footer);
+   viewport.name="Deck rules";viewport.raycastTarget=true;
+   var box=viewport.rectTransform;
+   box.gameObject.AddComponent<RectMask2D>();
+   var body=PrintSlot(box,"Rules",9,0,369,height);
+   body.pivot=new Vector2(0,1);body.anchoredPosition=new Vector2(9,0);
+   string rules=Emphasize(EffectCopy(c)).Replace("CLUB+","<color=#2DD4BF><b>CLUB+</b></color>");
+   float used=Letter(box,"Rules",rules,16,White,false,true);
+   body.sizeDelta=new Vector2(369,Mathf.Max(height,Mathf.Ceil(used)+8));
+   var scroll=box.gameObject.AddComponent<ScrollRect>();
+   scroll.horizontal=false;scroll.viewport=box;scroll.content=body;
+   scroll.movementType=ScrollRect.MovementType.Clamped;scroll.scrollSensitivity=32;
+   if(body.sizeDelta.y>height){
+    int thumb=Mathf.Max(12,(int)(height*height/body.sizeDelta.y));
+    var mark=Tile(box,387,thumb/2,3,thumb,Teal).rectTransform;
+    scroll.onValueChanged.AddListener(v=>mark.anchoredPosition=new Vector2(387,-thumb*.5f-(height-thumb)*(1-Mathf.Clamp01(v.y))));
    }
    return panel;
   }

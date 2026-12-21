@@ -13,14 +13,21 @@ namespace BattleSpiritsCrossover {
    }else{CancelPayment();Close();Refresh();}
    });
   }
+  void TargetBanner(RectTransform panel,string title){
+   var veil=panel.Find("Box").GetComponent<UnityEngine.UI.RawImage>();
+   veil.color=new Color(.043f,.071f,.125f,.45f);
+   Glass(panel,800,450,1510,774);
+   Tile(panel,800,66,1510,3,Teal);
+   Label(panel,title,800,101,1152,51,White,22,true);
+  }
   void TargetPage(Piece source,bool quick,List<Piece> targets,int offset){
    Close();var p=Panel();
-   Txt(p,"CHOOSE TARGET    /    "+source.card.title,U("TargetPicker/Txt_CHOOSE_TARGET"),Gold);
-   Txt(p,Ability(source.card),U("TargetPicker/Txt_Abilitysourcecard"));
+   TargetBanner(p,"CHOOSE TARGET    /    "+source.card.title);
+   Label(p,Ability(source.card),800,181,1160,96,White,17);
    var ray=Node(p,"Choose path",U("Battle/Node_Attack_path")).GetComponent<AttackPath>();
    var origin=Mini(p,source.id,124,151,104);
    origin.gameObject.AddComponent<CanvasGroup>().blocksRaycasts=false;
-   ray.raycastTarget=false;ray.source=new Vector2(124,151);ray.hue=Teal;
+   ray.raycastTarget=false;ray.source=new Vector2(124,151);ray.hue=Gold;
    StartCoroutine(TrackTarget(ray,p));
    if(!quick&&(source.skill=="revive"||source.skill=="rush"||duel.clubPlus&&!string.IsNullOrEmpty(source.card.clubSkill)))
     ActionKey(p,"SKIP",621,835,226,()=>{skipClub=true;ApplyEffect(source,false,null);});
@@ -32,6 +39,7 @@ namespace BattleSpiritsCrossover {
     float x=800+(i-(total-1)*.5f)*281-116;
     string zone=trash?"TRASH":owner==duel.me?"ALLY":"ENEMY";
     Txt(p,zone+"   #"+(1+(trash?owner.trash:owner.field).IndexOf(unit)),U("TargetPicker/Txt",x:x),Teal);
+    Tile(p,(int)x+116,451,238,345,Gold);
     Face(p,unit.id,U("TargetPicker/Face",x:x),false,()=>ApplyEffect(source,quick,unit));
     Txt(p,unit.card.title,U("TargetPicker/Txt_unitcardtitle",x:x-12));
     string stats=trash?"COST "+unit.card.cost:unit.cores+" CORE   /   "+owner.BP(unit)+" BP";
@@ -43,7 +51,12 @@ namespace BattleSpiritsCrossover {
    Txt(p,"Select a target. Further choices follow when needed.",U("TargetPicker/Txt_Select_the_first_target_Ad"));
   }
   System.Collections.IEnumerator TrackTarget(AttackPath ray,RectTransform parent){
-   while(parent&&parent==modal&&ray){ray.destination=StagePointer();yield return null;}
+   ray.tracking=true;
+   ray.destination=StagePointer();
+   while(parent&&parent==modal&&ray){
+    ray.destination=Vector2.Lerp(ray.destination,StagePointer(),1-Mathf.Exp(-48*Time.unscaledDeltaTime));
+    yield return null;
+   }
   }
   string Ability(Card card){
    string bonus=duel!=null&&duel.clubPlus?(card.clubText??""):"";

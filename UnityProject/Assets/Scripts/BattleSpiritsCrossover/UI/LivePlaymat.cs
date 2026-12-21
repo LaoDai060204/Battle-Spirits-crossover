@@ -67,8 +67,10 @@ namespace BattleSpiritsCrossover {
    Color tone=ThemeColor(id),rim=ThemeColor((id+5)%Palette.Length);
    motes.Configure(rim,q,battle);
    bloom.rectTransform.anchoredPosition=new Vector2(battle?800:470,-450);
-   bloom.color=new Color(tone.r,tone.g,tone.b,battle?.085f:.24f);
+   bloom.color=new Color(tone.r,tone.g,tone.b,battle?.048f:.18f);
    breathing.Stop();
+   surface.color=battle?new Color(.83f,.87f,.91f):White;
+   fallback.color=surface.color;
    bloom.enabled=q>0;
    if(q>0)breathing.Play(breath.name);
    if(!backgroundMaterial)return;

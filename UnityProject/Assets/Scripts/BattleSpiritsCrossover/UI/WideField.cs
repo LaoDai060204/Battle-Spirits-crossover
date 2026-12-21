@@ -18,7 +18,7 @@ namespace BattleSpiritsCrossover {
    Box(root,U("Battle/Box"),new Color(.105f,.105f,.112f,.48f));
    Img(root,glow,U("Battle/Img_glow"),new Color(.62f,.61f,.58f,.32f));
    var seal=Node(root,"Playmat",U("Battle/Node_Playmat")).gameObject.GetComponent<FieldSigil>();
-   seal.raycastTarget=false;seal.style=Look("mat");seal.tint=Silver;
+   seal.raycastTarget=false;seal.style=Look("mat");seal.tint=Silver;seal.quality=detail;
    seal.danger=d.me.life<=2?1:d.bot.life<=2?0:-1;
    var edges=Node(root,"Duel perimeter",U("Battle/Lights")).GetComponent<StageLines>();
    edges.frozen=Get("backgroundQuality",1)==0;edges.enemyTurn=!mine;edges.attacking=d.attack;
@@ -57,7 +57,12 @@ namespace BattleSpiritsCrossover {
     var ray=Node(root,"Attack path",U("Battle/Node_Attack_path")).gameObject.GetComponent<AttackPath>();
     ray.raycastTarget=false;ray.source=from;ray.destination=target;ray.hue=mine?Teal:Red;ray.guarded=d.blocker!=null;
    }
-   foreach(var model in raisedLayer)model.SetAsLastSibling();
+   // Field input remains below presentation. Restore stat labels last.
+   foreach(var model in raisedLayer){
+    var pass=model.GetComponent<CanvasGroup>();
+    if(pass)pass.blocksRaycasts=pass.interactable=false;
+    model.SetAsLastSibling();
+   }
    raisedLayer.Clear();
    foreach(var draw in hudPass)draw();hudPass.Clear();
    if(viewing!=null){HandFan();ReplayControls();return;}
@@ -66,7 +71,9 @@ namespace BattleSpiritsCrossover {
    if(!prompt)hideTray=false;
    if(d.flash&&!hideTray){
     Tile(root,800,450,1600,900,new Color(0,0,.04f,.45f));
-    Tile(root,800,179,480,34,Ink);Label(root,control?"YOUR FLASH":"OPPONENT FLASH",800,179,470,31,Gold,19,true);
+    string action=control?"YOUR FLASH    /    Select a highlighted card or pass":"OPPONENT FLASH    /    Waiting for a response";
+    Tile(root,800,103,746,35,Ink);
+    Label(root,action,800,103,725,33,Gold,17,true);
    }
    if(prompt&&!hideTray)Reactions(blocking);
    else HandFan();

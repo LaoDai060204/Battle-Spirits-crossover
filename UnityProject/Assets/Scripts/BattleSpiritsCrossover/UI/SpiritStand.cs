@@ -94,8 +94,8 @@ namespace BattleSpiritsCrossover {
     Box(print,U("FieldSpirit/Box__5",w:deckWidth+4,h:floorHeight+4),tint);
     var baseTile=PlaceUI(Instantiate(cardTemplate,print,false),(int)(deckWidth/2),(int)(floorHeight/2),(int)deckWidth,(int)floorHeight);
     DressTile(baseTile,u.id);
-    Img(pad,glow,U("FieldSpirit/Img_glow__2",w:width),new Color(tint.r,tint.g,tint.b,.72f));
-    var circle=Img(pad,Gate(),U("FieldSpirit/Img_Gate",w:width),tint);
+    Img(pad,glow,U("FieldSpirit/Img_glow__2",w:width),new Color(tint.r,tint.g,tint.b,selected?.58f:.30f));
+    var circle=Img(pad,Gate(),U("FieldSpirit/Img_Gate",w:width),new Color(tint.r,tint.g,tint.b,selected?.94f:.56f));
     var shadow=Img(pad,glow,U("FieldSpirit/Img_glow__3",x:center-width*.43f,w:width*.86f),new Color(0,0,0,.93f));
     float scale=Mathf.Min((width-6)/art.width,152f/art.height);
     float aw=art.width*scale,ah=art.height*scale;
@@ -152,7 +152,7 @@ namespace BattleSpiritsCrossover {
    int widthPx=Mathf.Max(28,(int)wide);
    var pill=Tile(root,(int)x,(int)bottom-13,widthPx,27,Ink).rectTransform;
    bool soul=u==duel.me.soulHost||u==duel.bot.soulHost;
-   Label(pill,u.card.bp>0?bp.ToString():"NEXUS",widthPx*22/100,14,widthPx*44/100,24,bp>u.BaseBP?Color.green:bp<u.BaseBP?Red:White,16,true);
+   Label(pill,u.card.bp>0?bp.ToString():"NEXUS",widthPx*22/100,14,widthPx*44/100,24,bp>u.BaseBP?(Color)new Color32(134,239,172,255):bp<u.BaseBP?Red:White,16,true);
    Label(pill,(soul?"S":"C")+u.cores,widthPx*57/100,14,widthPx*25/100,24,soul?amber:White,14,true);
    Tile(pill,widthPx*84/100,14,widthPx*27/100,20,Border);
    Label(pill,"Lv"+u.Level,widthPx*84/100,14,widthPx*27/100,22,White,14,true);

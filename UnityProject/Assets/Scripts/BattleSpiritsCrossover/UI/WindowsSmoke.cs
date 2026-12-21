@@ -56,7 +56,7 @@ namespace BattleSpiritsCrossover {
    field.text="__no_such_card__";
    if(PoolButtons().Length!=0)throw new System.InvalidOperationException("Empty search yielded cards");
    field.transform.Find("Clear search").GetComponent<Button>().onClick.Invoke();
-   if(PoolButtons().Length!=8||field.text!=""||!originalBand.isActiveAndEnabled||!originalDeck.SequenceEqual(decks[side]))
+   if(shelfPage!=1||PoolButtons().Length!=8||field.text!=""||!originalBand.isActiveAndEnabled||!originalDeck.SequenceEqual(decks[side]))
     throw new System.InvalidOperationException("Clearing search changed deck or lost results");
    root.GetComponentsInChildren<Button>().Single(b=>b.name=="FILTER").onClick.Invoke();
    filterPopup.Find("Filter 0").GetComponent<Button>().onClick.Invoke();
@@ -70,15 +70,61 @@ namespace BattleSpiritsCrossover {
    ApplyFilter("Filter 0");
    if(filterPopup||shade!=0||PoolButtons().Length==0||PoolButtons().Any(b=>!db.cards.Any(c=>c.side==0&&b.name=="Library "+c.code)))
     throw new System.InvalidOperationException("Color filter not applied");
+   var chip=root.Find("Deck chips/Chip Color");
+   if(!chip||!chip.gameObject.activeInHierarchy)throw new System.InvalidOperationException("Active color chip missing");
+   chip.GetComponent<Button>().onClick.Invoke();
+   if(shade!=4||PoolButtons().Length!=8)throw new System.InvalidOperationException("Color chip did not clear selection");
+   ApplyFilter("Filter 0");
    ApplyFilter("RESET");
    if(shade!=4||PoolButtons().Length!=8)throw new System.InvalidOperationException("Filter reset failed");
    if(originalDeck.Count(n=>n>0)>9){
+    wheel.scrollDelta=Vector2.up;
+    originalBand.OnScroll(wheel);
+    if(deskPage!=0)throw new System.InvalidOperationException("Deck wrapped at start");
+    wheel.scrollDelta=Vector2.down;
     originalBand.OnScroll(wheel);
     if(deskPage!=1||shelfPage!=0)throw new System.InvalidOperationException("Deck scroll leaked to pool");
     wheel.scrollDelta=new Vector2(0,1);
     root.GetComponentsInChildren<Pulse>().Single(p=>p.name=="Active Deck").OnScroll(wheel);
     if(deskPage!=0)throw new System.InvalidOperationException("Deck scroll did not return");
    }
+  }
+  void CheckInvalidHover(){
+   var status=root.Find("Deck status");
+   var warning=root.Find("Deck warning");
+   if(!status||!warning||warning.gameObject.activeSelf||!status.GetComponent<Text>().text.Contains("INVALID"))
+    throw new System.InvalidOperationException("Expected a 39-card invalid deck");
+   var hover=status.GetComponent<Pulse>();
+   var pointer=new UnityEngine.EventSystems.PointerEventData(UnityEngine.EventSystems.EventSystem.current);
+   hover.OnPointerEnter(pointer);
+   if(!warning.gameObject.activeInHierarchy||!warning.GetComponentInChildren<Text>().text.Contains("1 card"))
+    throw new System.InvalidOperationException("Invalid deck hint did not explain the missing card");
+   hover.OnPointerExit(pointer);
+   if(warning.gameObject.activeSelf)throw new System.InvalidOperationException("Deck hint did not dismiss");
+  }
+  void CheckOpening(){
+   var initial=surface.rectTransform.localScale;
+   var sequence=GateOpen();
+   if(!sequence.MoveNext()||!busy)throw new System.InvalidOperationException("Gate did not start");
+   var veil=fx.Find("Gate sequence");
+   SkipAt(Vector2.zero);
+   if(skipScene||!veil)throw new System.InvalidOperationException("Invalid gate skip region");
+   SkipAt(new Vector2(800,450));
+   if(!skipScene||sequence.MoveNext()||busy||skipScene||veil.gameObject.activeSelf||
+      root.localScale!=Vector3.one||surface.rectTransform.localScale!=initial)
+    throw new System.InvalidOperationException("Gate skip left overlays or zoom active");
+   for(int i=0;i<2;i++){
+    if(!soulHalo[i]||!soulHalo[i].enabled)throw new System.InvalidOperationException("Opening Soul Core hidden");
+    bool actual=charged[i];
+    charged[i]=false;
+    float idle=SoulScale(i,0);
+    charged[i]=true;
+    float peak=SoulScale(i,Mathf.PI/12);
+    charged[i]=actual;
+    if(peak<=idle)throw new System.InvalidOperationException("Soul Core failed to pulse");
+   }
+   BreakLife(true,true);
+   if(duckUntil<=Time.unscaledTime)throw new System.InvalidOperationException("Life break did not duck music");
   }
   void SmokeStep(){
    if(smokeFailed||smokePassed)return;
@@ -124,12 +170,14 @@ namespace BattleSpiritsCrossover {
      Debug.Log("SMOKE click "+first.name);
      var pulse=first.GetComponent<Pulse>();
      if(!pulse||pulse.right==null){Debug.LogError("Missing deck right-click");return;}
+     int startDeck=deskPage,startPool=shelfPage;
      pulse.right();
+     CheckInvalidHover();
      int removed=pick;
      if(decks[side][removed]!=original[removed]-1){Debug.LogError("Right click failed");return;}
      var fromDeck=root.GetComponentsInChildren<Button>().Single(b=>b.name=="Deck "+db.cards[removed].code);
      fromDeck.onClick.Invoke();
-     if(!original.SequenceEqual(decks[side])||!root.Find("Quantity/+")){
+     if(deskPage!=startDeck||shelfPage!=startPool||!original.SequenceEqual(decks[side])||!root.Find("Quantity/+")){
       Debug.LogError("Deck mouse edits did not round trip");return;
      }
      int chosen=pick;
@@ -166,7 +214,13 @@ namespace BattleSpiritsCrossover {
     case 3:
      if(page!="Main"||!surface.enabled){Debug.LogError("Main or live shader unavailable");return;}
      ClickTest("FREE BATTLE");break;
-    case 4: ClickTest("START BATTLE");break;
+    case 4: ClickTest("START BATTLE");phase=50;break;
+    case 50:
+     CheckOpening();phase=51;frames=0;break;
+    case 51:
+     if(Time.unscaledTime<duckUntil+.65f)return;
+     if(duckMix>.001f){Debug.LogError("Life break mix failed to recover");return;}
+     phase=5;frames=0;break;
     case 5:
      if(page=="Result"){
       previousMatch=duel;
@@ -212,6 +266,16 @@ namespace BattleSpiritsCrossover {
      Close();Open("Ranked");phase++;frames=0;break;
     case 42:
      if(profiles==null||profiles.Length!=6){Debug.LogError("League profiles missing");return;}
+     // Replay released the active duel. Reuse the completed match for the partner result UI.
+     duel=previousMatch;
+     relayLead=side;relayPartner=(side+1)%decks.Length;side=relayPartner;relayLeg=2;
+     Open("Result");phase=43;frames=0;break;
+    case 43: ClickTest("EDIT DECK");break;
+    case 44:
+     if(page!="Edit"||relayLeg!=0||side!=relayLead||draftKey!=Key()||pick!=Key()){
+      Debug.LogError("Partner deck leaked into lead editor");return;
+     }
+     duel=null;
      Open("Story");phase=17;frames=0;break;
     case 17: ClickTest("BATTLE SUKI QUIZ");break;
     case 18:

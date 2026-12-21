@@ -39,26 +39,28 @@ namespace BattleSpiritsCrossover {
    }
    soulState[i]=state;
   }
+  float SoulScale(int i,float now)=>charged[i]?1.18f+.22f*Mathf.Sin(now*6):.88f;
   void PerformanceTick(){
    if(page!="Battle"||duel==null)return;
    float now=Time.unscaledTime;
    for(int i=0;i<2;i++){
-    if(soulHalo[i])soulHalo[i].rectTransform.localScale=Vector3.one*(charged[i]?1.18f+.22f*Mathf.Sin(now*6):.88f);
+    if(soulHalo[i])soulHalo[i].rectTransform.localScale=Vector3.one*SoulScale(i,now);
     var portrait=heads[i];if(!portrait)continue;
     bool danger=(i==0?duel.me:duel.bot).life<=2;
-    if(lowLifeEdge[i])lowLifeEdge[i].color=danger?Color.Lerp(Border,Red,.65f+.35f*Mathf.Sin(now*Mathf.PI*2/1.5f)):Border;
-    float accent=Mathf.Clamp01((expressionUntil[i]-now)*2);
-    portrait.uvRect=new Rect(.285f+.037f*accent,.67f+.027f*accent,.43f-.074f*accent,.29f-.05f*accent);
-    portrait.color=Color.Lerp(danger?new Color(1,.72f,.72f):White,Gold,accent*.38f);
+    float accent=Mathf.SmoothStep(0,1,(expressionUntil[i]-now)*2);
+    if(lowLifeEdge[i])lowLifeEdge[i].color=danger
+     ?Color.Lerp(Border,Red,.65f+.35f*Mathf.Sin(now*Mathf.PI*2/1.5f)):Color.Lerp(Border,Gold,accent);
+    PortraitBlend.Frame(portrait,detail==0?0:now+i*2,accent,danger);
    }
   }
-  void BreakLife(bool mine){
+  void BreakLife(bool mine,bool preview=false){
    Emit(DuelCue.Life,Crystal(!mine,Mathf.Clamp((mine?duel.me:duel.bot).life,0,4)),Red);
-   if(smoke||viewing!=null)return;
+   if((smoke&&!preview)||viewing!=null)return;
    float now=Time.unscaledTime;
    if(now<freezeUntil)return;
    duckUntil=now+.30f;freezeUntil=now+.06f;
    expressionUntil[mine?0:1]=now+.65f;
+   if(preview)return;
    if(now>=reactionReady){
     reactionReady=now+2.3f;
     Speak(mine?avatar:enemy,"guard",mine);
@@ -90,15 +92,27 @@ namespace BattleSpiritsCrossover {
    if(league||practiceRound)SetPlaymat(RivalMat,true);
    var board=root;var mat=surface.rectTransform;
    var veil=Tile(fx,800,450,1600,900,new Color(.01f,.02f,.08f,.45f));
-   veil.raycastTarget=true;var panel=veil.rectTransform;
+   veil.name="Gate sequence";veil.raycastTarget=true;var panel=veil.rectTransform;
    var faces=new RectTransform[2];
    for(int i=0;i<2;i++){
     int actor=i==0?avatar:enemy;
-    var plate=Tile(panel,0,0,635,116,ThemeColor(i==0?Mathf.Clamp(Look("banner",5),0,11):RivalMat)).rectTransform;
-    faces[i]=plate;plate.localRotation=Quaternion.Euler(0,0,5);
+    int banner=i==0?Mathf.Clamp(Look("banner",5),0,11):RivalMat;
+    var tone=ThemeColor(banner);
+    var plate=Tile(panel,0,0,635,116,tone).rectTransform;
+    faces[i]=plate;plate.localRotation=Quaternion.Euler(0,0,6);
     Tile(plate,318,58,635,110,Ink);
-    Tile(plate,318,42,546,145,White,actors[actor]).uvRect=new Rect(.09f,.69f,.82f,.27f);
-    Label(plate,names[actor]+"    /    "+ThemeNames[i==0?Look("mat"):RivalMat],318,95,540,34,White,19,true);
+    int sign=i==0?1:-1;
+    int face=318-sign*138,caption=318+sign*161;
+    var eyes=Tile(plate,face,49,349,151,White,actors[actor]);
+    eyes.uvRect=new Rect(.19f,.65f,.62f,.32f);
+    eyes.gameObject.AddComponent<PortraitBlend>();
+    for(int k=0;k<3;k++){
+     var slash=Tile(plate,318+sign*(15+k*10),58,k==0?6:3,131,k==0?White:tone);
+     slash.rectTransform.localRotation=Quaternion.Euler(0,0,-19);
+    }
+    Label(plate,names[actor],caption,39,235,53,White,32,true);
+    Tile(plate,caption,69,208,2,tone);
+    Label(plate,ThemeNames[banner],caption,89,215,32,White,16);
    }
    MediaLabel(panel,"G A T E    O P E N",800,448,660,65,Gold).resizeTextMaxSize=50;
    var gems=new RectTransform[18];
@@ -112,7 +126,7 @@ namespace BattleSpiritsCrossover {
     targets[i]=new Vector2(dest.x,-dest.y);
    }
    if(story)MediaLabel(panel,new[]{"SHOP BATTLE","CLUB QUALIFIER","CROSS GRAND PRIX"}[chapter],800,745,740,50,Teal);
-   Speak(enemy,"start",false);
+   if(!smoke&&!skipScene)Speak(enemy,"start",false);
    int played=-1;
    var initial=mat.localScale;
    for(float t=0;t<1.68f&&!skipScene;t+=Time.unscaledDeltaTime){
@@ -123,14 +137,19 @@ namespace BattleSpiritsCrossover {
     for(int i=0;i<2;i++)faces[i].anchoredPosition=new Vector2(800,-450)+new Vector2(1340-962*slide,386-255*slide)*(i==0?-1:1);
     for(int i=0;i<18;i++){
      int j=i/2;float v=Mathf.Clamp01((t-.43f-j*.084f)/.49f);
-     gems[i].localScale=Vector3.one*Mathf.Clamp01(v*7);
-     gems[i].anchoredPosition=Vector2.Lerp(new Vector2(800,-450),targets[i],v*v)+Vector2.up*((i%2==0?-1:1)*112*Mathf.Sin(v*Mathf.PI));
+     float progress=Mathf.SmoothStep(0,1,v);
+     float arc=Mathf.Sin(progress*Mathf.PI);
+     gems[i].localScale=Vector3.one*Mathf.Clamp01(v*7)*(1+.42f*arc);
+     gems[i].anchoredPosition=Vector2.Lerp(new Vector2(800,-450),targets[i],progress)+new Vector2(-55-j*9,92+j*6)*((i%2==0?1:-1)*arc);
      if(v>=1&&j>played){played=j;PlayCue(ClubCue.Core,.56f,.78f+j*.109f);}
     }
     yield return null;
    }
    if(league||practiceRound)SetPlaymat(Look("mat"),true);
-   mat.localScale=initial;board.localScale=Vector3.one;Destroy(veil.gameObject);
+   mat.localScale=initial;
+   if(board)board.localScale=Vector3.one;
+   veil.gameObject.SetActive(false);Destroy(veil.gameObject);
+   if(skipScene)SkipCinematics();
    busy=skipScene=false;next=Time.unscaledTime+.2f;
   }
  }

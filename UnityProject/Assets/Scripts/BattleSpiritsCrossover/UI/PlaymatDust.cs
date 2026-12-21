@@ -35,11 +35,11 @@ namespace BattleSpiritsCrossover {
    count=0;SetVerticesDirty();
    if(quality==0)return;
    var main=systemFx.main;
-   main.maxParticles=quality==1?24:72;
-   tint.a=battle?.38f:.85f;
+   main.maxParticles=battle?(quality==1?14:42):(quality==1?24:72);
+   tint.a=battle?.21f:.62f;
    main.startColor=tint;
    var emission=systemFx.emission;
-   emission.rateOverTime=quality==1?4:12;
+   emission.rateOverTime=main.maxParticles/6f;
    systemFx.Play();systemFx.Emit(main.maxParticles/2);
   }
   public void Sample(){

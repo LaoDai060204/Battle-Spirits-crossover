@@ -36,10 +36,14 @@ namespace BattleSpiritsCrossover {
   void Header(){
    Tile(root,800,27,1600,54,Ink);
    Tile(root,800,53,1600,1,Border);
-   Tile(root,11,27,6,52,ThemeColor(Mathf.Clamp(Look("banner",5),0,11)));
+   var banner=ThemeColor(Mathf.Clamp(Look("banner",5),0,11));
+   Tile(root,11,27,6,52,banner);
+   Tile(root,58,50,68,2,banner);
    Tile(root,58,26,68,45,White,actors[avatar]).uvRect=new Rect(.285f,.67f,.43f,.29f);
    Label(root,names[avatar],165,27,130,40,White,19,true);
-   Label(root,"D"+System.Math.Max(1,5-Get("xp")/100),261,27,58,33,Teal,18,true);
+   Tile(root,265,27,58,34,Border,plate);
+   Tile(root,265,27,56,32,Footer,plate);
+   Label(root,"D"+System.Math.Max(1,5-Get("xp")/100),265,27,54,32,Teal,18,true);
    string Count(int n)=>n.ToString("N0",System.Globalization.CultureInfo.InvariantCulture);
    int right=page=="Main"||page=="Result"?1580:1390;
    Emblem(right-345,26,"B","Battle credits",Sky);

@@ -22,6 +22,23 @@ namespace BattleSpiritsCrossover {
    }
    curtain.gameObject.SetActive(false);transitioning=false;reveal=null;
   }
+  IEnumerator Slide(RectTransform button,float delay){
+   var end=button.anchoredPosition;
+   var metal=button.GetComponent<MetalButton>();
+   float duration=Get("pace",1)==2?.145f:.255f;
+   for(float p=-delay;p<1&&button;p+=Time.unscaledDeltaTime/duration){
+    float q=1-Mathf.Max(0,p);
+    button.anchoredPosition=end+Vector2.right*(724*q*q*q);
+    yield return null;
+   }
+   while(button&&button.gameObject.activeInHierarchy){
+    // Snap the end position once to avoid fractional movement on idle frames.
+    var target=end+Vector2.left*(metal.accent?11.666667f:0);
+    if(button.anchoredPosition!=target)
+     button.anchoredPosition=Vector2.MoveTowards(button.anchoredPosition,target,Time.unscaledDeltaTime*142);
+    yield return null;
+   }
+  }
   IEnumerator PreviewIn(RectTransform face){
    var end=face.anchoredPosition;
    for(float p=0;p<1&&face;p+=Time.unscaledDeltaTime*5.8f){

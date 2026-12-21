@@ -76,11 +76,12 @@ namespace BattleSpiritsCrossover {
    return model?model:CardImage(id);
   }
   IEnumerator SummonScene(int id,Vector2 at,bool preview=false,bool secondary=false){
+   if(skipScene)yield break;
    if(!db.cards[id].model)yield break;
    bool cardOnly=false;
    var art=ProjectionArt(id);
    var layer=Cinema();
-   if(!secondary&&!preview&&!smoke&&!effects.light&&Presentation==2){
+   if(!secondary&&!preview&&!smoke&&!effects.light&&Get("pace",1)!=2&&Presentation==2){
     var state=new FilmState();
     yield return Film(layer,id,new Vector2(800,417),state);
     if(!layer||layer!=movieLayer||skipScene){RevealStand();yield break;}
@@ -123,6 +124,7 @@ namespace BattleSpiritsCrossover {
    if(mesh)Destroy(mesh.gameObject);
   }
   IEnumerator Charge(int id,Vector2 src,Vector2 dst,float duration,bool guarded){
+   if(skipScene)yield break;
    var layer=Cinema();
    var slash=Lines(layer);
    Accent(ClashLayer.Mode.Rush,.4f);
@@ -134,7 +136,7 @@ namespace BattleSpiritsCrossover {
    float contact=figure?figure.Contact:1f;
    var dir=(dst-src).normalized;var side=new Vector2(-dir.y,dir.x);
    Color tint=Hue(id);
-   for(float t=0;t<1&&slash;t+=Time.unscaledDeltaTime/duration){
+   for(float t=0;t<1&&!skipScene&&slash;t+=Time.unscaledDeltaTime/duration){
     float k=Mathf.Clamp01((t-.2f)/.8f);
     float lunge=k*k;
     var spot=Vector2.Lerp(src,dst-dir*(guarded?55:0),lunge)
@@ -150,7 +152,7 @@ namespace BattleSpiritsCrossover {
    // Hit exactly at the end of travel. Finish the recovery over the impact flash.
    if(figure&&mesh&&contact<1){
     float recovery=duration*(1-contact);
-    for(float t=0;t<1&&mesh;t+=Time.unscaledDeltaTime/recovery){
+    for(float t=0;t<1&&!skipScene&&mesh;t+=Time.unscaledDeltaTime/recovery){
      Put(mesh,dst-dir*(guarded?55:0),.54f*(1-t*t));
      mesh.Pose(0,0,0,Mathf.Lerp(contact,1,t));
      yield return null;
@@ -159,12 +161,13 @@ namespace BattleSpiritsCrossover {
    if(mesh)Destroy(mesh.gameObject);
   }
   IEnumerator Deflect(int id,Vector2 at,float duration){
+   if(skipScene)yield break;
    var layer=Cinema();var art=ProjectionArt(id);
    var mesh=art?Project(layer,id,art,195,172):null;
    if(mesh)mesh.move=FigureMove.Guard;
    var shield=Lines(layer);
    Accent(ClashLayer.Mode.Barrier,.32f);
-   for(float t=0;t<1&&shield;t+=Time.unscaledDeltaTime/duration){
+   for(float t=0;t<1&&!skipScene&&shield;t+=Time.unscaledDeltaTime/duration){
     float push=Mathf.Sin(Mathf.Clamp01((t-.38f)*3)*Mathf.PI);
     var pos=at+Vector2.up*(at.y<414?-1:1)*(push*13);
     if(mesh){
@@ -178,6 +181,7 @@ namespace BattleSpiritsCrossover {
    if(mesh)Destroy(mesh.gameObject);
   }
   IEnumerator Fracture(int id,Vector2 at,float rotation){
+   if(skipScene)yield break;
    if(fragmentCount>=(effects.light?2:6))yield break;
    var layer=Cinema();fragmentCount++;
    Accent(ClashLayer.Mode.Crack,.4f);
@@ -185,7 +189,7 @@ namespace BattleSpiritsCrossover {
    var sparks=Lines(layer);
    float duration=Get("pace",1)==2?.38f:.76f;
    Put(mesh,at,1,rotation);
-   for(float t=0;t<1&&mesh&&sparks;t+=Time.unscaledDeltaTime/duration){
+   for(float t=0;t<1&&!skipScene&&mesh&&sparks;t+=Time.unscaledDeltaTime/duration){
     mesh.Pose(0,0,0,t);
     sparks.Frame(ClashLayer.Mode.Crack,at,at,t,Hue(id),effects.light);
     yield return null;

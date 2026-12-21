@@ -73,6 +73,7 @@ namespace BattleSpiritsCrossover {
    var face=overlay.GetComponent<RawImage>();
    face.raycastTarget=false;
    BindImage(face,image);
+   if(printClarity)face.material=printClarity;
    if(highResolution&&restored)
     face.gameObject.AddComponent<RestoredZoom>().Open(db.cards[id].code);
    float scale=Mathf.Min(size.x/image.width,size.y/image.height);
@@ -80,6 +81,10 @@ namespace BattleSpiritsCrossover {
    if(tile)scale=Mathf.Min(scale,size.y*.81f/image.height);
    overlay.sizeDelta=new Vector2(image.width*scale,image.height*scale);
    overlay.anchoredPosition=tile?Vector2.down*(size.y*.035f):Vector2.zero;
+   if(highResolution){
+    view.raycastTarget=true;
+    PrintReader.Attach(rect,overlay);
+   }
   }
   static bool LiveArtReady(Transform pane){
    if(!pane)return false;

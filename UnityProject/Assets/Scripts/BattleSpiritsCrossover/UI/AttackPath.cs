@@ -6,7 +6,7 @@ namespace BattleSpiritsCrossover {
  public sealed class AttackPath:MaskableGraphic {
   public Vector2 source,destination;
   public Color hue;
-  public bool guarded;
+  public bool guarded,tracking;
   int frame=-1;
   void Update(){
    int f=Mathf.FloorToInt(Time.unscaledTime*40);
@@ -25,12 +25,18 @@ namespace BattleSpiritsCrossover {
    vh.Clear();
    Vector2 a=ScreenPoint(source),b=ScreenPoint(destination),dir=(b-a).normalized;
    var normal=new Vector2(-dir.y,dir.x);
-   if(gameObject.name=="Choose path"){
-    var control=(a+b)*.5f+normal*86;var prev=a;
+   if(tracking){
+    float reach=Vector2.Distance(a,b);if(reach<12)return;
+    var control=(a+b)*.5f+normal*Mathf.Min(86,reach*.28f);var prev=a;
     for(int j=1;j<=32;j++){
      float t=j/32f;var pt=(1-t)*(1-t)*a+2*t*(1-t)*control+t*t*b;
-     Bar(vh,prev,pt,5,hue);prev=pt;
+     Color halo=hue;halo.a=.17f;
+     Bar(vh,prev,pt,10,halo);
+     Bar(vh,prev,pt,3,hue);prev=pt;
     }
+    var tangent=(b-control).normalized;var across=new Vector2(-tangent.y,tangent.x);
+    Bar(vh,b,b-tangent*14+across*8,4,hue);
+    Bar(vh,b,b-tangent*14-across*8,4,hue);
     return;
    }
    a+=dir*30;b-=dir*27;

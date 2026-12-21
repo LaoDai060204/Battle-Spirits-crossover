@@ -14,6 +14,22 @@ namespace BattleSpiritsCrossover {
    for(int n=0;n<d.Length;n++)if(db.cards[n].title==db.cards[id].title)copies+=d[n];
    return copies<3;
   }
+  System.Collections.IEnumerator DeckNotice(string text,RectTransform face){
+   var notice=Tile(root,800,829,508,36,Footer).rectTransform;
+   Label(notice,text,254,18,488,34,Teal,16,true);
+   var fade=notice.gameObject.AddComponent<CanvasGroup>();fade.blocksRaycasts=false;
+   RawImage highlight=null;
+   if(face)highlight=Tile(face,(int)(face.rect.width/2),(int)(face.rect.height/2),(int)face.rect.width,(int)face.rect.height,Teal);
+   for(float t=0;notice&&t<1.4f;t+=Time.unscaledDeltaTime){
+    fade.alpha=Mathf.Clamp01((1.4f-t)*4);
+    if(highlight){
+     highlight.color=new Color(Teal.r,Teal.g,Teal.b,.4f*Mathf.Clamp01(1-t*2.6f));
+    }
+    yield return null;
+   }
+   if(highlight)Destroy(highlight.gameObject);
+   if(notice)Destroy(notice.gameObject);
+  }
   void ChangeCopies(int id,int delta){
    if(modal||!MayChange(id,delta))return;
    Checkpoint();pick=id;
@@ -21,6 +37,10 @@ namespace BattleSpiritsCrossover {
    if(classic)deckPos=id;
    if(decks[side][id]==0&&!quantityShelf)quantityId=-1;
    Refresh();
+   if(!classic){
+    var tile=root.Find("Active Deck/Deck "+db.cards[id].code) as RectTransform;
+    StartCoroutine(DeckNotice((delta>0?"+1   ":"-1   ")+db.cards[id].title,tile));
+   }
   }
   RectTransform QuantityButtons(Transform parent,int id,int x,int y){
    var group=(RectTransform)new GameObject("Quantity",typeof(RectTransform)).transform;

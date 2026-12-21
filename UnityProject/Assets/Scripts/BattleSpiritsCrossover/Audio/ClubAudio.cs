@@ -20,7 +20,10 @@ namespace BattleSpiritsCrossover {
    int id=(int)cue;
    float now=Time.unscaledTime;
    if(!preview&&now<readyAt[id])return;
-   readyAt[id]=now+(cue==ClubCue.Hover?.05f:.035f);
+   bool repeating=readyAt[id]>0&&now<readyAt[id]+.12f;
+   readyAt[id]=now+(cue==ClubCue.Hover?.05f:cue==ClubCue.Core?.06f:.035f);
+   // The two shortest recurring cues measure ~2 dB hotter than Draw/Clash.
+   if(cue==ClubCue.Hover||cue==ClubCue.Core)gain*=repeating&&!preview?.56f:.8f;
    var clip=bank[id];
    if(!clip){
     switch(cue){
@@ -42,7 +45,7 @@ namespace BattleSpiritsCrossover {
    }
    source.Stop();
    source.pitch=Mathf.Clamp(pitch,.65f,1.8f);
-   source.volume=Gain(0)*Gain(2);
+   source.volume=VoiceGain(slot);
    source.PlayOneShot(clip,Mathf.Clamp01(gain));
   }
 
@@ -62,7 +65,7 @@ namespace BattleSpiritsCrossover {
      if(!busy&&!transitioning)PlayCue(cue,.54f,cue==ClubCue.Core?1+.12f*(step++%5):1,true);
     });
    }
-   MediaLabel(p,"Press CORE repeatedly to hear the rising pitch.",800,700,1050,58,Gold);
+   Label(p,"Click CORE repeatedly to hear the rising pitch.",800,700,1050,58,White);
   }
  }
 }

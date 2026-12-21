@@ -47,6 +47,7 @@ namespace BattleSpiritsCrossover {
    // Fill the opening between the curved gold cap and the nameplate.
    float artTop=h<764?764-h:0;
    var face=PrintImage(plate,"Illustration",picture,White,(1038-w)/2,artTop,w,h);
+   face.enabled=picture;
    if(printClarity)face.material=printClarity;
    var metal=new Color(1,.83f,.49f);
    var ink=Color.Lerp(Suit(c),Color.black,.16f);
@@ -93,7 +94,7 @@ namespace BattleSpiritsCrossover {
    int left=c.kind=="Magic"?83:232;
    var window=PrintImage(plate,"Effects",null,Color.clear,left,885,963-left,420);
    var box=window.rectTransform;
-   window.raycastTarget=large;
+   window.raycastTarget=false;
    var body=PrintSlot(box,"Body",0,0,963-left,420);
    body.pivot=new Vector2(0,1);body.anchoredPosition=Vector2.zero;
    var rules=Regex.Replace(Emphasize(EffectCopy(c)),@"(?i)\b(Summon|Attack|Block|Main|When Summoned|When Attacking):","<color=#83DEFF><b>$1:</b></color>");
@@ -103,6 +104,7 @@ namespace BattleSpiritsCrossover {
     if(used<=412||large)break;
    }
    if(large){
+    window.raycastTarget=used>412;
     if(!box.GetComponent<RectMask2D>())box.gameObject.AddComponent<RectMask2D>();
     var scroll=box.GetComponent<ScrollRect>()??box.gameObject.AddComponent<ScrollRect>();
     scroll.viewport=box;scroll.horizontal=false;scroll.movementType=ScrollRect.MovementType.Clamped;

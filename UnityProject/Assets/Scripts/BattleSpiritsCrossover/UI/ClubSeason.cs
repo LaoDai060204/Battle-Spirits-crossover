@@ -5,23 +5,26 @@ namespace BattleSpiritsCrossover {
   int relayLeg,relayLead,relayPartner;
   void TagMenu(){
    var p=Panel();
-   MediaLabel(p,"TAG FINAL    /    TWO DECKS",800,150,925,64,Gold);
+   Heading(p,"TAG FINAL    /    TWO DECKS",800,150,678);
    MediaLabel(p,Title(side)+" vs TOYA   /   Pick a second deck to face MIYABI. Win both for one final reward.",800,244,1270,58,White);
    for(int i=0,pos=0;i<decks.Length;i++){
     if(i==side)continue;
     int partner=i,x=392+408*pos++;
+    Glass(p,x,457,388,336);
+    Tile(p,x,291,386,5,tones[i]);
     SleeveIcon(p,x,417,126,Get("look."+partner+".skin",Get("skin")));
     ActionKey(p,Title(i),x,590,378,()=>{
      relayLead=side;relayPartner=partner;enemy=4;Close();Launch(false,true,false,1);
     });
    }
+   Label(p,"WIN BOTH    /    +3,000 G    +800 BC    +1 PACK    +18 XP",800,706,1072,44,Teal,19,true);
   }
   void SleeveIcon(Transform p,int x,int y,int width,int index){
    var pic=Tile(p,x,y,width,Mathf.RoundToInt(width*1.43f),White,skins);
    pic.uvRect=index==0?UV(skins,423,286,326,469):UV(skins,873+189*(index%4),266+187*(index/4),147,162);
   }
   void StoryBackdrop(RectTransform p){
-   Tile(p,800,429,1510,690,Ink);
+   Glass(p,800,429,1510,690);
    Tile(p,390,401,626,622,ThemeColor(chapter+1),glow);
    if(chapter<2){
     for(int i=0;i<12;i++){
@@ -34,12 +37,13 @@ namespace BattleSpiritsCrossover {
      int y=210+170*i;
      Tile(p,320,y,411,65,i==2?Gold:Teal);
      Tile(p,320,y,403,57,Ink);
-     MediaLabel(p,names[i],235,y,214,50,White);
+     Label(p,names[i],235,y,214,50,White,18,true);
+     Label(p,i<Get("chapter")?"CLEARED":i==chapter?"CURRENT":"ROUND "+(i+1),435,y,160,43,i==chapter?Gold:Sky,15,true);
      Tile(p,578,y,105,3,Teal);
     }
     Tile(p,630,380,3,340,Teal);
    }
-   MediaLabel(p,new[]{"01   /   SHOP BATTLE","02   /   CLUB QUALIFIER","03   /   CROSS GRAND PRIX"}[chapter],1050,131,800,64,Teal);
+   Heading(p,new[]{"01   /   SHOP BATTLE","02   /   CLUB QUALIFIER","03   /   CROSS GRAND PRIX"}[chapter],1050,131,636);
   }
   static string HelpFor(string label){
    switch(label){

@@ -7,12 +7,12 @@ namespace BattleSpiritsCrossover {
   readonly string[] channels={"Master","Music","SFX","Voice"};
   float Gain(int i)=>Get("mix"+i,100)*.01f;
   void Fader(Transform p,int i,int y){
-   var title=MediaLabel(p,channels[i],940,y,200,46,Teal);
-   var track=Tile(p,1280,y,440,32,new Color(.11f,.16f,.25f));track.raycastTarget=true;
-   var bar=Tile(p,1280,y,440,14,Gold).rectTransform;
+   var title=Label(p,channels[i],940,y,200,42,White,17,true);
+   var track=Tile(p,1280,y,440,32,Ink);track.raycastTarget=true;
+   var bar=Tile(p,1280,y,440,10,Teal).rectTransform;
    void PaintBar(){
     float f=Gain(i);
-    bar.sizeDelta=new Vector2(440*f,14);bar.anchoredPosition=new Vector2(1060+220*f,-y);
+    bar.sizeDelta=new Vector2(440*f,10);bar.anchoredPosition=new Vector2(1060+220*f,-y);
     title.text=channels[i]+"    "+Mathf.RoundToInt(f*100);
    }
    PaintBar();
@@ -33,24 +33,33 @@ namespace BattleSpiritsCrossover {
   int Look(string key,int def=0)=>Get(DeckKey(key),Get(key,def));
   int trialMat,trialSkin,trialAvatar,trialVoice,trialBanner;
   void StylePanel(bool fromDeck=false,bool reset=true){
-   if(reset){trialMat=Look("mat");trialSkin=Look("skin");trialAvatar=Look("avatar",4);trialVoice=Mathf.Clamp(Look("voicePack",trialAvatar),0,5);trialBanner=Mathf.Clamp(Look("banner"),0,11);}
+   if(reset){
+    trialMat=Mathf.Clamp(Look("mat"),0,ThemeNames.Length-1);
+    trialSkin=Mathf.Clamp(Look("skin"),0,11);
+    trialAvatar=Mathf.Clamp(Look("avatar",4),0,actors.Length-1);
+    trialVoice=Mathf.Clamp(Look("voicePack",trialAvatar),0,5);
+    trialBanner=Mathf.Clamp(Look("banner"),0,11);
+   }
    if(fromDeck)Close();
    var p=fromDeck?Panel():root;
    void Again(){if(fromDeck)StylePanel(true,false);else Refresh();}
    SetPlaymat(trialMat,true);
-   Tile(p,1168,338,750,430,ThemeColor(trialBanner));
+   Tile(p,1168,338,744,424,Border);
+   Tile(p,1168,121,744,4,ThemeColor(trialBanner));
    Tile(p,1168,338,742,422,backgroundFrame?White:Mat(trialMat),backgroundFrame);
    var back=Tile(p,1320,343,160,230,Get("style1")==1?Gold:White,skins);
    back.uvRect=trialSkin==0?UV(skins,423,286,326,469):UV(skins,873+189*(trialSkin%4),266+187*(trialSkin/4),147,162);
    Tile(p,970,340,176,356,Get("style2")==1?new Color(.86f,1,.98f):White,actors[trialAvatar]);
-   MediaLabel(p,ThemeNames[trialMat]+"   /   "+names[trialAvatar],1168,514,691,47,White);
+   Tile(p,1168,519,742,48,Ink);
+   Label(p,ThemeNames[trialMat]+"   /   "+names[trialAvatar],1168,519,691,42,White,18,true);
    for(int i=0;i<3;i++){
-    int k=i;ActionKey(p,new[]{"SLEEVES","PLAYMATS","AVATARS"}[i],159+241*i,166,231,()=>{tab=k;Again();},tab==i);
+    int k=i;ActionKey(p,new[]{"SLEEVES","PLAYMATS","AVATARS"}[i],156+235*i,166,211,()=>{tab=k;Again();},tab==i);
    }
    for(int i=0;i<(tab==2?6:12);i++){
     int k=i,x=156+235*(i%3),y=263+i/3*109;
     bool active=i==(tab==0?trialSkin:tab==1?trialMat:trialAvatar);
-    Tile(p,x,y,211,101,active?Gold:Ink);
+    Tile(p,x,y,212,102,active?Gold:Border,plate);
+    Tile(p,x,y,active?208:210,active?98:100,Ink,plate);
     if(tab==0){
      var a=Tile(p,x,y-17,41,60,White,skins);
      a.uvRect=i==0?UV(skins,423,286,326,469):UV(skins,873+189*(i%4),266+187*(i/4),147,162);

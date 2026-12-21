@@ -31,14 +31,16 @@ namespace BattleSpiritsCrossover {
    var fit=new Vector2(size.x/scale+4,size.y/scale+4);
    if(surface&&surface.rectTransform.sizeDelta!=fit)surface.rectTransform.sizeDelta=fit;
    if(fallback&&fallback.rectTransform.sizeDelta!=fit)fallback.rectTransform.sizeDelta=fit;
-   if(busy&&LeftPressed()){
-    var pt=StagePointer();if(pt.x>240&&pt.x<1360&&pt.y>112&&pt.y<748)skipScene=true;
-   }
+   if(busy&&LeftPressed())SkipAt(StagePointer());
+  }
+  void SkipAt(Vector2 pt){
+   if(busy&&page=="Battle"&&pt.x>240&&pt.x<1360&&pt.y>112&&pt.y<748)skipScene=true;
   }
   void Emblem(int x,int y,string glyph,string info,Color tint){
    var ring=Tile(root,x,y,30,30,tint,Gate());
-   MediaLabel(root,glyph,x,y,25,25,tint);
-   var tip=MediaLabel(root,info,x,y+67,355,47,Gold);
+   Label(root,glyph,x,y,25,25,tint,15,true);
+   var tip=Tile(root,Mathf.Min(x,1494),y+55,198,37,Footer).rectTransform;
+   Label(tip,info,99,18,190,34,White,16);
    tip.gameObject.SetActive(false);
    ring.raycastTarget=true;
    var events=ring.gameObject.AddComponent<EventTrigger>();
@@ -49,8 +51,9 @@ namespace BattleSpiritsCrossover {
    }
   }
   void MouseLegend(int x,bool left){
-   Tile(root,x,882,18,25,White);Tile(root,x,882,16,23,Ink);
-   Tile(root,x+(left?-4:4),876,7,10,White);
+   Tile(root,x,882,18,24,Border);Tile(root,x,882,16,22,Footer);
+   Tile(root,x,881,16,1,Border);Tile(root,x,876,1,11,Border);
+   Tile(root,x+(left?-4:4),876,7,10,Sky);
    Label(root,left?"SELECT":"BACK",x+68,882,98,29,White,15);
   }
  }

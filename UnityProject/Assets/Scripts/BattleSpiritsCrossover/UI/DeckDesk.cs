@@ -26,6 +26,11 @@ namespace BattleSpiritsCrossover {
    }
   }
   string query="";
+  int unfilteredStart;
+  void SetDeskQuery(string value){
+   if(query.Length==0)unfilteredStart=shelfPage;
+   query=value;shelfPage=value.Length==0?unfilteredStart:0;
+  }
   InputField searchField;
   RectTransform filterPopup;
   Texture2D searchPill;
@@ -70,13 +75,13 @@ namespace BattleSpiritsCrossover {
    var reset=clear.gameObject.AddComponent<Button>();reset.targetGraphic=clear;
    reset.onClick.AddListener(()=>{
     if(query.Length==0)return;
-    query="";input.text="";clear.gameObject.SetActive(false);
-    shelfPage=0;update();input.ActivateInputField();
+    SetDeskQuery("");input.text="";clear.gameObject.SetActive(false);
+    update();input.ActivateInputField();
    });
    clear.gameObject.SetActive(query.Length>0);
    input.onValueChanged.AddListener(value=>{
     if(input.wasCanceled||query==value)return;
-    query=value;clear.gameObject.SetActive(value.Length>0);shelfPage=0;update();
+    SetDeskQuery(value);clear.gameObject.SetActive(value.Length>0);update();
    });
    input.onEndEdit.AddListener(value=>{
     if(input.wasCanceled){searchExitFrame=Time.frameCount;input.text=query;}
@@ -114,13 +119,14 @@ namespace BattleSpiritsCrossover {
    KeyButton(filterPopup,"RESET",1337,243,229,43,()=>{color=4;cost=-1;kind=tag=0;owned=false;Draw();});
    KeyButton(filterPopup,"APPLY",1217,299,469,42,()=>{
     shade=color;mana=cost;typeFilter=kind;word=tag;ownedOnly=owned;
-    HideFilters();shelfPage=0;apply();
+    HideFilters();shelfPage=unfilteredStart=0;apply();
    },true);
    Draw();
   }
   void DeckStatus(int[] deck,int total){
    bool ok=db.Legal(deck);
-   var status=Label(root,total+" / 60"+(ok?"":"   INVALID"),730,27,203,38,ok?Teal:new Color32(255,136,151,255),17,true);
+   var status=Label(root,total+" / 60"+(ok?"":"   INVALID"),730,27,203,38,ok?Teal:Red,17,true);
+   status.name="Deck status";
    if(ok)return;
    int gap=total<40?40-total:total-60;
    string reason=(total<40?"Add ":"Remove ")+gap+(gap==1?" card":" cards");
@@ -130,6 +136,7 @@ namespace BattleSpiritsCrossover {
    status.raycastTarget=true;
    var hover=status.gameObject.AddComponent<Pulse>();
    var tip=Tile(root,730,85,502,56,Footer);
+   tip.name="Deck warning";
    Label(tip.transform,reason,251,28,482,51,White,16);
    tip.gameObject.SetActive(false);
    hover.onHover=()=>{tip.transform.SetAsLastSibling();tip.gameObject.SetActive(true);};
@@ -163,9 +170,31 @@ namespace BattleSpiritsCrossover {
    RectTransform poolBand=null,deckBand=null;
    int renderedStart=-1;
    int[] visiblePool=null;
+   var chips=Tile(root,1016,108,610,34,Color.clear).rectTransform;
+   chips.name="Deck chips";
+   void DrawChips(){
+    foreach(Transform old in chips){
+     old.name="Retired";old.gameObject.SetActive(false);Destroy(old.gameObject);
+    }
+    int x=0;
+    void Chip(string name,string caption,int width,Action clear){
+     var button=KeyButton(chips,caption+"  ×",x+width/2,17,width,29,()=>{
+      clear();shelfPage=unfilteredStart=0;DrawChips();UpdatePool();
+     },true);
+     button.name="Chip "+name;
+     x+=width+5;
+    }
+    if(shade!=4)Chip("Color",Title(shade),159,()=>shade=4);
+    if(mana>=0)Chip("Cost","COST "+mana,93,()=>mana=-1);
+    if(typeFilter!=0)Chip("Type",kinds[typeFilter],97,()=>typeFilter=0);
+    if(word!=0)Chip("Keyword",new[]{"","FLASH","SOUL MAGIC","EX","CLUB+"}[word],130,()=>word=0);
+    if(ownedOnly)Chip("Owned","OWNED",100,()=>ownedOnly=false);
+    if(x==0)Label(chips,"SORT    /    COST     ·     TYPE     ·     COLOR",305,17,560,29,Teal,14,true);
+   }
+   DrawChips();
    SearchBar(UpdatePool);
-   KeyButton(root,"FILTER",1240,27,126,38,()=>Filters((a,b,c,e,f)=>Matches(a,b,c,e,f).Length,UpdatePool));
-   KeyButton(root,"SAVE",1500,27,151,38,()=>SaveDesk(d),db.Legal(d));
+   KeyButton(root,"FILTER",1240,27,126,38,()=>Filters((a,b,c,e,f)=>Matches(a,b,c,e,f).Length,()=>{DrawChips();UpdatePool();}));
+   KeyButton(root,"SAVE",1500,27,151,38,()=>{SaveDesk(d);if(page=="DeckEditor")StartCoroutine(DeckNotice("DECK SAVED",null));},db.Legal(d));
    Glass(root,227,450,413,760);
    var preview=DeckPrint(root,pick,d[pick]);
    int chosen=pick;
@@ -206,12 +235,18 @@ namespace BattleSpiritsCrossover {
     Label(band,source.Length==0?"EMPTY":(pos+1)+" - "+Math.Min(pos+count,source.Length)+"   /   "+source.Length,1440,cy-136,223,36,White,16);
     void Move(int delta){
      if(last==0||busy||modal||transitioning)return;
-     int start=CardRail.Index(pos+delta,last+1);
+     int start=Mathf.Clamp(pos+Math.Sign(delta),0,last);
+     if(start==pos)return;
      if(shelf)shelfPage=start;else deskPage=start;
      Band(source,shelf);
     }
-    KeyButton(band,"<",477,cy,34,76,()=>Move(-1));
-    KeyButton(band,">",1559,cy,34,76,()=>Move(1));
+    void Arrow(int delta,bool enabled){
+     var arrow=KeyButton(band,delta<0?"<":">",delta<0?477:1559,cy,34,76,()=>Move(delta));
+     if(enabled)return;
+     arrow.GetComponent<Button>().interactable=false;
+     arrow.gameObject.AddComponent<CanvasGroup>().alpha=.33f;
+    }
+    Arrow(-1,pos>0);Arrow(1,pos<last);
     for(int j=0;j<count&&pos+j<source.Length;j++){
      int id=source[pos+j],x=1018+(2*j-count+1)*step/2;
      var face=PlaceUI(Instantiate(cardTemplate,band,false),x,cy,w,h);
@@ -246,6 +281,7 @@ namespace BattleSpiritsCrossover {
     Tile(band,1018,cy+127,1010,2,Border);
     int bar=1010*count/Math.Max(count,source.Length);
     Tile(band,513+bar/2+(1010-bar)*pos/Math.Max(1,last),cy+127,bar,3,Teal);
+    if(shelf)chips.SetAsLastSibling();
    }
    UpdatePool();Band(list,false);
    Tile(root,1018,434,1123,32,Ink);
@@ -271,11 +307,16 @@ namespace BattleSpiritsCrossover {
    if(pool.Count<4){Notice("Add at least four cards");return;}
    Close();var p=Panel();
    MediaLabel(p,"OPENING HAND   /   4 CARDS",800,123,920,59,Teal);
+   int[] costs=new int[4];
    for(int i=0;i<4;i++){
     int j=UnityEngine.Random.Range(0,pool.Count);
+    costs[i]=db.cards[pool[j]].cost;
     Mini(p,pool[j],290+i*340,433,306);pool.RemoveAt(j);
    }
-   ActionKey(p,"REDRAW",800,762,323,()=>TestHand(d),true);
+   Array.Sort(costs);
+   Glass(p,800,697,996,49);
+   Label(p,"CORE CURVE    "+string.Join("   /   ",costs)+"      ·      AVG COST    "+costs.Average().ToString("0.0")+"      ·      DECK LEFT    "+pool.Count,800,697,965,40,White,17,true);
+   ActionKey(p,"REDRAW",800,773,323,()=>TestHand(d),true);
   }
  }
 }

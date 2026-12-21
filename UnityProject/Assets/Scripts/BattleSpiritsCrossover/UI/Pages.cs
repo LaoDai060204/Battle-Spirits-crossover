@@ -58,18 +58,6 @@ public sealed partial class Arena {
    yield return null;
   }
  }
- IEnumerator Slide(RectTransform t,float lag){
-  Vector2 dest=t.anchoredPosition;
-  for(float f=-lag;f<1&&t!=null;f+=Time.unscaledDeltaTime*3.7f){
-   t.anchoredPosition=dest+Vector2.right*930*Mathf.Pow(1-Mathf.Max(0,f),3);yield return null;
-  }if(t!=null)t.anchoredPosition=dest;
-  if(!t)yield break;
-  var metal=t.GetComponent<MetalButton>();
-  while(t&&t.gameObject.activeInHierarchy){
-   t.anchoredPosition=Vector2.Lerp(t.anchoredPosition,dest+Vector2.left*(metal.accent?11.667f:0),Time.unscaledDeltaTime*15);
-   yield return null;
-  }
- }
  bool league;
  Texture2D starBadge;
  void EnsureStar(){
@@ -99,10 +87,14 @@ public sealed partial class Arena {
    Tile(root,cx-224,y,5,200,tones[rivalDecks[i]]);
    Tile(root,cx-150,y-4,132,206,White,actors[i]).uvRect=new Rect(.12f,.45f,.76f,.55f);
    Label(root,names[i],cx-1,y-66,160,40,White,22,true);
-   Label(root,i<round?"CLEARED":i==round?"UP NEXT":"ROUND "+(i+1),cx+145,y-66,143,37,i==round?Gold:Teal,16,true);
-   Label(root,styles[i],cx+33,y-22,207,36,White);
+   var status=i==round?Gold:i<round?Teal:Border;
+   Tile(root,cx+145,y-66,128,30,status,plate);
+   Tile(root,cx+145,y-66,125,27,Footer,plate);
+   Label(root,i<round?"CLEARED":i==round?"UP NEXT":"ROUND "+(i+1),cx+145,y-66,143,37,i==round?Gold:i<round?Teal:White,15,true);
+   Tile(root,cx+33,y-22,192,30,Footer,plate);
+   Label(root,styles[i],cx+33,y-22,184,28,Sky,15,true);
    SleeveIcon(root,cx+160,y-1,43,new[]{5,1,2,6,3,4}[i]);
-   Stars(cx+33,y+18,bot.stars,22);
+   Stars(cx+33,y+18,bot.stars,20);
    if(i<round||Get("cups")>0)KeyButton(root,"REPLAY +G",cx+65,y+65,235,38,()=>{enemy=k;Launch(false,false,true);});
   }
   Btn(Title(side)+"  >",U("Ranked/Btn"),Swap);
@@ -129,10 +121,19 @@ public sealed partial class Arena {
  void Home(){
   Hero(avatar);
   Header();
-  Label(root,"B A T T L E   S P I R I T S",1175,114,620,46,Sky,24,true);
-  var logo=Label(root,"CROSSOVER",1175,173,681,98,new Color(.88f,.96f,1),79,true);
+  const int center=1175;
+  Tile(root,center,154,714,211,new Color(.22f,.74f,.97f,.24f),glow);
+  Label(root,"BATTLE  SPIRITS",center,107,324,48,Sky,31,true);
+  for(int side=-1;side<=1;side+=2){
+   Tile(root,center+side*218,107,134,2,Teal);
+   Tile(root,center+side*145,107,8,8,Sky).rectTransform.localRotation=Quaternion.Euler(0,0,45);
+   Tile(root,center+side*148,226,272,1,Border);
+  }
+  var logo=Label(root,"CROSSOVER",center,174,640,106,Color.Lerp(White,Sky,.13f),88,true);
   logo.fontStyle=FontStyle.BoldAndItalic;
-  Tile(root,1175,222,517,2,Teal);
+  var relief=logo.gameObject.AddComponent<Shadow>();
+  relief.effectDistance=new Vector2(0,-3);relief.effectColor=Border;
+  Tile(root,center,226,10,10,Teal).rectTransform.localRotation=Quaternion.Euler(0,0,45);
   StartCoroutine(Slide(Btn("STORY MODE",U("MainMenu/Btn_STORY_MODE"),()=>Open("Story"),true),0*.22f));
   StartCoroutine(Slide(Btn("FREE BATTLE",U("MainMenu/Btn_FREE_BATTLE"),()=>Open("FreeBattle"),false),1*.22f));
   StartCoroutine(Slide(Btn("LOCAL LEAGUE",U("MainMenu/Btn_LOCAL_LEAGUE"),()=>Open("Ranked"),false),2*.22f));

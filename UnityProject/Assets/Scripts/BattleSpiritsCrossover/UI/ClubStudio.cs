@@ -33,22 +33,26 @@ namespace BattleSpiritsCrossover {
    if(shopTab==0){
     for(int i=0;i<4;i++){
      int k=i,x=260+i*360;
-     Tile(root,x,431,315,386,pack==i?Gold:tones[i]);
+     Tile(root,x,431,315,386,pack==i?Gold:Border);
      Tile(root,x,431,308,379,Ink);
+     Tile(root,x,247,308,5,tones[i]);
      Mini(root,keys[i],x,394,185,()=>{pack=k;Refresh();});
      ActionKey(root,Title(i),x,574,297,()=>{pack=k;Refresh();},pack==i);
     }
     MediaLabel(root,"5 CARDS   /   5% X-RARE PER DRAW   /   GUARANTEED BY PACK 10   /   "+Get("pity")+" OF 10",800,666,1420,42,White);
-    Tile(root,800,704,800,6,Ink);int width=Get("pity")*80;if(width>0)Tile(root,400+width/2,704,width,6,Gold);
+    Tile(root,800,704,800,6,Ink);int width=Get("pity")*80;if(width>0)Tile(root,400+width/2,704,width,6,Teal);
     ActionKey(root,"x1   /   300 G",580,766,387,()=>BuyPacks(1),true);
     ActionKey(root,"x5   /   1,500 G",1020,766,387,()=>BuyPacks(5));
     if(Get("bonusPacks")>0)ActionKey(root,"FREE PACK  x"+Get("bonusPacks"),222,762,280,()=>BuyPacks(1,true));
     ActionKey(root,"COLLECTION",220,846,305,()=>GalleryCard(keys[pack]));
+    Label(root,"EXTRA COPIES AFTER x3    +30 G EACH",829,846,768,45,White,17,true);
    }else if(shopTab==1){
     for(int i=0;i<4;i++){
      int k=i,y=299+i*141;
-     Tile(root,800,y,1360,128,Ink);Mini(root,keys[i],208,y,79);
-     MediaLabel(root,Title(i)+"   /   "+Pool(i).Length+" TYPES   x3",537,y,520,50,White);
+     Glass(root,800,y,1360,128);Mini(root,keys[i],208,y,79);
+     int missing=Pool(i).Sum(id=>3-Owned(id));
+     Label(root,Title(i)+"    /    "+Pool(i).Length+" TYPES",537,y-20,520,44,White,19,true);
+     Label(root,missing>0?"TOP UP TO x3    /    "+missing+" COPIES MISSING":"COMPLETE",537,y+22,520,38,Teal,16);
      void Bundle(bool coins){
       if(Pool(k).All(id=>Owned(id)>=3)){Notice("Set complete");return;}
       if(coins?gold<6000:bc<600){Notice("Insufficient funds");return;}
@@ -86,7 +90,8 @@ namespace BattleSpiritsCrossover {
    foreach(int id in cards){
     string label=Grant(id,"Pack");
     int past=Get("foil"+id);
-    draws.Add((id,(past==0?"NEW FOIL   ":"")+label));
+    if(label=="+30 G")label="EXTRA   +30 G";
+    draws.Add((id,past>0?label:label=="NEW"?"NEW FOIL":"NEW FOIL   /   "+label));
     Set("foil"+id,past+1);
    }
    Set("pity",pity);Refresh();
@@ -94,7 +99,11 @@ namespace BattleSpiritsCrossover {
     Close();var p=Panel();
     MediaLabel(p,Title(pack)+"    /    PACK "+(index+1)+" OF "+count,800,150,1170,65,White);
     if(!opened){
-     Tile(p,800,431,284,410,tones[pack]);
+     bool rarePack=draws.Skip(index*PackRules.Size).Take(PackRules.Size).Any(row=>Rare(db.cards[row.id]));
+     Color hint=rarePack?Gold:Teal;
+     var halo=Tile(p,800,431,610,656,hint,glow);
+     StartCoroutine(PackHint(p,halo));
+     Tile(p,800,431,284,410,hint);
      bool tearing=false;
      void Tear(){
       if(tearing)return;
@@ -119,10 +128,17 @@ namespace BattleSpiritsCrossover {
       if(!back||!back.enabled)return;
       back.enabled=false;
       PlayCue(ClubCue.Place,.36f,1.12f);
-      if(rareCard){Tile(p,x,427,244,355,Gold);if(!chimed)audioOut.PlayOneShot(chime?chime:tick);chimed=true;}
+      if(rareCard){
+       Tile(p,x,427,303,422,Gold,glow);
+       Tile(p,x,427,244,355,Gold);
+       if(!chimed)audioOut.PlayOneShot(chime?chime:tick,.65f);
+       chimed=true;
+      }
       var front=Mini(p,row.id,x,427,234);
       StartCoroutine(FlipIn(front));
-      MediaLabel(p,(rareCard?"X-RARE    ":"")+row.badge,x,643,250,48,rareCard?Gold:Teal);
+      Glass(p,x,647,248,68);
+      Label(p,rareCard?"X-RARE":db.cards[row.id].kind.ToUpperInvariant(),x,632,238,27,rareCard?Gold:Sky,14,true);
+      Label(p,row.badge,x,661,238,30,row.badge.StartsWith("NEW")?Teal:White,17,true);
      }
      flips.Add(Flip);
      back.raycastTarget=true;
@@ -133,6 +149,13 @@ namespace BattleSpiritsCrossover {
     ActionKey(p,index+1<count?"NEXT PACK":"DONE",1005,749,343,()=>{if(index+1<count)Show(index+1,false);else Close();});
    }
    Show(0,false);
+  }
+  IEnumerator PackHint(RectTransform panel,RawImage halo){
+   var hue=halo.color;
+   while(panel&&panel==modal&&halo){
+    hue.a=.59f+.16f*Mathf.Sin(Time.unscaledTime*4);
+    halo.color=hue;yield return null;
+   }
   }
   IEnumerator TearSeal(RectTransform panel,Action complete){
    var strip=Tile(panel,800,244,294,23,Gold).rectTransform;

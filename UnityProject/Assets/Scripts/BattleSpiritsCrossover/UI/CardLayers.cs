@@ -78,7 +78,7 @@ namespace BattleSpiritsCrossover {
   }
   void FinishArt(RectTransform r,int id,bool foil){
    var c=db.cards[id];
-   Layer(r,"FrameBorder").color=Color.Lerp(Paper,Suit(c),.31f);
+   Layer(r,"FrameBorder").color=Color.Lerp(Paper,Suit(c),.86f);
    var art=Layer(r,"ArtMask");
    if(foil||Rare(c)){
     var inset=art.transform.Find("FoilRim");
@@ -106,14 +106,17 @@ namespace BattleSpiritsCrossover {
    LayoutFace(Layer(r,"ArtMask"),id,w,h,1,false);
    r.Find("CountBadge").gameObject.SetActive(false);
    var number=(RectTransform)r.Find("Count");number.gameObject.SetActive(count>=0);
+   if(count<0&&r.Find("KeyBase") is Transform prior)prior.gameObject.SetActive(false);
    if(count>=0){
-    float size=Mathf.Max(15,w*.186f);
+    float size=Mathf.Clamp(w*.186f,13,26);
+    float inset=Mathf.Max(3,w*.03f);
     number.anchorMin=number.anchorMax=number.pivot=new Vector2(1,0);
     number.sizeDelta=new Vector2(size*2.25f,size*1.35f);
-    number.anchoredPosition=new Vector2(-2,2);
+    number.anchoredPosition=new Vector2(-inset,inset);
     var badge=Layer(r,"CountBadge");
     badge.gameObject.SetActive(true);
-    BindImage(badge,Texture2D.whiteTexture,new Color(0,0,0,.55f));
+    BindImage(badge,Texture2D.whiteTexture,count==0?new Color(0,0,0,.94f):new Color(0,0,0,.76f));
+    badge.raycastTarget=false;
     var backing=badge.rectTransform;
     backing.anchorMin=backing.anchorMax=backing.pivot=new Vector2(1,0);
     backing.sizeDelta=number.sizeDelta;backing.anchoredPosition=number.anchoredPosition;
@@ -126,9 +129,16 @@ namespace BattleSpiritsCrossover {
     }
     number.SetAsLastSibling();
     var star=Layer(r,"KeyStar");star.gameObject.SetActive(key);
+    var keyBase=r.Find("KeyBase");
+    if(keyBase)keyBase.gameObject.SetActive(key);
     if(key){
      EnsureStar();
-     BindImage(star,starBadge,Gold);PlaceUI(star.rectTransform,15,16,27,27);star.transform.SetAsLastSibling();
+     // Keep the cost stone at the upper left unobstructed.
+     int diameter=Mathf.RoundToInt(size*1.35f),cx=Mathf.RoundToInt(inset+diameter*.5f);
+     int cy=Mathf.RoundToInt(h-inset-diameter*.5f);
+     var mark=PrintImage(r,"KeyBase",null,Footer,cx-diameter*.5f,cy-diameter*.5f,diameter,diameter);
+     mark.transform.SetAsLastSibling();
+     BindImage(star,starBadge,Gold);PlaceUI(star.rectTransform,cx,cy,diameter-3,diameter-3);star.transform.SetAsLastSibling();
     }
     ring.transform.SetAsLastSibling();
    }

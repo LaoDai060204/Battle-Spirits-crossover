@@ -48,21 +48,58 @@ public sealed partial class Arena {
   }
   return r;
  }
+ RectTransform DetailPanel(){
+  Close();var p=Panel();
+  var outside=Layer(p,"Box");
+  outside.color=new Color(0,0,0,page=="Battle"?.31f:.67f);
+  outside.gameObject.AddComponent<Button>().onClick.AddListener(Close);
+  return p;
+ }
  void Inspect(int id){
-  Close();var p=Panel();var c=db.cards[id];
-  Inspector(p,id,386,396,512,744);
+  var p=DetailPanel();var c=db.cards[id];
+  bool battle=page=="Battle";
+  int x=battle?287:386;
+  var card=Inspector(p,id,x,396,512,744);
+  var art=Layer(card,"ArtMask");
+  Layer(card,"FrameBorder").raycastTarget=true;
+  PrintReader.Attach(card,art.rectTransform);
+  var picture=Layer(art.transform,"PrintedFace/Illustration");
+  if(CleanPicture(id,false,out var restored)&&restored)
+   picture.gameObject.AddComponent<RestoredZoom>().Open(c.code);
+  void ZoomArt(){
+   var m=DetailPanel();Art(m,id,U("Inspect/Art__2"),true);
+   Btn("DETAILS",U("Inspect/Btn_DETAILS"),()=>Inspect(id),true,m);
+  }
+  void Flip(){
+   var m=DetailPanel();Sleeve(m,Look("skin"),U("Inspect/Sleeve"));
+   m.GetChild(m.childCount-1).GetComponent<RawImage>().raycastTarget=true;
+   Btn("FRONT",U("Inspect/Btn_FRONT"),()=>Inspect(id),false,m);
+  }
+  if(battle){
+   Label(p,"WHEEL   ZOOM      /      DRAG   PAN",x,789,510,33,White,15);
+   KeyButton(p,"VIEW ORIGINAL PRINT",150,844,238,52,()=>ReadPrint(id));
+   KeyButton(p,"ZOOM ART",352,844,148,52,ZoomArt);
+   KeyButton(p,"FLIP",489,844,105,52,Flip);
+   return;
+  }
+  var backdrop=Tile(p,1122,404,836,766,Ink);
+  backdrop.raycastTarget=true;
   Btn("VIEW ORIGINAL PRINT",U("Inspect/Btn_READ_CARD_11"),()=>ReadPrint(id),true,p);
   Txt(p,c.title,U("Inspect/Txt_ctitle"),Gold);
   Art(p,id,U("Inspect/Art"));
-  var summary=Node(p,"Rules reference",U("Inspect/Txt_cRule"));
-  summary.GetComponent<Text>().enabled=false;
-  var line=(RectTransform)new GameObject("Summary",typeof(RectTransform),typeof(CanvasRenderer)).transform;
-  line.SetParent(summary,false);line.anchorMin=Vector2.zero;line.anchorMax=Vector2.one;
-  line.sizeDelta=Vector2.zero;line.anchoredPosition=Vector2.zero;
-  Letter(summary,"Summary",Emphasize(c.Rule),19,White);
+  var summary=Tile(p,1122,552,790,170,Footer).rectTransform;
+  summary.name="Rules reference";summary.GetComponent<RawImage>().raycastTarget=true;
+  summary.gameObject.AddComponent<RectMask2D>();
+  var line=PrintSlot(summary,"Summary",10,0,770,170);
+  line.pivot=new Vector2(0,1);line.anchoredPosition=new Vector2(10,0);
+  float height=Letter(summary,"Summary",Emphasize(c.Rule),18,White,false,true);
+  line.sizeDelta=new Vector2(770,Mathf.Max(170,Mathf.Ceil(height)+6));
+  var scroll=summary.gameObject.AddComponent<ScrollRect>();
+  scroll.horizontal=false;scroll.movementType=ScrollRect.MovementType.Clamped;
+  scroll.content=line;scroll.viewport=summary;scroll.scrollSensitivity=36;
   Txt(p,c.code+"   /   FOIL × "+Get("foil"+id),U("Inspect/Txt_FOIL"),Teal);
-  Btn("ZOOM ART",U("Inspect/Btn_ZOOM_ART"),()=>{Close();var m=Panel();Art(m,id,U("Inspect/Art__2"),true);Btn("DETAILS",U("Inspect/Btn_DETAILS"),()=>{Close();Inspect(id);},true,m);},false,p);
-  Btn("FLIP",U("Inspect/Btn_FLIP"),()=>{Close();var m=Panel();Sleeve(m,Look("skin"),U("Inspect/Sleeve"));Btn("FRONT",U("Inspect/Btn_FRONT"),()=>{Close();Inspect(id);},false,m);},false,p);
+  Btn("ZOOM ART",U("Inspect/Btn_ZOOM_ART"),ZoomArt,false,p);
+  Btn("FLIP",U("Inspect/Btn_FLIP"),Flip,false,p);
  }
  int Key(){
   int id=Get("key"+side,keys[side]);

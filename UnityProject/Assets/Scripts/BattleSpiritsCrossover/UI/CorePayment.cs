@@ -45,7 +45,7 @@ namespace BattleSpiritsCrossover {
   // Keep physical copies separate even when two cards have the same code.
   void SelectCards(string title,List<Piece> pool,List<Piece> chosen,int max,int min,int offset,System.Action done,Duel.Decision request=null){
    Close();var p=Panel();
-   MediaLabel(p,title,800,122,1250,60,Gold);
+   TargetBanner(p,title);
    MediaLabel(p,(request?.trigger==true?"EFFECT ORDER    ":request?.ordered==true?"DRAW ORDER    ":"SELECTED    ")+chosen.Count+" / "+max+"      PAGE    "+(1+offset/6)+" / "+((pool.Count+5)/6),800,196,920,54,Teal);
    void Redraw(int first)=>SelectCards(title,pool,chosen,max,min,first,done,request);
    for(int i=offset;i<Mathf.Min(offset+6,pool.Count);i++){
@@ -61,7 +61,12 @@ namespace BattleSpiritsCrossover {
      }
      Redraw(offset);
     }
-    var face=Face(p,unit.id,U("TargetPicker/Face"),false,Toggle);
+    if(legal)Tile(p,x,391,202,288,on?Gold:Border);
+    var face=Face(p,unit.id,U("TargetPicker/Face"),false,legal?(System.Action)Toggle:null);
+    if(!legal){
+     var locked=face.GetComponent<CanvasGroup>()??face.gameObject.AddComponent<CanvasGroup>();
+     locked.alpha=.38f;locked.blocksRaycasts=locked.interactable=false;
+    }
     PlaceUI(face,x,391,196,282);
     string side=duel.bot.field.Contains(unit)?"FOE":duel.me.field.Contains(unit)?"ALLY":duel.me.hand.Contains(unit)?"HAND":"TRASH";
     if(request!=null)side=request.labels[i];
@@ -75,7 +80,7 @@ namespace BattleSpiritsCrossover {
    }
    if(offset>0)ActionKey(p,"PREVIOUS",320,759,260,()=>Redraw(offset-6));
    if(offset+6<pool.Count)ActionKey(p,"NEXT",1280,759,260,()=>Redraw(offset+6));
-   if(chosen.Count>=min)ActionKey(p,chosen.Count==0&&max>0?"SKIP":request?.trigger==true?"RESOLVE NEXT":"CONTINUE",800,759,382,done,true);
+   if(chosen.Count>=min)ActionKey(p,chosen.Count==0&&max>0?"SKIP":request?.trigger==true?"RESOLVE NEXT":"DONE",800,759,382,done,true);
   }
   void PickOne(string title,IEnumerable<Piece> pool,System.Action<Piece> done){
    var chosen=new List<Piece>();
@@ -96,7 +101,14 @@ namespace BattleSpiritsCrossover {
    int place=u.card.Minimum;
    if((me.soul||me.soulHost!=null)&&me.Price(u,mode)+place>=me.Available)
     mode=me.Price(u,mode)>0?SoulUse.Pay:SoulUse.Place;
+   // Practice recommends reserve-only payments. Require an explicit
+   // decision on any suggested Soul use before staging the transaction.
    if(quiz!=null)mode=quiz.Suggest(me,u);
+   bool acknowledgeSoul=mode!=SoulUse.Keep;
+   bool Depletes(int i){
+    var v=me.field[i];
+    return v.cores-take[i]-(me.soulHost==v&&mode!=SoulUse.Keep?1:0)<v.card.Minimum;
+   }
    void Draw(int offset){
     Close();var p=Panel();
     int fee=me.Price(u,mode);
@@ -107,12 +119,15 @@ namespace BattleSpiritsCrossover {
     string bonus=u.card.inherit?"   EX "+me.ExCount(u):"";
     if(u.skill=="ritenia")bonus+="   /   MAX "+me.RiteniaLimit(u)+" BP";
     MediaLabel(p,"COST "+u.card.cost+" > "+fee+"    PLACE "+place+bonus,800,159,1240,48,White);
-    MediaLabel(p,"ORDINARY CORES     RESERVE "+remaining+" / "+regular+"     FIELD "+take.Sum()+
-      (legal?"":remaining<0?"     REMOVE EXCESS":"     ADJUST CORES"),800,213,1260,46,legal?Teal:Gold);
+    Glass(p,800,213,1032,46);
+    Label(p,"RESERVE   "+Mathf.Clamp(remaining,0,regular)+" / "+regular+"   NORMAL",496,213,397,39,Teal,18,true);
+    Label(p,"FIELD   "+take.Sum(),798,213,170,39,White,17,true);
+    string advice=remaining<0?"RETURN "+(-remaining)+" EXCESS":remaining>regular?"NEED "+(remaining-regular)+" MORE":!legal?"ADJUST SOUL":take.Sum()==0?"RESERVE FIRST":"FIELD PAYMENT";
+    Label(p,advice,1095,213,372,39,legal?Sky:Red,17,true);
     if(me.soul||me.soulHost!=null){
      string host=me.soul?"RESERVE":"FIELD #"+(me.field.IndexOf(me.soulHost)+1);
-     MediaLabel(p,"SOUL   /   "+host,325,286,330,55,Teal);
-     void Mode(string name,int x,SoulUse value)=>ActionKey(p,name,x,286,268,()=>{mode=value;Draw(offset);},mode==value);
+     Label(p,"SOUL   /   "+host,325,286,330,55,mode==SoulUse.Keep?White:Gold,18,true);
+     void Mode(string name,int x,SoulUse value)=>ActionKey(p,name,x,286,268,()=>{mode=value;acknowledgeSoul=false;Draw(offset);},mode==value);
      Mode("KEEP",655,SoulUse.Keep);
      if(me.Price(u,SoulUse.Pay)>0)Mode("PAY COST",953,SoulUse.Pay);
      if(u.card.kind!="Magic")Mode("PLACE",1251,SoulUse.Place);
@@ -126,20 +141,40 @@ namespace BattleSpiritsCrossover {
     for(int j=0;j<count;j++){
      int i=offset+j;var v=me.field[i];int x=800+(2*j-count+1)*170;
      int available=v.cores-(me.soulHost==v?1:0);
-     bool depleted=v.cores-take[i]-(me.soulHost==v&&mode!=SoulUse.Keep?1:0)<v.card.Minimum;
+     bool depleted=Depletes(i);
+     if(depleted)Tile(p,x,483,106,152,Red);
      Mini(p,v.id,x,483,100);
      MediaLabel(p,"#"+(i+1)+"  "+v.card.title,x,581,320,54,White);
-     MediaLabel(p,"TAKE "+take[i]+" / "+available+(depleted?"   DEPLETES":""),x,630,316,44,depleted?Red:Teal);
+     var state=Label(p,"TAKE "+take[i]+" / "+available+(depleted?"   LAST CORE":""),x,630,316,44,depleted?Red:Teal,17,true);
+     if(depleted)StartCoroutine(Blink(state));
      if(take[i]>0)ActionKey(p,"-",x-64,691,115,()=>{take[i]--;Draw(offset);});
      if(take[i]<available)ActionKey(p,"+",x+64,691,115,()=>{take[i]++;Draw(offset);});
     }
     if(offset>0)ActionKey(p,"PREVIOUS",270,777,244,()=>Draw(offset-4));
     if(offset+4<me.field.Count)ActionKey(p,"NEXT",1300,777,244,()=>Draw(offset+4));
+    var lost=Enumerable.Range(0,me.field.Count).Where(Depletes).Select(i=>"#"+(i+1)).ToArray();
+    string soul=mode==SoulUse.Keep?"KEEP SOUL":mode==SoulUse.Pay?"PAY WITH SOUL CORE":"PLACE SOUL CORE";
+    if(lost.Length>0){
+     var warning=Label(p,"TO TRASH   "+string.Join(", ",lost)+"    /    "+soul,766,844,1134,43,Red,17,true);
+     StartCoroutine(Blink(warning));
+    }else if(mode!=SoulUse.Keep)Label(p,soul,800,844,740,43,Gold,17,true);
     if(legal)ActionKey(p,"CONFIRM",800,777,390,()=>{
-     if(!me.StageCost(u,take,place,mode,out undoCost))return;
-     Close();skipClub=false;SelectEffect(u,quick);
+     if(acknowledgeSoul){
+      acknowledgeSoul=false;
+      Close();var confirm=Panel();
+      Heading(confirm,soul+"?",800,337,760);
+      Label(confirm,lost.Length==0?u.card.title:"Send to Trash   "+string.Join(", ",lost),800,415,1180,55,lost.Length==0?White:Red,20,true);
+      ActionKey(confirm,"REVIEW",547,530,380,()=>{acknowledgeSoul=true;Draw(offset);});
+      ActionKey(confirm,soul,1053,530,470,Commit,true);
+      return;
+     }
+     Commit();
     },true);
     else ActionKey(p,"RESET",800,777,390,()=>ConfirmCost(u,quick));
+    void Commit(){
+     if(!me.StageCost(u,take,place,mode,out undoCost))return;
+     Close();skipClub=false;SelectEffect(u,quick);
+    }
    }
    Draw(0);
   }

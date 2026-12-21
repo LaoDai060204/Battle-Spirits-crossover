@@ -13,15 +13,18 @@ namespace BattleSpiritsCrossover {
   public Color idle;
   public System.Action onHover;
   MetalButton metal;
+  Button button;
   float heat,compression,release,travel=1;
   bool settling;
-  void OnEnable(){metal=GetComponent<MetalButton>();}
+  void OnEnable(){metal=GetComponent<MetalButton>();button=GetComponent<Button>();}
+  bool Disabled=>button&&!button.IsInteractable();
   public void OnPointerEnter(PointerEventData e){
+   if(Disabled)return;
    hover=settling=true;travel=0;onHover?.Invoke();
   }
   public void OnPointerExit(PointerEventData e){leave?.Invoke();hover=down=false;settling=true;}
   public void OnPointerDown(PointerEventData e){
-   if(e.button!=PointerEventData.InputButton.Left)return;
+   if(Disabled||e.button!=PointerEventData.InputButton.Left)return;
    down=settling=true;compression=.62f;release=0;
   }
   public void OnPointerUp(PointerEventData e){
@@ -36,13 +39,13 @@ namespace BattleSpiritsCrossover {
    travel=Mathf.Min(1,travel+dt*2.4f);
    release=Mathf.Max(0,release-dt*3.6f);
    float bounce=release*Mathf.Sin((1-release)*7.8f);
-   float lift=card?.035f:0;
-   transform.localScale=Vector3.one*(1+heat*lift-compression*.052f+bounce*.034f);
+   // Keep button hit areas fixed while the mesh animates its pressed state.
+   if(card)transform.localScale=Vector3.one*(1+heat*.035f-compression*.03f+bounce*.017f);
    if(liftHand){
     float y=down?0:heat*18;var rect=(RectTransform)transform;
     rect.anchoredPosition+=Vector2.up*(y-lifted);lifted=y;
    }
-   if(metal)metal.Paint(heat,travel,compression);
+   if(metal)metal.Paint(heat,travel,Mathf.Clamp01(compression+bounce*.35f));
    else rim.color=Color.Lerp(Color.Lerp(idle,new Color32(255,212,59,255),heat),Color.white,compression);
    settling=release>0||travel<1||heat!=(hover?1:0)||compression!=(down?1:0);
   }

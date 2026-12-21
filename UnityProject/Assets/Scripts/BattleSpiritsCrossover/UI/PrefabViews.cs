@@ -91,13 +91,16 @@ namespace BattleSpiritsCrossover {
   Text Txt(Transform p,string s,UiPart slot,Color? c=null){
    var t=slot.Take(p).GetComponent<Text>();
    t.font=font;t.text=s;t.color=c??White;
-   t.fontStyle=FontStyle.Normal;t.lineSpacing=1.28f;
+   bool heading=t.name=="Txt_STORY_MODE"||t.name=="Txt_FREE_BATTLE_SELECT"||
+    t.name=="Txt_VICTORY"||t.name=="Txt_HOW_TO_PLAY";
+   t.fontStyle=heading?FontStyle.BoldAndItalic:FontStyle.Normal;
+   t.lineSpacing=heading?1:1.28f;
    return t;
   }
   MetalButton highlighted;
   RectTransform Btn(string label,UiPart slot,Action act,bool accent=false,Transform parent=null){
    var t=slot.Take(parent??root);t.name=label;
-   var rim=t.GetComponent<RawImage>();rim.texture=plate;rim.color=accent?Gold:Teal;
+   var rim=t.GetComponent<RawImage>();rim.texture=Texture2D.whiteTexture;rim.color=White;
    var metal=t.GetComponent<MetalButton>();
    metal.accent=accent;metal.trim=Border;
    rim.SetVerticesDirty();
@@ -105,7 +108,6 @@ namespace BattleSpiritsCrossover {
    if(t.sizeDelta.x>=160){
     title.rectTransform.offsetMin=new Vector2(16,title.rectTransform.offsetMin.y);
     title.rectTransform.offsetMax=new Vector2(-16,title.rectTransform.offsetMax.y);
-    title.resizeTextForBestFit=true;title.resizeTextMinSize=11;title.resizeTextMaxSize=Mathf.Max(16,title.fontSize);
    }
    title.font=font;title.text=label;title.fontStyle=FontStyle.Bold;
    title.fontSize=title.resizeTextMaxSize=metal.major?20:17;
