@@ -120,9 +120,11 @@ namespace BattleSpiritsCrossover {
     slot.anchorMin=Vector2.zero;slot.anchorMax=Vector2.one;
     slot.sizeDelta=slot.anchoredPosition=Vector2.zero;
    }
-   slot.gameObject.SetActive(visible);
-   if(!visible)return;
-   var shine=slot.GetComponent<Prism>();
+   if(!visible){slot.gameObject.SetActive(false);return;}
+   // A recycled foil slot must have its renderer before RectMask2D registers it.
+   EnsureUI<CanvasRenderer>(slot);
+   var shine=EnsureUI<Prism>(slot);
+   slot.gameObject.SetActive(true);
    shine.raycastTarget=false;
    shine.strength=Rare(db.cards[id])?.135f:.105f;
   }

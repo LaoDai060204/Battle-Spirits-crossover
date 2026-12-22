@@ -40,29 +40,44 @@ namespace BattleSpiritsCrossover {
     Bar(vh,b,b-tangent*14-across*8,4,hue);
     return;
    }
-   float inset=Mathf.Min(30,Vector2.Distance(a,b)*.24f);
-   a+=dir*inset;b-=dir*inset;
+   float reachToTarget=Vector2.Distance(a,b);
+   float inset=Mathf.Min(30,reachToTarget*.24f);
+   // Stop the leading chevron at the shield, before the defender's portrait.
+   float radius=Mathf.Min(62,reachToTarget*.38f);
+   a+=dir*inset;b-=dir*(guarded?radius+Mathf.Min(12,reachToTarget*.1f):inset);
    float length=(b-a).magnitude;
-   var c=hue;
-   // Feather the broad directional ribbon into a subtle luminous fringe.
-   for(int j=0;j<5;j++){
-    c.a=j==4?.62f:.022f*(j+1);
-    Bar(vh,a,b,84-j*10,c);
+   // Adjacent gradient strips avoid stacking multiple translucent full-width quads.
+   float width=Mathf.Min(1,length/64);
+   void Strip(float start,float end,float inner,float outer){
+    int k=vh.currentVertCount;
+    var x=normal*(start*width);var y=normal*(end*width);
+    var tint=hue;
+    tint.a=inner*.54f;vh.AddVert(a+x,tint,Vector2.zero);
+    tint.a=outer*.54f;vh.AddVert(a+y,tint,Vector2.zero);
+    tint.a=outer;vh.AddVert(b+y,tint,Vector2.zero);
+    tint.a=inner;vh.AddVert(b+x,tint,Vector2.zero);
+    vh.AddTriangle(k,k+1,k+2);vh.AddTriangle(k,k+2,k+3);
    }
-   c=Color.Lerp(hue,Color.white,.38f);c.a=.82f;
-   for(float s=Mathf.Repeat(frame*3.5f,24);s<length;s+=24){
+   Strip(-43,-23,0,.22f);Strip(-23,0,.64f,.83f);
+   Strip(0,23,.83f,.64f);Strip(23,43,.22f,0);
+   var c=Color.Lerp(hue,Color.white,.32f);
+   for(float s=Mathf.Repeat(frame*3.5f,24);s<length-9;s+=24){
     var p=a+dir*s;
-    Bar(vh,p,p-dir*11+normal*18,8,c);
-    Bar(vh,p,p-dir*11-normal*18,8,c);
+    c.a=Mathf.Clamp01(s/20)*(.46f+.43f*s/length);
+    Bar(vh,p,p+(-dir*11+normal*20)*width,9*width,c);
+    Bar(vh,p,p+(-dir*11-normal*20)*width,9*width,c);
    }
-   Bar(vh,b+dir*12,b-dir*13+normal*24,8,c);
-   Bar(vh,b+dir*12,b-dir*13-normal*24,8,c);
+   c=Color.Lerp(hue,Color.white,.58f+.15f*Mathf.Sin(frame*.19f));
+   Bar(vh,b+dir*(12*width),b+(-dir*13+normal*24)*width,8*width,c);
+   Bar(vh,b+dir*(12*width),b+(-dir*13-normal*24)*width,8*width,c);
    if(!guarded)return;
+   Vector2 Arc(float t)=>ScreenPoint(destination)+(normal*Mathf.Sin(t)-dir*Mathf.Cos(t))*radius;
    for(int i=-12;i<12;i++){
     float angle=i*.09f;
-    Vector2 Arc(float t)=>ScreenPoint(destination)+normal*(65*Mathf.Sin(t))-dir*(62*Mathf.Cos(t));
-    Bar(vh,Arc(angle),Arc(angle+.09f),17,new Color(.23f,.59f,1,.5f));
-    Bar(vh,Arc(angle),Arc(angle+.09f),4,new Color(.78f,.97f,1));
+    var left=Arc(angle);var right=Arc(angle+.09f);
+    float power=1-Mathf.Abs(angle+.045f)*.75f;
+    Bar(vh,left,right,(12+14*power)*width,new Color(.23f,.59f,1,.52f*power));
+    Bar(vh,left,right,(2+4*power)*width,new Color(.78f,.97f,1,power));
    }
   }
  }
@@ -82,7 +97,8 @@ namespace BattleSpiritsCrossover {
    shaft.rectTransform.anchoredPosition=Vector2.zero;
    shaft.rectTransform.localRotation=Quaternion.Euler(0,0,strike?-3:0);
    // White-hot core and two crossing rings follow the impact through its entire lifetime.
-   var core=Tile(shaft.transform,7,Mathf.RoundToInt(span*.5f),5,Mathf.RoundToInt(span),White);
+   var core=Tile(shaft.transform,0,0,5,Mathf.RoundToInt(span),White);
+   core.rectTransform.anchorMin=core.rectTransform.anchorMax=new Vector2(.5f,.5f);
    var shock=effects.light?null:Tile(layer,0,0,389,389,energy,glow);
    if(shock)shock.transform.SetAsFirstSibling();
    var label=Txt(layer,blocked?"GUARD   "+duel.Defense+" BP":strike?"LIFE  -1":"",U("Impact/Txt_GUARD",y:at.y<140?54:-110),White);
@@ -90,7 +106,7 @@ namespace BattleSpiritsCrossover {
    var board=root;
    Vector2 resting=board.anchoredPosition;
    bool recoil=strike&&!effects.light&&Get("backgroundQuality",1)!=0;
-   for(float t=0;t<1&&!skipScene;t+=Time.unscaledDeltaTime/time){
+   for(float t=0;t<1&&!skipScene&&layer&&ring&&orbit&&burst&&shaft&&core&&label;t+=Time.unscaledDeltaTime/time){
     if(board&&recoil){
      float amplitude=(blocked?5:9)*Mathf.Exp(-8*t);
      board.anchoredPosition=resting+new Vector2(Mathf.Sin(57*t),Mathf.Sin(44*t))*amplitude;
@@ -104,10 +120,11 @@ namespace BattleSpiritsCrossover {
     orbit.rectTransform.localScale=Vector3.one*(.65f+.52f*scale);
     orbit.rectTransform.localRotation=Quaternion.Euler(40,0,-190*scale);
     burst.rectTransform.localScale=Vector3.one*(1.7f-t);
-    ring.color=Color.Lerp(color,Color.clear,t*t);
+    ring.color=Color.Lerp(strike&&!blocked?new Color(.85f,.94f,1):color,Color.clear,t*t);
     orbit.color=Color.Lerp(Gold,Color.clear,t*t);
     burst.color=Color.Lerp(White,Color.clear,scale);
-    float fade=Mathf.Clamp01(t*3);
+    float fade=Mathf.Clamp01(t*(effects.light?3:1.85f));
+    shaft.rectTransform.localScale=new Vector3(1-.75f*fade,1,1);
     shaft.color=Color.Lerp(energy,Color.clear,fade);
     core.color=Color.Lerp(White,Color.clear,fade);
     if(shock){
@@ -118,7 +135,7 @@ namespace BattleSpiritsCrossover {
     yield return null;
    }
    if(board&&recoil)board.anchoredPosition=resting;
-   Destroy(layer.gameObject);
+   if(layer)Destroy(layer.gameObject);
   }
  }
 }

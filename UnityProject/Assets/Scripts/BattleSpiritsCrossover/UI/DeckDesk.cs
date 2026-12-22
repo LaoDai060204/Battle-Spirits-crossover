@@ -170,7 +170,7 @@ namespace BattleSpiritsCrossover {
     Label(root,n.ToString(),x+17,434,26,27,White,14,true);
     var hit=Tile(root,x,434,62,32,Color.clear);
     hit.name="Cost slot "+cost;hit.raycastTarget=true;
-    var pulse=hit.gameObject.AddComponent<Pulse>();
+    var pulse=EnsureUI<Pulse>(hit);
     pulse.onHover=()=>{
      if(modal||filterPopup||transitioning)return;
      int height=22*Math.Max(1,ids.Length);
@@ -315,12 +315,12 @@ namespace BattleSpiritsCrossover {
    SearchBar(UpdatePool);
    KeyButton(root,"FILTER",1240,27,126,38,()=>Filters((a,b,c,e,f)=>Matches(a,b,c,e,f).Length,()=>{DrawChips();UpdatePool();}));
    KeyButton(root,"SAVE",1500,27,151,38,()=>{SaveDesk(d);if(page=="DeckEditor")StartCoroutine(DeckNotice("DECK SAVED",null));},db.Legal(d));
-   Tile(root,227,753,438,149,Footer);
+   Tile(root,227,770,448,170,Footer);
    DeckPrint(root,pick,d[pick]);
-   KeyButton(root,"SIGNATURE PREVIEW",101,798,148,34,()=>{galleryMode=0;foilGallery=Get("foil"+pick)>0;GalleryCard(pick);});
-   KeyButton(root,"DETAILS",215,798,77,34,()=>Inspect(pick));
-   KeyButton(root,"KEY CARD",301,798,91,34,()=>{if(d[pick]>0){Checkpoint();draftKey=pick;Refresh();}});
-   QuantityButtons(root,pick,388,798).localScale=Vector3.one*.76f;
+   KeyButton(root,"SIGNATURE PREVIEW",90,825,159,40,()=>{galleryMode=0;foilGallery=Get("foil"+pick)>0;GalleryCard(pick);});
+   KeyButton(root,"DETAILS",215,825,86,40,()=>Inspect(pick));
+   KeyButton(root,"KEY CARD",309,825,98,40,()=>{if(d[pick]>0){Checkpoint();draftKey=pick;Refresh();}});
+   QuantityButtons(root,pick,403,825).localScale=Vector3.one*1.24f;
    void UpdatePool(){
     var pool=Pool();
     results.text=pool.Length+" / "+ids.Length;
@@ -344,7 +344,7 @@ namespace BattleSpiritsCrossover {
     var band=Tile(root,800,450,1600,900,Color.clear).rectTransform;
     band.name=shelf?"Card Pool":"Active Deck";
     if(shelf)poolBand=band;else deckBand=band;
-    band.gameObject.AddComponent<Pulse>().wheel=Move;
+    EnsureUI<Pulse>(band).wheel=Move;
     var area=Tile(band,1018,cy,1123,shelf?328:336,Color.clear);
     area.raycastTarget=true;
     Tile(band,598,cy-136,236,39,shelf?Footer:Teal,DeskStrip());
@@ -369,7 +369,7 @@ namespace BattleSpiritsCrossover {
      var arrow=KeyButton(band,delta<0?"<":">",delta<0?477:1559,cy,34,76,()=>Move(delta));
      if(enabled)return;
      arrow.GetComponent<Button>().interactable=false;
-     arrow.gameObject.AddComponent<CanvasGroup>().alpha=.33f;
+     EnsureUI<CanvasGroup>(arrow).alpha=.33f;
     }
     Arrow(-1,pos>0);Arrow(1,pos<last);
     for(int j=0;j<count&&pos+j<source.Length;j++){
@@ -383,7 +383,8 @@ namespace BattleSpiritsCrossover {
      if(selected){
       selectedEdge=edge;
       // Keep the controls outside the scaling face and inside this band's wheel target.
-      QuantityButtons(band,id,x,cy+h/2+25,true);
+      int actionsX=Mathf.Clamp(x,586,1450);
+      QuantityButtons(band,id,actionsX,cy+h/2+23,true);
      }
      void Change(int delta){
       if(busy||modal||transitioning)return;
@@ -430,7 +431,7 @@ namespace BattleSpiritsCrossover {
      track.navigation=new Navigation{mode=Navigation.Mode.None};
      track.transition=Selectable.Transition.None;
      track.wholeNumbers=true;track.handleRect=grip.rectTransform;
-     hit.gameObject.AddComponent<Pulse>().wheel=delta=>track.value+=Math.Sign(delta);
+     EnsureUI<Pulse>(hit).wheel=delta=>track.value+=Math.Sign(delta);
      if(shelf)poolTrack=track;else deckTrack=track;
     }
     track.onValueChanged.RemoveAllListeners();

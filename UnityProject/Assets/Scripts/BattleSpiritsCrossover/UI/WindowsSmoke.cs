@@ -206,8 +206,11 @@ namespace BattleSpiritsCrossover {
     var slot=print.Find(path);
     if(!slot||!slot.gameObject.activeInHierarchy)return null;
     var tmp=slot.GetComponent<TMPro.TextMeshProUGUI>();
-    return tmp?tmp.text:slot.GetComponent<Text>()?.text;
+    if(tmp)return tmp.text;
+    return slot.TryGetComponent<Text>(out var label)?label.text:null;
    }
+   if(ReadSlot("Title")?.Replace('\n',' ')!=card.title||ReadSlot("SuitName")!=printSuitNames[card.side])
+    throw new System.InvalidOperationException("Wrong printed title or suit on "+card.code);
    if(ReadSlot("Grade")!=StyleFor(card).rarity||ReadSlot("CostValue")!=card.cost.ToString())
     throw new System.InvalidOperationException("Wrong cost or grade on "+card.code);
    for(int j=0;j<4;j++){

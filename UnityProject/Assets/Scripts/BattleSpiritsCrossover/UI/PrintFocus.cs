@@ -69,20 +69,24 @@ namespace BattleSpiritsCrossover {
    decodedPrints.Add(orb);
    return costOrbs[ink]=orb;
   }
+  static readonly string[] printSuitNames={"RED","PURPLE","GREEN","BLUE","WHITE","YELLOW"};
+  // Keep the card's bottom edge legible over bright illustrations without a solid black band.
   Texture2D ruleShade;
   Texture2D RuleShade(){
    if(ruleShade)return ruleShade;
    ruleShade=Paint(32,128,(u,v)=>{
     float edge=Mathf.Abs(u-.5f)*2;
-    return new Color(.02f,.025f,.065f,Mathf.SmoothStep(.19f,.72f,v*2.5f)+.12f*edge*edge);
+    float shade=Mathf.SmoothStep(.23f,.74f,v*3.8f)+.13f*edge*edge;
+    return new Color(.02f,.025f,.065f,shade);
    });
    decodedPrints.Add(ruleShade);
    return ruleShade;
   }
   static string PrintedRules(string text){
    // New paragraphs for independent triggers, preserving the actual catalog wording.
-   text=Regex.Replace(text,@"(?<=\.) +(?=Lv[123]\b|Flash:|Main:|Attack:|Block:)","\n");
+   text=Regex.Replace(text,@"(?i)(?<=\.) +(?=Lv[123]\b|Flash:|Main:|Attack:|Block:|Summon:|Destruction:|Deploy:)","\n");
    string rich=Emphasize(text);
+   rich=Regex.Replace(rich,@"\b(True Release|Succession|F-Change|CLUB\+)","<color=#FFD78C><b>$1</b></color>");
    return Regex.Replace(rich,@"(?i)\b(Summon|Attack|Block|Destruction|Deploy|Main|When Summoned|When Attacking)(?=:|, once per turn)",
     "<color=#83DEFF><b>$1</b></color>");
   }
@@ -133,7 +137,16 @@ namespace BattleSpiritsCrossover {
    TypeLine("TypeFlag",c.kind.ToUpperInvariant(),-26,284,170,60,34,White);
    plate.Find("TypeFlag").localRotation=Quaternion.Euler(0,0,-90);
    TypeLine("Lineage",info.family,348,734,342,46,Mathf.Clamp(550/Mathf.Max(1,info.family.Length),16,27),White);
-   TypeLine("Title",c.title,65,781,908,82,56,White);
+   // The Ex-Aid titles on the pack screen use two balanced lines in one cartouche.
+   string title=c.title;
+   if(title.Length>30){
+    int split=-1;
+    for(int i=1;i<title.Length-1;i++){
+     if(title[i]==' '&&(split<0||Mathf.Abs(2*i-title.Length)<Mathf.Abs(2*split-title.Length)))split=i;
+    }
+    if(split>0)title=title.Substring(0,split)+"\n"+title.Substring(split+1);
+   }
+   TypeLine("Title",title,65,778,908,84,56,White);
    for(int i=0;i<3;i++){
     var row=PrintSlot(plate,"Level"+i,70,887+i*151,146,142);
     bool show=c.kind!="Magic"&&(i<2||c.HasLv3);
@@ -157,6 +170,10 @@ namespace BattleSpiritsCrossover {
    TypeLine("SymbolText",c.exSymbol?"EX":"",859,1310,98,100,33,White);
    var grade=info.rarity=="X"?Gold:info.rarity=="M"?new Color(.87f,.72f,1):
     info.rarity=="R"?Sky:White;
+   // Printed colour key sits beside the rarity stamp, independent of the foil finish.
+   Fill("SuitTrim",metal,546,1445,144,33);
+   Fill("SuitSeal",Color.Lerp(ink,Color.black,.62f),548,1447,140,29);
+   TypeLine("SuitName",printSuitNames[Mathf.Clamp(c.side,0,printSuitNames.Length-1)],548,1445,140,33,23,White);
    Fill("GradePlate",grade,702,1445,48,33);
    PrintSlot(plate,"Grade",700,1441,52,40);
    Letter(plate,"Grade",info.rarity,29,Paper,true);
@@ -179,7 +196,7 @@ namespace BattleSpiritsCrossover {
    }
    if(large){
     window.raycastTarget=used>412;
-    if(!box.GetComponent<RectMask2D>())box.gameObject.AddComponent<RectMask2D>();
+    EnsureUI<RectMask2D>(box);
     var scroll=EnsureUI<ScrollRect>(box);
     scroll.viewport=box;scroll.horizontal=false;scroll.movementType=ScrollRect.MovementType.Clamped;
     scroll.scrollSensitivity=85;body.sizeDelta=new Vector2(963-left,Mathf.Max(420,Mathf.Ceil(used)+8));

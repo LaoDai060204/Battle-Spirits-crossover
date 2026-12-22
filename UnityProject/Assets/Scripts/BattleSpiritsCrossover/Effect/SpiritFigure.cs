@@ -155,6 +155,7 @@ namespace BattleSpiritsCrossover {
 
  // Isolated orthographic stages feed the existing masked UI. Only the stage
  // being captured is active; the camera and immutable meshes are shared.
+ [RequireComponent(typeof(RawImage))]
  [DefaultExecutionOrder(100)]
  public sealed class SpiritFigure:MonoBehaviour {
   static Dictionary<string,FigureRecipe> recipes;
@@ -169,7 +170,7 @@ namespace BattleSpiritsCrossover {
   int lastFrame=-1;
   public void Turntable(float delay){
    showAt=Time.unscaledTime+delay;
-   GetComponent<RawImage>().enabled=false;
+   if(TryGetComponent<RawImage>(out var image))image.enabled=false;
   }
   void Update(){
    if(showAt<0||Time.unscaledTime<showAt)return;
@@ -177,7 +178,8 @@ namespace BattleSpiritsCrossover {
    int frame=(int)(elapsed*30);
    if(lastFrame==frame)return;
    lastFrame=frame;
-   GetComponent<RawImage>().enabled=true;
+   if(!actor||!TryGetComponent<RawImage>(out var image))return;
+   image.enabled=true;
    Play(FigureMove.Idle,Mathf.Repeat(elapsed/Period,1));
    actor.transform.rotation=Quaternion.Euler(-4,elapsed*36,0);
   }

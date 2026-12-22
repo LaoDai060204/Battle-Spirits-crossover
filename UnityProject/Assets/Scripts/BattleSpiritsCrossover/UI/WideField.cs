@@ -174,9 +174,9 @@ namespace BattleSpiritsCrossover {
   readonly RawImage[] lowLifeEdge=new RawImage[2];
   static Vector2 Crystal(bool top,int j){
    int row=j<3?0:1;
-   return new Vector2(row==0?60+j*24:72+(j-3)*24,top?107+row*16:783-row*16);
+   return new Vector2(row==0?60+j*24:72+(j-3)*24,top?106+row*17:776-row*17);
   }
-  Texture2D portraitHex,coreFacet,lifeSocket,deckDock;
+  Texture2D portraitHex,coreFacet,lifeSocket,deckDock,lifeBevel,reserveWing;
   void EnsureHudGems(){
    if(coreFacet)return;
    portraitHex=Paint(396,196,(u,v)=>{
@@ -187,15 +187,31 @@ namespace BattleSpiritsCrossover {
    coreFacet=Paint(96,96,(u,v)=>{
     float x=2*u-1,y=2*v-1;
     float d=Mathf.Max(Mathf.Abs(y)*1.13f,Mathf.Abs(x)+.57735f*Mathf.Abs(y));
-    float reflection=Mathf.Clamp01(1-8*(Mathf.Abs(x+.3f)+Mathf.Abs(y-.42f)));
-    float shade=d>.91f?.25f:d>.78f?.94f:d>.56f?.63f+.27f*y:.97f-.31f*y;
-    Color c=Color.Lerp(new Color(.012f,.045f,.22f),new Color(.08f,.75f,1),shade);
-    if(d>.56f&&d<.78f)c.b=.87f;
-    if(d<.56f)c=new Color(.016f,.18f,.68f);
-    c=Color.Lerp(c,White,reflection);
+    float facet=Mathf.Cos(6*Mathf.Atan2(y,x));
+    float glint=Mathf.Clamp01(1-5*(Mathf.Abs(x+.32f)+Mathf.Abs(y-.43f)));
+    float shine=.46f+.28f*y-.19f*x+.18f*facet;
+    var c=Color.Lerp(new Color(.014f,.057f,.24f),new Color(.06f,.78f,1),shine);
+    if(d>.91f)c=Color.Lerp(Ink,Border,shine);
+    else if(d>.8f)c=Color.Lerp(c,White,shine*.78f);
+    else if(d<.62f)c=Color.Lerp(new Color(.02f,.1f,.48f),new Color(.05f,.46f,.86f),.38f-y);
+    c=Color.Lerp(c,White,glint);
     c.a=Mathf.Clamp01((1-d)*44);
     return c;
    });
+   // Neutral bevels are tinted by the side. Keep the centre dark for the Life digit.
+   lifeBevel=Paint(240,240,(u,v)=>{
+    float x=2*u-1,y=2*v-1;
+    float d=Mathf.Abs(x)+Mathf.Abs(y);
+    float light=d>.96f?.48f:d>.89f?1:d>.77f?.46f+.2f*(y-x):.13f+.30f*d*d;
+    return new Color(light,light,light,Mathf.Clamp01((1-d)*78));
+   });
+   reserveWing=Paint(384,88,(u,v)=>{
+    float end=(1-u)*192-(1-v)*41;
+    float rim=Mathf.Min(Mathf.Min(v,1-v)*44,end*.71f);
+    float tone=rim<1.3f?.68f:rim<4?1:end<14?.52f:.14f+.18f*v;
+    return new Color(tone,tone,tone,Mathf.Clamp01(rim*2));
+   });
+   decodedPrints.Add(lifeBevel);decodedPrints.Add(reserveWing);
    lifeSocket=Paint(280,112,(u,v)=>{
     float rim=v-Mathf.Abs(u*2-1);
     var c=rim<.064f?new Color(.77f,.87f,.94f):new Color(.16f,.21f,.26f);
@@ -222,17 +238,20 @@ namespace BattleSpiritsCrossover {
    int slot=top?1:0,y=top?72:772;
    Color hue=top?new Color(1,.32f,.24f):Teal;
    var edge=Tile(root,800,y,198,98,hue,portraitHex);lowLifeEdge[slot]=edge;
-   Tile(root,800,y,184,88,Footer,portraitHex);
+   Tile(root,800,y,188,90,Footer,portraitHex);
+   Tile(root,800,y,171,86,new Color(hue.r,hue.g,hue.b,.2f),portraitHex);
+   Tile(root,800,y-46,103,1,Silver);
    for(int sign=-1;sign<=1;sign+=2)
     Tile(root,800+sign*96,y+sign*8,5,42,hue).rectTransform.localRotation=Quaternion.Euler(0,0,-33);
-   heads[slot]=Tile(root,800,y,120,86,White,actors[top?enemy:(viewing?.hero??avatar)]);
+   heads[slot]=Tile(root,800,y,120,88,White,actors[top?enemy:(viewing?.hero??avatar)]);
    heads[slot].uvRect=new Rect(.285f,.67f,.43f,.29f);
    int life=top?157:728,reserve=top?70:810;
-   var socket=Tile(root,84,top?114:766,122,56,White,lifeSocket);
+   var socket=Tile(root,84,top?120:762,126,60,White,lifeSocket);
    if(!top)socket.uvRect=new Rect(0,1,1,-1);
    Tile(root,41,life,144,144,hue,glow);
-   Tile(root,41,life,70,70,hue).rectTransform.localRotation=Quaternion.Euler(0,0,45);
-   Tile(root,41,life,64,64,Footer).rectTransform.localRotation=Quaternion.Euler(0,0,45);
+   Tile(root,41,life,108,108,hue,lifeBevel);
+   Tile(root,41,life,70,70,Silver).rectTransform.localRotation=Quaternion.Euler(0,0,45);
+   Tile(root,41,life,67,67,new Color(.018f,.038f,.07f,.83f)).rectTransform.localRotation=Quaternion.Euler(0,0,45);
    Label(root,p.life.ToString(),41,life,58,48,p.life<=2?Red:White,35,true);
    Tile(root,32,life+(top?34:-34),94,20,hue,plate);
    Label(root,"LIFE",34,life+(top?34:-34),63,20,Ink,16,true);
@@ -241,10 +260,11 @@ namespace BattleSpiritsCrossover {
     Tile(root,(int)pos.x,(int)pos.y,19,19,live?White:Border,coreFacet);
     if(live)Tile(root,(int)pos.x-3,(int)pos.y-3,9,9,White,glow);
    }
-   Tile(root,70,reserve,237,41,hue,plate);
-   Tile(root,67,reserve,225,33,Footer,plate);
+   var wing=Tile(root,96,reserve,192,42,hue,reserveWing);
+   if(!top)wing.uvRect=new Rect(0,1,1,-1);
+   Tile(root,87,reserve+(top?-16:16),166,1,Silver);
    Label(root,"RESERVE",50,reserve,95,26,hue,17,true);
-   Tile(root,111,reserve,38,38,White,coreFacet);
+   Tile(root,111,reserve,46,46,White,coreFacet);
    Label(root,p.reserve.ToString(),111,reserve,38,32,White,21,true);
    SoulBadge(p,top);
    int pileY=top?289:462,trashY=top?109:609;

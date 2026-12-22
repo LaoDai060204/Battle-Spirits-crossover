@@ -17,7 +17,8 @@ namespace BattleSpiritsCrossover {
    host.transform.SetParent(transform,false);
    systemFx=host.AddComponent<ParticleSystem>();
    systemFx.Stop(true,ParticleSystemStopBehavior.StopEmittingAndClear);
-   host.GetComponent<ParticleSystemRenderer>().enabled=false;
+   // Only the UI mesh draws these particles. A simulation-only host may lack a renderer.
+   if(host.TryGetComponent<ParticleSystemRenderer>(out var renderer))renderer.enabled=false;
    var main=systemFx.main;
    main.playOnAwake=false;main.loop=true;main.useUnscaledTime=true;
    main.simulationSpace=ParticleSystemSimulationSpace.Local;

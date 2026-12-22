@@ -75,10 +75,40 @@ public static class DuelChecks {
   }
   foreach(var id in new[]{"Canvas","Modal","Story","FreeBattle","Ranked","DeckEditor","Edit","Shop","Battle","Result","Customization"})
    Check(layouts.ContainsKey(id),"Missing screen "+id);
+  // Check the components consumed directly by the UI before entering Play Mode.
+  // Optional components such as the detail CanvasGroup are installed at runtime.
+  void Require<T>(string layout,string path="") where T:Component{
+   Check(layouts.TryGetValue(layout,out var prefab),"Missing layout "+layout);
+   var node=path.Length==0?prefab.transform:prefab.transform.Find(path);
+   Check(node&&node.TryGetComponent<T>(out _),layout+"/"+path+" requires "+typeof(T).Name);
+  }
+  Require<UnityEngine.UI.RawImage>("Modal","Box");
+  Require<UnityEngine.UI.Button>("Modal","Btn_BACK");
+  Require<FieldSigil>("Battle","Node_Playmat");
+  Require<AttackPath>("Battle","Node_Attack_path");
+  Require<CardRail>("Rail","Node_Card_carousel");
+  Require<UnityEngine.UI.RectMask2D>("Rail","Node_Card_carousel");
+  Require<PrintReader>("CardReader","Node_Print_viewport");
+  Require<UnityEngine.UI.RectMask2D>("CardReader","Node_Print_viewport");
+  Require<SpiritStand>("FieldSpirit","Node_Spirit");
+  Require<SpiritRelief>("FieldSpirit","Img_art__3");
+  Require<FacetBackdrop>("LiveBackdrop","Node_Facets");
+  Require<PlaymatDust>("LiveBackdrop","Node_Stardust");
+  Require<CardSignatureLayer>("LoadSignatures","Node_Card_signatures");
+  Require<DuelEffectLayer>("SetupEffects","Node_Duel_effects");
+  Require<ClashLayer>("SetupEffects","Clash");
+  foreach(var name in new[]{"CardView","DeckCardTile"}){
+   Require<Pulse>(name);
+   Require<HandDrag>(name);
+   Require<UnityEngine.UI.Button>(name);
+  }
   var canvas=layouts["Canvas"];
   Check(canvas.GetComponent<UnityEngine.UI.CanvasScaler>()!=null&&canvas.GetComponent<UnityEngine.UI.GraphicRaycaster>()!=null,"Canvas components");
   Check(canvas.transform.Find("Viewport")&&canvas.transform.Find("EventSystem"),"Canvas hierarchy");
   foreach(var name in new[]{"DeckCardTile","InspectorCardView"}){
+   Require<Prism>(name,"Prism");
+   Require<UnityEngine.UI.RawImage>(name,"ArtMask");
+   Require<UnityEngine.UI.RawImage>(name,"FrameBorder");
    var layer=layouts[name].transform;
    foreach(var part in new[]{"FrameBorder","ArtMask","Cost","Rarity","Prism"})
     Check(layer.Find(part)&&layer.Find(part).GetComponent<CanvasRenderer>(),name+" / "+part);
@@ -90,7 +120,7 @@ public static class DuelChecks {
     Check(GameObjectUtility.GetMonoBehavioursWithMissingScriptCount(part.gameObject)==0,asset.name+"/"+part.name+" missing script");
     if(part.GetComponent<UnityEngine.UI.Graphic>())Check(part.GetComponent<CanvasRenderer>()!=null,asset.name+"/"+part.name+" renderer");
     if(part.name.StartsWith("Btn_",StringComparison.Ordinal)||part.name=="Btn")
-     Check(part.GetComponent<MetalButton>()&&part.GetComponent<Pulse>()&&part.GetComponent<UnityEngine.UI.Button>()&&part.Find("Caption")&&part.Find("Caption").GetComponent<UnityEngine.UI.Text>(),asset.name+"/"+part.name+" button");
+     Check(part.GetComponent<UnityEngine.UI.RawImage>()&&part.GetComponent<MetalButton>()&&part.GetComponent<Pulse>()&&part.GetComponent<UnityEngine.UI.Button>()&&part.Find("Caption")&&part.Find("Caption").GetComponent<UnityEngine.UI.Text>(),asset.name+"/"+part.name+" button");
    }
   }
   void CheckArt(string layout,string slot,StageLines.Surface kind){

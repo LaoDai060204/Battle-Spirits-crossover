@@ -36,7 +36,7 @@ namespace BattleSpiritsCrossover {
   }
   public static void Attach(RectTransform view,RectTransform content){
    if(!view.GetComponent<RectMask2D>())view.gameObject.AddComponent<RectMask2D>();
-   var reader=view.gameObject.AddComponent<PrintReader>();
+   if(!view.TryGetComponent<PrintReader>(out var reader))reader=view.gameObject.AddComponent<PrintReader>();
    reader.layered=true;reader.paper=content;
    content.anchorMin=content.anchorMax=content.pivot=new Vector2(.5f,.5f);
    content.anchoredPosition=Vector2.zero;
@@ -120,8 +120,10 @@ namespace BattleSpiritsCrossover {
     PlaceUI(surfaceBox.rectTransform,269,379,538,758);
     surfaceBox.color=new Color(.03f,.04f,.05f,.85f);
    }
-   var reader=view.gameObject.GetComponent<PrintReader>();
-   reader.screen=stage.GetComponentInParent<Canvas>().rootCanvas;
+   EnsureUI<RectMask2D>(view);
+   var reader=EnsureUI<PrintReader>(view);
+   var canvas=stage.GetComponentInParent<Canvas>();
+   reader.screen=canvas?canvas.rootCanvas:null;
    reader.source=tex;
    reader.paper=Img(view,tex,U("CardReader/Img_tex")).rectTransform;
    if(printClarity)reader.paper.GetComponent<RawImage>().material=printClarity;

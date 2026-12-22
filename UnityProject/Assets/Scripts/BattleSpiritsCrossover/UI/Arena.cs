@@ -39,9 +39,9 @@ public sealed partial class Arena:MonoBehaviour {
  int gold=>Get("gold",300000);
  Pulse Bind(RectTransform t,RawImage g,Action action,bool card=false){
   g.raycastTarget=true;
-  var b=t.GetComponent<Button>();b.targetGraphic=g;b.transition=Selectable.Transition.None;
+  var b=EnsureUI<Button>(t);b.targetGraphic=g;b.transition=Selectable.Transition.None;
   b.navigation=new Navigation{mode=Navigation.Mode.None};
-  var pulse=t.GetComponent<Pulse>();pulse.enabled=true;pulse.rim=g;pulse.idle=g.color;pulse.card=card;
+  var pulse=EnsureUI<Pulse>(t);pulse.enabled=true;pulse.rim=g;pulse.idle=g.color;pulse.card=card;
   pulse.onHover=()=>PlayCue(ClubCue.Hover,.16f);
   b.onClick.AddListener(()=>{if(busy||transitioning||Time.unscaledTime<freezeUntil)return;PlayCue(ClubCue.Click,.43f);Burst(t.position,false);action();});return pulse;
  }
@@ -150,7 +150,9 @@ public sealed partial class Arena:MonoBehaviour {
   if(modal||!EventSystem.current)return true;
   var hits=new System.Collections.Generic.List<RaycastResult>();
   EventSystem.current.RaycastAll(new PointerEventData(EventSystem.current){position=position},hits);
-  return hits.Count==0||hits[0].gameObject.GetComponentInParent<Pulse>()?.right==null;
+  if(hits.Count==0)return true;
+  var pulse=hits[0].gameObject.GetComponentInParent<Pulse>();
+  return !pulse||pulse.right==null;
  }
  void Back(){
   if(choosing||CloseDeskControl())return;

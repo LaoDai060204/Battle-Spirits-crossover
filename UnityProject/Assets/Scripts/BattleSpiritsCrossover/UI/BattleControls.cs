@@ -62,7 +62,11 @@ namespace BattleSpiritsCrossover {
    string result=stop?d.blocker.card.title+"\n"+d.Defense+" BP\n"+(d.Power>d.Defense?"Attacker leads":d.Power==d.Defense?"Equal power":"Defender leads"):
     d.window==2?(d.Forced?"Block required": "Block or take Life damage")+"\n"+SkillLine(u):
     string.IsNullOrWhiteSpace(u.card.effect)?SkillLine(u):u.card.effect;
-   Txt(p,result,U("EffectPanel/Txt_result"),White).lineSpacing=1.14f;
+   var body=Txt(p,result,U("EffectPanel/Txt_result"),White);
+   body.alignment=TextAnchor.UpperLeft;
+   body.lineSpacing=1.14f;
+   Tile(p,227,148,399,1,new Color(.83f,.95f,.94f,.32f));
+   Tile(p,227,349,444,2,hue);
    Txt(p,d.flash?"FLASH    /    "+(d.priority==d.me?"YOUR MOVE":"CPU"):d.window==2?"DEFENSE":"RESOLVING",U("EffectPanel/Txt_FLASH"),hue);
   }
   Piece[] Options(bool blocking)=>blocking?duel.me.field.Where(duel.Ready).ToArray():duel.me.hand.Where(FlashPayable).Concat(duel.me.field.Where(duel.CanNest)).ToArray();
@@ -73,6 +77,8 @@ namespace BattleSpiritsCrossover {
    if(at>=0)candidate=at;
    Box(root,U("Reactions/Box"),new Color(.07f,.07f,.074f,.95f)).raycastTarget=true;
    Box(root,U("Reactions/Box__2"),Teal);
+   Tile(root,686,639,284,31,new Color(.015f,.51f,.45f),plate);
+   Tile(root,671,639,266,31,Teal,plate);
    Tile(root,1030,640,426,30,new Color(.01f,.28f,.24f),plate);
    Tile(root,1192,640,90,26,Teal,plate);
    Label(root,(candidate+1)+" / "+list.Length,1192,640,76,26,Ink,16,true);
@@ -84,12 +90,23 @@ namespace BattleSpiritsCrossover {
     var u=list[k];float x=1030+(j-(count-1)*.5f)*144-52;
     bool selected=candidate==k;
     int drop=selected?0:9;
-    Box(root,U("Reactions/Box__3",x:x-5,y:drop),selected?Gold:Border);
+    // Keep the bottom trim above the command rail, including unselected cards.
+    Box(root,U("Reactions/Box__3",x:x-5,y:drop,h:-drop),selected?Gold:Border);
     Face(root,u.id,U("Reactions/Face",x:x,y:drop),false,()=>{candidate=k;Choose(u);});
     Tile(root,(int)x+52,671+drop,105,21,selected?Gold:Teal,plate);
     Label(root,duel.me.field.Contains(u)?"FIELD":"HAND",(int)x+52,671+drop,86,21,Ink,15,true);
-    Img(root,plate,U("Reactions/Img_plate",x:x,y:drop),Ink);
-    Txt(root,blocking?duel.me.BP(u)+" BP":duel.CanNest(u)?"REFRESH":"COST "+duel.me.Quote(u,true).fee,U("Reactions/Txt_BP",x:x,y:drop),selected?Gold:White);
+    if(selected){
+     int center=(int)x+52;
+     var zoom=Tile(root,center,763,99,29,new Color(.01f,.025f,.05f,.89f),plate);
+     zoom.name="Reaction Zoom";zoom.raycastTarget=true;
+     var button=zoom.gameObject.AddComponent<UnityEngine.UI.Button>();
+     button.targetGraphic=zoom;
+     button.onClick.AddListener(()=>ReadPrint(u.id));
+     Label(root,"+  Zoom",center,763,93,27,White,16,true).raycastTarget=false;
+     Tile(root,center,778,76,2,Gold);
+    }
+    Img(root,plate,U("Reactions/Img_plate",x:x),Ink);
+    Txt(root,blocking?duel.me.BP(u)+" BP":duel.CanNest(u)?"REFRESH":"COST "+duel.me.Quote(u,true).fee,U("Reactions/Txt_BP",x:x),selected?Gold:White);
    }
    if(list.Length>1){
     Btn("<",U("Reactions/Btn"),()=>Cycle(list,-1));
@@ -125,10 +142,13 @@ namespace BattleSpiritsCrossover {
     if(offset>0)ActionKey(p,"PREVIOUS",368,767,245,()=>AttackPrompt(source,offset-5));
     if(offset+count<targets.Length)ActionKey(p,"NEXT",1225,767,245,()=>AttackPrompt(source,offset+5));
     var origin=Mini(p,source.id,135,142,104);
-    origin.gameObject.AddComponent<CanvasGroup>().blocksRaycasts=false;
+    if(!origin.TryGetComponent<CanvasGroup>(out var group))group=origin.gameObject.AddComponent<CanvasGroup>();
+    if(group)group.blocksRaycasts=false;
     var ray=Node(p,"Attack target",U("Battle/Node_Attack_path")).GetComponent<AttackPath>();
-    ray.raycastTarget=false;ray.source=new Vector2(135,142);ray.hue=Gold;
-    StartCoroutine(TrackTarget(ray,p));
+    if(ray){
+     ray.raycastTarget=false;ray.source=new Vector2(135,142);ray.hue=Gold;
+     StartCoroutine(TrackTarget(ray,p));
+    }
    }
    ActionKey(p,"SKIP",800,767,282,()=>Commit(null,true));
   }

@@ -16,15 +16,17 @@ namespace BattleSpiritsCrossover {
   Color shadowTint;
   float emphasis;
   void Start(){
+   if(!figure||!shadow)return;
    home=figure.anchoredPosition;
    contactShadow=shadow.GetComponent<Graphic>();
    if(contactShadow)shadowTint=contactShadow.color;
   }
   void LateUpdate(){
+   if(!figure||!shadow)return;
    float time=Time.unscaledTime;
    float t=Mathf.Clamp01((time-rise)*2.6f);
    float lift=1-Mathf.Pow(1-t,3);
-   emphasis=Mathf.MoveTowards(emphasis,button.hover||selected?1:0,Time.unscaledDeltaTime*6);
+   emphasis=Mathf.MoveTowards(emphasis,(button&&button.hover)||selected?1:0,Time.unscaledDeltaTime*6);
    float bob=(spent?1:3)*Mathf.Sin(2.2f*time+phase);
    figure.anchoredPosition=home+new Vector2(Mathf.Sin(time+phase)*1.65f,bob+emphasis*6-32*(1-lift));
    figure.localScale=Vector3.one*(.65f+.35f*lift+.06f*emphasis);
@@ -80,11 +82,6 @@ namespace BattleSpiritsCrossover {
    var side=u==duel.pending?Gold:u==duel.blocker?new Color(.44f,.78f,1):Teal;
    if(selected){
     Img(root,glow,U("FieldSpirit/Img_glow",x:x-breadth*1.25f,y:y-h,w:2.5f*breadth,h:2*h),side);
-    foreach(int dx in new[]{-1,1})foreach(int dy in new[]{-1,1}){
-     float px=x+dx*(breadth*.5f+6),py=y+dy*(h*.5f+6);
-     Box(root,U("FieldSpirit/Box",x:px-(dx>0?14:0),y:py-1.5f),side);
-     Box(root,U("FieldSpirit/Box__2",x:px-1.5f,y:py-(dy>0?14:0)),side);
-    }
    }
    // Keep the rig standing while the print below it rotates to indicate REST.
    var art=Raised(u.id)?ProjectionArt(u.id):null;
@@ -127,10 +124,10 @@ namespace BattleSpiritsCrossover {
     var button=Bind(pad,circle,()=>Choose(u));
     hit.raycastTarget=true;
     if(!arrivals.TryGetValue(u,out var bornAt))arrivals[u]=bornAt=Time.unscaledTime;
-    var stand=pad.gameObject.GetComponent<SpiritStand>();
+    var stand=EnsureUI<SpiritStand>(pad);
     stand.relief=Surface(sculpture,u.id,false,false,true);
     outline.raycastTarget=aura.raycastTarget=sculpture.raycastTarget=false;
-    if(stand.relief.figure){
+    if(stand.relief&&stand.relief.figure){
      outline.enabled=aura.enabled=false;
      // The pedestal is foreshortened. Compensate so the camera image stays square.
      float height=Mathf.Min(width/pad.localScale.y,174f);
@@ -147,21 +144,37 @@ namespace BattleSpiritsCrossover {
     anchor.anchorMin=pad.anchorMin;anchor.anchorMax=pad.anchorMax;anchor.pivot=pad.pivot;
     anchor.sizeDelta=pad.sizeDelta;anchor.anchoredPosition=pad.anchoredPosition;
     anchor.localScale=pad.localScale;anchor.localRotation=pad.localRotation;
-    var pass=host.GetComponent<CanvasGroup>();
+    var pass=EnsureUI<CanvasGroup>(anchor);
     pass.blocksRaycasts=false;pass.interactable=false;pass.alpha=shield?.46f:1;
     rig.SetParent(anchor,false);raisedLayer.Add(anchor);
     if(u==deferredSummon){landingRig=rig;rig.gameObject.SetActive(false);}
     stand.figure=rig;stand.shadow=shadow.rectTransform;stand.rise=bornAt;
     stand.button=button;stand.phase=x*.013f;stand.selected=selected;stand.spent=u.tired;
    }
-   if(!shield&&viewing==null)target.GetComponent<Pulse>().right=()=>{
+   var pointer=EnsureUI<Pulse>(target);
+   if(!shield&&viewing==null)pointer.right=()=>{
     if(!busy&&!modal&&!transitioning)Inspect(u.id);
    };
-   BindFieldHint(target.GetComponent<Pulse>(),u,x,y);
+   BindFieldHint(pointer,u,x,y);
    if(shield){
     var group=EnsureUI<CanvasGroup>(target);group.alpha=.46f;group.blocksRaycasts=false;
    }
    hudPass.Add(()=>{
+   // Keep focus corners above the raised figure, clear of the adjacent lane.
+   if(selected){
+    int rx=Mathf.RoundToInt(Mathf.Min(span*.5f,breadth*.5f+8));
+    int ry=Mathf.RoundToInt(Mathf.Min(71,h*.5f+6));
+    Color edge=Color.Lerp(side,White,.45f);
+    Color halo=new Color(side.r,side.g,side.b,.32f);
+    for(int dx=-1;dx<=1;dx+=2)for(int dy=-1;dy<=1;dy+=2){
+     int px=Mathf.RoundToInt(x)+dx*rx,py=Mathf.RoundToInt(y)+dy*ry;
+     Tile(root,px-dx*7,py,21,7,halo);
+     Tile(root,px,py-dy*7,7,21,halo);
+     // UiPart adds to the 14 x 3 and 3 x 14 prefab strokes.
+     Box(root,U("FieldSpirit/Box",x:px-(dx>0?16:0),y:py-2,w:2,h:1),edge);
+     Box(root,U("FieldSpirit/Box__2",x:px-2,y:py-(dy>0?16:0),w:1,h:2),edge);
+    }
+   }
    // Two short rows hug the lower edge, even when the print is exhausted.
    float wide=Mathf.Min(148,span-3);
    int bottom=Mathf.RoundToInt(y+h*.5f);
@@ -182,13 +195,14 @@ namespace BattleSpiritsCrossover {
     Tile(root,left+17,cy,32,21,Ink,plate);
     Label(root,u.card.cost.ToString(),left+17,cy,27,21,White,16,true);
    }
-   var pill=Tile(root,statX,bottom-22,chip,44,new Color(.012f,.02f,.04f,.62f)).rectTransform;
-   int gem=Mathf.Min(chip/2,27);
+   var pill=Tile(root,statX,bottom-22,chip,44,new Color(.012f,.02f,.04f,.78f)).rectTransform;
+   Tile(pill,chip/2,21,chip-4,1,new Color(level.r,level.g,level.b,.55f));
+   int gem=Mathf.Min(chip/2,22);
    Tile(pill,chip*3/4,10,gem,gem,soul?new Color(1,.47f,.08f):White,soul?portraitHex:coreFacet);
    Label(pill,"Lv"+u.Level,chip/4,10,chip/2,21,level,18,true);
    Label(pill,u.cores.ToString(),chip*3/4,10,gem,21,soul?Ink:White,16,true);
    var number=Label(pill,u.card.bp>0?bp.ToString():"NEXUS",chip/2,31,chip,27,power,25,true);
-   var rim=number.gameObject.AddComponent<UnityEngine.UI.Outline>();
+   var rim=EnsureUI<UnityEngine.UI.Outline>(number);
    rim.effectColor=new Color(0,0,0,.95f);rim.effectDistance=new Vector2(1.25f,-1.25f);
    if(status){
     string label=shield?"PROTECTED":u==duel.blocker?"BLOCK":u==duel.pending?"ATTACK":u.exhaustion==2?"HEAVY REST":u.tired?"REST":"COST "+u.card.cost;
