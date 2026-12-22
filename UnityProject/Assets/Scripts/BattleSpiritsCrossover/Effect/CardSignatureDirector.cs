@@ -74,6 +74,7 @@ namespace BattleSpiritsCrossover {
     ActionKey(p,"SHOW ALL",800,535,320,()=>{galleryMode=0;GalleryCard(galleryIndex);},true);
     return;
    }
+   UtilityFrame(p,"Txt_CARD_EFFECTS");
    Txt(p,"CARD EFFECTS     /     "+(galleryIndex+1)+" OF "+db.cards.Length,U("SignatureGallery/Txt_CARD_EFFECTS"),Teal);
    var print=Face(p,galleryIndex,U("SignatureGallery/Face"),false,()=>GalleryCard(galleryIndex),foilGallery&&InCollection(galleryIndex));
    if(!InCollection(galleryIndex))print.gameObject.AddComponent<CanvasGroup>().alpha=.42f;

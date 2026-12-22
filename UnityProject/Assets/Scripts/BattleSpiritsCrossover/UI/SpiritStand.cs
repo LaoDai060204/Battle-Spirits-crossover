@@ -157,15 +157,21 @@ namespace BattleSpiritsCrossover {
     var group=target.GetComponent<CanvasGroup>()??target.gameObject.AddComponent<CanvasGroup>();group.alpha=.46f;group.blocksRaycasts=false;
    }
    hudPass.Add(()=>{
+   // Two short rows hug the lower edge, even when the print is exhausted.
    float wide=Mathf.Min(148,span-3);
-   float bottom=y+(art!=null?65:h*.5f);
-   int widthPx=Mathf.Max(28,(int)wide);
-   var pill=Tile(root,(int)x,(int)bottom-13,widthPx,27,Ink).rectTransform;
+   int bottom=Mathf.RoundToInt(y+(art!=null?65:h*.5f));
+   int widthPx=Mathf.Clamp(Mathf.RoundToInt(wide),28,98);
    bool soul=u==duel.me.soulHost||u==duel.bot.soulHost;
-   Label(pill,u.card.bp>0?bp.ToString():"NEXUS",widthPx*22/100,14,widthPx*44/100,24,bp>u.BaseBP?(Color)new Color32(134,239,172,255):bp<u.BaseBP?Red:White,16,true);
-   Label(pill,(soul?"S":"C")+u.cores,widthPx*57/100,14,widthPx*25/100,24,soul?amber:White,14,true);
-   Tile(pill,widthPx*84/100,14,widthPx*27/100,20,Border);
-   Label(pill,"Lv"+u.Level,widthPx*84/100,14,widthPx*27/100,22,White,14,true);
+   Color level=u.Level>=3?new Color32(255,151,104,255):u.Level==2?new Color32(255,211,107,255):new Color32(105,220,255,255);
+   Color power=bp>u.BaseBP?(Color)new Color32(134,239,172,255):bp<u.BaseBP?Red:White;
+   int chip=Mathf.Min(widthPx,82);
+   var pill=Tile(root,Mathf.RoundToInt(x),bottom-20,chip,41,new Color(.012f,.02f,.04f,.77f)).rectTransform;
+   Tile(pill,chip*3/4,10,chip/2-2,18,soul?new Color(.54f,.13f,.025f):new Color(.035f,.19f,.42f),plate);
+   Label(pill,"Lv"+u.Level,chip/4,10,chip/2,19,level,16,true);
+   Label(pill,(soul?"S":"C")+u.cores,chip*3/4,10,chip/2,19,soul?new Color(1,.84f,.47f):White,15,true);
+   var number=Label(pill,u.card.bp>0?bp.ToString():"NEXUS",chip/2,30,chip,24,power,22,true);
+   var rim=number.gameObject.AddComponent<UnityEngine.UI.Outline>();
+   rim.effectColor=new Color(0,0,0,.95f);rim.effectDistance=new Vector2(1.25f,-1.25f);
    if(shield||symbols||u.tired||u==duel.blocker||u==duel.pending){
     string label=shield?"PROTECTED":u==duel.blocker?"BLOCK":u==duel.pending?"ATTACK":u.tired?"REST":"COST "+u.card.cost;
     Img(root,plate,U("FieldSpirit/Img_plate__2",x:x-wide/2,y:y-h*.5f,w:wide),Ink);

@@ -11,9 +11,50 @@ namespace BattleSpiritsCrossover {
   float deadline,startedSmoke;
   int startFrame;
   Duel previousMatch;
+  // Only the opt-in Windows build test records game frames. Batch Editor has no end-of-frame guarantee.
+  string reviewFolder,reviewFrame;
+  bool recordingFrame;
+  System.Collections.IEnumerator RecordFrame(string label){
+   recordingFrame=true;
+   yield return new WaitForSecondsRealtime(.48f);
+   yield return new WaitForEndOfFrame();
+   var image=new Texture2D(Screen.width,Screen.height,TextureFormat.RGBA32,false);
+   var previous=RenderTexture.active;
+   try{
+    RenderTexture.active=null;
+    image.ReadPixels(new Rect(0,0,image.width,image.height),0,0,false);
+    var path=System.IO.Path.Combine(reviewFolder,label+".png");
+    System.IO.File.WriteAllBytes(path,image.EncodeToPNG());
+    Debug.Log("BSC_VISUAL "+label+" "+image.width+"x"+image.height);
+   }finally{
+    RenderTexture.active=previous;
+    Destroy(image);
+    recordingFrame=false;
+   }
+  }
+  string ReviewLabel(){
+   switch(phase){
+    case 3:return "Menu";
+    case 1:return "DeckList";
+    case 2:return "DeckEdit";
+    case 27:return "Inspector";
+    case 4:return "FreeBattle";
+    case 50:return "Opening";
+    case 5:return page=="Result"?"Result":null;
+    case 10:return "Customization";
+    case 12:return "Shop";
+    case 15:return "Pack";
+    case 20:return "Field";
+    default:return null;
+   }
+  }
   void BeginSmoke(){
    smoke=System.Environment.GetCommandLineArgs().Contains("-clubSmoke");
    if(!smoke)return;
+   var args=System.Environment.GetCommandLineArgs();
+   int capture=System.Array.IndexOf(args,"-clubVisuals");
+   if(!Application.isEditor&&capture>0&&capture+1<args.Length&&System.IO.Directory.Exists(args[capture+1]))
+    reviewFolder=args[capture+1];
    Application.runInBackground=true;
    startedSmoke=Time.realtimeSinceStartup;startFrame=Time.frameCount;deadline=startedSmoke+240;
    Application.logMessageReceived+=WatchErrors;
@@ -43,10 +84,16 @@ namespace BattleSpiritsCrossover {
    wheel.scrollDelta=new Vector2(0,-1);
    scroller.OnScroll(wheel);
    if(shelfPage!=1||deskPage!=0)throw new System.InvalidOperationException("Pool scroll leaked to deck");
+   var poolSlider=root.Find("Collection position").GetComponent<Slider>();
+   var deckSlider=root.Find("Deck position").GetComponent<Slider>();
+   if(poolSlider.value!=1||deckSlider.value!=0||poolSlider.maxValue!=db.cards.Length-8)
+    throw new System.InvalidOperationException("Deck tracks did not follow wheel movement");
    var sample=db.cards[0];
    field.text=sample.code.ToLowerInvariant();
    if(field!=searchField||shelfPage!=0||PoolButtons().Single().name!="Library "+sample.code)
     throw new System.InvalidOperationException("Live card ID lookup failed");
+   if(poolSlider.interactable||poolSlider.maxValue!=0||poolSlider.value!=0)
+    throw new System.InvalidOperationException("Single result did not lock collection track");
    field.text=sample.title;
    if(!PoolButtons().Any(b=>b.name=="Library "+sample.code))throw new System.InvalidOperationException("Name search failed");
    if(!string.IsNullOrEmpty(sample.clubText)){
@@ -88,6 +135,24 @@ namespace BattleSpiritsCrossover {
     root.GetComponentsInChildren<Pulse>().Single(p=>p.name=="Active Deck").OnScroll(wheel);
     if(deskPage!=0)throw new System.InvalidOperationException("Deck scroll did not return");
    }
+   int lastDeck=Mathf.Max(0,originalDeck.Count(n=>n>0)-9);
+   if(!poolSlider.interactable||poolSlider.maxValue!=db.cards.Length-8||
+      deckSlider.maxValue!=lastDeck||deckSlider.interactable!=(lastDeck>0))
+    throw new System.InvalidOperationException("Incorrect deck track range after filter reset");
+   // Exercise both ends and preserve the handle that owns the drag between row redraws.
+   poolSlider.value=poolSlider.maxValue;
+   if(shelfPage!=db.cards.Length-8||deskPage!=0||PoolButtons().Length!=8)
+    throw new System.InvalidOperationException("Collection track failed to reach last page");
+   deckSlider.value=lastDeck;
+   if(deskPage!=lastDeck||shelfPage!=db.cards.Length-8)
+    throw new System.InvalidOperationException("Deck track changed the collection");
+   poolSlider.value=0;
+   if(deskPage!=lastDeck||shelfPage!=0)
+    throw new System.InvalidOperationException("Collection track changed the deck");
+   deckSlider.value=0;
+   if(deskPage!=0||!poolSlider.isActiveAndEnabled||!deckSlider.isActiveAndEnabled||
+      !originalDeck.SequenceEqual(decks[side]))
+    throw new System.InvalidOperationException("Track round trip lost controls or edited deck");
   }
   void CheckInvalidHover(){
    var status=root.Find("Deck status");
@@ -103,6 +168,9 @@ namespace BattleSpiritsCrossover {
    if(warning.gameObject.activeSelf)throw new System.InvalidOperationException("Deck hint did not dismiss");
   }
   void CheckDeckPreview(){
+   // Labels reuse the Pause title template. They must not create a full panel over a card.
+   if(root.GetComponentsInChildren<RawImage>().Any(image=>image.name=="Utility frame"))
+    throw new System.InvalidOperationException("Unexpected utility overlay in Deck Edit");
    var pointer=new UnityEngine.EventSystems.PointerEventData(UnityEngine.EventSystems.EventSystem.current);
    var tooltip=root.Find("Cost tooltip");
    for(int cost=0;cost<=8;cost++){
@@ -235,7 +303,15 @@ namespace BattleSpiritsCrossover {
     Debug.Log("BSC_SMOKE_STAGE phase="+phase+" page="+page);
    }
    if(Time.realtimeSinceStartup>deadline){Debug.LogError("Smoke timeout "+page);return;}
-   if(busy||transitioning||++frames<10)return;
+   if(busy||transitioning||recordingFrame||++frames<10)return;
+   if(reviewFolder!=null){
+    string label=ReviewLabel();
+    if(label!=null&&reviewFrame!=label){
+     reviewFrame=label;
+     StartCoroutine(RecordFrame(label));
+     return;
+    }
+   }
    switch(phase){
     case 0:
      if(!prism||!chime||cardRig==null||wallpaperRig==null||!paletteLoaded){

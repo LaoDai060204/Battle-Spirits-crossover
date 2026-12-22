@@ -194,7 +194,7 @@ namespace BattleSpiritsCrossover {
    }
    return deskStrip;
   }
-  void DeskBackdrop(){
+  Texture2D DeskPattern(){
    if(!deskLattice){
     deskLattice=Paint(800,450,(u,v)=>{
      float a=u*16,b=v*18;
@@ -207,7 +207,10 @@ namespace BattleSpiritsCrossover {
     });
     decodedPrints.Add(deskLattice);
    }
-   Tile(root,800,450,1600,900,new Color32(207,232,232,255),deskLattice);
+   return deskLattice;
+  }
+  void DeskBackdrop(){
+   Tile(root,800,450,1600,900,new Color32(207,232,232,255),DeskPattern());
    Tile(root,800,3,1600,5,Teal);
    if(classic&&page=="Edit"){
     Tile(root,800,61,1600,80,Footer);
@@ -219,8 +222,9 @@ namespace BattleSpiritsCrossover {
   }
   void DeckListSurface(){
    // Leave the shared player header and Back action exposed.
-   Tile(root,800,488,1600,824,new Color32(207,232,232,255));
-   Tile(root,552,488,1104,824,new Color32(50,54,62,255));
+   Tile(root,800,488,1600,824,new Color32(207,232,232,255),DeskPattern());
+   Tile(root,552,488,1104,824,new Color32(50,54,62,255),deskLattice);
+   Tile(root,568,488,1056,730,new Color(0,0,0,.28f));
    Tile(root,563,482,1052,726,White);
    Tile(root,563,482,1048,722,new Color32(45,51,58,255));
    Tile(root,563,180,1048,116,new Color32(10,167,139,255));
@@ -228,7 +232,17 @@ namespace BattleSpiritsCrossover {
    bool valid=db.Legal(decks[side]);
    Tile(root,939,159,265,43,Footer,DeskStrip());
    Label(root,valid?"READY":"INVALID",939,159,226,39,valid?Teal:Red,19,true);
-   Tile(root,373,271,640,48,Footer,DeskStrip());
+   // The sleeve sits at (681,233), outside the switch button and cost title.
+   Tile(root,315,271,528,48,Footer,DeskStrip());
+   Tile(root,377,526,646,445,Teal);
+   Tile(root,377,526,642,441,new Color32(79,89,98,255));
+   for(int i=0;i<9;i++){
+    int row=337+48*i;
+    Tile(root,377,row,627,35,Footer);
+    Tile(root,69,row,6,35,Teal);
+   }
+   Tile(root,377,800,646,64,Footer);
+   Tile(root,920,800,335,64,Footer);
    Tile(root,922,221,287,41,Footer,DeskStrip());
    Tile(root,563,761,1048,2,Teal);
    Tile(root,800,881,1600,38,Footer);
@@ -277,6 +291,7 @@ namespace BattleSpiritsCrossover {
    int[] visiblePool=null;
    var chips=Tile(root,1016,108,610,34,Color.clear).rectTransform;
    chips.name="Deck chips";
+   Slider poolTrack=null,deckTrack=null;
    void DrawChips(){
     foreach(Transform old in chips){
      old.name="Retired";old.gameObject.SetActive(false);Destroy(old.gameObject);
@@ -313,6 +328,7 @@ namespace BattleSpiritsCrossover {
     visiblePool=pool;
     Band(pool,true);
    }
+   // A stable track keeps the pointer captured as the moving row is replaced.
    void Band(int[] source,bool shelf){
     int count=shelf?8:9,step=shelf?131:116,w=shelf?124:111,h=shelf?181:162;
     int cy=shelf?244:628;
@@ -331,8 +347,8 @@ namespace BattleSpiritsCrossover {
     band.gameObject.AddComponent<Pulse>().wheel=Move;
     var area=Tile(band,1018,cy,1123,shelf?328:336,Color.clear);
     area.raycastTarget=true;
-    Tile(band,598,cy-136,236,39,Footer,DeskStrip());
-    Label(band,shelf?"ALL CARDS":"DECK   "+total+" / 60",598,cy-136,205,35,White,20,true);
+    Tile(band,598,cy-136,236,39,shelf?Footer:Teal,DeskStrip());
+    Label(band,shelf?"ALL CARDS":"DECK   "+total+" / 60",598,cy-136,205,35,shelf?White:Ink,20,true);
     if(!shelf){
      selectionLine=Label(band,"",1018,cy-136,596,34,White,16,true);
      selectionLine.name="Card readout";
@@ -341,9 +357,10 @@ namespace BattleSpiritsCrossover {
     Tile(band,598,cy-114,210,2,Teal);
     Tile(band,1440,cy-136,220,35,Footer,DeskStrip());
     Label(band,source.Length==0?"EMPTY":(pos+1)+" - "+Math.Min(pos+count,source.Length)+"   /   "+source.Length,1440,cy-136,223,36,White,16);
-    void Move(int delta){
+    void Move(int delta)=>Seek(pos+Math.Sign(delta));
+    void Seek(int target){
      if(last==0||busy||modal||transitioning)return;
-     int start=Mathf.Clamp(pos+Math.Sign(delta),0,last);
+     int start=Mathf.Clamp(target,0,last);
      if(start==pos)return;
      if(shelf)shelfPage=start;else deskPage=start;
      Band(source,shelf);
@@ -402,13 +419,35 @@ namespace BattleSpiritsCrossover {
      });
      else Label(band,"ADD FROM CARD POOL",1018,cy,332,43,White);
     }
-    Tile(band,1018,cy+146,1010,2,Border);
-    int bar=1010*count/Math.Max(count,source.Length);
-    Tile(band,513+bar/2+(1010-bar)*pos/Math.Max(1,last),cy+146,bar,3,Teal);
+    var track=shelf?poolTrack:deckTrack;
+    if(!track){
+     var hit=Tile(root,1018,cy+149,1040,20,Color.clear);
+     hit.name=shelf?"Collection position":"Deck position";hit.raycastTarget=true;
+     Tile(hit.transform,520,10,1040,7,Footer);
+     var travel=Tile(hit.transform,520,10,1040,20,Color.clear);
+     var grip=Tile(travel.transform,0,10,90,9,White);
+     track=hit.gameObject.AddComponent<Slider>();
+     track.navigation=new Navigation{mode=Navigation.Mode.None};
+     track.transition=Selectable.Transition.None;
+     track.wholeNumbers=true;track.handleRect=grip.rectTransform;
+     hit.gameObject.AddComponent<Pulse>().wheel=delta=>track.value+=Math.Sign(delta);
+     if(shelf)poolTrack=track;else deckTrack=track;
+    }
+    track.onValueChanged.RemoveAllListeners();
+    int bar=1040*count/Math.Max(count,source.Length);
+    PlaceUI((RectTransform)track.handleRect.parent,520,10,1040-bar,20);
+    // Slider stretches the handle vertically across its 20px hit target.
+    track.handleRect.sizeDelta=new Vector2(bar,-12);
+    track.handleRect.anchoredPosition=Vector2.zero;
+    track.handleRect.GetComponent<RawImage>().color=last>0?Teal:Border;
+    track.maxValue=last;track.interactable=last>0;
+    track.SetValueWithoutNotify(pos);
+    track.onValueChanged.AddListener(value=>Seek(Mathf.RoundToInt(value)));
+    track.transform.SetAsLastSibling();
     if(shelf)chips.SetAsLastSibling();
    }
    UpdatePool();Band(list,false);
-   Tile(root,1018,434,1123,32,Ink);
+   Tile(root,1018,434,1123,36,Ink);
    Label(root,"LEFT   +1     /     RIGHT   -1",613,434,279,30,White,15,true);
    Label(root,"COST CURVE    /    HOVER",873,434,223,30,Teal,14,true);
    CostCurve(list,d);

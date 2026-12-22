@@ -41,29 +41,31 @@ Shader "Hidden/Crossover/LivePlaymat"
     float2 blade=(q-float2(424,251))/float2(77,12);
     blade.y+=blade.x*1.5;
     float leaf=1-smoothstep(.86,1.12,abs(blade.y)+blade.x*blade.x);
-    float2 edge=q-float2(599,274);
+    float2 edge=q-float2(621,280);
     float miter=max(max(edge.x,edge.y),.7071*(edge.x+edge.y+34));
     return .9*scroll+.64*leaf+band(miter,aa)*.82+band(miter+6,aa)*.32;
    }
    float3 playSurface(float2 uv,float3 motif,float t){
-    float2 pos=float2(uv.x,1-uv.y)*float2(1600,900)-float2(776,415);
+    float2 pos=float2(uv.x,1-uv.y)*float2(1600,900)-float2(800,415);
     float2 q=abs(pos);
     float aa=max(.72,fwidth(pos.x)*.56);
     float edge=smoothstep(.46,1.12,max(q.x/632,q.y/285));
     float falloff=band(q.x,530)*band(q.y,250);
     float weave=hashCell(floor(pos/4));
-    float3 ink=float3(.014,.016,.021)+(.014*falloff+.0025*weave);
+    float3 ink=float3(.024,.024,.025)+(.027*falloff+.004*weave);
     // Keep the selected theme at the perimeter and leave the card rows calm.
-    float3 mat=ink+motif*(.022+.20*edge);
+    float3 mat=ink+motif*(.012+.078*edge);
     float3 silver=float3(.056,.066,.079);
-    mat+=silver*(.31*engraving(q,aa));
+    mat+=silver*(.43*engraving(q,aa)+.27*engraving(float2(600-q.x,q.y-94),aa)*smoothstep(285,323,q.y));
     float jewel=q.x*.42+q.y;
     float wing=band(q.y,1.2*aa)*(1-smoothstep(0,77,q.x));
     mat+=silver*(band(jewel-9,aa)+.65*band(jewel-14,aa)+wing);
     // A shallow luminous wake below the support row, behind the hand.
-    float wave=pos.y-270+12*sin(pos.x*.015+t)+5*cos(pos.x*.027-t);
+    float wave=pos.y-280+29*sin(pos.x*.015+t)+9*cos(pos.x*.027-t*.625);
     float flare=band(pos.x-390*sin(.53*t),125);
-    mat+=float3(.012,.16,.19)*(.22+.78*flare)*band(wave,12)*(1-smoothstep(370,580,q.x));
+    float veil=wave+19*sin(pos.x*.021-t*.83);
+    float wake=.45*band(wave,18)+.76*band(wave,3)+.45*band(veil,6);
+    mat+=float3(.048,.42,.71)*(.36+.64*flare)*wake*(1-smoothstep(345,520,q.x));
     return mat;
    }
    float4 frag(v2f_img input):SV_Target {

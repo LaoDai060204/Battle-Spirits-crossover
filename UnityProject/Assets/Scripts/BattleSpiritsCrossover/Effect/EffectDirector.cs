@@ -127,6 +127,7 @@ namespace BattleSpiritsCrossover {
   void PreviewEffects(){
    Close();
    var p=Panel();
+   UtilityFrame(p,"Txt_EFFECT_GALLERY");
    Txt(p,"EFFECT GALLERY",U("EffectGallery/Txt_EFFECT_GALLERY"),Gold);
    Txt(p,"Select an effect to preview it. The match stays paused.",U("EffectGallery/Txt_Select_an_effect_to_previe"));
    for(int i=0;i<12;i++){

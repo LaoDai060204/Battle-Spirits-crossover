@@ -46,6 +46,39 @@ namespace BattleSpiritsCrossover {
    });
    return rankEnamel;
   }
+  // Reuse one optical profile per ink. Keep white reflections independent of the suit.
+  readonly System.Collections.Generic.Dictionary<Color32,Texture2D> costOrbs=new System.Collections.Generic.Dictionary<Color32,Texture2D>();
+  Texture2D CostOrb(Color ink){
+   if(costOrbs.TryGetValue(ink,out var cached))return cached;
+   var orb=Paint(192,192,(u,v)=>{
+    float x=2*u-1,y=2*v-1,r=Mathf.Sqrt(x*x+y*y);
+    if(r>1)return Color.clear;
+    float light=Mathf.Clamp01(.5f+.5f*y-.28f*x);
+    Color tone;
+    if(r>.88f){
+     float bevel=Mathf.Clamp01(1-18*Mathf.Abs(r-.94f));
+     tone=Color.Lerp(new Color(.33f,.17f,.05f),new Color(1,.95f,.75f),.52f*bevel+.48f*light);
+    }else{
+     tone=Color.Lerp(new Color(.032f,.016f,.055f),ink,.12f+.71f*r*r*(1-light));
+     float glint=Mathf.Clamp01(1-3*(x+.35f)*(x+.35f)-9*(y-.52f)*(y-.52f));
+     tone=Color.Lerp(tone,Color.white,.61f*glint*glint);
+    }
+    tone.a=Mathf.Clamp01((1-r)*64);
+    return tone;
+   });
+   decodedPrints.Add(orb);
+   return costOrbs[ink]=orb;
+  }
+  Texture2D ruleShade;
+  Texture2D RuleShade(){
+   if(ruleShade)return ruleShade;
+   ruleShade=Paint(32,128,(u,v)=>{
+    float edge=Mathf.Abs(u-.5f)*2;
+    return new Color(.02f,.025f,.065f,Mathf.SmoothStep(.19f,.72f,v*2.5f)+.12f*edge*edge);
+   });
+   decodedPrints.Add(ruleShade);
+   return ruleShade;
+  }
   static string PrintedRules(string text){
    // New paragraphs for independent triggers, preserving the actual catalog wording.
    text=Regex.Replace(text,@"(?<=\.) +(?=Lv[123]\b|Flash:|Main:|Attack:|Block:)","\n");
@@ -84,15 +117,15 @@ namespace BattleSpiritsCrossover {
     PrintSlot(plate,name,x,y,width,height);
     Letter(plate,name,s,size,color,true,false,true);
    }
-   Fill("Veil",new Color(.015f,.015f,.05f,.58f),40,853,958,594);
+   Fill("Veil",White,40,853,958,594,RuleShade());
    Fill("Inlay",ink,0,0,1038,1516,PrintPart("Inlay"));
    Fill("Filigree",White,0,0,1038,1516,PrintPart("Filigree"));
-   Fill("CostStone",Color.Lerp(ink,Color.black,.34f),42,43,111,111,gem);
+   Fill("CostStone",White,33,34,129,129,CostOrb(ink));
    TypeLine("CostValue",c.cost.ToString(),30,34,134,123,c.cost>9?70:99,White);
    for(int j=0;j<4;j++){
     int y=100+(2*j-c.reduce+1)*22;
     int x=183-Mathf.RoundToInt((y-100)*(y-100)*.004f);
-    var bezel=PrintImage(plate,"Socket"+j,gem,metal,x-22,y-22,44,44);
+    var bezel=PrintImage(plate,"Socket"+j,CostOrb(ink),White,x-23,y-23,46,46);
     bezel.gameObject.SetActive(j<c.reduce);
     var pip=PrintImage(plate,"Reduction"+j,gem,Suit(c),x-18,y-18,36,36);
     pip.gameObject.SetActive(j<c.reduce);
@@ -108,6 +141,9 @@ namespace BattleSpiritsCrossover {
     int core=i==0?c.Minimum:i==1?c.level:c.lv3Cores;
     int bp=i==0?c.bp:i==1?c.high:c.lv3BP;
     var enamel=RankEnamel();
+    var bpShadow=PrintImage(row,"PowerShadow",null,new Color(.01f,.012f,.024f,.79f),-2,52,145,65);
+    bpShadow.enabled=bp>0;
+    bpShadow.transform.SetAsFirstSibling();
     PrintImage(row,"Trim",enamel,metal,-3,-3,147,61);
     PrintImage(row,"Chip",enamel,i==0?new Color(.01f,.42f,.79f):i==1?new Color(.94f,.32f,.02f):suits[1],1,1,139,53);
     PrintSlot(row,"Cores",7,0,46,55);

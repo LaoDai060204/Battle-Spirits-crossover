@@ -38,7 +38,6 @@ namespace BattleSpiritsCrossover {
  internal readonly struct UiPart {
   readonly RectTransform source;
   readonly Vector2 offset,size;
-  public string PartName=>source.name;
   public float Width=>size.x;
   public float Height=>size.y;
   public UiPart(RectTransform template,float x,float y,float w,float h){
@@ -90,9 +89,7 @@ namespace BattleSpiritsCrossover {
   }
   RawImage Box(Transform p,UiPart slot,Color color)=>Img(p,Texture2D.whiteTexture,slot,color);
   Text Txt(Transform p,string s,UiPart slot,Color? c=null){
-   // The first heading anchors each utility panel before its content is bound.
-   if(slot.PartName=="Txt_MATCH_LOG"||slot.PartName=="Txt_CARD_EFFECTS"||slot.PartName=="Txt_EFFECT_GALLERY")
-    UtilityFrame(p,slot.PartName);
+   // A text template can also serve MediaLabel. Only screen owners create panel backgrounds.
    var t=slot.Take(p).GetComponent<Text>();
    if(!t.font||t.font.name=="LegacyRuntime"||t.font.name=="Arial")t.font=font;
    t.text=s;if(c.HasValue)t.color=c.Value;

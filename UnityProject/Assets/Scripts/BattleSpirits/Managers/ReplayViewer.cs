@@ -29,6 +29,8 @@ namespace BattleSpiritsCrossover {
   }
   Text MediaLabel(Transform parent,string label,int x,int y,int width,int height,Color color){
    var t=Txt(parent,label,U("Pause/Txt_MATCH_LOG"),color);
+   // Only the actual Pause title uses the heading style.
+   t.fontStyle=FontStyle.Normal;
    PlaceUI(t.rectTransform,x,y,width,height);t.fontSize=25;
    t.resizeTextForBestFit=true;t.resizeTextMinSize=14;t.resizeTextMaxSize=25;
    t.supportRichText=false;t.raycastTarget=false;

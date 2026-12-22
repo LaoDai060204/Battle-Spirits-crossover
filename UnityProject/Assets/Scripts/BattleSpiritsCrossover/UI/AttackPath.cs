@@ -44,12 +44,13 @@ namespace BattleSpiritsCrossover {
    a+=dir*inset;b-=dir*inset;
    float length=(b-a).magnitude;
    var c=hue;
+   // Feather the broad directional ribbon into a subtle luminous fringe.
    for(int j=0;j<5;j++){
-    c.a=j==4?.70f:.06f;
-    Bar(vh,a,b,76-j*9,c);
+    c.a=j==4?.62f:.022f*(j+1);
+    Bar(vh,a,b,84-j*10,c);
    }
    c=Color.Lerp(hue,Color.white,.38f);c.a=.82f;
-   for(float s=Mathf.Repeat(Time.unscaledTime*137,24);s<length;s+=24){
+   for(float s=Mathf.Repeat(frame*3.5f,24);s<length;s+=24){
     var p=a+dir*s;
     Bar(vh,p,p-dir*11+normal*18,8,c);
     Bar(vh,p,p-dir*11-normal*18,8,c);
@@ -73,9 +74,15 @@ namespace BattleSpiritsCrossover {
    var orbit=Img(layer,Gate(),U("Impact/Img_Gate__2"),Gold);
    var burst=Img(layer,glow,U("Impact/Img_glow"),White);
    var energy=blocked?color:strike?new Color(1,.21f,.93f):hue;
-   var shaft=Box(layer,U("Impact/Box",y:-at.y,h:at.y),energy);
+   // The strike enters from the top. Align the beam's lower pivot to the hit
+   // and extend it slightly past the screen to cover the angled trajectory.
+   float span=at.y+16;
+   var shaft=Box(layer,U("Impact/Box",y:-span,h:span),energy);
+   shaft.rectTransform.pivot=new Vector2(.5f,0);
+   shaft.rectTransform.anchoredPosition=Vector2.zero;
+   shaft.rectTransform.localRotation=Quaternion.Euler(0,0,strike?-3:0);
    // White-hot core and two crossing rings follow the impact through its entire lifetime.
-   var core=Tile(shaft.transform,7,Mathf.RoundToInt(at.y*.5f),5,Mathf.RoundToInt(at.y),White);
+   var core=Tile(shaft.transform,7,Mathf.RoundToInt(span*.5f),5,Mathf.RoundToInt(span),White);
    var shock=effects.light?null:Tile(layer,0,0,389,389,energy,glow);
    if(shock)shock.transform.SetAsFirstSibling();
    var label=Txt(layer,blocked?"GUARD   "+duel.Defense+" BP":strike?"LIFE  -1":"",U("Impact/Txt_GUARD",y:at.y<140?54:-110),White);
@@ -91,6 +98,10 @@ namespace BattleSpiritsCrossover {
     float scale=1-(1-t)*(1-t);
     ring.rectTransform.localScale=Vector3.one*(.26f+scale);
     ring.rectTransform.localRotation=Quaternion.Euler(0,0,110*scale);
+    float separation=18*Mathf.Sin(scale*Mathf.PI);
+    ring.rectTransform.anchoredPosition=Vector2.left*separation;
+    orbit.rectTransform.anchoredPosition=Vector2.right*separation;
+    orbit.rectTransform.localScale=Vector3.one*(.65f+.52f*scale);
     orbit.rectTransform.localRotation=Quaternion.Euler(40,0,-190*scale);
     burst.rectTransform.localScale=Vector3.one*(1.7f-t);
     ring.color=Color.Lerp(color,Color.clear,t*t);

@@ -1,6 +1,25 @@
 using UnityEngine;
 using UnityEngine.UI;
 namespace BattleSpiritsCrossover {
+ // Clip the portrait by moving the UVs with the slanted edges. The face stays upright.
+ internal sealed class RivalPortraitCut:BaseMeshEffect {
+  public override void ModifyMesh(VertexHelper mesh){
+   if(!IsActive())return;
+   var image=(RawImage)graphic;
+   var rect=image.rectTransform.rect;
+   if(rect.width<=0||rect.height<=0)return;
+   var v=UIVertex.simpleVert;
+   for(int i=0;i<mesh.currentVertCount;i++){
+    mesh.PopulateUIVertex(ref v,i);
+    float inset=v.position.y>rect.center.y
+     ?(v.position.x<rect.center.x?rect.height*.20f:0)
+     :(v.position.x>rect.center.x?-rect.height*.20f:0);
+    v.position.x+=inset;
+    v.uv0.x+=inset*image.uvRect.width/rect.width;
+    mesh.SetUIVertex(v,i);
+   }
+  }
+ }
  public sealed partial class Arena {
   int relayLeg,relayLead,relayPartner;
   void TagMenu(){
@@ -76,12 +95,18 @@ namespace BattleSpiritsCrossover {
    for(int i=0;i<6;i++){
     int k=i,x=670+292*(i%3)-i/3*28,y=219+240*(i/3);
     var t=Btn("",U("FreeBattle/Btn",x:x,y:y),()=>{enemy=k;Refresh();},i==enemy);
-    Tile(t,133,85,244,148,hues[i],plate);
-    Tile(t,133,85,230,148,White,actors[i]).uvRect=new Rect(.17f,.59f,.66f,.41f);
-    Tile(t,133,180,249,65,Footer,plate);
-    Txt(t,names[i],U("FreeBattle/Txt_namesi"),i==enemy?Gold:White);
-    Stars(x+120,y+196,Profile(i).stars,18);
-    Tile(t,226,188,20,20,hues[i]).rectTransform.localRotation=Quaternion.Euler(0,0,45);
+    var frame=t.GetComponent<MetalButton>();
+    frame.rival=true;frame.rivalTint=i==4?new Color(.71f,.74f,.8f):hues[i];
+    var portrait=Tile(t,140,75,240,142,White,actors[i]);
+    portrait.uvRect=new Rect(.17f,.59f,.66f,.41f);
+    portrait.gameObject.AddComponent<RivalPortraitCut>();
+    var nameLabel=Txt(t,names[i],U("FreeBattle/Txt_namesi"),i==enemy?Gold:White);
+    nameLabel.fontStyle=FontStyle.BoldAndItalic;
+    EnsureStar();
+    for(int j=0;j<5;j++)Tile(t,38+25*j,199,21,21,j<Profile(i).stars?Gold:Border,starBadge);
+    Tile(t,193,194,27,27,frame.rivalTint).rectTransform.localRotation=Quaternion.Euler(0,0,45);
+    Tile(t,193,194,20,20,Ink).rectTransform.localRotation=Quaternion.Euler(0,0,45);
+    Tile(t,193,194,12,12,frame.rivalTint).rectTransform.localRotation=Quaternion.Euler(0,0,45);
    }
    SeasonBand(root,318,744,604,151,Teal);
    Label(root,names[enemy],245,699,318,47,White,32,true);
@@ -92,6 +117,21 @@ namespace BattleSpiritsCrossover {
    Tile(root,800,861,1600,69,Footer);Tile(root,800,827,1600,2,Silver);
    Btn(Get("clubPlus")==1?"RULES   /   CLUB+":"RULES   /   STANDARD",U("FreeBattle/Btn_clubPlus"),()=>{Set("clubPlus",1-Get("clubPlus"));Refresh();},Get("clubPlus")==1);
    Btn(Get("expert",1)==1?"CPU   /   TACTICAL":"CPU   /   STANDARD",U("FreeBattle/Btn_expert"),()=>{Set("expert",1-Get("expert",1));Refresh();});
+  }
+  void VersusStamp(Transform parent,int y,int height){
+   void Slash(int x,int cy,int w,int h,Color tint){
+    Tile(parent,x,cy,w,h,tint).rectTransform.localRotation=Quaternion.Euler(0,0,-8);
+   }
+   Slash(800,y,44,height,White);
+   Slash(800,y,39,height,Color.black);
+   int d=height/4;
+   Slash(800+Mathf.RoundToInt(d*.14f),y-d,18,height/2,Teal);
+   Slash(800-Mathf.RoundToInt(d*.14f),y+d,18,height/2,Red);
+   for(int i=0;i<2;i++){
+    var letter=Label(parent,i==0?"V":"S",i==0?777:823,y+(i==0?-36:36),117,131,i==0?Teal:Red,98,true);
+    var edge=letter.gameObject.AddComponent<Outline>();
+    edge.effectColor=Color.black;edge.effectDistance=new Vector2(4,-4);
+   }
   }
   void LeaguePresentation(){
    int round=Mathf.Clamp(Get("stage"),0,5);
@@ -111,7 +151,7 @@ namespace BattleSpiritsCrossover {
     if(i==0)Label(root,round+" / 6 LEAGUE",tx,399,219,48,White,21,true);
     else Stars(tx,399,Profile(id).stars,23);
    }
-   Label(root,"VS",800,328,162,106,Gold,68,true);
+   VersusStamp(root,332,350);
    for(int i=0;i<6;i++){
     int k=i,x=173+i*251;
     Glass(root,x,589,239,126);
@@ -133,7 +173,7 @@ namespace BattleSpiritsCrossover {
    SeasonBand(p,1178,407,631,506,Red);
    int rival=who==chapter?(avatar==chapter?4:avatar):chapter;
    Tile(p,1178,407,507,486,White,actors[rival]).uvRect=new Rect(.1f,.46f,.8f,.54f);
-   Label(p,"VS",800,403,174,112,Gold,83,true);
+   VersusStamp(p,407,506);
    Heading(p,new[]{"SHOP BATTLE","CLUB QUALIFIER","CROSS GRAND PRIX"}[chapter],286,79,490);
    Label(p,"CHAPTER "+(chapter+1)+"    /    "+Mathf.Clamp(Get("chapter"),0,3)+" CLEARED",1118,81,456,47,Teal,19,true);
   }

@@ -136,7 +136,7 @@ namespace BattleSpiritsCrossover {
     number.anchoredPosition=new Vector2(-inset,inset);
     var badge=Layer(r,"CountBadge");
     badge.gameObject.SetActive(true);
-    BindImage(badge,Texture2D.whiteTexture,count==0?new Color(0,0,0,.46f):new Color(0,0,0,.27f));
+    BindImage(badge,Texture2D.whiteTexture,count==0?new Color(0,0,0,.70f):new Color(0,0,0,.55f));
     badge.raycastTarget=false;
     var backing=badge.rectTransform;
     backing.anchorMin=backing.anchorMax=backing.pivot=new Vector2(1,0);
@@ -148,7 +148,7 @@ namespace BattleSpiritsCrossover {
     var legacy=number.GetComponent<Text>();
     if(legacy){
      var outline=legacy.GetComponent<Outline>()??legacy.gameObject.AddComponent<Outline>();
-     outline.effectColor=Color.black;outline.effectDistance=new Vector2(1.25f,-1.25f);
+     outline.effectColor=Color.black;outline.effectDistance=new Vector2(1.5f,-1.5f);
     }
     number.SetAsLastSibling();
     var star=Layer(r,"KeyStar");star.gameObject.SetActive(key);

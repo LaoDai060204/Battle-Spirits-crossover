@@ -163,16 +163,47 @@ namespace BattleSpiritsCrossover {
    int row=j<3?0:1;
    return new Vector2(row==0?60+j*24:72+(j-3)*24,top?107+row*16:783-row*16);
   }
+  Texture2D portraitHex,coreFacet,lifeSocket;
+  void EnsureHudGems(){
+   if(coreFacet)return;
+   portraitHex=Paint(396,196,(u,v)=>{
+    float bevel=1-Mathf.Abs(u*2-1)-.34f*Mathf.Abs(v*2-1);
+    return new Color(1,1,1,Mathf.Clamp01(160*bevel));
+   });
+   // The same six-sided facet is used for the opening animation and its landing points.
+   coreFacet=Paint(96,96,(u,v)=>{
+    float x=2*u-1,y=2*v-1;
+    float d=Mathf.Max(Mathf.Abs(y)*1.13f,Mathf.Abs(x)+.57735f*Mathf.Abs(y));
+    float reflection=Mathf.Clamp01(1-8*(Mathf.Abs(x+.3f)+Mathf.Abs(y-.42f)));
+    float shade=d>.91f?.25f:d>.78f?.94f:d>.56f?.63f+.27f*y:.97f-.31f*y;
+    Color c=Color.Lerp(new Color(.012f,.045f,.22f),new Color(.08f,.75f,1),shade);
+    if(d>.56f&&d<.78f)c.b=.87f;
+    if(d<.56f)c=new Color(.016f,.18f,.68f);
+    c=Color.Lerp(c,White,reflection);
+    c.a=Mathf.Clamp01((1-d)*44);
+    return c;
+   });
+   lifeSocket=Paint(280,112,(u,v)=>{
+    float rim=v-Mathf.Abs(u*2-1);
+    var c=rim<.064f?new Color(.77f,.87f,.94f):new Color(.16f,.21f,.26f);
+    c.a=.84f*Mathf.Clamp01(rim*64);
+    return c;
+   });
+   decodedPrints.Add(portraitHex);decodedPrints.Add(coreFacet);decodedPrints.Add(lifeSocket);
+  }
   void SideHud(Player p,bool top){
+   EnsureHudGems();
    int slot=top?1:0,y=top?72:772;
    Color hue=top?new Color(1,.32f,.24f):Teal;
-   var edge=Tile(root,800,y,193,98,hue,plate);lowLifeEdge[slot]=edge;
-   Tile(root,800,y,182,88,Footer,plate);
+   var edge=Tile(root,800,y,198,98,hue,portraitHex);lowLifeEdge[slot]=edge;
+   Tile(root,800,y,184,88,Footer,portraitHex);
    for(int sign=-1;sign<=1;sign+=2)
-    Tile(root,800+sign*92,y,6,42,hue).rectTransform.localRotation=Quaternion.Euler(0,0,-33);
-   heads[slot]=Tile(root,800,y,114,83,White,actors[top?enemy:(viewing?.hero??avatar)]);
+    Tile(root,800+sign*96,y+sign*8,5,42,hue).rectTransform.localRotation=Quaternion.Euler(0,0,-33);
+   heads[slot]=Tile(root,800,y,120,86,White,actors[top?enemy:(viewing?.hero??avatar)]);
    heads[slot].uvRect=new Rect(.285f,.67f,.43f,.29f);
    int life=top?157:728,reserve=top?70:810;
+   var socket=Tile(root,84,top?114:766,122,56,White,lifeSocket);
+   if(!top)socket.uvRect=new Rect(0,1,1,-1);
    Tile(root,41,life,144,144,hue,glow);
    Tile(root,41,life,70,70,hue).rectTransform.localRotation=Quaternion.Euler(0,0,45);
    Tile(root,41,life,64,64,Footer).rectTransform.localRotation=Quaternion.Euler(0,0,45);
@@ -181,13 +212,13 @@ namespace BattleSpiritsCrossover {
    Label(root,"LIFE",34,life+(top?34:-34),63,20,Ink,16,true);
    for(int j=0;j<5;j++){
     var pos=Crystal(top,j);bool live=j<p.life;
-    Tile(root,(int)pos.x,(int)pos.y,13,13,live?Sky:Border).rectTransform.localRotation=Quaternion.Euler(0,0,45);
-    if(live)Tile(root,(int)pos.x-1,(int)pos.y-2,12,12,White,glow);
+    Tile(root,(int)pos.x,(int)pos.y,19,19,live?White:Border,coreFacet);
+    if(live)Tile(root,(int)pos.x-3,(int)pos.y-3,9,9,White,glow);
    }
    Tile(root,70,reserve,237,41,hue,plate);
    Tile(root,67,reserve,225,33,Footer,plate);
    Label(root,"RESERVE",50,reserve,95,26,hue,17,true);
-   Tile(root,111,reserve,24,24,new Color(.05f,.26f,.72f)).rectTransform.localRotation=Quaternion.Euler(0,0,45);
+   Tile(root,111,reserve,38,38,White,coreFacet);
    Label(root,p.reserve.ToString(),111,reserve,38,32,White,21,true);
    SoulBadge(p,top);
    int pileY=top?289:462,trashY=top?109:609;
@@ -227,14 +258,15 @@ namespace BattleSpiritsCrossover {
     Btn(">",U("HandFan/Btn__2"),()=>{offset++;Refresh();});
    }
    Txt(root,"HAND   "+n,U("HandFan/Txt_HAND"));
-   float span=392;
+   float span=382;
    float inc=Mathf.Min(106,span/Mathf.Max(1,limit-1));
    RectTransform picked=null;
    for(int i=0;i<limit;i++){
     var u=d.me.hand[(offset+i)%n];
     float a=i-(limit-1)*.5f;
     float x=1193+a*inc;
-    float y=u==focus?646:703+a*a*1.65f;
+    // Face takes a top-left origin. Lift clear of the command strip and right trash pile.
+    float y=u==focus?(x>1290?675:646):688+a*a*.9f;
     if(viewing==null&&d.Actor==d.me&&(FlashPayable(u)||Payable(u)))Img(root,glow,U("HandFan/Img_glow",x:x-54,y:y-60),Teal);
     var card=Face(root,u.id,U("HandFan/Face",x:x,y:y),false,()=>Choose(u));
     if(viewing==null&&(u.id==Key()||u==focus)){

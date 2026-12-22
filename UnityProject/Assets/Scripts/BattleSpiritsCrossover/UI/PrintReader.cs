@@ -92,8 +92,15 @@ namespace BattleSpiritsCrossover {
   }
   public void OnScroll(PointerEventData e){
    if(e.scrollDelta.y==0||!RectTransformUtility.ScreenPointToLocalPointInRectangle(View,e.position,e.enterEventCamera,out var pt))return;
-   cursor=pt;
-   if(zoom==0)zoom=Fit*Scale;
+   // A letterboxed illustration has no pixels under the cursor in the margins.
+   // Clamp to the nearest visible edge before using it as the zoom anchor.
+   var half=paper.sizeDelta*(layered?zoom*.5f:.5f);
+   var center=paper.anchoredPosition;
+   cursor=Vector2.Min(center+half,Vector2.Max(center-half,pt));
+   if(zoom==0){
+    if(e.scrollDelta.y<0&&Fit*Scale<=1)return;
+    zoom=Fit*Scale;
+   }
    if(zoom<=0)return;
    float min=layered?1:Mathf.Min(Fit*Scale,1);
    float factor=Mathf.Pow(1.18f,Mathf.Clamp(e.scrollDelta.y,-2,2));

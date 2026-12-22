@@ -87,6 +87,18 @@ public sealed partial class Arena {
   outside.gameObject.AddComponent<Button>().onClick.AddListener(()=>DismissDetail());
   return p;
  }
+ void ReaderRules(Transform parent,string copy,int x,int y,int width,int height){
+  var summary=Tile(parent,x,y,width,height,Footer).rectTransform;
+  summary.name="Rules reference";summary.GetComponent<RawImage>().raycastTarget=true;
+  summary.gameObject.AddComponent<RectMask2D>();
+  var line=PrintSlot(summary,"Summary",10,0,width-20,height);
+  line.pivot=new Vector2(0,1);line.anchoredPosition=new Vector2(10,0);
+  float measured=Letter(summary,"Summary",Emphasize(copy),18,White,false,true);
+  line.sizeDelta=new Vector2(width-20,Mathf.Max(height,Mathf.Ceil(measured)+6));
+  var scroll=summary.gameObject.AddComponent<ScrollRect>();
+  scroll.horizontal=false;scroll.movementType=ScrollRect.MovementType.Clamped;
+  scroll.content=line;scroll.viewport=summary;scroll.scrollSensitivity=36;
+ }
  void Inspect(int id){
   var p=DetailPanel();var c=db.cards[id];
   bool battle=page=="Battle";
@@ -110,10 +122,21 @@ public sealed partial class Arena {
    Btn("FRONT",U("Inspect/Btn_FRONT"),()=>Inspect(id),false,m);
   }
   if(battle){
-   card.GetComponent<PrintReader>().SetCaption(Label(p,"",x,813,510,28,White,15));
-   KeyButton(p,"VIEW ORIGINAL PRINT",150,859,238,48,()=>ReadPrint(id));
-   KeyButton(p,"ZOOM ART",352,859,148,48,ZoomArt);
-   KeyButton(p,"FLIP",489,859,105,48,Flip);
+   // Keep the full card, including the serial number, clear of the command rail.
+   Tile(p,x,816,512,32,Footer);
+   card.GetComponent<PrintReader>().SetCaption(Label(p,"",x,816,508,28,White,15));
+   KeyButton(p,"ZOOM ART",105,863,150,48,ZoomArt);
+   KeyButton(p,"FLIP",233,863,94,48,Flip);
+   RectTransform terms=null;
+   KeyButton(p,"GLOSSARY",362,863,152,48,()=>{
+    if(terms){terms.gameObject.SetActive(!terms.gameObject.activeSelf);return;}
+    terms=Tile(p,800,425,462,390,Ink).rectTransform;
+    terms.name="Battle glossary";terms.GetComponent<RawImage>().raycastTarget=true;
+    Tile(terms,231,2,462,3,Teal);
+    Label(terms,c.title,231,36,440,60,Gold,19,true);
+    ReaderRules(terms,EffectCopy(c)+"\n\nBP   /   Battle power. Ties destroy both Spirits.\nLV   /   Level depends on assigned cores.\nREST   /   Exhausted Spirits cannot attack or block normally.\nFLASH   /   Respond before or after a block.",231,223,438,306);
+   });
+   KeyButton(p,"VIEW ORIGINAL PRINT",568,863,248,48,()=>ReadPrint(id));
    return;
   }
   card.GetComponent<PrintReader>().SetCaption(Label(p,"",x,785,510,28,White,15));
@@ -122,16 +145,7 @@ public sealed partial class Arena {
   Btn("VIEW ORIGINAL PRINT",U("Inspect/Btn_READ_CARD_11"),()=>ReadPrint(id),true,p);
   Txt(p,c.title,U("Inspect/Txt_ctitle"),Gold);
   Art(p,id,U("Inspect/Art"));
-  var summary=Tile(p,1122,552,790,170,Footer).rectTransform;
-  summary.name="Rules reference";summary.GetComponent<RawImage>().raycastTarget=true;
-  summary.gameObject.AddComponent<RectMask2D>();
-  var line=PrintSlot(summary,"Summary",10,0,770,170);
-  line.pivot=new Vector2(0,1);line.anchoredPosition=new Vector2(10,0);
-  float height=Letter(summary,"Summary",Emphasize(c.Rule),18,White,false,true);
-  line.sizeDelta=new Vector2(770,Mathf.Max(170,Mathf.Ceil(height)+6));
-  var scroll=summary.gameObject.AddComponent<ScrollRect>();
-  scroll.horizontal=false;scroll.movementType=ScrollRect.MovementType.Clamped;
-  scroll.content=line;scroll.viewport=summary;scroll.scrollSensitivity=36;
+  ReaderRules(p,c.Rule,1122,552,790,170);
   Txt(p,c.code+"   /   FOIL × "+Get("foil"+id),U("Inspect/Txt_FOIL"),Teal);
   Btn("ZOOM ART",U("Inspect/Btn_ZOOM_ART"),ZoomArt,false,p);
   Btn("FLIP",U("Inspect/Btn_FLIP"),Flip,false,p);

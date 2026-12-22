@@ -1,4 +1,4 @@
-param([string]$Editor, [string]$LogPath)
+param([string]$Editor, [string]$LogPath, [switch]$VisualReview)
 $ErrorActionPreference = 'Stop'
 $code = $null
 $timeout = $false
@@ -46,4 +46,4 @@ if ($LogPath -or $timeout -or $code -ne 0 -or !$pass -or $failed) {
     throw "Play failed. See $log"
 }
 Write-Host "Play Mode passed. See $log"
-& "$PSScriptRoot\BuildCheck.ps1" -Editor $Editor
+& "$PSScriptRoot\BuildCheck.ps1" -Editor $Editor -VisualReview:$VisualReview

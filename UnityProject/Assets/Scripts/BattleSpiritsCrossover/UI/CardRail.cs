@@ -13,7 +13,7 @@ namespace BattleSpiritsCrossover {
   float pos,speed,target;
   bool held,moving;
   int center=int.MinValue;
-  const float Step=165;
+  const float Step=151;
   public static int Index(int i,int n)=>((i%n)+n)%n;
   public void Init(int index){pos=target=Mathf.Max(0,index);Layout();}
   public void Shift(int amount){
@@ -58,8 +58,8 @@ namespace BattleSpiritsCrossover {
    int c=Mathf.FloorToInt(pos+.5f);
    for(int i=0;i<7;i++){
     var t=slots[i];float delta=c+i-3-pos;
-    t.anchoredPosition=new Vector2(525+delta*Step,-121);
-    t.localScale=Vector3.one*(1.02f-.022f*Mathf.Min(3,Mathf.Abs(delta)));
+    t.anchoredPosition=new Vector2(525+delta*Step,-106);
+    t.localScale=Vector3.one*(.9f-.006f*Mathf.Min(3,Mathf.Abs(delta)));
     t.localRotation=Quaternion.identity;
     if(c!=center)paint(i,ids[Index(c+i-3,ids.Length)]);
    }
@@ -92,13 +92,8 @@ namespace BattleSpiritsCrossover {
    for(int i=0;i<7;i++){
     int k=i;
     var slot=rail.slots[i]=Node(clip,"Slot",U("Rail/Node_Slot"));
-    RectTransform container=slot;
-    if(i==3){
-     container=Node(slot,"Center face",U("Rail/Node_Slot"));
-     container.localScale=Vector3.one*.79f;
-     container.anchoredPosition+=Vector2.up*20;
-    }
-    var t=Node(container,"Card",U("Rail/Node_Card"));
+    // Same card proportions at center and edges. Reserve a separate strip for +/-.
+    var t=Node(slot,"Card",U("Rail/Node_Card"));
     var edge=Box(t,U("Rail/Box__3"),i==3?Gold:new Color(.14f,.39f,.42f));
     faces[i]=PlaceUI(Instantiate(cardTemplate,t,false),72,105,144,210);
     var pulse=Bind(t,edge,()=>{if(k==3)Preview(shown[k]);else rail.Shift(k-3);},true);
@@ -108,7 +103,7 @@ namespace BattleSpiritsCrossover {
     shown[slot]=id;
     if(slot==3){
      if(counter){counter.gameObject.SetActive(false);Destroy(counter.gameObject);}
-     counter=QuantityButtons(rail.slots[3],id,72,194);
+     counter=QuantityButtons(rail.slots[3],id,72,239);
     }
     DressTile(faces[slot],id,upper?Owned(id):d[id],id==draftKey,Owned(id)==0);
    };

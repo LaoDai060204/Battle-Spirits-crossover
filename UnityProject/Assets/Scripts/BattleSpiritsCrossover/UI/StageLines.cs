@@ -107,10 +107,23 @@ namespace BattleSpiritsCrossover {
    }
   }
   void Field(float t){
-   Line(145,130,1410,130,1,Fade(steel,.25f));
-   Line(145,699,1410,699,1,Fade(steel,.25f));
-   Line(145,415,1410,415,1,Fade(light,.25f));
-   Gem(776,415,4,light);
+   // Board owns the thin horizontal rules. Taper their ends like cut metal.
+   void Flourish(float x,float y,float w,float h,Color c){
+    for(int k=-1;k<=1;k+=2){
+     V(x,y-h,c);V(x+k*w*.26f,y-h*.24f,c);V(x+k*w,y,Fade(c,0));V(x,y,c);End();
+     V(x,y+h,c);V(x+k*w*.26f,y+h*.24f,c);V(x+k*w,y,Fade(c,0));V(x,y,c);End();
+    }
+   }
+   Color etch=Fade(steel,.24f);
+   for(int i=-1;i<=1;i+=2){
+    float a=800+i*610,b=800+i*645;
+    Line(a,130,b,699,1,etch);
+    Flourish(a,130,32,5,etch);Flourish(b,699,32,5,etch);
+    Flourish(800+i*676,415,121,16,etch);
+   }
+   Color turn=enemyTurn?rival:light;
+   float pulse=frozen?0:.5f+.5f*Mathf.Sin(t*3);
+   Flourish(800,415,65,9,attacking?Fade(turn,.36f+.32f*pulse):etch);
   }
   void Account(){
    void Diamond(float x,float y,float r,Color c){

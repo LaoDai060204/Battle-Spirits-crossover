@@ -72,6 +72,9 @@ namespace BattleSpiritsCrossover {
     var u=list[k];float x=1030+(j-(count-1)*.5f)*144-52;
     Box(root,U("Reactions/Box__3",x:x-5),!blocking||candidate==k?Gold:Border);
     Face(root,u.id,U("Reactions/Face",x:x),false,()=>{candidate=k;Choose(u);});
+    bool selected=candidate==k;
+    Tile(root,(int)x+52,671,105,21,selected?Gold:Teal,plate);
+    Label(root,duel.me.field.Contains(u)?"FIELD":"HAND",(int)x+52,671,86,21,Ink,15,true);
     Img(root,plate,U("Reactions/Img_plate",x:x),Ink);
     Txt(root,blocking?duel.me.BP(u)+" BP":duel.CanNest(u)?"REFRESH":"COST "+duel.me.Quote(u,true).fee,U("Reactions/Txt_BP",x:x),White);
    }

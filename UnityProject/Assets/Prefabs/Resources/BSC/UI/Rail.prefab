@@ -440,8 +440,8 @@ RectTransform:
   m_Father: {fileID: 1001}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 504.5, y: -31.5}
-  m_SizeDelta: {x: 59, y: 63}
+  m_AnchoredPosition: {x: 471, y: -31.5}
+  m_SizeDelta: {x: 30, y: 63}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &1222
 CanvasRenderer:
@@ -554,8 +554,8 @@ RectTransform:
   m_Father: {fileID: 1001}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 1519.5, y: -31.5}
-  m_SizeDelta: {x: 59, y: 63}
+  m_AnchoredPosition: {x: 1553, y: -31.5}
+  m_SizeDelta: {x: 30, y: 63}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &1302
 CanvasRenderer:

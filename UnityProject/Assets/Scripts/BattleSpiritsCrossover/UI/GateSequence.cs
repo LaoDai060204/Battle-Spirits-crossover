@@ -122,12 +122,14 @@ namespace BattleSpiritsCrossover {
     Label(plate,ThemeNames[banner],caption,89,215,32,White,16);
    }
    MediaLabel(panel,"G A T E    O P E N",800,448,660,65,Gold).resizeTextMaxSize=50;
+   EnsureHudGems();
    var gems=new RectTransform[18];
    var targets=new Vector2[gems.Length];
    for(int i=0;i<18;i++){
     bool top=i%2==1;int j=i/2;
-    var gem=Tile(panel,800,450,17,17,j==8?amber:j<5?White:Teal).rectTransform;
-    gem.localRotation=Quaternion.Euler(0,0,45);gems[i]=gem;
+    var gem=Tile(panel,800,450,19,19,j==8?amber:White,j==8?null:coreFacet).rectTransform;
+    if(j==8)gem.localRotation=Quaternion.Euler(0,0,45);
+    gems[i]=gem;
     Tile(gem,9,9,48,48,j==8?amber:Teal,glow);
     var dest=j<5?Crystal(top,j):new Vector2(j==8?152:111,top?70:810);
     targets[i]=new Vector2(dest.x,-dest.y);

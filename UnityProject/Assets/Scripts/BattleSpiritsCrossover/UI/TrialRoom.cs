@@ -7,7 +7,7 @@ namespace BattleSpiritsCrossover {
    bool pause=title=="Txt_MATCH_LOG";
    bool signature=title=="Txt_CARD_EFFECTS";
    int width=pause?1360:1504;
-   Tile(parent,800,387,width,732,Silver);
+   Tile(parent,800,387,width,732,Silver).name="Utility frame";
    Tile(parent,800,387,width-6,726,new Color32(28,33,38,255));
    Tile(parent,800,64,width-6,79,new Color32(6,79,76,255));
    Tile(parent,800,104,width-6,3,Teal);

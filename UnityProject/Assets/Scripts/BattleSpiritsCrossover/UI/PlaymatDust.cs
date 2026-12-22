@@ -63,7 +63,7 @@ namespace BattleSpiritsCrossover {
     if(onField){
      // Keep glints along the rails and soften them under Spirit stat labels.
      float rail=Mathf.Abs(p.y-35);
-     float edge=Mathf.Max(Mathf.Abs(p.x+24)/592f,rail/265f);
+     float edge=Mathf.Max(Mathf.Abs(p.x)/628f,rail/285f);
      c.a*=Mathf.Lerp(.22f,1.35f,Mathf.Clamp01((edge-.69f)*3.4f));
      w*=.78f;
     }
