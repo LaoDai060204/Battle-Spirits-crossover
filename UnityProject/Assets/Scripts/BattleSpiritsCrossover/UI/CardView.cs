@@ -48,23 +48,28 @@ public sealed partial class Arena {
   }
   return r;
  }
+ // Editor missing-component proxies can survive C# null coalescing.
+ static T EnsureUI<T>(Component owner) where T:Component{
+  return owner.TryGetComponent<T>(out var found)?found:owner.gameObject.AddComponent<T>();
+ }
  RectTransform detailView,retiringDetail;
  IEnumerator DetailMotion(RectTransform panel,CanvasGroup group,bool opening){
   float start=opening?0:group.alpha;
   for(float t=0;t<1;t+=Time.unscaledDeltaTime/.12f){
    if(!panel||panel!=(opening?detailView:retiringDetail))yield break;
+   if(!group)break;
    float a=Mathf.SmoothStep(start,opening?1:0,t);
    group.alpha=a;panel.localScale=Vector3.one*(.96f+.04f*a);
    yield return null;
   }
   if(!panel)yield break;
-  if(opening&&panel==detailView){group.alpha=1;panel.localScale=Vector3.one;}
+  if(opening&&panel==detailView){if(group)group.alpha=1;panel.localScale=Vector3.one;}
   if(!opening&&panel==retiringDetail){Destroy(panel.gameObject);retiringDetail=null;}
  }
  bool DismissDetail(){
   if(!detailView||modal!=detailView)return false;
   // Hand control back immediately, even while the old art fades.
-  var old=detailView;var group=old.GetComponent<CanvasGroup>();
+  var old=detailView;var group=EnsureUI<CanvasGroup>(old);
   group.blocksRaycasts=false;group.interactable=false;
   detailView=modal=null;retiringDetail=old;
   foreach(var zoom in old.GetComponentsInChildren<RestoredZoom>())zoom.CancelLoad();
@@ -75,7 +80,8 @@ public sealed partial class Arena {
  RectTransform DetailPanel(){
   if(retiringDetail){retiringDetail.gameObject.SetActive(false);Destroy(retiringDetail.gameObject);retiringDetail=null;}
   Close();var p=Panel();detailView=p;
-  var group=p.GetComponent<CanvasGroup>()??p.gameObject.AddComponent<CanvasGroup>();
+  var group=EnsureUI<CanvasGroup>(p);
+  group.blocksRaycasts=group.interactable=true;
   StartCoroutine(DetailMotion(p,group,true));
   var back=p.Find("BACK");
   if(back){

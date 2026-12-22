@@ -25,7 +25,7 @@ namespace BattleSpiritsCrossover {
   }
   static RawImage PrintImage(Transform parent,string name,Texture tex,Color color,float x,float y,float w,float h){
    var r=PrintSlot(parent,name,x,y,w,h);
-   var img=r.GetComponent<RawImage>()??r.gameObject.AddComponent<RawImage>();
+   var img=EnsureUI<RawImage>(r);
    img.raycastTarget=false;
    BindImage(img,tex?tex:Texture2D.whiteTexture,color);
    return img;
@@ -180,7 +180,7 @@ namespace BattleSpiritsCrossover {
    if(large){
     window.raycastTarget=used>412;
     if(!box.GetComponent<RectMask2D>())box.gameObject.AddComponent<RectMask2D>();
-    var scroll=box.GetComponent<ScrollRect>()??box.gameObject.AddComponent<ScrollRect>();
+    var scroll=EnsureUI<ScrollRect>(box);
     scroll.viewport=box;scroll.horizontal=false;scroll.movementType=ScrollRect.MovementType.Clamped;
     scroll.scrollSensitivity=85;body.sizeDelta=new Vector2(963-left,Mathf.Max(420,Mathf.Ceil(used)+8));
     scroll.content=body;

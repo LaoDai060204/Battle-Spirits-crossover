@@ -190,6 +190,9 @@ namespace BattleSpiritsCrossover {
    root.Find("DeckPrint/ArtMask").GetComponent<Button>().onClick.Invoke();
    if(!modal||modal!=detailView)throw new System.InvalidOperationException("Preview did not open the inspector");
    var panel=modal;
+   var groups=panel.GetComponents<CanvasGroup>();
+   if(groups.Length!=1||!groups[0].blocksRaycasts||!groups[0].interactable)
+    throw new System.InvalidOperationException("Inspector needs one interactive CanvasGroup");
    var picture=panel.Find("InspectorCardView/ArtMask/PrintedFace/Illustration");
    CleanPicture(pick,false,out var restored);
    if(!picture||!picture.GetComponent<RawImage>().texture||(restored&&!picture.GetComponent<RestoredZoom>()))
@@ -230,8 +233,16 @@ namespace BattleSpiritsCrossover {
    if(reader.paper.localScale.x!=1||reader.paper.anchoredPosition!=Vector2.zero||!reader.caption.text.StartsWith("100%"))
     throw new System.InvalidOperationException("Double click did not restore print");
    panel.Find("Box").GetComponent<Button>().onClick.Invoke();
-   if(modal||detailView||panel.GetComponent<CanvasGroup>().blocksRaycasts)
+   if(modal||detailView||groups[0].blocksRaycasts||groups[0].interactable)
     throw new System.InvalidOperationException("Dismissed inspector still captures the mouse");
+   // Reopen before the old fade has finished, then close through BACK.
+   Inspect(pick);
+   if(panel.gameObject.activeSelf||!modal||modal==panel||!modal.TryGetComponent<CanvasGroup>(out var reopened)||
+      !reopened.blocksRaycasts||!reopened.interactable)
+    throw new System.InvalidOperationException("Rapid reopen lost inspector input");
+   modal.Find("BACK").GetComponent<Button>().onClick.Invoke();
+   if(modal||detailView||reopened.blocksRaycasts||reopened.interactable)
+    throw new System.InvalidOperationException("Reopened inspector did not release input");
   }
   void CheckDuplicateRefund(){
    int id=0,before=gold,owned=acquired[id];
@@ -389,7 +400,9 @@ namespace BattleSpiritsCrossover {
      if(!inspector||!inspector.Find("ArtMask/PrintedFace/Effects/Body")||!LiveArtReady(inspector)){
       Debug.LogError("Missing readable card details");return;
      }
-     Close();
+     var backButton=modal.Find("BACK").GetComponent<Button>();
+     backButton.onClick.Invoke();
+     if(modal||detailView)throw new System.InvalidOperationException("Inspector BACK failed");
      ClickTest("RAILS");break;
     case 28:
      var rails=root.GetComponentsInChildren<CardRail>();

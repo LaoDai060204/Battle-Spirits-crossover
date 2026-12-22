@@ -159,7 +159,7 @@ namespace BattleSpiritsCrossover {
    };
    BindFieldHint(target.GetComponent<Pulse>(),u,x,y);
    if(shield){
-    var group=target.GetComponent<CanvasGroup>()??target.gameObject.AddComponent<CanvasGroup>();group.alpha=.46f;group.blocksRaycasts=false;
+    var group=EnsureUI<CanvasGroup>(target);group.alpha=.46f;group.blocksRaycasts=false;
    }
    hudPass.Add(()=>{
    // Two short rows hug the lower edge, even when the print is exhausted.

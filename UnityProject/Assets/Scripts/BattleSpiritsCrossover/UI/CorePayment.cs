@@ -64,7 +64,7 @@ namespace BattleSpiritsCrossover {
     if(legal)Tile(p,x,391,202,288,on?Gold:Border);
     var face=Face(p,unit.id,U("TargetPicker/Face"),false,legal?(System.Action)Toggle:null);
     if(!legal){
-     var locked=face.GetComponent<CanvasGroup>()??face.gameObject.AddComponent<CanvasGroup>();
+     var locked=EnsureUI<CanvasGroup>(face);
      locked.alpha=.38f;locked.blocksRaycasts=locked.interactable=false;
     }
     PlaceUI(face,x,391,196,282);

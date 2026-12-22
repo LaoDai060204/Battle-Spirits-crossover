@@ -82,7 +82,7 @@ namespace BattleSpiritsCrossover {
    bool fit=title||path=="Serial"||path=="Power"||path=="CostValue"||path=="TypeFlag"||path=="Cores"||path=="Level"||path=="Count";
    int minimum=path=="Lineage"?10:title?15:Mathf.RoundToInt(size*.72f);
    if(cardFont){
-    var t=slot.GetComponent<TextMeshProUGUI>()??slot.gameObject.AddComponent<TextMeshProUGUI>();
+    var t=EnsureUI<TextMeshProUGUI>(slot);
     t.font=cardFont;t.fontSharedMaterial=number?numerals:cardFont.material;t.raycastTarget=false;
     t.fontSize=size;t.fontStyle=bold?FontStyles.Bold:FontStyles.Normal;t.color=tint;t.richText=true;
     t.alignment=body?TextAlignmentOptions.TopLeft:TextAlignmentOptions.Center;
@@ -91,7 +91,7 @@ namespace BattleSpiritsCrossover {
     t.text=label;
     return body?t.GetPreferredValues(label,slot.rect.width,Mathf.Infinity).y:0;
    }
-   var backup=slot.GetComponent<Text>()??slot.gameObject.AddComponent<Text>();
+   var backup=EnsureUI<Text>(slot);
    backup.font=reading;backup.fontSize=Mathf.RoundToInt(size);backup.color=tint;backup.raycastTarget=false;
    backup.fontStyle=bold?FontStyle.Bold:FontStyle.Normal;backup.supportRichText=true;
    backup.alignment=body?TextAnchor.UpperLeft:TextAnchor.MiddleCenter;backup.resizeTextForBestFit=fit;
@@ -99,7 +99,7 @@ namespace BattleSpiritsCrossover {
    // Legacy text has no SDF underlay. Use a single shadow pass on the
    // printed copy over artwork, leaving the scrolling summaries untouched.
    if((path=="Body"&&rootView.parent.localScale.x>=.25f)||path=="Title"||path=="Power"||path=="CostValue"){
-    var shadow=slot.GetComponent<Shadow>()??slot.gameObject.AddComponent<Shadow>();
+    var shadow=EnsureUI<Shadow>(slot);
     shadow.effectColor=new Color(0,0,0,.88f);
     shadow.effectDistance=path=="Body"?new Vector2(1.5f,-2):new Vector2(2,-3);
    }
@@ -175,7 +175,7 @@ namespace BattleSpiritsCrossover {
     // TMP uses the shared outlined material. Only the uGUI fallback needs a mesh outline.
     var legacy=number.GetComponent<Text>();
     if(legacy){
-     var outline=legacy.GetComponent<Outline>()??legacy.gameObject.AddComponent<Outline>();
+     var outline=EnsureUI<Outline>(legacy);
      outline.effectColor=Color.black;outline.effectDistance=new Vector2(1.5f,-1.5f);
     }
     number.SetAsLastSibling();
@@ -188,7 +188,7 @@ namespace BattleSpiritsCrossover {
      int diameter=Mathf.RoundToInt(size*1.35f),cx=Mathf.RoundToInt(inset+diameter*.5f);
      int cy=Mathf.RoundToInt(h-inset-diameter*.5f);
      var mark=PrintImage(r,"KeyBase",null,Footer,cx-diameter*.5f,cy-diameter*.5f,diameter,diameter);
-     var keyEdge=mark.GetComponent<Outline>()??mark.gameObject.AddComponent<Outline>();
+     var keyEdge=EnsureUI<Outline>(mark);
      keyEdge.effectColor=Color.black;keyEdge.effectDistance=new Vector2(.85f,-.85f);
      mark.transform.SetAsLastSibling();
      BindImage(star,starBadge,Gold);PlaceUI(star.rectTransform,cx,cy,diameter-3,diameter-3);star.transform.SetAsLastSibling();

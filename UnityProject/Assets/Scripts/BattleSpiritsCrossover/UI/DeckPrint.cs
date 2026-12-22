@@ -43,7 +43,7 @@ namespace BattleSpiritsCrossover {
     if(!modal&&!busy&&!transitioning)Inspect(id);
    }
    inspect.onClick.AddListener(ReadCard);
-   var pointer=view.GetComponent<Pulse>()??view.gameObject.AddComponent<Pulse>();
+   var pointer=EnsureUI<Pulse>(view);
    pointer.right=ReadCard;
    pointer.onHover=()=>PlayCue(ClubCue.Hover,.16f);
 
