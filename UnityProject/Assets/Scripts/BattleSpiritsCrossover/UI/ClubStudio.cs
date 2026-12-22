@@ -27,25 +27,43 @@ namespace BattleSpiritsCrossover {
   }
   int shopTab;
   void Market(){
+   Tile(root,800,453,1600,794,new Color32(92,97,106,242));
+   for(int i=-4;i<=4;i++)
+    Tile(root,800+i*205,448,2,836,new Color(1,1,1,.1f)).rectTransform.localRotation=Quaternion.Euler(0,0,-31);
+   if(shopTab==0){
+    Tile(root,825,350,337,478,new Color32(101,213,195,255)).rectTransform.localRotation=Quaternion.Euler(0,0,-15);
+    Tile(root,771,350,211,478,new Color32(233,236,238,255)).rectTransform.localRotation=Quaternion.Euler(0,0,-15);
+   }
+   Tile(root,800,104,1600,94,Footer);
    for(int i=0;i<3;i++){
-    int k=i;ActionKey(root,new[]{"BOOSTER PACKS","FIXED SETS","COSMETICS"}[i],370+430*i,170,406,()=>{shopTab=k;Refresh();},i==shopTab);
+    int k=i;ActionKey(root,new[]{"BOOSTER PACKS","FIXED SETS","COSMETICS"}[i],370+430*i,103,406,()=>{shopTab=k;Refresh();},i==shopTab);
    }
    if(shopTab==0){
-    for(int i=0;i<4;i++){
-     int k=i,x=260+i*360;
-     Tile(root,x,431,315,386,pack==i?Gold:Border);
-     Tile(root,x,431,308,379,Ink);
-     Tile(root,x,247,308,5,tones[i]);
-     Mini(root,keys[i],x,394,185,()=>{pack=k;Refresh();});
-     ActionKey(root,Title(i),x,574,297,()=>{pack=k;Refresh();},pack==i);
+    int[] positions={800,1128,1378,464};
+    for(int i=3;i>=0;i--){
+     int k=(pack+i)%4,x=positions[i],width=i==0?202:i==2?126:164;
+     int y=i==2?308:335,half=Mathf.RoundToInt(width*.73f);
+     var ids=Pool(k);
+     Tile(root,x,y,width+16,half*2+28,i==0?Gold:Ink);
+     Mini(root,keys[k],x,y,width,()=>{pack=k;Refresh();});
+     Tile(root,x,y-half+12,width+31,39,new Color(1,1,1,.91f));
+     Label(root,Title(k),x,y-half+12,width+24,36,Ink,17,true);
+     Tile(root,x,y+half-8,width,28,Footer);
+     Label(root,ids.Count(id=>Owned(id)>0)+" / "+ids.Length,x,y+half-8,width,26,White,17,true);
     }
-    MediaLabel(root,"5 CARDS   /   5% X-RARE PER DRAW   /   GUARANTEED BY PACK 10   /   "+Get("pity")+" OF 10",800,666,1420,42,White);
-    Tile(root,800,704,800,6,Ink);int width=Get("pity")*80;if(width>0)Tile(root,400+width/2,704,width,6,Teal);
-    ActionKey(root,"x1   /   300 G",580,766,387,()=>BuyPacks(1),true);
-    ActionKey(root,"x5   /   1,500 G",1020,766,387,()=>BuyPacks(5));
-    if(Get("bonusPacks")>0)ActionKey(root,"FREE PACK  x"+Get("bonusPacks"),222,762,280,()=>BuyPacks(1,true));
-    ActionKey(root,"COLLECTION",220,846,305,()=>GalleryCard(keys[pack]));
-    Label(root,"EXTRA COPIES AFTER x3    +30 G EACH",829,846,768,45,White,17,true);
+    ActionKey(root,"<",121,331,77,()=>{pack=(pack+3)%4;Refresh();});
+    ActionKey(root,">",1523,331,77,()=>{pack=(pack+1)%4;Refresh();});
+    Tile(root,800,689,1194,309,White);
+    Tile(root,800,689,1186,301,new Color32(29,32,35,255));
+    Tile(root,800,567,1166,45,Teal,plate);
+    Txt(root,Title(pack),U("Shop/Txt_BOOSTER_PACK"),Ink).fontStyle=FontStyle.Bold;
+    MediaLabel(root,"5 CARDS   /   5% X-RARE PER DRAW   /   GUARANTEED BY PACK 10   /   "+Get("pity")+" OF 10",800,630,1130,42,White);
+    Tile(root,800,672,800,6,Ink);int widthBar=Get("pity")*80;if(widthBar>0)Tile(root,400+widthBar/2,672,widthBar,6,Teal);
+    ActionKey(root,"x1   /   300 G",595,741,365,()=>BuyPacks(1),true);
+    ActionKey(root,"x5   /   1,500 G",1005,741,365,()=>BuyPacks(5));
+    if(Get("bonusPacks")>0)ActionKey(root,"FREE PACK  x"+Get("bonusPacks"),288,741,217,()=>BuyPacks(1,true));
+    ActionKey(root,"COLLECTION",1322,741,226,()=>GalleryCard(keys[pack]));
+    Label(root,"EXTRA COPIES AFTER x3    +30 G EACH",800,800,768,45,White,17,true);
    }else if(shopTab==1){
     for(int i=0;i<4;i++){
      int k=i,y=299+i*141;
@@ -67,7 +85,10 @@ namespace BattleSpiritsCrossover {
     for(int i=0;i<4;i++){
      int k=i,y=292+i*139;
      Tile(root,800,y,1320,120,Ink);
-     MediaLabel(root,labels[i]+"    /    PRISM EDITION",475,y,570,50,Teal);
+     if(i==0)Tile(root,228,y,145,82,backgroundFrame?White:Mat(Look("mat")),backgroundFrame);
+     else if(i==1)SleeveIcon(root,228,y,71,Look("skin"));
+     else Tile(root,228,y,96,110,White,actors[i==2?avatar:Get("voicePack")%6]).uvRect=new Rect(.2f,.51f,.6f,.49f);
+     Label(root,labels[i]+"   /   PRISM EDITION",468,y,325,46,Teal,20,true);
      if(i==3&&Get("prism3")==1)
       ActionKey(root,names[Get("voicePack")%6]+"  >",758,y,195,()=>{Set("voicePack",(Get("voicePack")+1)%6);Refresh();Speak(Get("voicePack"),"start");});
 
@@ -99,7 +120,10 @@ namespace BattleSpiritsCrossover {
    Set("pity",pity);Refresh();
    void Show(int index,bool opened){
     Close();var p=Panel();
-    MediaLabel(p,Title(pack)+"    /    PACK "+(index+1)+" OF "+count,800,150,1170,65,White);
+    Tile(p,800,417,1600,774,new Color(0,.55f,.62f,.64f),glow);
+    Tile(p,800,104,1052,60,Footer,plate);
+    Txt(p,Title(pack)+"    /    PACK "+(index+1)+" OF "+count,U("PackOpening/Txt_FOIL"),White);
+    Tile(p,800,806,1600,3,White);
     if(!opened){
      bool rarePack=draws.Skip(index*PackRules.Size).Take(PackRules.Size).Any(row=>Rare(db.cards[row.id]));
      Color hint=rarePack?Gold:Teal;
@@ -117,11 +141,17 @@ namespace BattleSpiritsCrossover {
      Tile(p,800,244,294,13,Ink);
      ActionKey(p,"TEAR OPEN",800,728,390,Tear,true);return;
     }
-    bool chimed=false;var flips=new List<Action>();
+    RectTransform center=null;bool chimed=false;var flips=new List<Action>();
     for(int i=0;i<5;i++){
-     var row=draws[index*5+i];int x=238+i*281;
+     var row=draws[index*5+i];
+     int delta=i-2,x=800+delta*286,y=425+delta*delta*11;
+     var anchor=Tile(p,x,y,300,434,Teal).rectTransform;
+     anchor.localRotation=Quaternion.Euler(0,0,-delta*5);
+     StartCoroutine(Fly(anchor,x,y,i*.045f));
      bool rareCard=Rare(db.cards[row.id]);
-     var back=Tile(p,x,427,234,340,White,skins);
+     var back=Img(anchor,skins,U("Reveal/Sleeve"));
+     back.rectTransform.anchorMin=back.rectTransform.anchorMax=new Vector2(.5f,.5f);
+     back.rectTransform.anchoredPosition=Vector2.zero;
      if(rareCard){
       var edge=back.gameObject.AddComponent<Outline>();
       edge.effectDistance=new Vector2(2,2);
@@ -132,32 +162,32 @@ namespace BattleSpiritsCrossover {
       back.enabled=false;
       PlayCue(ClubCue.Place,.36f,1.12f);
       if(rareCard){
-       Tile(p,x,427,303,422,Gold,glow);
-       Tile(p,x,427,244,355,Gold);
+       anchor.GetComponent<RawImage>().color=Gold;
        if(!chimed)audioOut.PlayOneShot(chime?chime:tick,.65f);
        chimed=true;
       }
-      var front=Mini(p,row.id,x,427,234);
+      var front=Mini(anchor,row.id,150,217,292);
       StartCoroutine(FlipIn(front));
       if(rareCard)StartCoroutine(RareBurst(p,x));
-      Glass(p,x,647,248,68);
-      Label(p,rareCard?"X-RARE":db.cards[row.id].kind.ToUpperInvariant(),x,632,238,27,rareCard?Gold:Sky,14,true);
+      Glass(p,x,754,248,68);
+      Label(p,rareCard?"X-RARE":db.cards[row.id].kind.ToUpperInvariant(),x,739,238,27,rareCard?Gold:Sky,14,true);
       bool refund=row.badge.Contains("+30 G");
       string caption=refund&&row.badge.StartsWith("NEW")?"NEW FOIL":"";
-      Tile(p,x,661,227,26,Footer);
+      Tile(p,x,768,227,26,Footer);
       if(caption!=""){
-       Label(p,caption,x-49,661,119,25,Teal,15,true);
-       Tile(p,x+13,661,1,17,Border);
-       Label(p,"+30 G",x+62,661,96,25,White,16,true);
-      }else Label(p,row.badge,x,661,224,26,row.badge.StartsWith("NEW")?Teal:White,16,true);
+       Label(p,caption,x-49,768,119,25,Teal,15,true);
+       Tile(p,x+13,768,1,17,Border);
+       Label(p,"+30 G",x+62,768,96,25,White,16,true);
+      }else Label(p,row.badge,x,768,224,26,row.badge.StartsWith("NEW")?Teal:White,16,true);
      }
      flips.Add(Flip);
      back.raycastTarget=true;
      back.gameObject.AddComponent<Button>().onClick.AddListener(Flip);
-     StartCoroutine(Fly(back.rectTransform,x,427,i*.045f));
+     if(i==2)center=anchor;
     }
-    ActionKey(p,"REVEAL ALL",584,749,343,()=>flips.ForEach(f=>f()),true);
-    ActionKey(p,index+1<count?"NEXT PACK":"DONE",1005,749,343,()=>{if(index+1<count)Show(index+1,false);else Close();});
+    center.SetAsLastSibling();
+    ActionKey(p,"REVEAL ALL",698,852,343,()=>flips.ForEach(f=>f()),true);
+    ActionKey(p,index+1<count?"NEXT PACK":"DONE",1085,852,343,()=>{if(index+1<count)Show(index+1,false);else Close();});
    }
    Show(0,false);
   }

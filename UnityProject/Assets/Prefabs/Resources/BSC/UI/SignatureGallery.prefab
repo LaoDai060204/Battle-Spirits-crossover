@@ -54,8 +54,8 @@ RectTransform:
   m_Father: {fileID: 1001}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 800, y: -66.5}
-  m_SizeDelta: {x: 1416, y: 57}
+  m_AnchoredPosition: {x: 524, y: -64}
+  m_SizeDelta: {x: 900, y: 70}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &1022
 CanvasRenderer:
@@ -71,11 +71,11 @@ MonoBehaviour:
   m_Maskable: 1
   m_FontData:
     m_Font: {fileID: 12800000, guid: 0000000000000000e000000000000000, type: 0}
-    m_FontSize: 34
-    m_FontStyle: 0
+    m_FontSize: 36
+    m_FontStyle: 3
     m_BestFit: 1
     m_MinSize: 10
-    m_MaxSize: 34
+    m_MaxSize: 36
     m_Alignment: 4
     m_RichText: 0
     m_LineSpacing: 1.28
@@ -344,8 +344,8 @@ RectTransform:
   m_Father: {fileID: 1001}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 219, y: -819}
-  m_SizeDelta: {x: 270, y: 64}
+  m_AnchoredPosition: {x: 219, y: -828}
+  m_SizeDelta: {x: 270, y: 58}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &1162
 CanvasRenderer:
@@ -385,7 +385,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b469bbf69e037bd6d804733eda557c10, type: 3}
   major: 0
   major: 0
-  trim: {r: 0.254902, g: 0.352941, b: 0.435294, a: 1}
+  trim: {r: 0.08, g: 0.84, b: 0.76, a: 1}
 --- !u!1 &1220
 GameObject:
   serializedVersion: 6
@@ -424,7 +424,7 @@ MonoBehaviour:
   m_Maskable: 1
   m_FontData:
     m_Font: {fileID: 12800000, guid: 0000000000000000e000000000000000, type: 0}
-    m_FontSize: 17
+    m_FontSize: 21
     m_FontStyle: 1
     m_BestFit: 1
     m_MinSize: 10
@@ -458,8 +458,8 @@ RectTransform:
   m_Father: {fileID: 1001}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 479.5, y: -819}
-  m_SizeDelta: {x: 237, y: 64}
+  m_AnchoredPosition: {x: 479.5, y: -828}
+  m_SizeDelta: {x: 237, y: 58}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &1242
 CanvasRenderer:
@@ -499,7 +499,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b469bbf69e037bd6d804733eda557c10, type: 3}
   major: 0
   major: 0
-  trim: {r: 0.254902, g: 0.352941, b: 0.435294, a: 1}
+  trim: {r: 0.08, g: 0.84, b: 0.76, a: 1}
 --- !u!1 &1300
 GameObject:
   serializedVersion: 6
@@ -538,7 +538,7 @@ MonoBehaviour:
   m_Maskable: 1
   m_FontData:
     m_Font: {fileID: 12800000, guid: 0000000000000000e000000000000000, type: 0}
-    m_FontSize: 17
+    m_FontSize: 21
     m_FontStyle: 1
     m_BestFit: 1
     m_MinSize: 10
@@ -572,8 +572,8 @@ RectTransform:
   m_Father: {fileID: 1001}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 752, y: -819}
-  m_SizeDelta: {x: 288, y: 64}
+  m_AnchoredPosition: {x: 752, y: -828}
+  m_SizeDelta: {x: 288, y: 58}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &1322
 CanvasRenderer:
@@ -613,7 +613,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b469bbf69e037bd6d804733eda557c10, type: 3}
   major: 0
   major: 0
-  trim: {r: 0.254902, g: 0.352941, b: 0.435294, a: 1}
+  trim: {r: 0.08, g: 0.84, b: 0.76, a: 1}
 --- !u!1 &1380
 GameObject:
   serializedVersion: 6
@@ -652,7 +652,7 @@ MonoBehaviour:
   m_Maskable: 1
   m_FontData:
     m_Font: {fileID: 12800000, guid: 0000000000000000e000000000000000, type: 0}
-    m_FontSize: 17
+    m_FontSize: 21
     m_FontStyle: 1
     m_BestFit: 1
     m_MinSize: 10
@@ -686,8 +686,8 @@ RectTransform:
   m_Father: {fileID: 1001}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 1059, y: -819}
-  m_SizeDelta: {x: 306, y: 64}
+  m_AnchoredPosition: {x: 1059, y: -828}
+  m_SizeDelta: {x: 306, y: 58}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &1402
 CanvasRenderer:
@@ -727,7 +727,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b469bbf69e037bd6d804733eda557c10, type: 3}
   major: 0
   major: 0
-  trim: {r: 0.254902, g: 0.352941, b: 0.435294, a: 1}
+  trim: {r: 0.08, g: 0.84, b: 0.76, a: 1}
 --- !u!1 &1460
 GameObject:
   serializedVersion: 6
@@ -766,7 +766,7 @@ MonoBehaviour:
   m_Maskable: 1
   m_FontData:
     m_Font: {fileID: 12800000, guid: 0000000000000000e000000000000000, type: 0}
-    m_FontSize: 17
+    m_FontSize: 21
     m_FontStyle: 1
     m_BestFit: 1
     m_MinSize: 10

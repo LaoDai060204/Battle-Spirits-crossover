@@ -123,6 +123,9 @@ namespace BattleSpiritsCrossover {
    CleanPicture(pick,false,out var restored);
    if(!picture||!picture.GetComponent<RawImage>().texture||(restored&&!picture.GetComponent<RestoredZoom>()))
     throw new System.InvalidOperationException("Missing inspector illustration or zoom loader");
+   var preview=root.Find("DeckPrint/ArtMask") as RectTransform;
+   if(!preview||preview.rect.width<410||preview.rect.height<600)
+    throw new System.InvalidOperationException("Deck print did not fill the preview column");
    var print=picture.parent;
    var card=db.cards[pick];
    string ReadSlot(string path){
@@ -203,7 +206,7 @@ namespace BattleSpiritsCrossover {
     throw new System.InvalidOperationException("Gate skip left overlays or zoom active");
    for(int i=0;i<2;i++){
     var portrait=heads[i].rectTransform.anchoredPosition;
-    if(TargetPoint(null,i==1)!=new Vector2(portrait.x,-portrait.y))
+    if(portrait!=new Vector2(800,i==1?-72:-772)||TargetPoint(null,i==1)!=new Vector2(portrait.x,-portrait.y))
      throw new System.InvalidOperationException("Direct attack misses portrait "+i);
     if(!soulHalo[i]||!soulHalo[i].enabled)throw new System.InvalidOperationException("Opening Soul Core hidden");
     bool actual=charged[i];

@@ -2,14 +2,38 @@ using System.Collections;
 using UnityEngine;
 namespace BattleSpiritsCrossover {
  public sealed partial class Arena {
+  // Match the charcoal play panel, silver lip and emerald header of the battle menu.
+  void UtilityFrame(Transform parent,string title){
+   bool pause=title=="Txt_MATCH_LOG";
+   bool signature=title=="Txt_CARD_EFFECTS";
+   int width=pause?1360:1504;
+   Tile(parent,800,387,width,732,Silver);
+   Tile(parent,800,387,width-6,726,new Color32(28,33,38,255));
+   Tile(parent,800,64,width-6,79,new Color32(6,79,76,255));
+   Tile(parent,800,104,width-6,3,Teal);
+   Tile(parent,800,830,1600,140,Footer);
+   Tile(parent,800,760,1600,3,Silver);
+   Tile(parent,800,898,1600,3,Teal);
+   var back=parent.Find("BACK");
+   if(back)back.SetAsLastSibling();
+   if(signature){
+    Tile(parent,541,424,2,583,Border);
+    Tile(parent,1030,241,879,2,Border);
+   }
+   if(pause){
+    Tile(parent,800,362,1290,460,Ink);
+    Tile(parent,800,609,1288,1,Border);
+   }
+  }
   void TrialRoom(){
    var panel=Panel();
-   Heading(panel,"BOT LAB     /     "+Title(side),800,83,925);
+   UtilityFrame(panel,"BotLab");
+   Txt(panel,"BOT LAB     /     "+Title(side),U("TrialRoom/Txt_BOT_LAB"),White);
    Txt(panel,"100 tactical matches    •    25 per opponent    •    alternating first player",U("TrialRoom/Txt_100_tactical_matches"),Teal);
    StartCoroutine(Benchmark(panel,(int[])decks[side].Clone()));
   }
   IEnumerator Benchmark(RectTransform panel,int[] recipe){
-   Glass(panel,800,692,1416,134);
+   Glass(panel,800,683,1416,114);
    var progress=Label(panel,"Starting",800,661,1320,42,White,20,true);
    // Before reductions, include the minimum core that must stay on each Spirit.
    int[] curve=new int[4];
@@ -29,9 +53,10 @@ namespace BattleSpiritsCrossover {
     var opponent=db.Recipe(i);
     int row=0,y=232+i*103;
     Glass(panel,800,y+35,1416,86);
-    Label(panel,Title(i),289,y+35,374,48,White,18,true);
-    Box(panel,U("Benchmark/Box",y:y+18),Border);
-    var bar=Box(panel,U("Benchmark/Box__2",y:y+18),tones[i]);
+    Tile(panel,103,y+35,8,78,tones[i]);
+    Label(panel,Title(i),289,y+35,350,48,White,20,true);
+    Box(panel,U("Benchmark/Box",y:y+22),Border);
+    var bar=Box(panel,U("Benchmark/Box__2",y:y+22),Gold);
     bar.rectTransform.pivot=new Vector2(0,.5f);
     bar.rectTransform.anchoredPosition=new Vector2(490,-y-35);
     bar.rectTransform.localScale=new Vector3(0,1,1);

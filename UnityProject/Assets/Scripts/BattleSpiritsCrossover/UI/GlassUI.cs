@@ -47,6 +47,15 @@ namespace BattleSpiritsCrossover {
    return button;
   }
   void Header(){
+   if(page=="Main"){
+    Node(root,"Profile insignia",U("Chrome/Insignia"));
+    Portrait(root,avatar,U("Chrome/Portrait"));
+    Label(root,names[avatar],298,51,208,40,White,30,true);
+    Label(root,"D"+System.Math.Max(1,5-Get("xp")/100),541,66,56,46,White,26,true);
+    Label(root,bc+" BC",1406,48,242,40,White,33,true);
+    Label(root,gold+" G",1406,88,242,38,White,29,true);
+    return;
+   }
    Tile(root,800,27,1600,54,Ink);
    Tile(root,800,53,1600,1,Border);
    var banner=ThemeColor(Mathf.Clamp(Look("banner",5),0,11));

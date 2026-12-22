@@ -20,9 +20,9 @@ namespace BattleSpiritsCrossover {
    }
   }
   void SoulBadge(Player player,bool top){
-   int i=top?1:0,y=top?43:790;
+   int i=top?1:0,y=top?70:810;
    int state=player.soul?1:player.soulHost!=null?2:0;
-   int x=top?479:1563;
+   int x=152;
    var light=Tile(root,x,y,59,59,amber,glow);
    soulHalo[i]=light;
    var gem=Tile(root,x,y,21,21,state==0?Silver:amber);
@@ -54,7 +54,7 @@ namespace BattleSpiritsCrossover {
     float accent=Mathf.SmoothStep(0,1,confidence[i]);
     float tense=Mathf.SmoothStep(0,1,pressure[i])*(1-accent);
     float pulse=.65f+.35f*Mathf.Sin(now*Mathf.PI*2/1.5f);
-    if(lowLifeEdge[i])lowLifeEdge[i].color=Color.Lerp(Color.Lerp(Border,Red,tense*pulse),Gold,accent);
+    if(lowLifeEdge[i])lowLifeEdge[i].color=Color.Lerp(Color.Lerp(i==1?new Color(1,.32f,.24f):Teal,Red,tense*pulse),Gold,accent);
     PortraitBlend.Frame(portrait,detail==0?0:now+i*2,accent,tense);
    }
   }
@@ -129,7 +129,7 @@ namespace BattleSpiritsCrossover {
     var gem=Tile(panel,800,450,17,17,j==8?amber:j<5?White:Teal).rectTransform;
     gem.localRotation=Quaternion.Euler(0,0,45);gems[i]=gem;
     Tile(gem,9,9,48,48,j==8?amber:Teal,glow);
-    var dest=j<5?Crystal(top,j):new Vector2((top?272:1356)+(j==8?207:72+(j-5)*26),top?43:790);
+    var dest=j<5?Crystal(top,j):new Vector2(j==8?152:111,top?70:810);
     targets[i]=new Vector2(dest.x,-dest.y);
    }
    if(story)MediaLabel(panel,new[]{"SHOP BATTLE","CLUB QUALIFIER","CROSS GRAND PRIX"}[chapter],800,677,740,50,Teal);

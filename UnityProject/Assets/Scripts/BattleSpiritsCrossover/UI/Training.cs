@@ -34,10 +34,11 @@ namespace BattleSpiritsCrossover {
      var intro=Panel();
      intro.Find("BACK").gameObject.SetActive(false);
      intro.Find("Box").GetComponent<UnityEngine.UI.RawImage>().color=new Color(0,0,0,.28f);
-     Glass(intro,800,801,1558,158);
-     Heading(intro,"CLUB PRACTICE",222,722,336);
-     Label(intro,LessonHint(),663,806,1192,104,White,20);
-     KeyButton(intro,"BEGIN",1411,809,225,47,()=>Close(),true);
+     Tile(intro,800,229,1360,150,Teal,plate);
+     Tile(intro,800,229,1349,142,White,plate);
+     Tile(intro,332,226,176,134,White,actors[avatar]).uvRect=new Rect(.18f,.59f,.64f,.41f);
+     Label(intro,LessonHint(),860,215,844,84,Ink,22,true);
+     KeyButton(intro,"BEGIN",1204,270,200,42,()=>Close(),true);
      KeyButton(intro,"SKIP",1440,81,168,37,()=>Close());
     },done);
     if(++n==(tutorial?4:12))break;
@@ -120,9 +121,9 @@ namespace BattleSpiritsCrossover {
    if(label)label.text=final;
   }
   void Recap(){
-   Glass(root,1110,634,838,100);
-   Label(root,"TURN "+duel.turn+"    /    BEST HIT "+peakDamage+" LIFE    /    MVP   "+(mvp<0?"-":db.cards[mvp].title),1110,611,808,48,White,17,true);
-   Label(root,bonus,1110,655,790,36,Teal,16,true);
+   Glass(root,1214,640,661,106);
+   Label(root,"TURN "+duel.turn+"    /    BEST HIT "+peakDamage+" LIFE    /    MVP   "+(mvp<0?"-":db.cards[mvp].title),1214,615,636,48,White,17,true);
+   Label(root,bonus,1214,660,634,36,Teal,16,true);
    ActionKey(root,league&&won?"NEXT OPPONENT":"REMATCH",827,762,313,()=>{
     if(relayLeg!=0&&!won){side=relayLead;enemy=4;Launch(false,true,false,1);return;}
     if(league&&won)enemy=Get("stage");

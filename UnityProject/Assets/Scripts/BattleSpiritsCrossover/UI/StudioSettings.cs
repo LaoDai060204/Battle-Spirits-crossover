@@ -57,38 +57,51 @@ namespace BattleSpiritsCrossover {
    var p=fromDeck?Panel():root;
    void Again(){if(fromDeck)StylePanel(true,false);else Refresh();}
    SetPlaymat(trialMat,true);
-   Tile(p,1168,338,744,424,Border);
-   Tile(p,1168,121,744,4,ThemeColor(trialBanner));
-   Tile(p,1168,338,742,422,backgroundFrame?White:Mat(trialMat),backgroundFrame);
-   var back=Tile(p,1320,343,160,230,Get("style1")==1?Gold:White,skins);
+   Tile(p,800,434,1600,752,new Color(.01f,.14f,.18f,.84f));
+   Tile(p,1270,83,507,45,Gold,plate);
+   Tile(p,1270,83,493,39,Footer,plate);
+   Label(p,"CUSTOMIZATION",1270,83,450,36,White,26,true).fontStyle=FontStyle.BoldAndItalic;
+   Tile(p,232,435,615,709,Teal,glow);
+   bool hero=trialAvatar==4&&toya;
+   var lead=Tile(p,178,410,337,505,Get("style2")==1?new Color(.86f,1,.98f):White,hero?toya:actors[trialAvatar]);
+   if(!hero)lead.uvRect=new Rect(.17f,.34f,.66f,.66f);
+   Tile(p,557,389,384,389,ThemeColor(trialBanner));
+   Tile(p,557,389,378,383,Footer);
+   bool mat=tab==1;
+   Tile(p,557,389,374,mat?210:378,backgroundFrame?White:Mat(trialMat),backgroundFrame);
+   var back=Tile(p,557,389,mat?82:240,mat?119:349,Get("style1")==1?Gold:White,skins);
    back.uvRect=trialSkin==0?UV(skins,423,286,326,469):UV(skins,873+189*(trialSkin%4),266+187*(trialSkin/4),147,162);
-   Tile(p,970,340,176,356,Get("style2")==1?new Color(.86f,1,.98f):White,actors[trialAvatar]);
-   Tile(p,1168,519,742,48,Ink);
-   Label(p,ThemeNames[trialMat]+"   /   "+names[trialAvatar]+"   /   SLEEVE "+(trialSkin+1)+"   /   VOICE "+names[trialVoice],1168,519,691,42,White,18,true);
+   Tile(p,557,618,390,58,Ink);
+   Label(p,ThemeNames[trialMat]+"   /   "+names[trialAvatar]+"   /   SLEEVE "+(trialSkin+1)+"   /   VOICE "+names[trialVoice],557,618,380,54,White,16,true);
    for(int i=0;i<3;i++){
-    int k=i;ActionKey(p,new[]{"SLEEVES","PLAYMATS","AVATARS"}[i],156+235*i,166,211,()=>{tab=k;Again();},tab==i);
+    int k=i;
+    var category=Btn(new[]{"SLEEVES","PLAYMATS","AVATARS"}[i],U("Customization/Btn_CARD_SLEEVES",x:i*416),()=>{tab=k;Again();},tab==i,p);
+    category.GetComponentInChildren<Text>().fontStyle=FontStyle.BoldAndItalic;
    }
+   Tile(p,1167,411,772,457,Teal);
+   Tile(p,1167,411,768,453,Footer);
    for(int i=0;i<(tab==2?6:12);i++){
-    int k=i,x=156+235*(i%3),y=263+i/3*109;
+    int cols=tab==2?3:4;
+    int k=i,x=tab==2?924+242*(i%cols):888+186*(i%cols),y=265+i/cols*146;
     bool active=i==(tab==0?trialSkin:tab==1?trialMat:trialAvatar);
-    Tile(p,x,y,212,102,active?Gold:Border,plate);
-    Tile(p,x,y,active?208:210,active?98:100,Ink,plate);
+    Tile(p,x,y,162,139,active?Gold:Border);
+    Tile(p,x,y,active?154:160,active?131:137,Ink);
     if(tab==0){
-     var a=Tile(p,x,y-17,41,60,White,skins);
+     var a=Tile(p,x,y-17,88,98,White,skins);
      a.uvRect=i==0?UV(skins,423,286,326,469):UV(skins,873+189*(i%4),266+187*(i/4),147,162);
-    }else if(tab==1)Tile(p,x,y-17,154,60,ThemeColor(i),glow);
-    else Tile(p,x,y-17,65,61,White,actors[i]).uvRect=new Rect(.15f,.53f,.7f,.47f);
+    }else if(tab==1)Tile(p,x,y-17,146,88,ThemeColor(i),glow);
+    else Tile(p,x,y-17,110,94,White,actors[i]).uvRect=new Rect(.15f,.53f,.7f,.47f);
     string label=tab==1?ThemeNames[i]:tab==2?names[i]:"NO. "+(i+1);
     var option=PlaceUI(Btn(label,U("MainMenu/Btn_HOW_TO_PLAY"),()=>{
      if(tab==0)trialSkin=k;else if(tab==1)trialMat=k;else trialAvatar=k;Again();
-    },active,p),x,y+32,209,34);
+    },active,p),x,y+50,152,30);
     var title=option.GetComponentInChildren<Text>();title.resizeTextForBestFit=true;title.resizeTextMinSize=10;
-    var touch=Tile(p,x,y-17,209,65,Color.clear);touch.raycastTarget=true;
+    var touch=Tile(p,x,y-17,154,100,Color.clear);touch.raycastTarget=true;
     touch.gameObject.AddComponent<Button>().onClick.AddListener(()=>option.GetComponent<Button>().onClick.Invoke());
    }
-   if(tab==2)ActionKey(p,"VOICE   /   "+names[trialVoice],213,585,340,()=>{trialVoice=(trialVoice+1)%6;Again();Speak(trialVoice,"start",false);});
-   if(tab==2)ActionKey(p,"BANNER   /   "+ThemeNames[trialBanner],563,585,345,()=>{trialBanner=(trialBanner+1)%12;Again();});
-   for(int i=0;i<4;i++)Fader(p,i,598+i*54);
+   if(tab==2)ActionKey(p,"VOICE   /   "+names[trialVoice],989,566,320,()=>{trialVoice=(trialVoice+1)%6;Again();Speak(trialVoice,"start",false);});
+   if(tab==2)ActionKey(p,"BANNER   /   "+ThemeNames[trialBanner],1340,566,330,()=>{trialBanner=(trialBanner+1)%12;Again();});
+   for(int i=0;i<4;i++)Fader(p,i,669+i*41);
    ActionKey(p,"SUMMON   /   "+new[]{"FULL","SMART","FAST"}[Mathf.Clamp(Get("pace",1),0,2)],219,710,350,()=>{Set("pace",(Get("pace",1)+1)%3);Again();});
    ActionKey(p,"AI   /   "+(Get("fast")==1?"FAST":"NORMAL"),560,710,300,()=>{Set("fast",1-Get("fast"));Again();});
    ActionKey(p,new[]{"STATIC","LITE","FULL"}[detail]+" BACKGROUND",219,779,350,()=>{Set("backgroundQuality",(detail+1)%3);Again();});

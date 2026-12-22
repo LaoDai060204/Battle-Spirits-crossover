@@ -83,15 +83,15 @@ public sealed partial class Arena {
    click.RemoveAllListeners();click.AddListener(()=>DismissDetail());
   }
   var outside=Layer(p,"Box");
-  outside.color=new Color(0,0,0,page=="Battle"?.31f:.67f);
+  outside.color=new Color(0,0,0,page=="Battle"?.13f:.67f);
   outside.gameObject.AddComponent<Button>().onClick.AddListener(()=>DismissDetail());
   return p;
  }
  void Inspect(int id){
   var p=DetailPanel();var c=db.cards[id];
   bool battle=page=="Battle";
-  int x=battle?287:386;
-  var card=Inspector(p,id,x,396,512,744);
+  int x=battle?286:386;
+  var card=Inspector(p,id,x,battle?426:396,512,744);
   var art=Layer(card,"ArtMask");
   Layer(card,"FrameBorder").raycastTarget=true;
   PrintReader.Attach(card,art.rectTransform);
@@ -110,10 +110,10 @@ public sealed partial class Arena {
    Btn("FRONT",U("Inspect/Btn_FRONT"),()=>Inspect(id),false,m);
   }
   if(battle){
-   card.GetComponent<PrintReader>().SetCaption(Label(p,"",x,789,510,33,White,15));
-   KeyButton(p,"VIEW ORIGINAL PRINT",150,844,238,52,()=>ReadPrint(id));
-   KeyButton(p,"ZOOM ART",352,844,148,52,ZoomArt);
-   KeyButton(p,"FLIP",489,844,105,52,Flip);
+   card.GetComponent<PrintReader>().SetCaption(Label(p,"",x,813,510,28,White,15));
+   KeyButton(p,"VIEW ORIGINAL PRINT",150,859,238,48,()=>ReadPrint(id));
+   KeyButton(p,"ZOOM ART",352,859,148,48,ZoomArt);
+   KeyButton(p,"FLIP",489,859,105,48,Flip);
    return;
   }
   card.GetComponent<PrintReader>().SetCaption(Label(p,"",x,785,510,28,White,15));
@@ -141,6 +141,7 @@ public sealed partial class Arena {
   return id>=0&&id<db.cards.Length&&decks[side][id]>0?id:Array.FindIndex(decks[side],i=>i>0);
  }
  void Decks(){
+  DeckListSurface();
   Btn(Title(side)+"  >",U("DeckEditor/Btn"),Swap,true);
   Txt(root,"COST CURVE      /      "+decks[side].Sum()+" CARDS",U("DeckEditor/Txt_COST_CURVE"));
   for(int i=0;i<=8;i++){
@@ -177,6 +178,7 @@ public sealed partial class Arena {
  void Checkpoint(){undo.Push(((int[])decks[side].Clone(),draftKey));}
  void UndoEdit(){if(undo.Count==0)return;var state=undo.Pop();decks[side]=state.list;draftKey=state.key;Refresh();}
  void Edit(){
+  DeskBackdrop();
   var d=decks[side];int total=d.Sum();
   Txt(root,"DECK EDIT   /   "+total+" OF 60",U("Edit/Txt_DECK_EDIT"),Gold);
   Btn("FILTER   /   "+Title(filter),U("Edit/Btn_FILTER"),()=>{filter=(filter+1)%4;Refresh();});

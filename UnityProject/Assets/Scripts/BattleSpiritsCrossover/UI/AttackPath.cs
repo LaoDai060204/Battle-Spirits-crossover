@@ -25,6 +25,7 @@ namespace BattleSpiritsCrossover {
    vh.Clear();
    Vector2 a=ScreenPoint(source),b=ScreenPoint(destination),dir=(b-a).normalized;
    var normal=new Vector2(-dir.y,dir.x);
+   if((b-a).sqrMagnitude<64)return;
    if(tracking){
     float reach=Vector2.Distance(a,b);if(reach<12)return;
     var control=(a+b)*.5f+normal*Mathf.Min(86,reach*.28f);var prev=a;
@@ -39,18 +40,19 @@ namespace BattleSpiritsCrossover {
     Bar(vh,b,b-tangent*14-across*8,4,hue);
     return;
    }
-   a+=dir*30;b-=dir*27;
+   float inset=Mathf.Min(30,Vector2.Distance(a,b)*.24f);
+   a+=dir*inset;b-=dir*inset;
    float length=(b-a).magnitude;
    var c=hue;
    for(int j=0;j<5;j++){
-    c.a=j==4?.44f:.07f;
-    Bar(vh,a,b,68-j*9,c);
+    c.a=j==4?.70f:.06f;
+    Bar(vh,a,b,76-j*9,c);
    }
-   c.a=.88f;
-   for(float s=Mathf.Repeat(Time.unscaledTime*122,23);s<length;s+=23){
+   c=Color.Lerp(hue,Color.white,.38f);c.a=.82f;
+   for(float s=Mathf.Repeat(Time.unscaledTime*137,24);s<length;s+=24){
     var p=a+dir*s;
-    Bar(vh,p,p-dir*10+normal*15,6,c);
-    Bar(vh,p,p-dir*10-normal*15,6,c);
+    Bar(vh,p,p-dir*11+normal*18,8,c);
+    Bar(vh,p,p-dir*11-normal*18,8,c);
    }
    Bar(vh,b+dir*12,b-dir*13+normal*24,8,c);
    Bar(vh,b+dir*12,b-dir*13-normal*24,8,c);
@@ -70,7 +72,12 @@ namespace BattleSpiritsCrossover {
    var ring=Img(layer,Gate(),U("Impact/Img_Gate"),color);
    var orbit=Img(layer,Gate(),U("Impact/Img_Gate__2"),Gold);
    var burst=Img(layer,glow,U("Impact/Img_glow"),White);
-   var shaft=Box(layer,U("Impact/Box",y:-at.y,h:at.y),color);
+   var energy=blocked?color:strike?new Color(1,.21f,.93f):hue;
+   var shaft=Box(layer,U("Impact/Box",y:-at.y,h:at.y),energy);
+   // White-hot core and two crossing rings follow the impact through its entire lifetime.
+   var core=Tile(shaft.transform,7,Mathf.RoundToInt(at.y*.5f),5,Mathf.RoundToInt(at.y),White);
+   var shock=effects.light?null:Tile(layer,0,0,389,389,energy,glow);
+   if(shock)shock.transform.SetAsFirstSibling();
    var label=Txt(layer,blocked?"GUARD   "+duel.Defense+" BP":strike?"LIFE  -1":"",U("Impact/Txt_GUARD",y:at.y<140?54:-110),White);
    float time=Get("pace",1)==2?.16f:strike?.35f:.20f;
    var board=root;
@@ -89,7 +96,13 @@ namespace BattleSpiritsCrossover {
     ring.color=Color.Lerp(color,Color.clear,t*t);
     orbit.color=Color.Lerp(Gold,Color.clear,t*t);
     burst.color=Color.Lerp(White,Color.clear,scale);
-    shaft.color=Color.Lerp(color,Color.clear,Mathf.Clamp01(t*3));
+    float fade=Mathf.Clamp01(t*3);
+    shaft.color=Color.Lerp(energy,Color.clear,fade);
+    core.color=Color.Lerp(White,Color.clear,fade);
+    if(shock){
+     shock.rectTransform.localScale=Vector3.one*(.56f+scale);
+     shock.color=Color.Lerp(energy,Color.clear,t*t);
+    }
     label.color=Color.Lerp(White,Color.clear,t*t*t);
     yield return null;
    }

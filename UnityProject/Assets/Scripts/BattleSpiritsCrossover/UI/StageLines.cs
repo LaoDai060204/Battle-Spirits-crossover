@@ -54,15 +54,28 @@ namespace BattleSpiritsCrossover {
    }
   }
   void Menu(float t){
-   for(int i=0;i<10;i++){
-    float x=i*186-180;
-    Band(x,0,92,900,480,Fade(light,.055f),Fade(light,.008f));
+   Band(0,0,1600,900,0,new Color32(0,43,55,255),new Color32(0,22,29,255));
+   Band(-152,0,742,900,541,Fade(light,.11f),Fade(light,.05f));
+   Band(279,0,607,900,-552,Fade(steel,.08f),Fade(light,.05f));
+   for(int i=0;i<2;i++)for(int j=0;j<62;j++){
+    float y=112+j*5.5f+i*355;
+    float start=i==0?0:1100;
+    Line(start,y,start+500,y,1,Fade(light,.065f));
    }
-   for(int i=0;i<8;i++){
-    float x=90+(i*283)%700,y=160+(i*157)%585+9*Mathf.Sin(t+i);
-    float r=42+13*(i%4);
-    V(x-r,y,Fade(steel,.055f));V(x,y-r*1.55f,Fade(light,.21f));V(x+r,y,Fade(steel,.055f));V(x,y+r*1.55f,Fade(light,.03f));End();
-    Line(x-r,y,x+r,y,1,Fade(steel,.2f));
+   for(int i=0;i<11;i++){
+    float x=i<6?34+82*i:764+36*(i-6);
+    float y=i<6?412+(i%3)*119:118+(i-6)*143;
+    float r=i%3==0?112:56;
+    V(x-r,y,Fade(steel,.1f));V(x,y-r*1.55f,Fade(light,.24f));V(x+r,y,Fade(steel,.09f));V(x,y+r*1.55f,Fade(light,.015f));End();
+    Line(x-r,y,x+r,y,1,Fade(steel,.15f));
+   }
+   Line(994,144,1600,144,1,light);
+   Line(1544,173,1544,735,1,light);
+   Line(1544,735,1507,772,1,light);
+   for(int i=0;i<10;i++)Band(1553,156+i*12,12,4,0,light,Fade(light,.3f));
+   for(int i=0;i<38;i++){
+    float y=146+Mathf.Repeat(i*181-(frozen?0:t*21),655);
+    Gem(439+(i%2==0?-1:1)*(190+92*Mathf.Sin(i*24.5f)),y,2+i%4,light);
    }
   }
   void Builder(bool edit){
@@ -103,6 +116,14 @@ namespace BattleSpiritsCrossover {
    void Diamond(float x,float y,float r,Color c){
     V(x,y-r,c);V(x+r,y,c);V(x,y+r,c);V(x-r,y,c);End();
    }
+   Band(0,0,1600,3,0,light,light);
+   Band(-94,26,724,94,80,light,light);
+   Band(-94,31,706,84,73,coal,dusk);
+   Band(-94,34,650,37,30,Fade(steel,.14f),Fade(steel,.02f));
+   Band(1213,24,323,96,24,steel,Color.white);
+   Band(1219,29,311,86,24,light,light);
+   Band(1222,31,305,82,24,new Color(.02f,.28f,.34f),coal);
+   Band(1225,67,296,43,16,dusk,coal);
    float x=541,y=66;
    Diamond(x,y,61,Fade(light,.18f));Diamond(x,y,56,light);
    Diamond(x,y,53,dusk);Diamond(x,y,48,steel);Diamond(x,y,42,coal);

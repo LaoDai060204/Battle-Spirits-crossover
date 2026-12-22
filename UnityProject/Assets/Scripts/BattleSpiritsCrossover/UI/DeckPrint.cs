@@ -26,21 +26,11 @@ namespace BattleSpiritsCrossover {
    var panel=(RectTransform)new GameObject("DeckPrint",typeof(RectTransform)).transform;
    panel.SetParent(parent,false);
    PlaceUI(panel,227,423,396,698);
-   PrintSlot(panel,"PrintTitle",3,0,390,50);
-   Letter(panel,"PrintTitle",c.title,21,White,true);
-   Label(panel,Title(c.side)+"   /   "+c.kind+"   ×"+copies+"     ·     "+c.code,198,61,383,21,Teal,15,true);
-   var hue=Suit(c);
-   Tile(panel,198,283,394,422,new Color(hue.r,hue.g,hue.b,.49f),glow);
-   for(int i=0;i<2;i++){
-    int x=i==0?48:348;
-    Tile(panel,x,283,1,410,Border);
-    Tile(panel,x,283,3,53,hue);
-   }
-
-   var view=Tile(panel,198,283,286,418,White);
+   Tile(panel,201,309,426,619,new Color(0,0,0,.44f));
+   var view=Tile(panel,198,307,418,610,White);
    view.name="ArtMask";
-   LayoutFace(view,id,286,418,0,true);
-   view.rectTransform.anchoredPosition+=Vector2.down*74;
+   LayoutFace(view,id,418,610,0,true);
+   view.rectTransform.anchoredPosition+=Vector2.down*2;
    // The separate rules box owns scrolling. Every point on the printed preview opens the inspector.
    var embedded=Layer(view.transform,"PrintedFace/Effects");
    embedded.raycastTarget=false;
@@ -57,21 +47,9 @@ namespace BattleSpiritsCrossover {
    pointer.right=ReadCard;
    pointer.onHover=()=>PlayCue(ClubCue.Hover,.16f);
 
-   Label(panel,"COST "+c.cost+"     /     REDUCE "+c.reduce,198,508,390,26,White,17,true);
-   if(c.kind!="Magic"){
-    void Row(int n,int core,int bp){
-     int x=198+(2*n-(c.HasLv3?4:3))*(c.HasLv3?65:94);
-     int width=c.HasLv3?126:184;
-     Tile(panel,x,bp>0?546:536,width-4,bp>0?42:22,Footer);
-     Tile(panel,x-width/2+3,bp>0?546:536,2,bp>0?40:20,n==1?Sky:n==2?Teal:hue);
-     Label(panel,"Lv"+n+"   ·   "+core+(core==1?" Core":" Cores"),x,536,width,22,Sky,15,true);
-     if(bp>0)Label(panel,bp+" BP",x,557,width,21,White,16,true);
-    }
-    Row(1,c.Minimum,c.bp);
-    Row(2,c.level,c.high);
-    if(c.HasLv3)Row(3,c.lv3Cores,c.lv3BP);
-   }
-   int top=c.kind=="Magic"?526:c.kind=="Nexus"?551:572;
+   Label(panel,c.code+"   /   "+c.kind+"   ×"+copies+"    COST "+c.cost+"   REDUCE "+c.reduce,
+    198,625,416,22,Teal,15,true);
+   const int top=638;
    int height=698-top;
    var viewport=Tile(panel,198,top+height/2,390,height,Footer);
    viewport.name="Deck rules";viewport.raycastTarget=true;

@@ -87,15 +87,16 @@ namespace BattleSpiritsCrossover {
    }
    int hidden=Mathf.Min(8,d.bot.hand.Count);
    for(int i=0;i<hidden;i++)
-    SleeveIcon(root,704+38*i-19*(hidden-1),33,51,RivalSkin);
-   Label(root,"HAND   "+d.bot.hand.Count,924,35,96,36,White,16,true);
-   Color turnTone=mine?Teal:Sky;
-   Tile(root,1214,28,435,39,Ink,plate);
-   Tile(root,1120,47,195,2,turnTone);
-   Label(root,(mine?"PLAYER":"ENEMY")+" TURN   "+d.turn,1120,28,192,36,White,19,true);
-   Tile(root,1229,28,2,24,Border).rectTransform.localRotation=Quaternion.Euler(0,0,-15);
-   Label(root,step,1323,28,165,36,d.flash?Gold:turnTone,19,true);
-   Label(root,(d.clubPlus?"CLUB+   /   ":"")+d.log,1191,68,470,39,White,15);
+    SleeveIcon(root,445+(2*i-hidden+1)*Mathf.Min(37,155/Mathf.Max(1,hidden-1)),43,94,RivalSkin);
+   Label(root,d.bot.hand.Count.ToString(),218,105,58,34,White,22,true);
+   Color turnTone=mine?Teal:Red;
+   Tile(root,211,18,500,35,new Color(.02f,.28f,.25f,.94f),plate);
+   Tile(root,112,20,315,45,turnTone,plate);
+   Tile(root,108,17,310,39,Footer,plate);
+   Label(root,(mine?"PLAYER":"ENEMY")+" TURN   "+d.turn,120,18,225,35,White,25);
+   Label(root,step+(d.window==0?" STEP":""),357,18,180,35,d.flash?Gold:White,22);
+   Tile(root,800,1,1600,2,turnTone);
+   Label(root,(d.clubPlus?"CLUB+   /   ":"")+d.log,1150,72,478,58,White,16);
    locations.Clear();
    for(int i=0;i<2;i++){
     var p=i==0?d.bot:d.me;
@@ -106,7 +107,7 @@ namespace BattleSpiritsCrossover {
      float gap=Mathf.Min(205,1200f/Mathf.Max(1,row.Length));
      for(int j=0;j<row.Length;j++){
       Piece u=row[j];
-      float x=776+(j-(row.Length-1)*.5f)*gap;
+      float x=800+(j-(row.Length-1)*.5f)*gap;
       float y=i==0?(rear?197:337):(rear?628:491);
       locations[u]=new Vector2(x,y);
       int bp=u==d.pending?d.Power:u==d.blocker?d.Defense:p.BP(u);
@@ -131,16 +132,16 @@ namespace BattleSpiritsCrossover {
    raisedLayer.Clear();
    foreach(var draw in hudPass)draw();hudPass.Clear();
    if(viewing!=null){HandFan();ReplayControls();return;}
-   if(myLife>d.me.life)CombatDelta(1373,733,"-"+(myLife-d.me.life)+" LIFE",Red);
-   if(theirLife>d.bot.life)CombatDelta(273,122,"-"+(theirLife-d.bot.life)+" LIFE",Red);
+   if(myLife>d.me.life)CombatDelta(92,675,"-"+(myLife-d.me.life)+" LIFE",Red);
+   if(theirLife>d.bot.life)CombatDelta(92,210,"-"+(theirLife-d.bot.life)+" LIFE",Red);
    RecordBoard();ObserveBoard();
    bool prompt=control&&(blocking||d.flash);
    if(!prompt)hideTray=false;
    if(d.flash&&!hideTray){
     Tile(root,800,450,1600,900,new Color(0,0,.04f,.45f));
     string action=control?"YOUR FLASH    /    Select a highlighted card or pass":"OPPONENT FLASH    /    Waiting for a response";
-    Tile(root,800,103,746,35,Ink);
-    Label(root,action,800,103,725,33,Gold,17,true);
+    Tile(root,800,131,746,35,Ink);
+    Label(root,action,800,131,725,33,Gold,17,true);
    }
    if(prompt&&!hideTray)Reactions(blocking);
    else HandFan();
@@ -149,89 +150,91 @@ namespace BattleSpiritsCrossover {
    PhaseRail(d);
    Commands(control,blocking,prompt);
    if(quiz!=null){
-    MediaLabel(root,LessonHint(),800,137,860,42,Gold);
+    MediaLabel(root,LessonHint(),800,d.flash?175:141,860,42,Gold);
     ActionKey(root,"RESET",1377,140,200,()=>StartQuiz(quiz));
    }
   }
   Vector2 TargetPoint(Piece block,bool mine){
    if(block!=null&&locations.TryGetValue(block,out var pt))return pt;
-   return mine?new Vector2(87,43):new Vector2(1171,790);
+   return new Vector2(800,mine?72:772);
   }
   readonly RawImage[] lowLifeEdge=new RawImage[2];
-  static Vector2 Crystal(bool top,int j)=>new Vector2((top?148:1232)+j*25,top?43:790);
+  static Vector2 Crystal(bool top,int j){
+   int row=j<3?0:1;
+   return new Vector2(row==0?60+j*24:72+(j-3)*24,top?107+row*16:783-row*16);
+  }
   void SideHud(Player p,bool top){
-   int slot=top?1:0,x=top?272:1356,y=top?43:790;
-   var edge=Tile(root,x,y,469,64,Border);lowLifeEdge[slot]=edge;
-   Tile(root,x,y,466,61,Footer);
-   int banner=top?RivalMat:Mathf.Clamp(Look("banner",5),0,11);
-   Tile(root,x-231,y,5,62,ThemeColor(banner));
-   Color hue=top?Sky:Teal;
-   Tile(root,x-185,y,84,58,hue);
-   heads[slot]=Tile(root,x-185,y,80,54,White,actors[top?enemy:(viewing?.hero??avatar)]);
+   int slot=top?1:0,y=top?72:772;
+   Color hue=top?new Color(1,.32f,.24f):Teal;
+   var edge=Tile(root,800,y,193,98,hue,plate);lowLifeEdge[slot]=edge;
+   Tile(root,800,y,182,88,Footer,plate);
+   for(int sign=-1;sign<=1;sign+=2)
+    Tile(root,800+sign*92,y,6,42,hue).rectTransform.localRotation=Quaternion.Euler(0,0,-33);
+   heads[slot]=Tile(root,800,y,114,83,White,actors[top?enemy:(viewing?.hero??avatar)]);
    heads[slot].uvRect=new Rect(.285f,.67f,.43f,.29f);
-   Label(root,"LIFE",x-74,y-19,109,17,p.life<=2?Red:hue,12,true);
-   Tile(root,x-74,y+17,112,1,Border);
+   int life=top?157:728,reserve=top?70:810;
+   Tile(root,41,life,144,144,hue,glow);
+   Tile(root,41,life,70,70,hue).rectTransform.localRotation=Quaternion.Euler(0,0,45);
+   Tile(root,41,life,64,64,Footer).rectTransform.localRotation=Quaternion.Euler(0,0,45);
+   Label(root,p.life.ToString(),41,life,58,48,p.life<=2?Red:White,35,true);
+   Tile(root,32,life+(top?34:-34),94,20,hue,plate);
+   Label(root,"LIFE",34,life+(top?34:-34),63,20,Ink,16,true);
    for(int j=0;j<5;j++){
     var pos=Crystal(top,j);bool live=j<p.life;
-    var crystal=Tile(root,(int)pos.x,y,16,16,live?White:Border).rectTransform;
-    crystal.localRotation=Quaternion.Euler(0,0,45);
-    Tile(crystal,8,8,14,14,live?hue:Footer);
-    if(live)Tile(crystal,5,6,12,12,White,glow);
+    Tile(root,(int)pos.x,(int)pos.y,13,13,live?Sky:Border).rectTransform.localRotation=Quaternion.Euler(0,0,45);
+    if(live)Tile(root,(int)pos.x-1,(int)pos.y-2,12,12,White,glow);
    }
-   Tile(root,x+6,y,30,30,p.life<=2?Red:hue).rectTransform.localRotation=Quaternion.Euler(0,0,45);
-   Tile(root,x+6,y,27,27,Footer).rectTransform.localRotation=Quaternion.Euler(0,0,45);
-   Label(root,p.life.ToString(),x+6,y,33,33,p.life<=2?Red:White,22,true);
-   Label(root,"RESERVE "+p.reserve+"    SPENT "+p.Spent,x+108,y-12,160,24,White,14,true);
-   Label(root,"DECK "+p.deck.Count+"    TRASH "+p.trash.Count+(p.removed.Count>0?"    OUT "+p.removed.Count:""),x+108,y+12,168,25,White,14);
+   Tile(root,70,reserve,237,41,hue,plate);
+   Tile(root,67,reserve,225,33,Footer,plate);
+   Label(root,"RESERVE",50,reserve,95,26,hue,17,true);
+   Tile(root,111,reserve,24,24,new Color(.05f,.26f,.72f)).rectTransform.localRotation=Quaternion.Euler(0,0,45);
+   Label(root,p.reserve.ToString(),111,reserve,38,32,White,21,true);
    SoulBadge(p,top);
-   int pileX=top?32:1566,pileY=top?131:703;
+   int pileY=top?289:462,trashY=top?109:609;
+   Tile(root,1557,pileY,234,185,new Color(.28f,.35f,.44f,.5f),glow);
    if(p.deck.Count>0){
-    int shift=top?1:-1;
-    Tile(root,pileX+4*shift,pileY+4,43,61,Border);
-    Tile(root,pileX+2*shift,pileY+2,43,61,Footer);
-    SleeveIcon(root,pileX,pileY,41,top?RivalSkin:Look("skin"));
-   }else Glass(root,pileX,pileY,43,61);
-   Tile(root,pileX,pileY+24,41,20,Footer);
-   Label(root,p.deck.Count.ToString(),pileX,pileY+24,41,21,p.deck.Count==0?Red:White,15,true);
+    var pile=Tile(root,1542,pileY,92,132,Border).rectTransform;
+    pile.localRotation=Quaternion.Euler(0,0,-42);
+    SleeveIcon(pile,46,65,88,top?RivalSkin:Look("skin"));
+   }
+   Tile(root,1460,pileY,56,37,Footer,plate);
+   Label(root,p.deck.Count.ToString(),1460,pileY,47,33,p.deck.Count==0?Red:White,22,true);
+   Tile(root,1513,trashY,174,126,new Color(0,0,0,.24f));
    if(p.trash.Count>0){
     var last=p.trash.Last();
-    Mini(root,last.id,top?87:1511,pileY,41,()=>Choose(last));
+    Mini(root,last.id,1467,trashY,63,()=>Choose(last)).localRotation=Quaternion.Euler(0,0,-19);
    }
+   Label(root,"TRASH "+p.trash.Count,1548,trashY-24,92,24,hue,16,true);
+   Label(root,"SPENT "+p.Spent,1548,trashY+1,92,24,White,15);
+   if(p.removed.Count>0)Label(root,"OUT "+p.removed.Count,1548,trashY+26,92,24,White,15);
   }
   void PhaseRail(Duel d){
    int current=d.over?6:d.attack?5:4;
-   Glass(root,1515,391,147,292);
    string[] sequence={"START","CORE","DRAW","REFRESH","MAIN","ATTACK","END"};
    for(int i=0;i<sequence.Length;i++){
-    int y=274+39*i;
-    var tint=i==current?Gold:i<current?new Color(1,1,1,.35f):White;
-    if(i==current)Tile(root,1518,y,128,32,new Color(1,.83f,.23f,.10f),plate);
-    Label(root,sequence[i],1518,y,132,34,tint,15,i==current);
-    if(i<current)Tile(root,1456,y,5,5,new Color(1,1,1,.35f));
-    if(i==current)Tile(root,1456,y,8,8,Gold).rectTransform.localRotation=Quaternion.Euler(0,0,45);
-    if(i==current)Tile(root,1447,y,3,29,Gold);
+    int y=282+36*i;
+    var tint=i==current?Gold:i<current?new Color(1,1,1,.45f):White;
+    Tile(root,65,y,134,32,i==current?new Color(.34f,.26f,.04f,.88f):new Color(0,0,0,.24f),plate);
+    Label(root,sequence[i],65,y,102,30,tint,15,i==current);
+    if(i==current)Tile(root,8,y,4,26,Gold);
    }
   }
   void HandFan(){
    var d=duel;int n=d.me.hand.Count,limit=Mathf.Min(n,8);
    offset=n>8?CardRail.Index(offset,n):0;
-   bool inspecting=focus!=null&&viewing==null;
    if(n>8){
-    var previous=Btn("<",U("HandFan/Btn"),()=>{offset--;Refresh();});
-    if(inspecting)PlaceUI(previous,562,782,38,43);
+    Btn("<",U("HandFan/Btn"),()=>{offset--;Refresh();});
     Btn(">",U("HandFan/Btn__2"),()=>{offset++;Refresh();});
    }
-   if(!inspecting)Txt(root,"HAND   "+n,U("HandFan/Txt_HAND"));
-   // Leave room for the previous button when inspection covers its default slot.
-   bool compact=inspecting&&n>8;
-   float span=compact?300:inspecting?346:422;
+   Txt(root,"HAND   "+n,U("HandFan/Txt_HAND"));
+   float span=392;
    float inc=Mathf.Min(106,span/Mathf.Max(1,limit-1));
    RectTransform picked=null;
    for(int i=0;i<limit;i++){
     var u=d.me.hand[(offset+i)%n];
     float a=i-(limit-1)*.5f;
-    float x=(compact?761:inspecting?738:699)+a*inc;
-    float y=u==focus?645:695+a*a*1.65f;
+    float x=1193+a*inc;
+    float y=u==focus?646:703+a*a*1.65f;
     if(viewing==null&&d.Actor==d.me&&(FlashPayable(u)||Payable(u)))Img(root,glow,U("HandFan/Img_glow",x:x-54,y:y-60),Teal);
     var card=Face(root,u.id,U("HandFan/Face",x:x,y:y),false,()=>Choose(u));
     if(viewing==null&&(u.id==Key()||u==focus)){
@@ -243,7 +246,7 @@ namespace BattleSpiritsCrossover {
      var pulse=card.GetComponent<Pulse>();
      int fee=d.me.Quote(u,d.flash).fee;
      string cost="COST "+u.card.cost+"  >  "+fee+(u.card.Minimum>0?"   + "+u.card.Minimum+" CORE":"");
-     var hint=Tile(root,Mathf.Max(inspecting?660:120,(int)x+60),(int)y-52,230,33,Footer);
+     var hint=Tile(root,Mathf.Min(1477,(int)x+60),(int)y-52,230,33,Footer);
      Tile(hint.transform,115,32,184,1,Teal);
      Label(hint.transform,cost,115,16,224,31,White,16,true);
      hint.gameObject.SetActive(false);

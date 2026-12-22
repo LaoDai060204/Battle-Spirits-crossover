@@ -9,7 +9,7 @@ namespace BattleSpiritsCrossover {
   [System.NonSerialized] public Text caption;
   [System.NonSerialized] public float focus,sweep,pressure;
   void Caption(){
-   if(caption)caption.color=major&&accent?new Color32(11,18,32,255):Color.white;
+   if(caption)caption.color=Color.white;
   }
   public void Mark(bool selected){
    accent=selected;Caption();graphic.SetVerticesDirty();
@@ -23,7 +23,7 @@ namespace BattleSpiritsCrossover {
    v.Clear();
    var rect=graphic.rectTransform.rect;float h=rect.height,w=rect.width;
    if(h<=0||w<=0)return;
-   float skew=major?h*.213f:0;
+   float skew=major?h*(header?.42f:.68f):0;
    Vector2 At(float x,float y)=>new Vector2(rect.x+x+skew*(1-y/h),rect.yMax-y);
    void Fill(float x,float y,float x2,float y2,Color top,Color bottom){
     var uv=new Vector2(.5f,.5f);int n=v.currentVertCount;
@@ -43,14 +43,25 @@ namespace BattleSpiritsCrossover {
     return;
    }
    Color edge=major&&accent?gold:Color.Lerp(trim,gold,focus);
-   float cut=major?0:Mathf.Min(6,Mathf.Min(w,h)*.20f);
+   float cut=major?0:Mathf.Min(8,Mathf.Min(w,h)*.20f);
    if(major){
-    Fill(0,0,end,b,edge,edge);Fill(0,h-b,end,h,edge,edge);
-    Fill(0,b,b,h-b,edge,edge);Fill(end-b,b,end,h-b,edge,edge);
-    var top=accent?gold:inside;
-    var bottom=accent?Color.Lerp(gold,Color.white,.22f*pressure):inside;
-    Fill(b,b,end-b,h-b,top,bottom);
-    Fill(b,b,b+3.33f,h-b,accent?Color.white:green,accent?Color.white:green);
+    Color silver=new Color32(184,201,212,255);
+    Color glow=accent?gold:trim;
+    Color core=accent?new Color32(83,61,4,255):new Color32(16,18,21,255);
+    if(accent){
+     Fill(-9,-6,end+9,h+6,new Color(1,.83f,0,.19f),new Color(1,.83f,0,.19f));
+     Fill(-4,-3,end+4,h+3,new Color(1,.83f,0,.32f),new Color(1,.83f,0,.32f));
+    }
+    Fill(0,0,end,h,Color.white,silver);
+    Fill(0,1,end,h*.49f,silver,Color.white);
+    Fill(16,2,end-16,h-2,glow,glow);
+    Fill(24,5,end-24,h-5,core,Color.Lerp(core,Color.black,.38f));
+    if(accent){
+     Fill(24,5,end-24,16,gold,core);
+     Fill(24,h-16,end-24,h-5,core,gold);
+     Fill(6,3,13,h-3,green,green);
+    }
+    return;
    }else{
     // Two concentric octagons keep the glass transparent right up to the bevel.
     void Ring(float inset,Color tint){

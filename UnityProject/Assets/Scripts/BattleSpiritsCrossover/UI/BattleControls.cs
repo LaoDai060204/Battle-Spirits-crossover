@@ -6,7 +6,7 @@ namespace BattleSpiritsCrossover {
    int id=u.id;
    const float width=512;
    var panel=Node(root,"Inspection",U("Inspection/Node_Inspection",w:width));
-   Box(panel,U("Inspection/Box",w:width+8),Gold).raycastTarget=true;
+   Box(panel,U("Inspection/Box",w:width+8),new Color(.02f,.02f,.03f,.83f)).raycastTarget=true;
    if(flipped)Sleeve(panel,duel.bot.field.Contains(u)||duel.bot.trash.Contains(u)?RivalSkin:Look("skin"),U("Inspection/Sleeve",w:width));
    else Inspector(panel,id,256,372,512,734);
    Btn("ZOOM ART",U("Inspection/Btn_ZOOM_ART"),()=>{
@@ -43,9 +43,9 @@ namespace BattleSpiritsCrossover {
    bool stop=d.blocker!=null;
    var hue=d.active==d.me?Teal:Red;
    var p=Node(root,"Current effect",U("EffectPanel/Node_Current_effect"));
-   Box(p,U("EffectPanel/Box"),Silver);
-   Box(p,U("EffectPanel/Box__2"),new Color(.04f,.05f,.065f,.94f));
-   Img(p,plate,U("EffectPanel/Img_plate"),hue);
+   Box(p,U("EffectPanel/Box"),new Color(.83f,.95f,.94f));
+   Box(p,U("EffectPanel/Box__2"),new Color(.09f,.09f,.095f,.97f));
+   Img(p,plate,U("EffectPanel/Img_plate"),Teal);
    Txt(p,stop?"EFFECT   /   BLOCK":"EFFECT   /   ATTACK",U("EffectPanel/Txt_EFFECT_BLOCK"),Ink);
    Txt(p,u.card.title,U("EffectPanel/Txt_ucardtitle"),Gold);
    Txt(p,d.Power+" BP",U("EffectPanel/Txt_BP"));
@@ -61,9 +61,10 @@ namespace BattleSpiritsCrossover {
    candidate=CardRail.Index(candidate,list.Length);
    int at=System.Array.IndexOf(list,focus);
    if(at>=0)candidate=at;
-   Box(root,U("Reactions/Box"),Ink).raycastTarget=true;
+   Box(root,U("Reactions/Box"),new Color(.07f,.07f,.074f,.95f)).raycastTarget=true;
    Box(root,U("Reactions/Box__2"),Teal);
-   Txt(root,blocking?"CHOOSE A BLOCKER":"FLASH RESPONSE",U("Reactions/Txt_CHOOSE_A_BLOCKER"),Teal);
+   Tile(root,838,642,417,32,new Color(.01f,.28f,.24f),plate);
+   Txt(root,blocking?"CHOOSE A BLOCKER":"FLASH RESPONSE",U("Reactions/Txt_CHOOSE_A_BLOCKER"),White);
    int start=Mathf.Clamp(candidate-2,0,Mathf.Max(0,list.Length-5));
    int count=Mathf.Min(5,list.Length);
    for(int j=0;j<count;j++){
@@ -118,7 +119,8 @@ namespace BattleSpiritsCrossover {
   void Commands(bool control,bool blocking,bool prompt){
    var d=duel;var u=focus;
    Box(root,U("Commands/Box"),new Color(.026f,.03f,.036f,.99f)).raycastTarget=true;
-   Box(root,U("Commands/Box__2"),Silver);
+   Box(root,U("Commands/Box__2"),White);
+   Tile(root,800,898,1600,3,Teal);
    Btn("MENU",U("Commands/Btn_MENU"),Pause);
    if(u!=null){
     Btn("ZOOM",U("Commands/Btn_ZOOM"),()=>ReadPrint(u.id));
@@ -164,15 +166,22 @@ namespace BattleSpiritsCrossover {
   System.Collections.IEnumerator Blink(UnityEngine.UI.Text warning){
    while(warning&&warning.isActiveAndEnabled){warning.color=Color.Lerp(Red,White,.20f+.20f*Mathf.Sin(Time.unscaledTime*6));yield return null;}
   }
+  void CoreWindow(RectTransform p){
+   Tile(p,800,415,916,420,White);
+   Tile(p,800,415,908,412,new Color(.082f,.085f,.09f,.98f));
+   Tile(p,800,235,911,52,Teal);
+   Label(p,"CORE MANAGEMENT",800,235,706,48,Ink,25,true);
+  }
   void RemoveCore(Piece u){
    if(u.cores>1&&duel.me.soulHost==u){
     var panel=Panel();
+    CoreWindow(panel);
     MediaLabel(panel,"RETURN A CORE   /   "+u.card.title,800,302,1160,70,Gold);
     ActionKey(panel,"ORDINARY CORE",800,437,456,()=>{duel.Core(u,-1,true);Close();Refresh();});
     ActionKey(panel,"SOUL CORE",800,546,456,()=>{duel.Core(u,-1);Close();Refresh();},true);return;
    }
    if(u.cores!=u.card.Minimum){duel.Core(u,-1);Refresh();return;}
-   var p=Panel();var warn=Txt(p,"LAST CORE   /   Send "+u.card.title+" to Trash?",U("RemoveCore/Txt_Deplete"),Red);
+   var p=Panel();CoreWindow(p);var warn=Txt(p,"LAST CORE   /   Send "+u.card.title+" to Trash?",U("RemoveCore/Txt_Deplete"),Red);
    StartCoroutine(Blink(warn));
    Btn("CONFIRM",U("RemoveCore/Btn_CONFIRM"),()=>{if(duel.Core(u,-1))PlayCue(ClubCue.Core,.42f,.8f);ClearPick();},true,p);
   }

@@ -51,8 +51,8 @@ RectTransform:
   m_Father: {fileID: 1001}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 179, y: -403}
-  m_SizeDelta: {x: 338, y: 290}
+  m_AnchoredPosition: {x: 237, y: -404}
+  m_SizeDelta: {x: 454, y: 410}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!1 &1040
 GameObject:
@@ -75,8 +75,8 @@ RectTransform:
   m_Father: {fileID: 1001}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 169, y: -145}
-  m_SizeDelta: {x: 338, y: 290}
+  m_AnchoredPosition: {x: 227, y: -205}
+  m_SizeDelta: {x: 454, y: 410}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &1042
 CanvasRenderer:
@@ -113,8 +113,8 @@ RectTransform:
   m_Father: {fileID: 1001}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 169, y: -145}
-  m_SizeDelta: {x: 332, y: 284}
+  m_AnchoredPosition: {x: 227, y: -205}
+  m_SizeDelta: {x: 444, y: 400}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &1062
 CanvasRenderer:
@@ -151,8 +151,8 @@ RectTransform:
   m_Father: {fileID: 1001}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 169, y: -23.5}
-  m_SizeDelta: {x: 324, y: 35}
+  m_AnchoredPosition: {x: 227, y: -25}
+  m_SizeDelta: {x: 251, y: 32}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &1082
 CanvasRenderer:
@@ -189,8 +189,8 @@ RectTransform:
   m_Father: {fileID: 1001}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 169, y: -22.5}
-  m_SizeDelta: {x: 314, y: 35}
+  m_AnchoredPosition: {x: 227, y: -25}
+  m_SizeDelta: {x: 230, y: 32}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &1102
 CanvasRenderer:
@@ -236,8 +236,8 @@ RectTransform:
   m_Father: {fileID: 1001}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 169, y: -70}
-  m_SizeDelta: {x: 310, y: 48}
+  m_AnchoredPosition: {x: 227, y: -67}
+  m_SizeDelta: {x: 421, y: 50}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &1122
 CanvasRenderer:
@@ -253,11 +253,11 @@ MonoBehaviour:
   m_Maskable: 1
   m_FontData:
     m_Font: {fileID: 12800000, guid: 0000000000000000e000000000000000, type: 0}
-    m_FontSize: 21
+    m_FontSize: 24
     m_FontStyle: 0
     m_BestFit: 1
     m_MinSize: 10
-    m_MaxSize: 21
+    m_MaxSize: 24
     m_Alignment: 4
     m_RichText: 0
     m_LineSpacing: 1.28
@@ -283,8 +283,8 @@ RectTransform:
   m_Father: {fileID: 1001}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 169, y: -114}
-  m_SizeDelta: {x: 308, y: 38}
+  m_AnchoredPosition: {x: 227, y: -123}
+  m_SizeDelta: {x: 420, y: 48}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &1142
 CanvasRenderer:
@@ -330,8 +330,8 @@ RectTransform:
   m_Father: {fileID: 1001}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 169, y: -135.5}
-  m_SizeDelta: {x: 302, y: 1}
+  m_AnchoredPosition: {x: 227, y: -95}
+  m_SizeDelta: {x: 420, y: 2}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &1162
 CanvasRenderer:
@@ -368,8 +368,8 @@ RectTransform:
   m_Father: {fileID: 1001}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 169, y: -189.5}
-  m_SizeDelta: {x: 308, y: 103}
+  m_AnchoredPosition: {x: 227, y: -248}
+  m_SizeDelta: {x: 409, y: 183}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &1182
 CanvasRenderer:
@@ -385,12 +385,12 @@ MonoBehaviour:
   m_Maskable: 1
   m_FontData:
     m_Font: {fileID: 12800000, guid: 0000000000000000e000000000000000, type: 0}
-    m_FontSize: 21
+    m_FontSize: 23
     m_FontStyle: 0
     m_BestFit: 1
     m_MinSize: 10
-    m_MaxSize: 21
-    m_Alignment: 4
+    m_MaxSize: 23
+    m_Alignment: 0
     m_RichText: 0
     m_LineSpacing: 1.28
   m_Text: ""
@@ -415,8 +415,8 @@ RectTransform:
   m_Father: {fileID: 1001}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 169, y: -263}
-  m_SizeDelta: {x: 310, y: 38}
+  m_AnchoredPosition: {x: 227, y: -371}
+  m_SizeDelta: {x: 420, y: 44}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &1202
 CanvasRenderer:
@@ -432,11 +432,11 @@ MonoBehaviour:
   m_Maskable: 1
   m_FontData:
     m_Font: {fileID: 12800000, guid: 0000000000000000e000000000000000, type: 0}
-    m_FontSize: 19
+    m_FontSize: 21
     m_FontStyle: 0
     m_BestFit: 1
     m_MinSize: 10
-    m_MaxSize: 19
+    m_MaxSize: 21
     m_Alignment: 4
     m_RichText: 0
     m_LineSpacing: 1.28

@@ -33,7 +33,7 @@ namespace BattleSpiritsCrossover {
    }
    while(button&&button.gameObject.activeInHierarchy){
     // Snap the end position once to avoid fractional movement on idle frames.
-    var target=end+Vector2.left*(metal.accent?11.666667f:0);
+    var target=end+Vector2.right*(metal.accent?6f:0);
     if(button.anchoredPosition!=target)
      button.anchoredPosition=Vector2.MoveTowards(button.anchoredPosition,target,Time.unscaledDeltaTime*142);
     yield return null;

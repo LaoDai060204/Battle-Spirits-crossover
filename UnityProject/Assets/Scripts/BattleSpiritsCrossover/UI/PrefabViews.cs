@@ -38,6 +38,7 @@ namespace BattleSpiritsCrossover {
  internal readonly struct UiPart {
   readonly RectTransform source;
   readonly Vector2 offset,size;
+  public string PartName=>source.name;
   public float Width=>size.x;
   public float Height=>size.y;
   public UiPart(RectTransform template,float x,float y,float w,float h){
@@ -89,11 +90,15 @@ namespace BattleSpiritsCrossover {
   }
   RawImage Box(Transform p,UiPart slot,Color color)=>Img(p,Texture2D.whiteTexture,slot,color);
   Text Txt(Transform p,string s,UiPart slot,Color? c=null){
+   // The first heading anchors each utility panel before its content is bound.
+   if(slot.PartName=="Txt_MATCH_LOG"||slot.PartName=="Txt_CARD_EFFECTS"||slot.PartName=="Txt_EFFECT_GALLERY")
+    UtilityFrame(p,slot.PartName);
    var t=slot.Take(p).GetComponent<Text>();
-   t.font=font;t.text=s;t.color=c??White;
+   if(!t.font||t.font.name=="LegacyRuntime"||t.font.name=="Arial")t.font=font;
+   t.text=s;if(c.HasValue)t.color=c.Value;
    bool heading=t.name=="Txt_STORY_MODE"||t.name=="Txt_FREE_BATTLE_SELECT"||
     t.name=="Txt_VICTORY"||t.name=="Txt_HOW_TO_PLAY";
-   t.fontStyle=heading?FontStyle.BoldAndItalic:FontStyle.Normal;
+   if(heading)t.fontStyle=FontStyle.BoldAndItalic;
    t.lineSpacing=heading?1:1.28f;
    return t;
   }
@@ -102,15 +107,16 @@ namespace BattleSpiritsCrossover {
    var t=slot.Take(parent??root);t.name=label;
    var rim=t.GetComponent<RawImage>();rim.texture=Texture2D.whiteTexture;rim.color=White;
    var metal=t.GetComponent<MetalButton>();
-   metal.accent=accent;metal.trim=Border;
+   metal.accent=accent;
    rim.SetVerticesDirty();
    var title=t.Find("Caption").GetComponent<Text>();
    if(t.sizeDelta.x>=160){
     title.rectTransform.offsetMin=new Vector2(16,title.rectTransform.offsetMin.y);
     title.rectTransform.offsetMax=new Vector2(-16,title.rectTransform.offsetMax.y);
    }
-   title.font=font;title.text=label;title.fontStyle=FontStyle.Bold;
-   title.fontSize=title.resizeTextMaxSize=metal.major?20:17;
+   if(!title.font||title.font.name=="LegacyRuntime"||title.font.name=="Arial")title.font=font;
+   title.text=label;
+   title.resizeTextMaxSize=Mathf.Max(title.fontSize,metal.major?20:17);
    title.resizeTextForBestFit=true;title.resizeTextMinSize=10;
    title.lineSpacing=1;metal.caption=title;metal.Mark(accent);
    var pulse=Bind(t,rim,act);

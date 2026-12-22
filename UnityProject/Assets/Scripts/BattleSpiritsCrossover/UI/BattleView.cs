@@ -220,7 +220,20 @@ public sealed partial class Arena {
   }Open("Result");Speak(league||practiceRound?enemy:avatar,((league||practiceRound)?!won:won)?"win":"loss",!league&&!practiceRound);
  }
  void Result(){
-  Hero(avatar);Txt(root,won?"VICTORY":"DEFEAT",U("Result/Txt_VICTORY"),Gold);
+  Hero(avatar);
+  Color finish=won?Gold:Red;
+  Tile(root,1214,212,747,224,finish,glow);
+  Tile(root,1214,212,658,108,finish,plate);
+  Tile(root,1214,212,635,98,Footer,plate);
+  Tile(root,1214,212,603,91,won?new Color(.34f,.20f,.015f,.8f):Ink,plate);
+  Tile(root,1214,369,680,174,White,plate);
+  Tile(root,1214,369,664,168,Teal,plate);
+  Tile(root,1214,369,655,164,Ink,plate);
+  Tile(root,1214,519,673,124,Teal,plate);
+  Tile(root,1214,519,661,120,Footer,plate);
+  Label(root,"MATCH REWARDS",1214,484,500,42,White,25,true);
+  var title=Txt(root,won?"VICTORY":"DEFEAT",U("Result/Txt_VICTORY"),finish);
+  title.fontStyle=FontStyle.BoldAndItalic;
   Txt(root,"LOCAL PROGRESS   /   "+Get("xp")+" XP",U("Result/Txt_LOCAL_PROGRESS"));
   Box(root,U("Result/Box"),Ink);Box(root,U("Result/Box__2",w:6.25f*(Get("xp")%100)),Teal);
   RewardTally(Txt(root,won?(league&&enemy==5?"CHAMPION   +18 XP   +800 BC   +3000 GOLD":"+18 XP     +200 BC     +3000 GOLD"):"REGROUP    /    +50 GOLD",U("Result/Txt_CHAMPION_18_XP_800_BC"),Gold));

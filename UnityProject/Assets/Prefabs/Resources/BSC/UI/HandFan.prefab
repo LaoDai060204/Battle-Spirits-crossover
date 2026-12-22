@@ -52,7 +52,7 @@ RectTransform:
   m_Father: {fileID: 1001}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 435, y: -778}
+  m_AnchoredPosition: {x: 942, y: -779}
   m_SizeDelta: {x: 53, y: 43}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &1022
@@ -166,7 +166,7 @@ RectTransform:
   m_Father: {fileID: 1001}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 1083, y: -778}
+  m_AnchoredPosition: {x: 1565, y: -779}
   m_SizeDelta: {x: 53, y: 43}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &1102
@@ -276,7 +276,7 @@ RectTransform:
   m_Father: {fileID: 1001}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 340, y: -795}
+  m_AnchoredPosition: {x: 1531, y: -687}
   m_SizeDelta: {x: 125, y: 40}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &1182

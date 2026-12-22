@@ -129,21 +129,19 @@ namespace BattleSpiritsCrossover {
    var number=(RectTransform)r.Find("Count");number.gameObject.SetActive(count>=0);
    if(count<0&&r.Find("KeyBase") is Transform prior)prior.gameObject.SetActive(false);
    if(count>=0){
-    float size=Mathf.Clamp(w*.186f,13,26);
+    float size=Mathf.Clamp(w*.21f,14,29);
     float inset=Mathf.Max(3,w*.03f);
     number.anchorMin=number.anchorMax=number.pivot=new Vector2(1,0);
     number.sizeDelta=new Vector2(size*2.25f,size*1.35f);
     number.anchoredPosition=new Vector2(-inset,inset);
     var badge=Layer(r,"CountBadge");
     badge.gameObject.SetActive(true);
-    BindImage(badge,Texture2D.whiteTexture,count==0?new Color(0,0,0,.94f):new Color(0,0,0,.76f));
+    BindImage(badge,Texture2D.whiteTexture,count==0?new Color(0,0,0,.46f):new Color(0,0,0,.27f));
     badge.raycastTarget=false;
     var backing=badge.rectTransform;
     backing.anchorMin=backing.anchorMax=backing.pivot=new Vector2(1,0);
     backing.sizeDelta=number.sizeDelta+new Vector2(2,1);
     backing.anchoredPosition=number.anchoredPosition-new Vector2(1,.5f);
-    var badgeEdge=badge.GetComponent<Outline>()??badge.gameObject.AddComponent<Outline>();
-    badgeEdge.effectColor=Color.black;badgeEdge.effectDistance=new Vector2(.85f,-.85f);
     backing.SetAsLastSibling();
     Letter(r,"Count","×"+count.ToString("00"),size,count==0?Red:White,true,false,true);
     // TMP uses the shared outlined material. Only the uGUI fallback needs a mesh outline.

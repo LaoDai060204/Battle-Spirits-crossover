@@ -106,7 +106,13 @@ namespace BattleSpiritsCrossover {
    if(!tex||tex==Texture2D.whiteTexture){Inspect(id);return;}
    var panel=DetailPanel();
    var view=Node(panel,"Print viewport",U("CardReader/Node_Print_viewport"));
-   Box(view,U("CardReader/Box"),Ink).raycastTarget=true;
+   var surfaceBox=Box(view,U("CardReader/Box"),Ink);
+   surfaceBox.raycastTarget=true;
+   if(page=="Battle"){
+    PlaceUI(view,293,425,538,758);
+    PlaceUI(surfaceBox.rectTransform,269,379,538,758);
+    surfaceBox.color=new Color(.03f,.04f,.05f,.85f);
+   }
    var reader=view.gameObject.GetComponent<PrintReader>();
    reader.screen=stage.GetComponentInParent<Canvas>().rootCanvas;
    reader.source=tex;

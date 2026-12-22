@@ -185,6 +185,55 @@ namespace BattleSpiritsCrossover {
    }
    for(int k=0;k<9;k++)Slot(k);
   }
+  // Shared triangular embossing, sampled continuously across the full-width desk.
+  Texture2D deskLattice,deskStrip;
+  Texture2D DeskStrip(){
+   if(!deskStrip){
+    deskStrip=Paint(512,128,(x,y)=>new Color(1,1,1,Mathf.Clamp01(512*Mathf.Min(x-.105f*y,1-x-.105f*(1-y)))));
+    decodedPrints.Add(deskStrip);
+   }
+   return deskStrip;
+  }
+  void DeskBackdrop(){
+   if(!deskLattice){
+    deskLattice=Paint(800,450,(u,v)=>{
+     float a=u*16,b=v*18;
+     float seam=Mathf.Min(Mathf.Abs(b-Mathf.Round(b)),
+      Mathf.Min(Mathf.Abs(a+b*.5f-Mathf.Round(a+b*.5f)),Mathf.Abs(a-b*.5f-Mathf.Round(a-b*.5f))));
+     float shine=Mathf.Clamp01(1-seam*32);
+     float facet=Mathf.Repeat(a+b*.5f,1)<Mathf.Repeat(a-b*.5f,1)?.04f:0;
+     float lum=.85f+.12f*v+facet+.19f*shine;
+     return new Color(lum,lum,lum,1);
+    });
+    decodedPrints.Add(deskLattice);
+   }
+   Tile(root,800,450,1600,900,new Color32(207,232,232,255),deskLattice);
+   Tile(root,800,3,1600,5,Teal);
+   if(classic&&page=="Edit"){
+    Tile(root,800,61,1600,80,Footer);
+    Tile(root,800,243,1600,290,new Color32(9,153,137,255),deskLattice);
+    Tile(root,800,556,1600,315,new Color32(54,61,65,255),deskLattice);
+    Tile(root,800,750,1600,63,Ink);
+    Tile(root,800,841,1600,84,Footer);
+   }
+  }
+  void DeckListSurface(){
+   // Leave the shared player header and Back action exposed.
+   Tile(root,800,488,1600,824,new Color32(207,232,232,255));
+   Tile(root,552,488,1104,824,new Color32(50,54,62,255));
+   Tile(root,563,482,1052,726,White);
+   Tile(root,563,482,1048,722,new Color32(45,51,58,255));
+   Tile(root,563,180,1048,116,new Color32(10,167,139,255));
+   Label(root,"DECK LIST",169,136,218,26,White,17,true);
+   bool valid=db.Legal(decks[side]);
+   Tile(root,939,159,265,43,Footer,DeskStrip());
+   Label(root,valid?"READY":"INVALID",939,159,226,39,valid?Teal:Red,19,true);
+   Tile(root,373,271,640,48,Footer,DeskStrip());
+   Tile(root,922,221,287,41,Footer,DeskStrip());
+   Tile(root,563,761,1048,2,Teal);
+   Tile(root,800,881,1600,38,Footer);
+   Label(root,"LEFT CLICK    SELECT          /          RIGHT CLICK    BACK",1300,881,566,33,White,16,true);
+  }
   void Desk(){
    var d=decks[side];int total=d.Sum();
    if(pick<0||pick>=d.Length)pick=0;
@@ -201,7 +250,14 @@ namespace BattleSpiritsCrossover {
     }).ToArray();
    }
    int[] Pool()=>Matches(shade,mana,typeFilter,word,ownedOnly);
-   Tile(root,800,27,1600,54,Ink);
+   DeskBackdrop();
+   Tile(root,800,244,1600,328,new Color32(19,174,155,255),deskLattice);
+   Tile(root,800,628,1600,336,new Color32(52,60,64,255),deskLattice);
+   Tile(root,800,80,1600,2,White);
+   Tile(root,800,460,1600,2,White);
+   Tile(root,401,27,862,54,Teal,plate);
+   Tile(root,399,27,855,49,Footer,plate);
+   Tile(root,1376,27,432,46,Footer,DeskStrip());
    KeyButton(root,"<",36,27,53,38,Back);
    Heading(root,"DECK EDIT",191,27,235);
    Tile(root,191,52,236,3,Teal);
@@ -238,13 +294,13 @@ namespace BattleSpiritsCrossover {
     if(typeFilter!=0)Chip("Type",kinds[typeFilter],97,()=>typeFilter=0);
     if(word!=0)Chip("Keyword",new[]{"","FLASH","SOUL MAGIC","EX","CLUB+"}[word],130,()=>word=0);
     if(ownedOnly)Chip("Owned","OWNED",100,()=>ownedOnly=false);
-    if(x==0)Label(chips,"SORT    /    COST     ·     TYPE     ·     COLOR",305,17,560,29,Teal,14,true);
+    if(x==0){Tile(chips,305,17,530,30,Ink,plate);Label(chips,"SORT    /    COST     ·     TYPE     ·     COLOR",305,17,560,29,White,14,true);}
    }
    DrawChips();
    SearchBar(UpdatePool);
    KeyButton(root,"FILTER",1240,27,126,38,()=>Filters((a,b,c,e,f)=>Matches(a,b,c,e,f).Length,()=>{DrawChips();UpdatePool();}));
    KeyButton(root,"SAVE",1500,27,151,38,()=>{SaveDesk(d);if(page=="DeckEditor")StartCoroutine(DeckNotice("DECK SAVED",null));},db.Legal(d));
-   Glass(root,227,450,413,760);
+   Tile(root,227,753,438,149,Footer);
    DeckPrint(root,pick,d[pick]);
    KeyButton(root,"SIGNATURE PREVIEW",101,798,148,34,()=>{galleryMode=0;foilGallery=Get("foil"+pick)>0;GalleryCard(pick);});
    KeyButton(root,"DETAILS",215,798,77,34,()=>Inspect(pick));
@@ -275,18 +331,15 @@ namespace BattleSpiritsCrossover {
     band.gameObject.AddComponent<Pulse>().wheel=Move;
     var area=Tile(band,1018,cy,1123,shelf?328:336,Color.clear);
     area.raycastTarget=true;
-    Glass(band,1018,cy,1123,shelf?328:336);
-    // Keep the two zones distinct even when the deck contains the same prints as the pool.
-    Tile(band,1018,cy,1120,219,shelf?new Color32(12,125,119,100):new Color32(39,57,79,140));
-    Tile(band,1018,cy,1120,218,shelf?new Color(0,1,.85f,.29f):new Color(.25f,.64f,1,.17f),glow);
-    Tile(band,598,cy-136,236,37,Footer,plate);
-    Label(band,shelf?"CARD POOL":"ACTIVE DECK",598,cy-136,205,35,White,20,true);
+    Tile(band,598,cy-136,236,39,Footer,DeskStrip());
+    Label(band,shelf?"ALL CARDS":"DECK   "+total+" / 60",598,cy-136,205,35,White,20,true);
     if(!shelf){
      selectionLine=Label(band,"",1018,cy-136,596,34,White,16,true);
      selectionLine.name="Card readout";
      CaptionFor(pick);
     }
     Tile(band,598,cy-114,210,2,Teal);
+    Tile(band,1440,cy-136,220,35,Footer,DeskStrip());
     Label(band,source.Length==0?"EMPTY":(pos+1)+" - "+Math.Min(pos+count,source.Length)+"   /   "+source.Length,1440,cy-136,223,36,White,16);
     void Move(int delta){
      if(last==0||busy||modal||transitioning)return;
@@ -304,6 +357,7 @@ namespace BattleSpiritsCrossover {
     Arrow(-1,pos>0);Arrow(1,pos<last);
     for(int j=0;j<count&&pos+j<source.Length;j++){
      int id=source[pos+j],x=1018+(2*j-count+1)*step/2;
+     Tile(band,x+2,cy+4,w+2,h+2,new Color(0,0,0,.37f));
      var face=PlaceUI(Instantiate(cardTemplate,band,false),x,cy,w,h);
      face.name=(shelf?"Library ":"Deck ")+db.cards[id].code;
      DressTile(face,id,shelf?Owned(id):d[id],id==draftKey,shelf&&Owned(id)==0);
@@ -313,11 +367,6 @@ namespace BattleSpiritsCrossover {
       selectedEdge=edge;
       // Keep the controls outside the scaling face and inside this band's wheel target.
       QuantityButtons(band,id,x,cy+h/2+25);
-      for(int corner=0;corner<4;corner++){
-       bool left=(corner&1)==0,top=(corner&2)==0;
-       Tile(face,left?8:w-8,top?-2:h+2,18,3,Teal);
-       Tile(face,left?0:w,top?4:h-4,3,12,Teal);
-      }
      }
      void Change(int delta){
       if(busy||modal||transitioning)return;
@@ -363,7 +412,8 @@ namespace BattleSpiritsCrossover {
    Label(root,"LEFT   +1     /     RIGHT   -1",613,434,279,30,White,15,true);
    Label(root,"COST CURVE    /    HOVER",873,434,223,30,Teal,14,true);
    CostCurve(list,d);
-   Tile(root,800,880,1600,40,Footer);
+   Tile(root,800,878,1600,44,Footer);
+   Tile(root,800,856,1600,2,White);
    KeyButton(root,"TEST HAND",240,880,234,35,()=>TestHand(d));
    KeyButton(root,"BOT LAB",520,880,234,35,()=>{if(db.Legal(d))TrialRoom();else Notice("Save a legal deck first");});
    KeyButton(root,"UNDO",800,880,234,35,UndoEdit);

@@ -18,15 +18,14 @@ public sealed partial class Arena {
   bool animate=Get("backgroundQuality",1)!=0;
   if(page=="Main"&&animate)StartCoroutine(Wallpaper(root));
   if(page=="Main"){
-   Tile(root,335,338,750,627,new Color(.25f,1,.9f,.44f),glow);
-   var orbit=Tile(root,344,470,685,685,new Color(.54f,.30f,1,.55f),Gate());
-   if(animate)StartCoroutine(Spin(orbit.rectTransform));
+   Tile(root,440,544,910,875,new Color(0,.97f,1,.6f),glow);
   }
-  var a=Img(root,actors[id],U("Hero/Img_id4toyaactorsid"));
+  bool useHero=page=="Main"&&id==4&&toya;
+  var a=Img(root,useHero?toya:actors[id],U("Hero/Img_id4toyaactorsid"));
   if(page=="Main"){
    var slot=U("MainMenu/Lead");
    slot.Place(a.rectTransform,slot.Height);
-   a.uvRect=new Rect(.06f,.24f,.88f,.76f);
+   if(!useHero)a.uvRect=new Rect(.17f,.34f,.66f,.66f);
   }
   if(id!=4&&page!="Main") {
    if(page!="FreeBattle"){Img(root,plate,U("Hero/Img_plate__3"),Ink);
@@ -38,12 +37,9 @@ public sealed partial class Arena {
  IEnumerator Drift(RawImage g,int i){
   while(g!=null&&g.isActiveAndEnabled){
    float t=(Time.unscaledTime*(.14f+.01f*(i%7))+i*.347f)%1;
-   g.rectTransform.anchoredPosition=new Vector2(70+i*23+Mathf.Sin(t*6+i)*64,-860+t*710);
+   g.rectTransform.anchoredPosition=new Vector2(135+i*34+Mathf.Sin(t*6+i)*64,-860+t*710);
    g.transform.localScale=Vector3.one*Mathf.Sin(t*Mathf.PI);yield return null;
   }
- }
- IEnumerator Spin(RectTransform disc){
-  while(disc&&disc.gameObject.activeInHierarchy){disc.localRotation=Quaternion.Euler(0,0,Time.unscaledTime*2);yield return null;}
  }
  IEnumerator Entrance(RawImage pic){
   Vector2 target=pic.rectTransform.anchoredPosition;
@@ -81,33 +77,7 @@ public sealed partial class Arena {
    j<Mathf.Clamp(count,1,5)?Gold:new Color(.29f,.33f,.43f),starBadge);
  }
  void League(){
-  if(Get("stage")==5)ActionKey(root,"TAG FINAL",1450,722,210,TagMenu);
-  int round=Mathf.Clamp(Get("stage"),0,5);
-  Heading(root,"LOCAL LEAGUE   /   SEASON "+(1+Get("cups")),364,121,536);
-  Label(root,"WIN   +3,000 G   +200 BC   +1 PACK      /      FINAL   +600 BC   +SLEEVE",1073,121,821,44,White);
-  Label(root,round+" / 6 LEAGUE",207,163,211,30,Sky,15,true);
-  for(int i=0;i<6;i++)Tile(root,341+i*52,163,45,4,i<round?Teal:Border);
-  string[] styles={"AGGRO","MID GUARD","REMOVAL","SOUL RAMP","TEMPO","TACTICAL"};
-  for(int i=0;i<6;i++){
-   int k=i,cx=320+i%3*480,y=295+i/3*232;
-   var bot=Profile(i);
-   Glass(root,cx,y,454,200);
-   Tile(root,cx-224,y,5,200,tones[rivalDecks[i]]);
-   Tile(root,cx-150,y-4,132,206,White,actors[i]).uvRect=new Rect(.12f,.45f,.76f,.55f);
-   Label(root,names[i],cx-1,y-66,160,40,White,22,true);
-   var status=i==round?Gold:i<round?Teal:Border;
-   Tile(root,cx+145,y-66,128,30,status,plate);
-   Tile(root,cx+145,y-66,125,27,Footer,plate);
-   Label(root,i<round?"CLEARED":i==round?"UP NEXT":"ROUND "+(i+1),cx+145,y-66,143,37,i==round?Gold:i<round?Teal:White,15,true);
-   Tile(root,cx+33,y-22,192,30,Footer,plate);
-   Label(root,styles[i],cx+33,y-22,184,28,Sky,15,true);
-   SleeveIcon(root,cx+160,y-1,43,new[]{5,1,2,6,3,4}[i]);
-   Stars(cx+33,y+18,bot.stars,20);
-   if(i<round||Get("cups")>0)KeyButton(root,"REPLAY +G",cx+65,y+65,235,38,()=>{enemy=k;Launch(false,false,true);});
-  }
-  Btn(Title(side)+"  >",U("Ranked/Btn"),Swap);
-  Btn("PLAY ROUND "+(round+1),U("Ranked/Btn_PLAY_ROUND"),()=>{enemy=round;Launch(false,true);},true);
-  Txt(root,"TROPHIES  "+Get("cups")+"     /     WINS  "+Get("wins")+"     /     LOSSES  "+Get("losses"),U("Ranked/Txt_TROPHIES"),Teal);
+  LeaguePresentation();
  }
  void Guide(){
   var p=Panel();
@@ -129,56 +99,37 @@ public sealed partial class Arena {
  void Home(){
   Hero(avatar);
   Header();
-  const int center=1175;
-  Tile(root,center,151,690,184,new Color(Sky.r,Sky.g,Sky.b,.17f),glow);
-  Label(root,"BATTLE  SPIRITS",center,102,324,46,Sky,30,true);
-  for(int direction=-1;direction<=1;direction+=2){
-   int wing=center+direction*218;
-   Tile(root,wing,102,130,2,Teal);
-   Tile(root,wing-direction*18,108,90,1,Border);
-   Tile(root,center+direction*147,102,9,9,Sky).rectTransform.localRotation=Quaternion.Euler(0,0,45);
-   Tile(root,center+direction*145,225,256,1,Border);
-   Tile(root,center+direction*71,225,107,2,Teal);
-   Tile(root,center+direction*13,225,3,21,Sky).rectTransform.localRotation=Quaternion.Euler(0,0,-36*direction);
+  // Map the 1672 x 941 menu silhouette into the virtual 1600 x 900 canvas.
+  void Entry(int row,string title,UiPart slot,System.Action act,Color stripe){
+   var t=Btn(title,slot,act,row==0);
+   PlaceUI(t,1204-2*row,226+106*row,558,92);
+   var metal=t.GetComponent<MetalButton>();
+   metal.trim=stripe;
+   metal.caption.fontStyle=FontStyle.BoldAndItalic;
+   metal.caption.fontSize=metal.caption.resizeTextMaxSize=46;
+   metal.caption.rectTransform.offsetMin=new Vector2(49,5);
+   metal.caption.rectTransform.offsetMax=new Vector2(-49,-5);
+   StartCoroutine(Slide(t,row*.05f));
   }
-  var logo=Label(root,"CROSSOVER",center,168,630,102,White,88,true);
-  logo.fontStyle=FontStyle.BoldAndItalic;logo.lineSpacing=1;
-  logo.gameObject.AddComponent<SilverHeading>();
-  var relief=logo.gameObject.AddComponent<Shadow>();
-  relief.effectDistance=new Vector2(0,-3);relief.effectColor=Border;
-  Tile(root,center,225,12,12,Teal).rectTransform.localRotation=Quaternion.Euler(0,0,45);
-  Tile(root,center,225,6,6,White).rectTransform.localRotation=Quaternion.Euler(0,0,45);
-  StartCoroutine(Slide(Btn("STORY MODE",U("MainMenu/Btn_STORY_MODE"),()=>Open("Story"),true),0*.05f));
-  StartCoroutine(Slide(Btn("FREE BATTLE",U("MainMenu/Btn_FREE_BATTLE"),()=>Open("FreeBattle"),false),1*.05f));
-  StartCoroutine(Slide(Btn("LOCAL LEAGUE",U("MainMenu/Btn_LOCAL_LEAGUE"),()=>Open("Ranked"),false),2*.05f));
-  StartCoroutine(Slide(Btn("DECK BUILDER",U("MainMenu/Btn_DECK_BUILDER"),()=>Open("DeckEditor"),false),3*.05f));
-  StartCoroutine(Slide(Btn("CARD SHOP",U("MainMenu/Btn_CARD_SHOP"),()=>Open("Shop"),false),4*.05f));
-  StartCoroutine(Slide(Btn("CUSTOMIZATION",U("MainMenu/Btn_CUSTOMIZATION"),()=>Open("Customization"),false),5*.05f));
-  Tile(root,800,882,1600,37,new Color(0,0,0,.82f));
+  Entry(0,"STORY MODE",U("MainMenu/Btn_STORY_MODE"),()=>Open("Story"),Teal);
+  Entry(1,"FREE BATTLE",U("MainMenu/Btn_FREE_BATTLE"),()=>Open("FreeBattle"),Teal);
+  Entry(2,"LOCAL LEAGUE",U("MainMenu/Btn_LOCAL_LEAGUE"),()=>Open("Ranked"),Gold);
+  Entry(3,"DECK BUILDER",U("MainMenu/Btn_DECK_BUILDER"),()=>Open("DeckEditor"),Teal);
+  Entry(4,"CARD SHOP",U("MainMenu/Btn_CARD_SHOP"),()=>Open("Shop"),new Color32(214,236,66,255));
+  Entry(5,"CUSTOMIZATION",U("MainMenu/Btn_CUSTOMIZATION"),()=>Open("Customization"),new Color32(255,122,9,255));
+  Tile(root,800,863,1600,74,new Color(0,0,0,.67f));
+  Tile(root,800,826,1600,3,White);
+  Tile(root,800,898,1600,2,Teal);
+  Label(root,"BATTLE SPIRITS   /   CROSSOVER",203,845,380,30,Teal,16,true);
   KeyButton(root,"HOW TO PLAY",113,882,188,31,()=>LessonMenu(true));
   MusicButton();
   KeyButton(root,"REPLAYS",626,882,150,31,()=>ReplayLibrary());
   KeyButton(root,Get("voice",1)==1?"VOICE ON":"VOICE OFF",798,882,164,31,()=>{Set("voice",1-Get("voice",1));Refresh();});
   KeyButton(root,PresentationLabel,1046,882,304,31,()=>{CyclePresentation();Refresh();});
-  MouseLegend(1290,true);MouseLegend(1450,false);
+  MouseLegend(1228,true);MouseLegend(1410,false);
  }
  void Opponents(){
-  Hero(enemy);
-  Txt(root,"FREE BATTLE    /    SELECT OPPONENT",U("FreeBattle/Txt_FREE_BATTLE_SELECT"),Teal);
-  for(int i=0;i<6;i++){
-   int k=i;float x=663+295*(i%3),y=204+244*(i/3);
-   var t=Btn("",U("FreeBattle/Btn",x:x,y:y),()=>{enemy=k;Refresh();},i==enemy);
-   Portrait(t,i,U("FreeBattle/Portrait"));Txt(t,names[i],U("FreeBattle/Txt_namesi"),i==enemy?Gold:White);
-  }
-  Img(root,plate,U("FreeBattle/Img_plate"),Ink);
-  Tile(root,327,703,500,44,Ink);
-  MediaLabel(root,Profile(enemy).name.ToUpperInvariant(),222,703,245,39,Gold);
-  Stars(431,703,Profile(enemy).stars,26);
-  Txt(root,names[enemy]+"    /    "+Title(Rival),U("FreeBattle/Txt"),Gold);
-  Btn(Title(side)+"  >",U("FreeBattle/Btn__2"),Swap);
-  Btn("START BATTLE",U("FreeBattle/Btn_START_BATTLE"),()=>Launch(false),true);
-  Btn(Get("clubPlus")==1?"RULES   /   CLUB+":"RULES   /   STANDARD",U("FreeBattle/Btn_clubPlus"),()=>{Set("clubPlus",1-Get("clubPlus"));Refresh();},Get("clubPlus")==1);
-  Btn(Get("expert",1)==1?"CPU   /   TACTICAL":"CPU   /   STANDARD",U("FreeBattle/Btn_expert"),()=>{Set("expert",1-Get("expert",1));Refresh();});
+  OpponentPresentation();
  }
  void Dialogue(int index){
   Close();
@@ -189,7 +140,7 @@ public sealed partial class Arena {
    new[]{"The Cross Grand Prix started at one table in this shop.","I always wondered whose name would go on it next.","Only one way to find out. Show me your strongest deck."}
   };
   var p=Panel();int who=index==1?(avatar==chapter?4:avatar):chapter;
-  StoryBackdrop(p);
+  StoryBackdrop(p,who);
   var speakerImage=Img(p,actors[who],U("Dialogue/Img_actorswho"));
   StartCoroutine(PreviewIn(speakerImage.rectTransform));
   Glass(p,800,801,1558,158);
@@ -202,18 +153,7 @@ public sealed partial class Arena {
   KeyButton(p,index==2?"DUEL":"NEXT",1420,819,222,51,()=>Dialogue(index+1),true);
  }
  void Story(){
-  Hero(chapter);string[] titles={"Shop Battle","Club Qualifier","Cross Grand Prix"};
-  string[] lines={"The club is almost empty. Hime deals your first hand and waits for your move.","Rei commands the tide. Keep a fighter ready to block her counterattack.","Shion has reached the final. Break through his defenses to claim the Grand Prix title."};
-  Txt(root,"STORY MODE",U("Story/Txt_STORY_MODE"),Gold);
-  for(int i=0;i<3;i++){int k=i;
-   if(Get("chapter")>=i)Btn("0"+(i+1)+"   /   "+titles[i],U("Story/Btn_0",y:i*106),()=>{chapter=k;Refresh();},chapter==i);
-   else Txt(root,"0"+(i+1)+"   /   CLEAR CHAPTER "+i,U("Story/Txt_0",y:i*106),Color.gray);
-  }
-  Txt(root,lines[chapter],U("Story/Txt_lineschapter"));
-  MediaLabel(root,"+3,000 G    +200 BC    /    "+(chapter<Get("chapter")?"CLEARED":db.cards[keys[chapter]].title+(chapter==0?"  + PLAYMAT":chapter==1?"  + SLEEVE":"")),1102,680,790,44,Gold);
-  ActionKey(root,"BATTLE SUKI QUIZ",311,845,408,QuizList);
-  ActionKey(root,"PRACTICE",685,845,282,()=>LessonMenu(true));
-  Btn("START CHAPTER",U("Story/Btn_START_CHAPTER"),()=>Dialogue(0),true);
+  StoryPresentation();
  }
  Color Mat(int n)=>new[]{new Color(.075f,.087f,.11f),new Color(.017f,.22f,.21f),new Color(.22f,.04f,.11f),new Color(.07f,.09f,.28f)}[n%4];
  RectTransform Panel(){

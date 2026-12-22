@@ -59,8 +59,8 @@ RectTransform:
   m_Father: {fileID: 1001}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 781.5, y: -176.5}
-  m_SizeDelta: {x: 303, y: 61}
+  m_AnchoredPosition: {x: 535, y: -140}
+  m_SizeDelta: {x: 369, y: 54}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &1022
 CanvasRenderer:

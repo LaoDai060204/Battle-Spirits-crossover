@@ -58,9 +58,9 @@ namespace BattleSpiritsCrossover {
    int c=Mathf.FloorToInt(pos+.5f);
    for(int i=0;i<7;i++){
     var t=slots[i];float delta=c+i-3-pos;
-    t.anchoredPosition=new Vector2(525+delta*Step,-121-2.4f*delta*delta);
-    t.localScale=Vector3.one*(1.04f-.098f*Mathf.Min(3,Mathf.Abs(delta)));
-    t.localRotation=Quaternion.Euler(0,-delta*9,-delta*1.85f);
+    t.anchoredPosition=new Vector2(525+delta*Step,-121);
+    t.localScale=Vector3.one*(1.02f-.022f*Mathf.Min(3,Mathf.Abs(delta)));
+    t.localRotation=Quaternion.identity;
     if(c!=center)paint(i,ids[Index(c+i-3,ids.Length)]);
    }
    if(center!=c){center=c;selected(ids[Index(c,ids.Length)]);}
