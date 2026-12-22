@@ -18,10 +18,30 @@ namespace BattleSpiritsCrossover {
   Texture2D glassSky;
   void Glass(Transform parent,int x,int y,int width,int height){
    Tile(parent,x,y,width,height,Ink);
+   GlassRim(parent,x,y,width,height);
+  }
+  void GlassRim(Transform parent,int x,int y,int width,int height){
    int l=x-width/2,t=y-height/2;
    Tile(parent,x,t,width,1,Border);Tile(parent,x,t+1,width,1,new Color(1,1,1,.06f));
    Tile(parent,x,t+height,width,1,Border);
    Tile(parent,l,y,1,height,Border);Tile(parent,l+width,y,1,height,Border);
+  }
+  const int GlassTabHeight=42;
+  void GlassBack(Transform p,System.Action action){
+   Btn("BACK",U("Modal/Btn_BACK"),action,false,p);
+  }
+  void GlassTab(Transform p,int x,int y,int width){
+   Glass(p,x,y,width,GlassTabHeight);
+   Tile(p,x,y+GlassTabHeight/2,width,2,Teal);
+  }
+  void PauseGlass(Transform p){
+   Glass(p,800,387,1360,732);
+   GlassTab(p,800,64,506);
+   Tile(p,800,830,1600,140,Footer);
+   Tile(p,800,760,1600,1,Border);
+   Tile(p,800,898,1600,2,Teal);
+   var back=p.Find("BACK");
+   if(back)back.SetAsLastSibling();
   }
   Text Label(Transform parent,string value,int x,int y,int w,int h,Color color,int size=17,bool bold=false){
    var label=MediaLabel(parent,value,x,y,w,h,color);
@@ -40,7 +60,8 @@ namespace BattleSpiritsCrossover {
   }
   RectTransform KeyButton(Transform p,string text,int x,int y,int width,int height,System.Action action,bool active=false){
    var button=PlaceUI(Btn(text,U("MainMenu/Btn_HOW_TO_PLAY"),action,active,p),x,y,width,height);
-   var label=button.Find("Caption").GetComponent<Text>();
+   var caption=button.Find("Caption");
+   if(!caption||!caption.TryGetComponent<Text>(out var label))return button;
    label.rectTransform.offsetMin=new Vector2(width>120?8:2,1);
    label.rectTransform.offsetMax=-label.rectTransform.offsetMin;
    label.resizeTextMaxSize=height>40?19:16;
@@ -73,7 +94,7 @@ namespace BattleSpiritsCrossover {
    Tile(root,right-185,27,1,26,Border);
    Emblem(right-150,27,"G","Gold",White);
    Label(root,Count(gold)+" G",right-68,27,136,36,White,17,true);
-   if(page!="Main"&&page!="Result")KeyButton(root,"BACK",1500,27,150,36,Back);
+   if(page!="Main"&&page!="Result"&&page!="Customization")KeyButton(root,"BACK",1500,27,150,36,Back);
   }
  }
 }

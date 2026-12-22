@@ -36,6 +36,7 @@ GameObject:
   - component: {fileID: 1021}
   - component: {fileID: 1022}
   - component: {fileID: 1023}
+  - component: {fileID: 86000}
   m_Layer: 5
   m_Name: Txt_VICTORY
   m_TagString: Untagged
@@ -83,6 +84,7 @@ GameObject:
   - component: {fileID: 1041}
   - component: {fileID: 1042}
   - component: {fileID: 1043}
+  - component: {fileID: 86001}
   m_Layer: 5
   m_Name: Txt_LOCAL_PROGRESS
   m_TagString: Untagged
@@ -206,6 +208,7 @@ GameObject:
   - component: {fileID: 1101}
   - component: {fileID: 1102}
   - component: {fileID: 1103}
+  - component: {fileID: 86002}
   m_Layer: 5
   m_Name: Txt_CHAMPION_18_XP_800_BC
   m_TagString: Untagged
@@ -474,3 +477,27 @@ MonoBehaviour:
     m_RichText: 0
     m_LineSpacing: 1
   m_Text: "NEXT"
+--- !u!114 &86000
+MonoBehaviour:
+  m_GameObject: {fileID: 1020}
+  m_Enabled: 1
+  m_Script: {fileID: 11500000, guid: e19747de3f5aca642ab2be37e372fb86, type: 3}
+  m_EffectColor: {r: 0.01, g: 0.02, b: 0.05, a: 0.96}
+  m_EffectDistance: {x: 2, y: -2}
+  m_UseGraphicAlpha: 1
+--- !u!114 &86001
+MonoBehaviour:
+  m_GameObject: {fileID: 1040}
+  m_Enabled: 1
+  m_Script: {fileID: 11500000, guid: e19747de3f5aca642ab2be37e372fb86, type: 3}
+  m_EffectColor: {r: 0.01, g: 0.02, b: 0.05, a: 0.96}
+  m_EffectDistance: {x: 1.5, y: -1.5}
+  m_UseGraphicAlpha: 1
+--- !u!114 &86002
+MonoBehaviour:
+  m_GameObject: {fileID: 1100}
+  m_Enabled: 1
+  m_Script: {fileID: 11500000, guid: e19747de3f5aca642ab2be37e372fb86, type: 3}
+  m_EffectColor: {r: 0.01, g: 0.02, b: 0.05, a: 0.96}
+  m_EffectDistance: {x: 1.5, y: -1.5}
+  m_UseGraphicAlpha: 1

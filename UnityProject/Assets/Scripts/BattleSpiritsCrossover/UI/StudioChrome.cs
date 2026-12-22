@@ -51,10 +51,10 @@ namespace BattleSpiritsCrossover {
    }
   }
   void MouseLegend(int x,bool left){
-   Tile(root,x,862,18,24,Border);Tile(root,x,862,16,22,Footer);
+   Tile(root,x,862,18,24,White);Tile(root,x,862,16,22,Footer);
    Tile(root,x,861,16,1,Border);Tile(root,x,856,1,11,Border);
-   Tile(root,x+(left?-4:4),856,7,10,Sky);
-   Label(root,left?"Left Click   Select":"Right Click   Back",x+93,862,155,38,White,17);
+   Tile(root,x+(left?-4:4),856,7,10,Teal);
+   Label(root,left?"Left Click   Select":"Right Click   Back",x+93,862,155,38,White,17,true);
   }
  }
 }

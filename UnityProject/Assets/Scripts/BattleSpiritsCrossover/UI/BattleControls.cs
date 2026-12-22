@@ -75,8 +75,10 @@ namespace BattleSpiritsCrossover {
    candidate=CardRail.Index(candidate,list.Length);
    int at=System.Array.IndexOf(list,focus);
    if(at>=0)candidate=at;
-   Box(root,U("Reactions/Box"),new Color(.07f,.07f,.074f,.95f)).raycastTarget=true;
+   Box(root,U("Reactions/Box",h:-5),new Color(.07f,.07f,.074f,.95f)).raycastTarget=true;
    Box(root,U("Reactions/Box__2"),Teal);
+   // The response tray covers the lower field edge while the player has priority.
+   PriorityRim(622,true);
    Tile(root,686,639,284,31,new Color(.015f,.51f,.45f),plate);
    Tile(root,671,639,266,31,Teal,plate);
    Tile(root,1030,640,426,30,new Color(.01f,.28f,.24f),plate);
@@ -91,19 +93,19 @@ namespace BattleSpiritsCrossover {
     bool selected=candidate==k;
     int drop=selected?0:9;
     // Keep the bottom trim above the command rail, including unselected cards.
-    Box(root,U("Reactions/Box__3",x:x-5,y:drop,h:-drop),selected?Gold:Border);
+    Box(root,U("Reactions/Box__3",x:x-5,y:drop,h:-drop-6),selected?Gold:Border);
     Face(root,u.id,U("Reactions/Face",x:x,y:drop),false,()=>{candidate=k;Choose(u);});
     Tile(root,(int)x+52,671+drop,105,21,selected?Gold:Teal,plate);
     Label(root,duel.me.field.Contains(u)?"FIELD":"HAND",(int)x+52,671+drop,86,21,Ink,15,true);
     if(selected){
      int center=(int)x+52;
-     var zoom=Tile(root,center,763,99,29,new Color(.01f,.025f,.05f,.89f),plate);
+     var zoom=Tile(root,center,763,103,34,new Color(.01f,.025f,.05f,.96f),plate);
      zoom.name="Reaction Zoom";zoom.raycastTarget=true;
      var button=zoom.gameObject.AddComponent<UnityEngine.UI.Button>();
      button.targetGraphic=zoom;
      button.onClick.AddListener(()=>ReadPrint(u.id));
-     Label(root,"+  Zoom",center,763,93,27,White,16,true).raycastTarget=false;
-     Tile(root,center,778,76,2,Gold);
+     Label(root,"+  Zoom",center,763,95,30,White,18,true).raycastTarget=false;
+     Tile(root,center,780,76,2,Gold);
     }
     Img(root,plate,U("Reactions/Img_plate",x:x),Ink);
     Txt(root,blocking?duel.me.BP(u)+" BP":duel.CanNest(u)?"REFRESH":"COST "+duel.me.Quote(u,true).fee,U("Reactions/Txt_BP",x:x),selected?Gold:White);

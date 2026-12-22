@@ -86,27 +86,79 @@ namespace BattleSpiritsCrossover {
    Label(root,"LEFT CLICK   SELECT          /          RIGHT CLICK   BACK",1242,860,648,46,White,18,true);
    Btn("START CHAPTER",U("Story/Btn_START_CHAPTER"),()=>Dialogue(0),true);
   }
+  static readonly string[] RivalStyles={"AGGRO","MID GUARD","REMOVAL","SOUL RAMP","TEMPO","TACTICAL"};
+  readonly Texture2D[] rivalSeals=new Texture2D[6];
+  Color RivalColor(int id){
+   switch(id){
+    case 0:return Gold;
+    case 1:return Sky;
+    case 2:return Red;
+    case 3:return new Color(.76f,.45f,1);
+    case 4:return Silver;
+    default:return new Color(.36f,.94f,.52f);
+   }
+  }
+  // Signed silhouettes in portrait order. Keep the negative space visible at 36 logical pixels.
+  static float RivalGlyph(int id,float x,float y){
+   float Circle(float cx,float cy,float r)=>Mathf.Sqrt((x-cx)*(x-cx)+(y-cy)*(y-cy))-r;
+   float ax=Mathf.Abs(x);
+   switch(id){
+    case 0: // Five-point star, folded into a single sector.
+     float angle=Mathf.Repeat(Mathf.Atan2(x,y)+Mathf.PI/5,2*Mathf.PI/5)-Mathf.PI/5;
+     return (Mathf.Cos(angle)+2.3f*Mathf.Abs(Mathf.Sin(angle)))*Mathf.Sqrt(x*x+y*y)-.65f;
+    case 1: // Drop with a breaking wave.
+     float drop=y<-.15f?Circle(0,-.15f,.43f):ax-.43f+.54f*(y+.15f);
+     return Mathf.Max(drop,.057f-Mathf.Abs(y+.15f-.08f*Mathf.Sin(8*x)));
+    case 2: // Split flame and inner spark.
+     float flame=Mathf.Min(Circle(0,-.16f,.42f),Mathf.Abs(x-.11f*Mathf.Sin(y*7))+.46f*y-.30f);
+     flame=Mathf.Min(flame,Mathf.Abs(ax-.36f)+.28f*y-.105f);
+     return Mathf.Max(flame,Mathf.Max(-.57f-y,-Circle(0,-.26f,.16f)));
+    case 3:
+     return Mathf.Min(Mathf.Max(Circle(0,0,.56f),-Circle(.20f,.14f,.47f)),ax+Mathf.Abs(y-.11f)-.19f);
+    case 4:
+     float shield=Mathf.Max(ax-.45f,Mathf.Max(y+.33f*ax-.56f,.85f*ax-y-.58f));
+     return Mathf.Abs(shield+.075f)-.075f;
+    default:
+     float u=.707f*(x+y),v=.707f*(x-y);
+     return Mathf.Max(Mathf.Abs(v)+.74f*u*u-.33f,Mathf.Min(.048f-Mathf.Abs(v),.30f-u));
+   }
+  }
+  void RivalSeal(Transform parent,int id,int x,int y,int size){
+   if(!rivalSeals[id]){
+    Color tint=RivalColor(id);
+    rivalSeals[id]=Paint(160,160,(u,v)=>{
+     float a=2*u-1,b=2*v-1;
+     float edge=Mathf.Max(Mathf.Abs(b),.8660254f*Mathf.Abs(a)+.5f*Mathf.Abs(b));
+     Color foil=Color.Lerp(tint,Color.white,.34f*Mathf.Abs(b));
+     Color fill=Color.Lerp(new Color(.035f,.055f,.09f),foil,Mathf.Clamp01(.5f-64*RivalGlyph(id,a,b)));
+     fill=Color.Lerp(fill,foil,Mathf.Clamp01((edge-.72f)*64));
+     fill.a=Mathf.Clamp01((.84f-edge)*64);
+     return fill;
+    });
+    decodedPrints.Add(rivalSeals[id]);
+   }
+   Tile(parent,x,y,size,size,White,rivalSeals[id]);
+  }
   void OpponentPresentation(){
    Hero(enemy);
    SeasonBand(root,1106,115,535,83,Teal);
    Txt(root,"FREE BATTLE",U("FreeBattle/Txt_FREE_BATTLE_SELECT"),White);
    Heading(root,"SELECT OPPONENT",1098,180,900);
-   Color[] hues={Gold,Sky,Red,new Color(.73f,.42f,1),Silver,new Color(.25f,.87f,.43f)};
    for(int i=0;i<6;i++){
     int k=i,x=670+292*(i%3)-i/3*28,y=219+240*(i/3);
     var t=Btn("",U("FreeBattle/Btn",x:x,y:y),()=>{enemy=k;Refresh();},i==enemy);
-    var frame=t.GetComponent<MetalButton>();
-    frame.rival=true;frame.rivalTint=i==4?new Color(.71f,.74f,.8f):hues[i];
+    var frame=EnsureUI<MetalButton>(t);
+    frame.rival=true;frame.rivalTint=i==4?new Color(.71f,.74f,.8f):RivalColor(i);
     var portrait=Tile(t,140,75,240,142,White,actors[i]);
     portrait.uvRect=new Rect(.17f,.59f,.66f,.41f);
     portrait.gameObject.AddComponent<RivalPortraitCut>();
     var nameLabel=Txt(t,names[i],U("FreeBattle/Txt_namesi"),i==enemy?Gold:White);
+    Tile(t,174,163,99,23,new Color(.11f,.15f,.22f));
+    Label(t,RivalStyles[i],174,163,97,22,RivalColor(i),14,true);
     nameLabel.fontStyle=FontStyle.BoldAndItalic;
     EnsureStar();
     for(int j=0;j<5;j++)Tile(t,38+25*j,199,21,21,j<Profile(i).stars?Gold:Border,starBadge);
-    Tile(t,193,194,27,27,frame.rivalTint).rectTransform.localRotation=Quaternion.Euler(0,0,45);
-    Tile(t,193,194,20,20,Ink).rectTransform.localRotation=Quaternion.Euler(0,0,45);
-    Tile(t,193,194,12,12,frame.rivalTint).rectTransform.localRotation=Quaternion.Euler(0,0,45);
+    RivalSeal(t,i,190,199,42);
    }
    SeasonBand(root,318,744,604,151,Teal);
    Label(root,names[enemy],245,699,318,47,White,32,true);
@@ -119,17 +171,20 @@ namespace BattleSpiritsCrossover {
    Btn(Get("expert",1)==1?"CPU   /   TACTICAL":"CPU   /   STANDARD",U("FreeBattle/Btn_expert"),()=>{Set("expert",1-Get("expert",1));Refresh();});
   }
   void VersusStamp(Transform parent,int y,int height){
+   // Reserve x=720..880 for the seam, including the letter outlines.
+   const int lane=80;
+   float angle=Mathf.Min(8f,Mathf.Atan2(lane-22f,height*.5f)*Mathf.Rad2Deg);
    void Slash(int x,int cy,int w,int h,Color tint){
-    Tile(parent,x,cy,w,h,tint).rectTransform.localRotation=Quaternion.Euler(0,0,-8);
+    Tile(parent,x,cy,w,h,tint).rectTransform.localRotation=Quaternion.Euler(0,0,-angle);
    }
    Slash(800,y,44,height,White);
    Slash(800,y,39,height,Color.black);
-   int d=height/4;
-   Slash(800+Mathf.RoundToInt(d*.14f),y-d,18,height/2,Teal);
-   Slash(800-Mathf.RoundToInt(d*.14f),y+d,18,height/2,Red);
+   int d=height/4,offset=Mathf.RoundToInt(d*Mathf.Tan(angle*Mathf.Deg2Rad));
+   Slash(800+offset,y-d,18,height/2,Teal);
+   Slash(800-offset,y+d,18,height/2,Red);
    for(int i=0;i<2;i++){
-    var letter=Label(parent,i==0?"V":"S",i==0?777:823,y+(i==0?-36:36),117,131,i==0?Teal:Red,98,true);
-    var edge=letter.gameObject.AddComponent<Outline>();
+    var letter=Label(parent,i==0?"V":"S",i==0?777:823,y+(i==0?-36:36),102,131,i==0?Teal:Red,98,true);
+    var edge=EnsureUI<Outline>(letter);
     edge.effectColor=Color.black;edge.effectDistance=new Vector2(4,-4);
    }
   }
@@ -137,7 +192,6 @@ namespace BattleSpiritsCrossover {
    int round=Mathf.Clamp(Get("stage"),0,5);
    Heading(root,"LOCAL LEAGUE   /   SEASON "+(1+Get("cups")),376,113,641);
    Label(root,"WIN   +3,000 G   +200 BC   +1 PACK      /      FINAL   +600 BC   +SLEEVE",1116,112,798,44,White);
-   string[] styles={"AGGRO","MID GUARD","REMOVAL","SOUL RAMP","TEMPO","TACTICAL"};
    for(int i=0;i<2;i++){
     int x=i==0?415:1185,id=i==0?avatar:round;
     Color tint=i==0?Teal:Red;
@@ -147,20 +201,25 @@ namespace BattleSpiritsCrossover {
     Tile(root,px,322,303,328,White,actors[id]).uvRect=new Rect(.1f,.46f,.8f,.54f);
     Label(root,names[id],tx,226,240,48,White,30,true);
     Tile(root,tx,317,221,52,tint,plate);
-    Label(root,i==0?"D"+Mathf.Max(1,5-Get("xp")/100):styles[id],tx,317,197,50,Ink,24,true);
+    Label(root,i==0?"D"+Mathf.Max(1,5-Get("xp")/100):RivalStyles[id],tx,317,197,50,Ink,24,true);
     if(i==0)Label(root,round+" / 6 LEAGUE",tx,399,219,48,White,21,true);
     else Stars(tx,399,Profile(id).stars,23);
    }
    VersusStamp(root,332,350);
    for(int i=0;i<6;i++){
     int k=i,x=173+i*251;
-    Glass(root,x,589,239,126);
+    Glass(root,x,598,239,144);
     Tile(root,x,529,238,5,i==round?Gold:i<round?Teal:Border);
-    SleeveIcon(root,x-88,588,41,new[]{5,1,2,6,3,4}[i]);
-    Label(root,names[i],x+24,551,178,30,White,18,true);
-    Label(root,styles[i],x+24,580,178,27,Sky,16);
-    if(i<round||Get("cups")>0)KeyButton(root,"REPLAY +G",x+25,622,154,35,()=>{enemy=k;Launch(false,false,true);});
-    else Label(root,i==round?"UP NEXT":"ROUND "+(i+1),x+24,621,176,34,i==round?Gold:Silver,16,true);
+    RivalSeal(root,i,x-84,554,43);
+    SleeveIcon(root,x-84,605,33,new[]{5,1,2,6,3,4}[i]);
+    Label(root,names[i],x+24,549,168,28,White,18,true);
+    Tile(root,x+24,576,156,24,new Color(.11f,.15f,.22f));
+    Label(root,RivalStyles[i],x+24,576,155,23,RivalColor(i),16,true);
+    Stars(x+24,604,Profile(i).stars,17);
+    if(i<round||Get("cups")>0){
+     Label(root,"CLEARED",x-78,642,79,24,Teal,14,true);
+     KeyButton(root,"REPLAY +G",x+37,642,144,35,()=>{enemy=k;Launch(false,false,true);});
+    }else Label(root,i==round?"UP NEXT":"ROUND "+(i+1),x+24,642,176,34,i==round?Gold:Silver,16,true);
    }
    Btn(Title(side)+"  >",U("Ranked/Btn"),Swap);
    Btn("PLAY ROUND "+(round+1),U("Ranked/Btn_PLAY_ROUND"),()=>{enemy=round;Launch(false,true);},true);
@@ -168,7 +227,7 @@ namespace BattleSpiritsCrossover {
    Txt(root,"TROPHIES  "+Get("cups")+"     /     WINS  "+Get("wins")+"     /     LOSSES  "+Get("losses"),U("Ranked/Txt_TROPHIES"),Teal);
   }
   void StoryBackdrop(RectTransform p,int who){
-   Tile(p,800,450,1600,900,new Color(.14f,.14f,.19f));
+   DrawClubroom(p);
    SeasonBand(p,422,407,631,506,Teal);
    SeasonBand(p,1178,407,631,506,Red);
    int rival=who==chapter?(avatar==chapter?4:avatar):chapter;

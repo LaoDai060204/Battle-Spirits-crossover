@@ -144,7 +144,7 @@ namespace BattleSpiritsCrossover {
    else if(deck.Any(n=>n<0))reason="Card counts cannot be negative";
    status.raycastTarget=true;
    var hover=status.gameObject.AddComponent<Pulse>();
-   var tip=Tile(root,569,85,502,56,Footer);
+   var tip=Tile(root,730,85,502,56,Footer);
    tip.name="Deck warning";
    Label(tip.transform,reason,251,28,482,51,White,16);
    tip.gameObject.SetActive(false);
@@ -220,6 +220,38 @@ namespace BattleSpiritsCrossover {
     Tile(root,800,841,1600,84,Footer);
    }
   }
+  // Keep these noninteractive leads behind the sleeve, key print and buttons.
+  void DeckLeads(){
+   Color lit=Color.Lerp(Teal,White,.64f);
+   void Line(int x,int y,int w,int h,Color color){
+    Tile(root,x,y,w+4,h+4,new Color(.01f,.08f,.12f,.48f));
+    Tile(root,x,y,w,h,color);
+   }
+   void Pin(int x,int y,Color color){
+    Tile(root,x,y,12,12,Ink).rectTransform.localRotation=Quaternion.Euler(0,0,45);
+    Tile(root,x,y,8,8,color).rectTransform.localRotation=Quaternion.Euler(0,0,45);
+   }
+   // Deck selector to sleeve, then branch to the key heading and its name.
+   Line(610,188,36,2,lit);
+   Line(627,211,2,46,lit);
+   Line(640,233,26,2,lit);
+   Line(722,233,24,2,lit);
+   Line(731,227,2,14,lit);
+   Line(762,221,64,2,lit);
+   Line(731,517,2,568,lit);
+   Line(742,800,24,2,lit);
+   Pin(611,188,lit);
+   Pin(731,233,lit);
+   Pin(746,800,lit);
+   // Right gutter of DeckEditor. Highlight only the primary Edit action.
+   Line(1084,223,56,2,Gold);
+   Line(1111,453,2,462,lit);
+   foreach(int y in new[]{223,335,451,567,683}){
+    Color color=y==223?Gold:lit;
+    Line(1128,y,36,2,color);
+    Pin(1128,y,color);
+   }
+  }
   void DeckListSurface(){
    // Leave the shared player header and Back action exposed.
    Tile(root,800,488,1600,824,new Color32(207,232,232,255),DeskPattern());
@@ -245,6 +277,7 @@ namespace BattleSpiritsCrossover {
    Tile(root,920,800,335,64,Footer);
    Tile(root,922,221,287,41,Footer,DeskStrip());
    Tile(root,563,761,1048,2,Teal);
+   DeckLeads();
    Tile(root,800,881,1600,38,Footer);
    Label(root,"LEFT CLICK    SELECT          /          RIGHT CLICK    BACK",1300,881,566,33,White,16,true);
   }
@@ -424,12 +457,23 @@ namespace BattleSpiritsCrossover {
     if(!track){
      var hit=Tile(root,1018,cy+149,1040,20,Color.clear);
      hit.name=shelf?"Collection position":"Deck position";hit.raycastTarget=true;
-     Tile(hit.transform,520,10,1040,7,Footer);
+     Tile(hit.transform,520,10,1040,8,Footer);
      var travel=Tile(hit.transform,520,10,1040,20,Color.clear);
-     var grip=Tile(travel.transform,0,10,90,9,White);
+     var grip=Tile(travel.transform,0,10,90,8,White);
      track=hit.gameObject.AddComponent<Slider>();
      track.navigation=new Navigation{mode=Navigation.Mode.None};
-     track.transition=Selectable.Transition.None;
+     // Tint only this handle. Slider owns the full 20px pointer target and
+     // restores the disabled colour when a filter leaves no overflow.
+     track.targetGraphic=grip;
+     track.transition=Selectable.Transition.ColorTint;
+     var colors=track.colors;
+     colors.normalColor=Teal;
+     colors.highlightedColor=Color.Lerp(Teal,White,.38f);
+     colors.pressedColor=Color.Lerp(Teal,White,.68f);
+     colors.selectedColor=Teal;
+     colors.disabledColor=Border;
+     colors.fadeDuration=.08f;
+     track.colors=colors;
      track.wholeNumbers=true;track.handleRect=grip.rectTransform;
      EnsureUI<Pulse>(hit).wheel=delta=>track.value+=Math.Sign(delta);
      if(shelf)poolTrack=track;else deckTrack=track;
@@ -440,7 +484,6 @@ namespace BattleSpiritsCrossover {
     // Slider stretches the handle vertically across its 20px hit target.
     track.handleRect.sizeDelta=new Vector2(bar,-12);
     track.handleRect.anchoredPosition=Vector2.zero;
-    track.handleRect.GetComponent<RawImage>().color=last>0?Teal:Border;
     track.maxValue=last;track.interactable=last>0;
     track.SetValueWithoutNotify(pos);
     track.onValueChanged.AddListener(value=>Seek(Mathf.RoundToInt(value)));

@@ -170,7 +170,63 @@ namespace BattleSpiritsCrossover {
    hover.OnPointerExit(pointer);
    if(warning.gameObject.activeSelf)throw new System.InvalidOperationException("Deck hint did not dismiss");
   }
+  void CheckPrintScroll(){
+   var box=root.Find("DeckPrint/Deck rules");
+   if(!box||!box.TryGetComponent<ScrollRect>(out var scroll)||!scroll.content||scroll.viewport!=box||
+      !scroll.vertical||scroll.horizontal||scroll.movementType!=ScrollRect.MovementType.Clamped)
+    throw new System.InvalidOperationException("Deck rules scroll missing or misconfigured");
+   var body=scroll.content;
+   var size=body.sizeDelta;
+   var start=body.anchoredPosition;
+   int pool=shelfPage,deck=deskPage,id=pick;
+   // Give short starter descriptions one additional page during this test only.
+   try{
+    body.sizeDelta=new Vector2(size.x,Mathf.Max(size.y,scroll.viewport.rect.height*2));
+    Canvas.ForceUpdateCanvases();
+    scroll.verticalNormalizedPosition=1;
+    float top=body.anchoredPosition.y;
+    var wheel=new UnityEngine.EventSystems.PointerEventData(UnityEngine.EventSystems.EventSystem.current);
+    wheel.scrollDelta=Vector2.down;
+    scroll.OnScroll(wheel);
+    if(body.anchoredPosition.y<=top)throw new System.InvalidOperationException("Deck rules wheel did not scroll");
+    scroll.verticalNormalizedPosition=0;
+    scroll.verticalNormalizedPosition=1;
+    if(Mathf.Abs(body.anchoredPosition.y-top)>.5f||pool!=shelfPage||deck!=deskPage||id!=pick)
+     throw new System.InvalidOperationException("Rules paging leaked to deck or lost print position");
+   }finally{
+    scroll.StopMovement();body.sizeDelta=size;body.anchoredPosition=start;
+   }
+  }
+  void CheckGuardedZoom(Challenge exercise){
+   StartQuiz(exercise);
+   var card=duel.me.hand.Single();
+   var opener=root.Find("Reaction Zoom");
+   if(!opener||!opener.TryGetComponent<Button>(out var button)||!button.IsInteractable())
+    throw new System.InvalidOperationException("Missing Reaction Zoom button");
+   button.onClick.Invoke();
+   if(!modal||modal!=detailView)throw new System.InvalidOperationException("Reaction Zoom did not open");
+   var view=modal.Find("Print viewport");
+   var back=modal.Find("BACK");
+   if(!view||!view.TryGetComponent<PrintReader>(out var reader)||!reader.paper||reader.source!=CardImage(card.id)||
+      !back||!back.TryGetComponent<Button>(out var exit))
+    throw new System.InvalidOperationException("Wrong reaction print or missing BACK");
+   exit.onClick.Invoke();
+   if(modal||detailView||!button||!button.isActiveAndEnabled||!duel.flash||duel.Actor!=duel.me||
+      duel.me.hand.Single()!=card)throw new System.InvalidOperationException("Zoom consumed the Flash response");
+   duel.Pass();
+   var defender=duel.bot.field.Single();
+   if(!duel.Defend(defender))throw new System.InvalidOperationException("Practice block failed");
+   Refresh();
+   var path=root.Find("Attack path");
+   if(!path||!path.TryGetComponent<AttackPath>(out var ray)||!ray.guarded||
+      ray.source!=locations[duel.pending]||ray.destination!=locations[defender]||ray.destination==TargetPoint(null,true))
+    throw new System.InvalidOperationException("Guarded attack misses blocker");
+   duel.Pass();duel.Pass();duel.Resolve();Refresh();
+   if(duel.pending!=null||root.Find("Attack path")||path.gameObject.activeInHierarchy)
+    throw new System.InvalidOperationException("Blocked attack path survived resolution");
+  }
   void CheckDeckPreview(){
+   CheckPrintScroll();
    // Labels reuse the Pause title template. They must not create a full panel over a card.
    if(root.GetComponentsInChildren<RawImage>().Any(image=>image.name=="Utility frame"))
     throw new System.InvalidOperationException("Unexpected utility overlay in Deck Edit");
@@ -474,7 +530,9 @@ namespace BattleSpiritsCrossover {
     case 11: ClickTest("CARD SHOP");break;
     case 12: CheckDuplicateRefund();ClickTest("x1   /   300 G");break;
     case 13: ClickTest("TEAR OPEN");break;
-    case 14: if(root.GetComponentsInChildren<Button>().Any(b=>b.name=="REVEAL ALL"))ClickTest("REVEAL ALL");break;
+    case 14:
+     if(!root.GetComponentsInChildren<Button>().Any(b=>b.name=="REVEAL ALL"))return;
+     ClickTest("REVEAL ALL");break;
     case 15: ClickTest("DONE");break;
     case 16: ClickTest("COLLECTION");phase=40;break;
     case 40: ClickTest("NORMAL");break;
@@ -531,6 +589,7 @@ namespace BattleSpiritsCrossover {
       CancelPayment();Close();
      }
      Canvas.ForceUpdateCanvases();
+     CheckGuardedZoom(practice.lessons.Single(itemRow=>itemRow.key=="window"));
      var elapsed=Time.realtimeSinceStartup-startedSmoke;
      Debug.Log("CLUB_SMOKE_AVG_FPS "+((Time.frameCount-startFrame)/elapsed).ToString("F2",System.Globalization.CultureInfo.InvariantCulture));
      // Editor exit is deferred. Phase 21 belongs to Test Hand, not shutdown.

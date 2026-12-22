@@ -68,6 +68,16 @@ namespace BattleSpiritsCrossover {
    if(delta!=0)CombatDelta((int)x,top,(delta>0?"+":"")+delta+" BP",delta>0?Teal:Red,width);
    if(changed)CombatDelta((int)x,top-(delta==0?0:30),u.tired?"EXHAUSTED":"REFRESHED",u.tired?White:Sky,width);
   }
+  // Follow the player who can respond, even when Flash passes across the table.
+  void PriorityRim(int y,bool owns){
+   if(!owns)return;
+   Tile(root,787,y,1230,12,new Color(.05f,.92f,.78f,.09f));
+   Tile(root,787,y,1230,2,new Color(.16f,.89f,.79f,.79f));
+   foreach(int x in new[]{170,800,1400}){
+    Tile(root,x,y,150,23,new Color(.21f,1f,.94f,.47f),glow);
+    Tile(root,x,y,7,7,new Color(.74f,1f,.98f)).rectTransform.localRotation=Quaternion.Euler(0,0,45);
+   }
+  }
   void Board(){
    hudPass.Clear();raisedLayer.Clear();
    var d=duel;
@@ -82,8 +92,11 @@ namespace BattleSpiritsCrossover {
    edges.frozen=Get("backgroundQuality",1)==0;edges.enemyTurn=!mine;edges.attacking=d.attack;
    for(int k=0;k<3;k++){
     int y=129+285*k;
-    Box(root,U("Battle/Box__2",y:y),Silver);
-    foreach(int x in new[]{170,800,1400})Box(root,U("Battle/Box__3",x:x-4,y:y-4),Silver).rectTransform.localRotation=Quaternion.Euler(0,0,45);
+    bool owns=k==(control?2:0);
+    Color edge=k==1?Silver:owns?Teal:new Color(.48f,.62f,.73f,.21f);
+    Box(root,U("Battle/Box__2",y:y),edge);
+    foreach(int x in new[]{170,800,1400})Box(root,U("Battle/Box__3",x:x-4,y:y-4),edge).rectTransform.localRotation=Quaternion.Euler(0,0,45);
+    PriorityRim(y,owns);
    }
    int hidden=Mathf.Min(8,d.bot.hand.Count);
    for(int i=0;i<hidden;i++){

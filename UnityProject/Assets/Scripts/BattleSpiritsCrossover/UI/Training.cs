@@ -9,6 +9,62 @@ namespace BattleSpiritsCrossover {
    if(profiles==null)profiles=files.Json<Profiles>("Data/Windbot/Profiles.json")?.profiles??Array.Empty<BotProfile>();
    return index<profiles.Length&&profiles[index]!=null?profiles[index]:new BotProfile();
   }
+  Texture2D clubroomLight;
+  void DrawClubroom(RectTransform p){
+   // Paint the window grid and table in perspective once. The portrait layers stay independent.
+   if(!clubroomLight){
+    clubroomLight=Paint(960,540,(u,v)=>{
+     float y=1-v,x=u-.54f;
+     float sun=Mathf.Clamp01(1-1.6f*Mathf.Abs(u-.74f));
+     Color room=Color.Lerp(new Color(.10f,.21f,.36f),new Color(.85f,.52f,.32f),sun);
+     if(y<.61f){
+      float pane=Mathf.Abs(Mathf.Repeat(7*x/(1+.25f*x),1)-.5f);
+      float lintel=y+.095f*x;
+      if(pane>.475f||Mathf.Abs(lintel-.16f)<.009f||lintel<.075f)room*=.34f;
+      else room+=new Color(.31f,.31f,.22f)*Mathf.Clamp01(.8f-2*Mathf.Abs(lintel-.34f));
+     }else{
+      float depth=y-.44f;
+      float seam=Mathf.Abs(Mathf.Repeat(4*x/depth,1)-.5f);
+      room*=seam<.018f||Mathf.Abs(Mathf.Repeat(.7f/depth,1)-.5f)<.014f?.69f:.29f;
+      if(y>.68f&&Mathf.Abs(x)<1.3f*(y-.51f)){
+       float edge=1.3f*(y-.51f)-Mathf.Abs(x);
+       room=Color.Lerp(new Color(.08f,.13f,.21f),new Color(.93f,.64f,.33f),edge<.006f||y<.687f?1:.14f*sun);
+      }
+     }
+     room*=.77f-.58f*Mathf.Clamp01(2*x*x+2*(y-.5f)*(y-.5f));
+     room.a=1;return room;
+    });
+    decodedPrints.Add(clubroomLight);
+   }
+   Tile(p,800,450,1600,900,White,clubroomLight);
+  }
+  void GuideCards(RectTransform p){
+   Txt(p,"HOW TO PLAY",U("Guide/Txt_HOW_TO_PLAY"),White);
+   string[] steps={"START  /  MAIN","CORES","COMBAT","INSPECT"};
+   string[] hints={
+    "Start with 5 Life, 4 cores and 4 cards. Lose at 0 Life or with an empty deck at Start.\nSelect a card and PLAY to pay reduced cost and minimum cores. A Nexus can start at zero.",
+    "Select a permanent to add or return a core.\nRemoving the last sustaining core depletes a Spirit.",
+    "After turn one, select a ready Spirit and ATTACK. Defender has first Flash. Use Magic or pass.\nTwo passes close Flash. Confirm Block or take Life damage. Equal BP destroys both Spirits.",
+    "Select once to preview, twice to zoom. Right click a card for a quick view.\nChoose SKIP to decline optional Club+ effects."
+   };
+   for(int i=0;i<steps.Length;i++){
+    int y=210+154*i;
+    Tile(p,800,y,1320,132,Teal);
+    Img(p,Texture2D.whiteTexture,U("Guide/Img_plate",y:154*i),new Color(.94f,.97f,1));
+    Tile(p,264,y,188,40,Ink,plate);
+    Label(p,(i+1)+" / 4",264,y,154,38,White,21,true);
+    var heading=Label(p,steps[i],927,y-38,1018,32,new Color(.01f,.37f,.33f),20,true);
+    heading.alignment=TextAnchor.MiddleLeft;
+    var hint=Txt(p,hints[i],U("Guide/Txt_lessonsi",y:154*i),Ink);
+    hint.alignment=TextAnchor.MiddleLeft;
+   }
+  }
+  void BannerInk(UnityEngine.UI.Text label){
+   if(!label)return;
+   var edge=EnsureUI<UnityEngine.UI.Outline>(label);
+   edge.effectDistance=new Vector2(1.5f,-1.5f);
+   edge.effectColor=new Color(.01f,.02f,.05f,.96f);
+  }
   Challenge quiz;
   void QuizList()=>LessonMenu(false);
   void LessonMenu(bool tutorial){
@@ -28,16 +84,21 @@ namespace BattleSpiritsCrossover {
     if(done)cleared++;
     int width=tutorial?1150:466;
     Label(p,(done?"CLEARED":"GOAL")+"   "+(n+1).ToString("00"),x,y-41,width,24,done?Teal:Sky,14,true);
+    int step=n+1;
     KeyButton(p,item.goal,x,y,width,54,()=>{
      StartQuiz(item);
      if(!tutorial)return;
      var intro=Panel();
      intro.Find("BACK").gameObject.SetActive(false);
-     intro.Find("Box").GetComponent<UnityEngine.UI.RawImage>().color=new Color(0,0,0,.28f);
+     var shade=intro.Find("Box");
+     if(shade&&shade.TryGetComponent<UnityEngine.UI.RawImage>(out var bg))bg.color=new Color(0,0,0,.28f);
      Tile(intro,800,229,1360,150,Teal,plate);
      Tile(intro,800,229,1349,142,White,plate);
      Tile(intro,332,226,176,134,White,actors[avatar]).uvRect=new Rect(.18f,.59f,.64f,.41f);
-     Label(intro,LessonHint(),860,215,844,84,Ink,22,true);
+     Tile(intro,418,229,5,138,Teal);
+     Tile(intro,548,187,198,38,Ink,plate);
+     Label(intro,"STEP   "+step+" / 4",548,187,176,36,White,17,true);
+     Label(intro,LessonHint(),920,227,930,42,Ink,21,true).alignment=TextAnchor.MiddleLeft;
      KeyButton(intro,"BEGIN",1204,270,200,42,()=>Close(),true);
      KeyButton(intro,"SKIP",1440,81,168,37,()=>Close());
     },done);
@@ -104,6 +165,8 @@ namespace BattleSpiritsCrossover {
   int peakDamage,mvp,bestPower;
   string bonus;
   void RewardTally(UnityEngine.UI.Text label){
+   if(!label)return;
+   BannerInk(label);
    label.fontStyle=FontStyle.Bold;
    if(!smoke)StartCoroutine(CountRewards(label,won,league&&enemy==5));
   }

@@ -122,13 +122,17 @@ namespace BattleSpiritsCrossover {
     Glass(p,800,213,1032,46);
     bool safe=legal&&take.Sum()==0&&mode==SoulUse.Keep;
     Tile(p,291,213,4,40,safe?Teal:legal?Border:Red);
+    Tile(p,704,213,1,26,Border);
+    Tile(p,895,213,1,26,Border);
     Label(p,"RESERVE   "+Mathf.Clamp(remaining,0,regular)+" / "+regular+"   NORMAL",496,213,397,39,safe?Teal:White,18,true).name="Core budget";
     Label(p,"FIELD   "+take.Sum(),798,213,170,39,White,17,true);
     string advice=remaining<0?"RETURN "+(-remaining)+" EXCESS":remaining>regular?"NEED "+(remaining-regular)+" MORE":!legal?"ADJUST SOUL":safe?"RESERVE ONLY":acknowledgeSoul?"REVIEW SOUL CORE":mode!=SoulUse.Keep?"SOUL SELECTED":"FIELD PAYMENT";
     Label(p,advice,1095,213,372,39,!legal?Red:safe?Teal:mode==SoulUse.Keep?Sky:Gold,17,true);
     if(me.soul||me.soulHost!=null){
      string host=me.soul?"RESERVE":"FIELD #"+(me.field.IndexOf(me.soulHost)+1);
-     Label(p,"SOUL   /   "+host,325,286,330,55,mode==SoulUse.Keep?White:Gold,18,true);
+     Tile(p,325,286,330,45,Footer);
+     Tile(p,164,286,4,45,mode==SoulUse.Keep?Border:Gold);
+     Label(p,"SOUL CORE   /   "+host,325,286,315,45,mode==SoulUse.Keep?White:Gold,18,true);
      void Mode(string name,int x,SoulUse value)=>ActionKey(p,name,x,286,268,()=>{mode=value;acknowledgeSoul=false;Draw(offset);},mode==value);
      Mode("KEEP",655,SoulUse.Keep);
      if(me.Price(u,SoulUse.Pay)>0)Mode("PAY COST",953,SoulUse.Pay);
@@ -147,6 +151,7 @@ namespace BattleSpiritsCrossover {
      if(depleted)Tile(p,x,483,106,152,Red);
      Mini(p,v.id,x,483,100);
      MediaLabel(p,"#"+(i+1)+"  "+v.card.title,x,581,320,54,White);
+     if(depleted)Tile(p,x,630,310,35,new Color(.23f,.025f,.055f,.96f));
      var state=Label(p,"TAKE "+take[i]+" / "+available+(depleted?"   LAST CORE":""),x,630,316,44,depleted?Red:Teal,17,true);
      state.name="Core source "+i;
      if(depleted)StartCoroutine(Blink(state));
@@ -160,7 +165,9 @@ namespace BattleSpiritsCrossover {
     if(lost.Length>0){
      Tile(p,763,844,1110,43,Footer);
      Tile(p,211,844,4,43,Red);
-     var warning=Label(p,"TO TRASH   "+string.Join(", ",lost)+"    /    "+soul,766,844,1092,43,Red,17,true);
+     Tile(p,910,844,1,29,Border);
+     var warning=Label(p,"DEPLETES   "+string.Join(", ",lost)+"   >   TO TRASH",560,844,675,43,Red,17,true);
+     Label(p,soul,1114,844,388,43,mode==SoulUse.Keep?White:Gold,17,true);
      warning.name="Core loss warning";
      StartCoroutine(Blink(warning));
     }else if(mode!=SoulUse.Keep)Label(p,(acknowledgeSoul?"REVIEW   /   ":"")+soul,800,844,740,43,Gold,17,true);

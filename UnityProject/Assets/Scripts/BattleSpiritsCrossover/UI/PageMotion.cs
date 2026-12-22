@@ -24,14 +24,14 @@ namespace BattleSpiritsCrossover {
   }
   IEnumerator Slide(RectTransform button,float delay){
    var end=button.anchoredPosition;
-   var metal=button.GetComponent<MetalButton>();
+   if(!button.TryGetComponent<MetalButton>(out var metal))yield break;
    float duration=Get("pace",1)==2?.144f:.176f;
    for(float p=-delay;enteringPage&&p<1&&button;p+=Time.unscaledDeltaTime/duration){
     float q=1-Mathf.Max(0,p);
     button.anchoredPosition=end+Vector2.right*(96*q*q*q);
     yield return null;
    }
-   while(button&&button.gameObject.activeInHierarchy){
+   while(button&&metal&&button.gameObject.activeInHierarchy){
     // Snap the end position once to avoid fractional movement on idle frames.
     var target=end+Vector2.right*(metal.accent?6f:0);
     if(button.anchoredPosition!=target)

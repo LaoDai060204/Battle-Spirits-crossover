@@ -29,7 +29,7 @@ public sealed partial class Arena {
  void ClearPick(){focus=null;flipped=showTerms=false;Refresh();}
  void Pause(){
   var p=Panel();
-  UtilityFrame(p,"Txt_MATCH_LOG");
+  PauseGlass(p);
   Txt(p,"MATCH LOG",U("Pause/Txt_MATCH_LOG"),Gold);
   Txt(p,string.Join("\n",duel.history.Skip(Mathf.Max(0,duel.history.Count-10))),U("Pause/Txt_n"));
   Btn(PresentationLabel,U("Pause/Btn_standees"),()=>{

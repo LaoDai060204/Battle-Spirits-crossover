@@ -25,6 +25,63 @@ namespace BattleSpiritsCrossover {
    acquired[id]=copies+1;Set("owned."+db.cards[id].code,copies+1);Set("source."+id,origin=="Story"?2:origin=="Set"?1:3);
    return copies==0?"NEW":"x"+(copies+1);
   }
+  // Shared, clamped foil masks. Move only the UV window for the specular reflection.
+  Texture2D packCrimp,packGlint,packMetal;
+  void PackMaterials(){
+   if(packCrimp&&packGlint&&packMetal)return;
+   packCrimp=Paint(640,64,(u,v)=>{
+    float ridge=.5f+.5f*Mathf.Cos(2*Mathf.PI*36*u);
+    float light=.28f+.56f*ridge+.15f*Mathf.Sin(v*23);
+    if(v<.05f||v>.95f)light=.98f;
+    return new Color(light,light,light,1);
+   });
+   packMetal=Paint(384,512,(u,v)=>{
+    float fold=Mathf.Abs(Mathf.Cos(17*u-8*v));
+    float light=.2f+.44f*fold*fold+.32f*Mathf.Abs(2*u-1);
+    return new Color(light,light,light,1);
+   });
+   packGlint=Paint(512,128,(u,v)=>{
+    float d=Mathf.Abs(u+.14f*v-.57f);
+    float shine=Mathf.Clamp01(1-d*12);
+    return new Color(1,1,1,shine*shine*.36f+(d<.008f?.22f:0));
+   });
+   decodedPrints.Add(packCrimp);decodedPrints.Add(packMetal);decodedPrints.Add(packGlint);
+  }
+  IEnumerator SweepFoil(RawImage glint,int set){
+   while(glint&&glint.gameObject.activeInHierarchy){
+    float t=Mathf.Repeat(Time.unscaledTime*.31f+set*.19f,1);
+    glint.uvRect=new Rect(.68f-Mathf.Min(1,t*1.65f)*.68f,0,.32f,1);
+    yield return null;
+   }
+  }
+  RectTransform SealedPack(Transform parent,int set,int x,int y,int w,Color rim,string footer,Action select){
+   PackMaterials();
+   int h=w*9/5,cx=w/2,cy=h/2,seal=Mathf.RoundToInt(w*.105f);
+   Color tint=tones[set];
+   Tile(parent,x+5,y+7,w+5,h+4,new Color(0,0,0,.55f));
+   var outline=Tile(parent,x,y,w+6,h+6,rim);
+   var bag=outline.rectTransform;
+   bag.name="Foil pack "+set;
+   Bind(bag,outline,select,true);
+   var wrap=Tile(bag,cx+3,cy+3,w,h,tint,packMetal).rectTransform;
+   Tile(wrap,cx,cy,w-14,h-2*seal,Ink);
+   int aw=w-20,ah=w*11/10,artY=cy+2;
+   var art=CleanPicture(keys[set],true,out _);
+   if(!art)art=CardImage(keys[set]);
+   Tile(wrap,cx,artY,aw+4,ah+4,Color.Lerp(tint,White,.55f));
+   var picture=Tile(wrap,cx,artY,aw,ah,White,art);
+   float scale=(float)aw*art.height/(ah*art.width);
+   float u=Mathf.Min(1,scale),v=Mathf.Min(1,1/scale);
+   picture.uvRect=new Rect((1-u)/2,(1-v)/2,u,v);
+   Tile(wrap,cx,seal+w/9,w+6,w/5,White,plate);
+   Label(wrap,Title(set),cx,seal+w/9,w-8,w/5,Ink,w/9,true);
+   Label(wrap,footer,cx,h-seal-w/9,w-14,w/5,White,w/10,true);
+   var silver=Color.Lerp(tint,White,.74f);
+   Tile(wrap,cx,h-seal/2,w,seal,silver,packCrimp);
+   var cap=Tile(wrap,cx,seal/2,w,seal,silver,packCrimp).rectTransform;
+   StartCoroutine(SweepFoil(Tile(wrap,cx,cy,w,h,White,packGlint),set));
+   return cap;
+  }
   int shopTab;
   void Market(){
    Tile(root,800,453,1600,794,new Color32(92,97,106,242));
@@ -41,15 +98,10 @@ namespace BattleSpiritsCrossover {
    if(shopTab==0){
     int[] positions={800,1128,1378,464};
     for(int i=3;i>=0;i--){
-     int k=(pack+i)%4,x=positions[i],width=i==0?202:i==2?126:164;
-     int y=i==2?308:335,half=Mathf.RoundToInt(width*.73f);
+     int k=(pack+i)%4,x=positions[i],width=i==0?192:i==2?126:164;
+     int y=i==2?308:342;
      var ids=Pool(k);
-     Tile(root,x,y,width+16,half*2+28,i==0?Gold:Ink);
-     Mini(root,keys[k],x,y,width,()=>{pack=k;Refresh();});
-     Tile(root,x,y-half+12,width+31,39,new Color(1,1,1,.91f));
-     Label(root,Title(k),x,y-half+12,width+24,36,Ink,17,true);
-     Tile(root,x,y+half-8,width,28,Footer);
-     Label(root,ids.Count(id=>Owned(id)>0)+" / "+ids.Length,x,y+half-8,width,26,White,17,true);
+     SealedPack(root,k,x,y,width,i==0?Gold:Ink,ids.Count(id=>Owned(id)>0)+" / "+ids.Length,()=>{pack=k;Refresh();});
     }
     ActionKey(root,"<",121,331,77,()=>{pack=(pack+3)%4;Refresh();});
     ActionKey(root,">",1523,331,77,()=>{pack=(pack+1)%4;Refresh();});
@@ -84,7 +136,14 @@ namespace BattleSpiritsCrossover {
     string[] labels={"PLAYMAT","SLEEVE","AVATAR","VOICE"};
     for(int i=0;i<4;i++){
      int k=i,y=292+i*139;
-     Tile(root,800,y,1320,120,Ink);
+     Glass(root,800,y,1320,124);
+     bool paid=Get("prism"+i)>0,active=paid&&Get("style"+i)>0;
+     Color badge=active?Gold:paid?Teal:Silver;
+     int frameW=i==0?151:i==1?77:102,frameH=i==0?88:i==1?108:116;
+     Tile(root,228,y,frameW,frameH,badge);
+     Tile(root,228,y,frameW-4,frameH-4,Footer);
+     Tile(root,1110,y-40,208,26,badge,plate);
+     Label(root,active?"EQUIPPED":paid?"OWNED":"150 BC",1110,y-40,194,26,Ink,16,true);
      if(i==0)Tile(root,228,y,145,82,backgroundFrame?White:Mat(Look("mat")),backgroundFrame);
      else if(i==1)SleeveIcon(root,228,y,71,Look("skin"));
      else Tile(root,228,y,96,110,White,actors[i==2?avatar:Get("voicePack")%6]).uvRect=new Rect(.2f,.51f,.6f,.49f);
@@ -92,8 +151,7 @@ namespace BattleSpiritsCrossover {
      if(i==3&&Get("prism3")==1)
       ActionKey(root,names[Get("voicePack")%6]+"  >",758,y,195,()=>{Set("voicePack",(Get("voicePack")+1)%6);Refresh();Speak(Get("voicePack"),"start");});
 
-     bool paid=Get("prism"+i)>0;
-     ActionKey(root,paid?(Get("style"+i)>0?"EQUIPPED":"EQUIP"):"UNLOCK   /   150 BC",1110,y,454,()=>{
+     ActionKey(root,active?"UNEQUIP":paid?"EQUIP":"UNLOCK",1110,y+10,454,()=>{
       if(!paid){if(bc<150){Notice("Insufficient BC");return;}Set("bc",bc-150);Set("prism"+k,1);}
       Set("style"+k,1-Get("style"+k));Refresh();if(k==3)Speak(avatar,"start");
      },paid);
@@ -127,33 +185,40 @@ namespace BattleSpiritsCrossover {
     if(!opened){
      bool rarePack=draws.Skip(index*PackRules.Size).Take(PackRules.Size).Any(row=>Rare(db.cards[row.id]));
      Color hint=rarePack?Gold:Teal;
-     var halo=Tile(p,800,431,610,656,hint,glow);
+     var halo=Tile(p,800,431,610,778,hint,glow);
      StartCoroutine(PackHint(p,halo));
-     Tile(p,800,431,284,410,hint);
+     RectTransform cap=null;
      bool tearing=false;
      void Tear(){
-      if(tearing)return;
+      if(tearing||!cap)return;
       tearing=true;
       PlayCue(ClubCue.Draw,.65f,.82f);
-      StartCoroutine(TearSeal(p,()=>Show(index,true)));
+      StartCoroutine(TearSeal(p,cap,()=>Show(index,true)));
      }
-     Mini(p,keys[pack],800,431,266,Tear);
-     Tile(p,800,244,294,13,Ink);
+     cap=SealedPack(p,pack,800,431,266,hint,"5 CARDS",Tear);
      ActionKey(p,"TEAR OPEN",800,728,390,Tear,true);return;
+    }
+    // Keep all five glows behind the fan, never over adjacent revealed prints.
+    for(int i=0;i<5;i++){
+     int offset=i-2;
+     Color aura=Rare(db.cards[draws[index*5+i].id])?Gold:Teal;
+     Tile(p,800+offset*286,425+offset*offset*11,438,646,aura,glow);
     }
     RectTransform center=null;bool chimed=false;var flips=new List<Action>();
     for(int i=0;i<5;i++){
      var row=draws[index*5+i];
      int delta=i-2,x=800+delta*286,y=425+delta*delta*11;
-     var anchor=Tile(p,x,y,300,434,Teal).rectTransform;
+     bool rareCard=Rare(db.cards[row.id]);
+     Color aura=rareCard?Gold:Teal;
+
+     var anchor=Tile(p,x,y,300,434,aura).rectTransform;
      anchor.localRotation=Quaternion.Euler(0,0,-delta*5);
      StartCoroutine(Fly(anchor,x,y,i*.045f));
-     bool rareCard=Rare(db.cards[row.id]);
      var back=Img(anchor,skins,U("Reveal/Sleeve"));
      back.rectTransform.anchorMin=back.rectTransform.anchorMax=new Vector2(.5f,.5f);
      back.rectTransform.anchoredPosition=Vector2.zero;
      if(rareCard){
-      var edge=back.gameObject.AddComponent<Outline>();
+      var edge=EnsureUI<Outline>(back);
       edge.effectDistance=new Vector2(2,2);
       StartCoroutine(RareEdge(p,back,edge,i));
      }back.uvRect=UV(skins,423,286,326,469);
@@ -162,7 +227,7 @@ namespace BattleSpiritsCrossover {
       back.enabled=false;
       PlayCue(ClubCue.Place,.36f,1.12f);
       if(rareCard){
-       anchor.GetComponent<RawImage>().color=Gold;
+       if(anchor.TryGetComponent<RawImage>(out var frame))frame.color=Gold;
        if(!chimed)audioOut.PlayOneShot(chime?chime:tick,.65f);
        chimed=true;
       }
@@ -172,6 +237,12 @@ namespace BattleSpiritsCrossover {
       Glass(p,x,754,248,68);
       Label(p,rareCard?"X-RARE":db.cards[row.id].kind.ToUpperInvariant(),x,739,238,27,rareCard?Gold:Sky,14,true);
       bool refund=row.badge.Contains("+30 G");
+      bool fresh=row.badge.StartsWith("NEW");
+      if(fresh||refund){
+       var tag=Tile(anchor,204,4,166,39,Footer,plate).rectTransform;
+       Tile(tag,83,19,161,34,fresh?Gold:Teal,plate);
+       Label(tag,refund?(fresh?"NEW  +30 G":"+30 G"):"NEW!",83,19,145,32,Ink,23,true);
+      }
       string caption=refund&&row.badge.StartsWith("NEW")?"NEW FOIL":"";
       Tile(p,x,768,227,26,Footer);
       if(caption!=""){
@@ -182,10 +253,10 @@ namespace BattleSpiritsCrossover {
      }
      flips.Add(Flip);
      back.raycastTarget=true;
-     back.gameObject.AddComponent<Button>().onClick.AddListener(Flip);
+     EnsureUI<Button>(back).onClick.AddListener(Flip);
      if(i==2)center=anchor;
     }
-    center.SetAsLastSibling();
+    if(center)center.SetAsLastSibling();
     ActionKey(p,"REVEAL ALL",698,852,343,()=>flips.ForEach(f=>f()),true);
     ActionKey(p,index+1<count?"NEXT PACK":"DONE",1085,852,343,()=>{if(index+1<count)Show(index+1,false);else Close();});
    }
@@ -217,14 +288,16 @@ namespace BattleSpiritsCrossover {
     halo.color=hue;yield return null;
    }
   }
-  IEnumerator TearSeal(RectTransform panel,Action complete){
-   var strip=Tile(panel,800,244,294,23,Gold).rectTransform;
-   var flash=Tile(panel,650,244,69,69,White,glow).rectTransform;
+  IEnumerator TearSeal(RectTransform panel,RectTransform strip,Action complete){
+   if(!strip||!panel||panel!=modal)yield break;
+   var wrap=strip.parent;
+   var start=strip.anchoredPosition;
+   var flash=Tile(wrap,0,27,69,69,White,glow).rectTransform;
    for(float t=0;t<1;t+=Time.unscaledDeltaTime*3.6f){
-    if(!panel||panel!=modal)yield break;
+    if(!panel||panel!=modal||!flash||!strip)yield break;
     float lift=Mathf.Max(0,t*2-1);
-    flash.anchoredPosition=new Vector2(650+300*Mathf.Min(1,t*2),-244);
-    strip.anchoredPosition=new Vector2(800+220*lift,-244+145*lift);
+    flash.anchoredPosition=new Vector2(266*Mathf.Min(1,t*2),-27);
+    strip.anchoredPosition=start+new Vector2(220,145)*lift;
     strip.localRotation=Quaternion.Euler(0,0,34*lift);
     yield return null;
    }

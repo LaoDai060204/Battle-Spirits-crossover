@@ -78,7 +78,7 @@ namespace BattleSpiritsCrossover {
    cut.localRotation=Quaternion.Euler(0,0,5);
    Tile(cut,428,37,855,68,Footer);
    Tile(cut,157,32,279,106,White,actors[mine?avatar:enemy]).uvRect=new Rect(.15f,.69f,.70f,.27f);
-   Label(cut,"L I F E    B R E A K",558,37,490,62,White,28,true);
+   BannerInk(Label(cut,"L I F E    B R E A K",558,37,490,62,White,28,true));
    var center=cut.anchoredPosition;
    for(float t=0;board&&cut&&t<1;t+=Time.unscaledDeltaTime*2.65f){
     cut.SetAsLastSibling();
@@ -99,7 +99,7 @@ namespace BattleSpiritsCrossover {
    var veil=Tile(fx,800,450,1600,900,new Color(.01f,.02f,.08f,.45f));
    veil.name="Gate sequence";veil.raycastTarget=true;var panel=veil.rectTransform;
    SkipHint(panel);
-   var fade=veil.gameObject.AddComponent<CanvasGroup>();
+   var fade=EnsureUI<CanvasGroup>(veil);
    var faces=new RectTransform[2];
    for(int i=0;i<2;i++){
     int actor=i==0?avatar:enemy;

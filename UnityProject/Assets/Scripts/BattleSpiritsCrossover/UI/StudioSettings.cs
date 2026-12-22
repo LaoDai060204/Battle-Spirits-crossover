@@ -36,10 +36,12 @@ namespace BattleSpiritsCrossover {
    bool editing=page=="Edit";
    var toast=Tile(root,800,editing?829:96,490,36,Footer).rectTransform;
    toast.name="Style receipt";
-   var group=toast.gameObject.AddComponent<CanvasGroup>();group.blocksRaycasts=false;
+   var group=EnsureUI<CanvasGroup>(toast);
+   if(!group){Destroy(toast.gameObject);yield break;}
+   group.blocksRaycasts=false;
    Tile(toast,2,18,3,36,Teal);
    Label(toast,global?"Style Saved":"Saved to "+Title(side),245,18,460,32,White,17,true);
-   for(float t=0;toast&&t<1.4f;t+=Time.unscaledDeltaTime){
+   for(float t=0;toast&&group&&t<1.4f;t+=Time.unscaledDeltaTime){
     group.alpha=Mathf.Clamp01((1.4f-t)*4);
     yield return null;
    }
@@ -58,8 +60,8 @@ namespace BattleSpiritsCrossover {
    void Again(){if(fromDeck)StylePanel(true,false);else Refresh();}
    SetPlaymat(trialMat,true);
    Tile(p,800,434,1600,752,new Color(.01f,.14f,.18f,.84f));
-   Tile(p,1270,83,507,45,Gold,plate);
-   Tile(p,1270,83,493,39,Footer,plate);
+   GlassRim(p,800,434,1598,752);
+   GlassTab(p,1270,83,506);
    Label(p,"CUSTOMIZATION",1270,83,450,36,White,26,true).fontStyle=FontStyle.BoldAndItalic;
    Tile(p,232,435,615,709,Teal,glow);
    bool hero=trialAvatar==4&&toya;
@@ -76,10 +78,10 @@ namespace BattleSpiritsCrossover {
    for(int i=0;i<3;i++){
     int k=i;
     var category=Btn(new[]{"SLEEVES","PLAYMATS","AVATARS"}[i],U("Customization/Btn_CARD_SLEEVES",x:i*416),()=>{tab=k;Again();},tab==i,p);
-    category.GetComponentInChildren<Text>().fontStyle=FontStyle.BoldAndItalic;
+    var caption=category.Find("Caption");
+    if(caption&&caption.TryGetComponent<Text>(out var text))text.fontStyle=FontStyle.BoldAndItalic;
    }
-   Tile(p,1167,411,772,457,Teal);
-   Tile(p,1167,411,768,453,Footer);
+   Glass(p,1167,411,772,457);
    for(int i=0;i<(tab==2?6:12);i++){
     int cols=tab==2?3:4;
     int k=i,x=tab==2?924+242*(i%cols):888+186*(i%cols),y=265+i/cols*146;
@@ -95,9 +97,11 @@ namespace BattleSpiritsCrossover {
     var option=PlaceUI(Btn(label,U("MainMenu/Btn_HOW_TO_PLAY"),()=>{
      if(tab==0)trialSkin=k;else if(tab==1)trialMat=k;else trialAvatar=k;Again();
     },active,p),x,y+50,152,30);
-    var title=option.GetComponentInChildren<Text>();title.resizeTextForBestFit=true;title.resizeTextMinSize=10;
+    var caption=option.Find("Caption");
+    if(caption&&caption.TryGetComponent<Text>(out var title)){title.resizeTextForBestFit=true;title.resizeTextMinSize=10;}
     var touch=Tile(p,x,y-17,154,100,Color.clear);touch.raycastTarget=true;
-    touch.gameObject.AddComponent<Button>().onClick.AddListener(()=>option.GetComponent<Button>().onClick.Invoke());
+    if(option.TryGetComponent<Button>(out var target))
+     EnsureUI<Button>(touch).onClick.AddListener(()=>{if(target)target.onClick.Invoke();});
    }
    if(tab==2)ActionKey(p,"VOICE   /   "+names[trialVoice],989,566,320,()=>{trialVoice=(trialVoice+1)%6;Again();Speak(trialVoice,"start",false);});
    if(tab==2)ActionKey(p,"BANNER   /   "+ThemeNames[trialBanner],1340,566,330,()=>{trialBanner=(trialBanner+1)%12;Again();});
@@ -115,9 +119,9 @@ namespace BattleSpiritsCrossover {
     if(!smoke)PlayerPrefs.Save();Close();Refresh();
     StartCoroutine(StyleReceipt(global));
    }
-   if(!fromDeck)ActionKey(p,"SOUND TEST",335,846,445,SoundTest);
-   ActionKey(p,"APPLY GLOBAL",818,846,291,()=>Save(true));
-   ActionKey(p,"SAVE TO DECK",1130,846,300,()=>Save(false),true);
+   if(!fromDeck){GlassBack(p,Back);ActionKey(p,"SOUND TEST",335,838,445,SoundTest);}
+   ActionKey(p,"APPLY GLOBAL",818,838,291,()=>Save(true));
+   ActionKey(p,"SAVE TO DECK",1130,838,300,()=>Save(false),true);
   }
  }
 }

@@ -9,6 +9,7 @@ public sealed partial class Arena {
  bool story;
  RectTransform modal;
  Rect UV(Texture2D t,float x,float y,float w,float h)=>new Rect(x/t.width,1-(y+h)/t.height,w/t.width,h/t.height);
+ Texture2D menuVignette;
  void Hero(int id){
   Img(root,glow,U("Hero/Img_glow"),Teal);
   if(page!="Main"){
@@ -18,13 +19,27 @@ public sealed partial class Arena {
   bool animate=Get("backgroundQuality",1)!=0;
   if(page=="Main"&&animate)StartCoroutine(Wallpaper(root));
   if(page=="Main"){
-   Tile(root,440,544,910,875,new Color(0,.97f,1,.6f),glow);
+   if(!menuVignette){
+    menuVignette=Paint(384,216,(u,v)=>{
+     float dx=(u-.27f)*1.76f,dy=v-.49f;
+     return new Color(.012f,.035f,.09f,.52f*Mathf.SmoothStep(0,1,dx*dx+dy*dy));
+    });
+    decodedPrints.Add(menuVignette);
+   }
+   Tile(root,800,450,1600,900,White,menuVignette);
+   Tile(root,440,544,910,875,new Color(0,.97f,1,.44f),glow);
+   Tile(root,440,682,620,530,new Color(.15f,1,.93f,.64f),glow);
   }
   bool useHero=page=="Main"&&id==4&&toya;
   var a=Img(root,useHero?toya:actors[id],U("Hero/Img_id4toyaactorsid"));
   if(page=="Main"){
    var slot=U("MainMenu/Lead");
    slot.Place(a.rectTransform,slot.Height);
+   var rim=EnsureUI<Shadow>(a);
+   if(rim){
+    rim.effectDistance=new Vector2(-3,1);
+    rim.useGraphicAlpha=true;rim.effectColor=new Color(.36f,1,.95f,.7f);
+   }
    if(!useHero)a.uvRect=new Rect(.17f,.34f,.66f,.66f);
   }
   if(id!=4&&page!="Main") {
@@ -79,23 +94,7 @@ public sealed partial class Arena {
  void League(){
   LeaguePresentation();
  }
- void Guide(){
-  var p=Panel();
-  Txt(p,"HOW TO PLAY",U("Guide/Txt_HOW_TO_PLAY"),Gold);
-  string[] lessons={
-   "START    /    Begin with 5 Life, 4 cores and 4 cards. Lose at 0 Life or with an empty deck at Start.",
-   "MAIN    /    Select a hand card. PLAY pays its reduced cost and minimum cores. A Nexus can start at zero.",
-   "CORES    /    Select a permanent. Add or return a core. Removing the last sustaining core depletes a Spirit.",
-   "ATTACK    /    After turn one, enter Attack Step. Select a ready Spirit, then ATTACK.",
-   "FLASH    /    Defender acts first. Use an eligible Magic card or pass. Two consecutive passes close a window.",
-   "BLOCK    /    Choose a blocker, then Confirm Block. Equal BP destroys both. Take Hit costs Life.",
-   "INSPECT    /    Select once to preview, twice to zoom. Right click a card for a quick view. SKIP declines optional Club+ effects."
-  };
-  for(int i=0;i<lessons.Length;i++){
-   Img(p,plate,U("Guide/Img_plate",y:i*87),new Color(.02f,.21f,.24f));
-   Txt(p,lessons[i],U("Guide/Txt_lessonsi",y:i*87));
-  }
- }
+ void Guide(){GuideCards(Panel());}
  void Home(){
   Hero(avatar);
   Header();
@@ -103,7 +102,7 @@ public sealed partial class Arena {
   void Entry(int row,string title,UiPart slot,System.Action act,Color stripe){
    var t=Btn(title,slot,act,row==0);
    PlaceUI(t,1204-2*row,226+106*row,558,92);
-   var metal=t.GetComponent<MetalButton>();
+   if(!t.TryGetComponent<MetalButton>(out var metal)||!metal.caption)return;
    metal.trim=stripe;
    metal.caption.fontStyle=FontStyle.BoldAndItalic;
    metal.caption.fontSize=metal.caption.resizeTextMaxSize=46;
@@ -117,10 +116,11 @@ public sealed partial class Arena {
   Entry(3,"DECK BUILDER",U("MainMenu/Btn_DECK_BUILDER"),()=>Open("DeckEditor"),Teal);
   Entry(4,"CARD SHOP",U("MainMenu/Btn_CARD_SHOP"),()=>Open("Shop"),new Color32(214,236,66,255));
   Entry(5,"CUSTOMIZATION",U("MainMenu/Btn_CUSTOMIZATION"),()=>Open("Customization"),new Color32(255,122,9,255));
-  Tile(root,800,863,1600,74,new Color(0,0,0,.67f));
-  Tile(root,800,826,1600,3,White);
+  Tile(root,800,863,1600,74,new Color32(4,12,23,230));
+  Tile(root,800,826,1600,2,White);
+  Tile(root,1206,863,1,52,Border);
   Tile(root,800,898,1600,2,Teal);
-  Label(root,"BATTLE SPIRITS   /   CROSSOVER",203,845,380,30,Teal,16,true);
+  Label(root,"BATTLE SPIRITS   /   CROSSOVER",203,845,380,30,White,17,true);
   KeyButton(root,"HOW TO PLAY",113,882,188,31,()=>LessonMenu(true));
   MusicButton();
   KeyButton(root,"REPLAYS",626,882,150,31,()=>ReplayLibrary());
@@ -159,7 +159,9 @@ public sealed partial class Arena {
  RectTransform Panel(){
   modal=views.Mount("Modal",root);
   Box(modal,U("Modal/Box"),new Color(0,.025f,.05f,.94f)).raycastTarget=true;
-  if(!choosing)Btn("BACK",U("Modal/Btn_BACK"),()=>{CancelPayment();Close();},false,modal);return modal;
+  GlassRim(modal,800,450,1598,898);
+  if(!choosing)GlassBack(modal,()=>{CancelPayment();Close();});
+  return modal;
  }
  void Close(){if(modal!=null){StopCinema();modal.gameObject.SetActive(false);Destroy(modal.gameObject);modal=null;if(page=="Edit")SetPlaymat(5,false);}}
 }

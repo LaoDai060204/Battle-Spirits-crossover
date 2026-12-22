@@ -209,6 +209,7 @@ GameObject:
   - component: {fileID: 1121}
   - component: {fileID: 1122}
   - component: {fileID: 1123}
+  - component: {fileID: 86000}
   m_Layer: 5
   m_Name: Txt_GUARD
   m_TagString: Untagged
@@ -241,11 +242,19 @@ MonoBehaviour:
   m_FontData:
     m_Font: {fileID: 12800000, guid: 0000000000000000e000000000000000, type: 0}
     m_FontSize: 31
-    m_FontStyle: 0
+    m_FontStyle: 1
     m_BestFit: 1
-    m_MinSize: 10
+    m_MinSize: 16
     m_MaxSize: 31
     m_Alignment: 4
     m_RichText: 0
     m_LineSpacing: 1.28
   m_Text: "GUARD   "
+--- !u!114 &86000
+MonoBehaviour:
+  m_GameObject: {fileID: 1120}
+  m_Enabled: 1
+  m_Script: {fileID: 11500000, guid: e19747de3f5aca642ab2be37e372fb86, type: 3}
+  m_EffectColor: {r: 0.01, g: 0.02, b: 0.05, a: 0.96}
+  m_EffectDistance: {x: 1.5, y: -1.5}
+  m_UseGraphicAlpha: 1
