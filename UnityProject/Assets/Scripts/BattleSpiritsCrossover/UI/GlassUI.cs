@@ -43,6 +43,33 @@ namespace BattleSpiritsCrossover {
    var back=p.Find("BACK");
    if(back)back.SetAsLastSibling();
   }
+  void PauseShortcuts(RectTransform p){
+   // Match log ends at 577, Resume starts at 650. Keep the history and modal intact.
+   void Toggle(int x,System.Func<string> name,System.Action change){
+    RectTransform key=null;
+    key=KeyButton(p,name(),x,613,358,42,()=>{
+     change();
+     if(!key)return;
+     key.name=name();
+     var caption=key.Find("Caption");
+     if(caption&&caption.TryGetComponent<Text>(out var text))text.text=key.name;
+    });
+   }
+   Toggle(363,()=>Gain(0)>0?"MUTE":"UNMUTE",()=>{
+    int level=Get("mix0",100);
+    if(level>0){
+     Set("beforeMute",level);
+     Set("mix0",0);
+     foreach(var source in output)if(source)source.volume=0;
+    }else Set("mix0",Mathf.Clamp(Get("beforeMute",100),1,100));
+   });
+   Toggle(789,()=>SummonCaption,NextSummonPace);
+   Toggle(1213,()=>AiCaption,NextAiSpeed);
+  }
+  string SummonCaption=>"SUMMON   /   "+new[]{"FULL","SMART","FAST"}[Mathf.Clamp(Get("pace",1),0,2)];
+  void NextSummonPace()=>Set("pace",(Mathf.Clamp(Get("pace",1),0,2)+1)%3);
+  string AiCaption=>"AI   /   "+(Get("fast")==1?"FAST":"NORMAL");
+  void NextAiSpeed()=>Set("fast",Get("fast")==1?0:1);
   Text Label(Transform parent,string value,int x,int y,int w,int h,Color color,int size=17,bool bold=false){
    var label=MediaLabel(parent,value,x,y,w,h,color);
    label.fontStyle=bold?FontStyle.Bold:FontStyle.Normal;
@@ -67,14 +94,39 @@ namespace BattleSpiritsCrossover {
    label.resizeTextMaxSize=height>40?19:16;
    return button;
   }
+  int previousG=-1,previousBC=-1;
+  float balanceDeadline;
+  void Balances(Text money,Text credits){
+   int fromG=previousG,fromBC=previousBC;
+   previousG=gold;previousBC=bc;
+   bool plain=page=="Main";
+   void Draw(int g,int b){
+    string Format(int value)=>value.ToString(plain?"D":"N0",System.Globalization.CultureInfo.InvariantCulture);
+    money.text=Format(g)+" G";
+    credits.text=Format(b)+" BC";
+   }
+   Draw(previousG,previousBC);
+   if(smoke||fromG<0||fromBC<0||fromG>=previousG&&fromBC>=previousBC)return;
+   if(Time.unscaledTime<balanceDeadline)return;
+   balanceDeadline=Time.unscaledTime+.35f;
+   StartCoroutine(Tick(previousG,previousBC));
+   System.Collections.IEnumerator Tick(int toG,int toBC){
+    for(float t=0;t<1;t+=Time.unscaledDeltaTime/.35f){
+     if(!money||!credits||!money.isActiveAndEnabled||!credits.isActiveAndEnabled)yield break;
+     float amount=1-(1-t)*(1-t);
+     Draw(fromG+(int)((toG-fromG)*(double)amount),fromBC+(int)((toBC-fromBC)*(double)amount));
+     yield return null;
+    }
+    if(money&&credits)Draw(toG,toBC);
+   }
+  }
   void Header(){
    if(page=="Main"){
     Node(root,"Profile insignia",U("Chrome/Insignia"));
     Portrait(root,avatar,U("Chrome/Portrait"));
     Label(root,names[avatar],298,51,208,40,White,30,true);
     Label(root,"D"+System.Math.Max(1,5-Get("xp")/100),541,66,56,46,White,26,true);
-    Label(root,bc+" BC",1406,48,242,40,White,33,true);
-    Label(root,gold+" G",1406,88,242,38,White,29,true);
+    Balances(Label(root,"",1406,88,242,38,White,29,true),Label(root,"",1406,48,242,40,White,33,true));
     return;
    }
    Tile(root,800,27,1600,54,Ink);
@@ -87,13 +139,12 @@ namespace BattleSpiritsCrossover {
    Tile(root,265,27,60,36,Border,plate);
    Tile(root,265,27,58,34,Footer,plate);
    Label(root,"D"+System.Math.Max(1,5-Get("xp")/100),265,27,54,32,Teal,18,true);
-   string Count(int n)=>n.ToString("N0",System.Globalization.CultureInfo.InvariantCulture);
    int right=page=="Main"||page=="Result"?1580:1390;
    Emblem(right-345,27,"B","Battle credits",Sky);
-   Label(root,Count(bc)+" BC",right-262,27,130,36,White,17,true);
+   var creditLabel=Label(root,"",right-262,27,130,36,White,17,true);
    Tile(root,right-185,27,1,26,Border);
    Emblem(right-150,27,"G","Gold",White);
-   Label(root,Count(gold)+" G",right-68,27,136,36,White,17,true);
+   Balances(Label(root,"",right-68,27,136,36,White,17,true),creditLabel);
    if(page!="Main"&&page!="Result"&&page!="Customization")KeyButton(root,"BACK",1500,27,150,36,Back);
   }
  }

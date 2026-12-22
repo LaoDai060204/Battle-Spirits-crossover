@@ -70,12 +70,13 @@ namespace BattleSpiritsCrossover {
     overlay.anchorMin=overlay.anchorMax=overlay.pivot=new Vector2(.5f,.5f);
    }
    overlay.gameObject.SetActive(true);
-   var face=overlay.GetComponent<RawImage>();
+   var face=EnsureUI<RawImage>(overlay);
+   if(face.TryGetComponent<RestoredZoom>(out var loader)&&loader)loader.CancelLoad();
    face.raycastTarget=false;
    BindImage(face,image);
    if(printClarity)face.material=printClarity;
    if(highResolution&&restored)
-    face.gameObject.AddComponent<RestoredZoom>().Open(db.cards[id].code);
+    EnsureUI<RestoredZoom>(face).Open(db.cards[id].code);
    float scale=Mathf.Min(size.x/image.width,size.y/image.height);
    // Avoid hiding heads under the two upper badges on deck tiles.
    if(tile)scale=Mathf.Min(scale,size.y*.81f/image.height);

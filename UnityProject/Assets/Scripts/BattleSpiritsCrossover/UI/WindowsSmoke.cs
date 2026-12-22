@@ -97,6 +97,18 @@ namespace BattleSpiritsCrossover {
     throw new System.InvalidOperationException("Live card ID lookup failed");
    if(poolSlider.interactable||poolSlider.maxValue!=0||poolSlider.value!=0)
     throw new System.InvalidOperationException("Single result did not lock collection track");
+   var events=UnityEngine.EventSystems.EventSystem.current;
+   if(!events||!FocusDeckSearch()||events.currentSelectedGameObject!=field.gameObject||
+      Mathf.Abs(field.selectionFocusPosition-field.selectionAnchorPosition)!=field.text.Length)
+    throw new System.InvalidOperationException("Ctrl+F did not select the existing search");
+   root.GetComponentsInChildren<Button>().Single(b=>b.name=="FILTER").onClick.Invoke();
+   if(!filterPopup)throw new System.InvalidOperationException("Search filter did not open");
+   Back();
+   if(filterPopup||events.currentSelectedGameObject!=field.gameObject||page!="Edit")
+    throw new System.InvalidOperationException("Back closed more than the filter");
+   Back();
+   if(page!="Edit"||events.currentSelectedGameObject==field.gameObject||field.text!=sample.code.ToLowerInvariant())
+    throw new System.InvalidOperationException("Back lost the live search or left the desk");
    field.text=sample.title;
    if(!PoolButtons().Any(b=>b.name=="Library "+sample.code))throw new System.InvalidOperationException("Name search failed");
    if(!string.IsNullOrEmpty(sample.clubText)){
@@ -213,6 +225,13 @@ namespace BattleSpiritsCrossover {
    exit.onClick.Invoke();
    if(modal||detailView||!button||!button.isActiveAndEnabled||!duel.flash||duel.Actor!=duel.me||
       duel.me.hand.Single()!=card)throw new System.InvalidOperationException("Zoom consumed the Flash response");
+   button.onClick.Invoke();
+   var reopened=modal;
+   if(!reopened||!reopened.Find("Print viewport"))throw new System.InvalidOperationException("Could not reopen reaction");
+   Back();
+   if(modal||detailView||!duel.flash||duel.Actor!=duel.me||duel.me.hand.Single()!=card||
+      (reopened&&reopened.gameObject.activeInHierarchy&&(!reopened.TryGetComponent<CanvasGroup>(out var group)||group.blocksRaycasts)))
+    throw new System.InvalidOperationException("Back left a blocking reader or changed Flash priority");
    duel.Pass();
    var defender=duel.bot.field.Single();
    if(!duel.Defend(defender))throw new System.InvalidOperationException("Practice block failed");
@@ -334,6 +353,44 @@ namespace BattleSpiritsCrossover {
       unit.cores!=cores||!owner.field.Contains(unit)||!owner.hand.Contains(card))
     throw new System.InvalidOperationException("Review staged or spent cores before authorization");
   }
+  void CheckOptionalClip(){
+   // Synchronous first step only. Never write to a catalogued movie or change a live card.
+   string code="smoke-"+System.Guid.NewGuid().ToString("N");
+   string path=files.PathOf("Video/Art/"+code+".mp4");
+   var catalog=db;
+   void Probe(){
+    var status=new FilmState();
+    var probe=PlayFilm(root,0,Vector2.zero,status);
+    try{
+     if(probe.MoveNext()||status.complete)throw new System.InvalidOperationException("Invalid movie entered playback");
+    }finally{(probe as System.IDisposable)?.Dispose();}
+   }
+   try{
+    db=new Catalog{cards=new[]{new Card{code=code,model=true}}};
+    Probe();
+    if(!System.IO.Directory.Exists(System.IO.Path.GetDirectoryName(path))){
+     Debug.Log("BSC_SMOKE optional pack absent, checked missing file only");
+     return;
+    }
+    System.IO.FileStream placeholder;
+    try{placeholder=System.IO.File.Open(path,System.IO.FileMode.CreateNew,System.IO.FileAccess.Write,System.IO.FileShare.Read);}
+    catch(System.UnauthorizedAccessException){Debug.Log("BSC_SMOKE read-only movie directory, checked missing file only");return;}
+    try{using(placeholder)Probe();}
+    finally{System.IO.File.Delete(path);}
+   }finally{db=catalog;}
+  }
+  void CheckPauseLayers(){
+   Pause();
+   modal.GetComponentsInChildren<Button>().Single(b=>b.name=="GUIDE").onClick.Invoke();
+   for(int n=1;n<=4;n++)
+    if(!modal.GetComponentsInChildren<Text>().Any(t=>t.text==n+" / 4"))
+     throw new System.InvalidOperationException("Missing Guide step "+n);
+   Back();
+   if(!modal||!modal.GetComponentsInChildren<Button>().Any(b=>b.name=="RESUME"))
+    throw new System.InvalidOperationException("Guide did not return to Pause");
+   Back();
+   if(modal||page!="Battle")throw new System.InvalidOperationException("Pause did not return to Battle");
+  }
   void CheckOpening(){
    var initial=surface.rectTransform.localScale;
    var sequence=GateOpen();
@@ -397,6 +454,7 @@ namespace BattleSpiritsCrossover {
      if(System.Array.Exists(db.cards,c=>c.model&&!SpiritFigure.Ready(c.code))){
       Debug.LogError("A shipping Spirit failed validation");return;
      }
+     CheckOptionalClip();
      ClickTest("DECK BUILDER");break;
     case 1: ClickTest("EDIT DECK");break;
     case 2:
@@ -459,6 +517,10 @@ namespace BattleSpiritsCrossover {
      if(!inspector||!inspector.Find("ArtMask/PrintedFace/Effects/Body")||!LiveArtReady(inspector)){
       Debug.LogError("Missing readable card details");return;
      }
+     modal.GetComponentsInChildren<Button>().Single(b=>b.name=="VIEW ORIGINAL PRINT").onClick.Invoke();
+     if(!modal||!modal.Find("Print viewport"))throw new System.InvalidOperationException("Original print not opened");
+     Back();
+     if(!modal||!modal.Find("InspectorCardView")||page!="Edit")throw new System.InvalidOperationException("Print lost inspector");
      var backButton=modal.Find("BACK").GetComponent<Button>();
      backButton.onClick.Invoke();
      if(modal||detailView)throw new System.InvalidOperationException("Inspector BACK failed");
@@ -486,7 +548,7 @@ namespace BattleSpiritsCrossover {
      ClickTest("FREE BATTLE");break;
     case 4: ClickTest("START BATTLE");phase=50;break;
     case 50:
-     CheckOpening();phase=51;frames=0;break;
+     CheckPauseLayers();CheckOpening();phase=51;frames=0;break;
     case 51:
      if(Time.unscaledTime<duckUntil+.65f)return;
      if(!MixRecovered()){
@@ -505,6 +567,9 @@ namespace BattleSpiritsCrossover {
      ClubBot.Act(duel);Refresh();break;
     case 6:
      if(page!="Battle"||duel==previousMatch||duel.over){Debug.LogError("Rematch failed");return;}
+     if(gateVeil||gatePlaying||movieLayer||moveHint||deferredSummon!=null||skipScene||choosing||modal||
+        undoCost!=null||combatOverlays.Count>0||duckUntil>Time.unscaledTime||!heads[0]||!heads[1])
+      throw new System.InvalidOperationException("Rematch retained a cinematic, pending action or stale HUD");
      var demo=files.Json<MatchLog>("replay/Demo.json");
      if(demo?.frames==null||demo.version!=2||demo.frames.Count<2){Debug.LogError("Invalid demo");return;}
      lastEnemy=enemy;enemy=demo.rival;ClearEffects();viewing=demo;

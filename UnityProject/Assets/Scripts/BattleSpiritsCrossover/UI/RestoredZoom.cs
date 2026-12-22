@@ -6,47 +6,61 @@ using UnityEngine.Networking;
 using UnityEngine.UI;
 
 namespace BattleSpiritsCrossover {
- // Ownership follows the zoom panel. Never put these textures in the deck cache.
+ // Each viewer owns at most one request and one display texture, never a deck cache entry.
  [RequireComponent(typeof(RawImage))]
  public sealed class RestoredZoom : MonoBehaviour {
   Texture2D owned;
+  Texture preview;
+  RawImage image;
   UnityWebRequest request;
 
   public void Open(string code){
-   if(request!=null||owned||SystemInfo.maxTextureSize<3840 || string.IsNullOrEmpty(code) ||
+   CancelLoad();
+   if(!isActiveAndEnabled||!TryGetComponent(out image)||!image||
+      SystemInfo.maxTextureSize<3840||string.IsNullOrEmpty(code)||
       code.IndexOfAny(new[]{'/', '\\', ':'})>=0)return;
    var path=Path.Combine(Application.streamingAssetsPath,"BSC","Restored4K",code+".jpg");
-   if(File.Exists(path))StartCoroutine(Load(new Uri(path).AbsoluteUri));
+   if(!File.Exists(path))return;
+   preview=image.texture;
+   StartCoroutine(Load(new Uri(path).AbsoluteUri));
   }
 
   IEnumerator Load(string url){
-   var image=GetComponent<RawImage>();
-   var preview=image.texture;
-   request=UnityWebRequestTexture.GetTexture(url,true);
-   yield return request.SendWebRequest();
-   // The panel may be reused or closed while IO is in flight.
-   if(image&&image.texture==preview&&request.result==UnityWebRequest.Result.Success){
-    try{owned=DownloadHandlerTexture.GetContent(request);}
+   var pending=UnityWebRequestTexture.GetTexture(url,true);
+   request=pending;
+   try{
+    yield return pending.SendWebRequest();
+    if(request!=pending||pending.result!=UnityWebRequest.Result.Success)yield break;
+    // Consume successful downloads even when rebound, so stale native textures are released.
+    Texture2D result=null;
+    try{result=DownloadHandlerTexture.GetContent(pending);}
     catch(Exception ex){Debug.LogWarning("Keeping preview art. "+ex.Message);}
-    if(owned&&owned.width==3840&&owned.height==2730){
-     owned.wrapMode=TextureWrapMode.Clamp;
-     owned.filterMode=FilterMode.Trilinear;
-     image.texture=owned;
-    }else if(owned){Destroy(owned);owned=null;}
+    if(!result)yield break;
+    if(!image||image.texture!=preview||result.width!=3840||result.height!=2730){
+     Destroy(result);yield break;
+    }
+    owned=result;
+    owned.wrapMode=TextureWrapMode.Clamp;
+    owned.filterMode=FilterMode.Trilinear;
+    image.texture=owned;
+   }finally{
+    if(request==pending){request=null;pending.Dispose();}
    }
-   request.Dispose();
-   request=null;
   }
 
   public void CancelLoad(){
-   if(request==null)return;
-   StopAllCoroutines();
-   request.Abort();request.Dispose();request=null;
+   var pending=request;
+   request=null;
+   if(pending!=null){
+    StopAllCoroutines();
+    pending.Abort();pending.Dispose();
+   }
+   if(owned){
+    if(image&&image.texture==owned)image.texture=preview;
+    Destroy(owned);owned=null;
+   }
+   preview=null;
   }
-
-  void OnDestroy(){
-   CancelLoad();
-   if(owned)Destroy(owned);
-  }
+  void OnDisable()=>CancelLoad();
  }
 }

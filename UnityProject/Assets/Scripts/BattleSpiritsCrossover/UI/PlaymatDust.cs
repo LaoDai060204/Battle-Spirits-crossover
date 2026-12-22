@@ -13,6 +13,7 @@ namespace BattleSpiritsCrossover {
   public void Init(Texture sprite){
    raycastTarget=false;
    halo=sprite;
+   if(systemFx)return;
    var host=new GameObject("Drift simulation");
    host.transform.SetParent(transform,false);
    systemFx=host.AddComponent<ParticleSystem>();
@@ -32,11 +33,14 @@ namespace BattleSpiritsCrossover {
    drift.y=new ParticleSystem.MinMaxCurve(13,46);
    drift.z=new ParticleSystem.MinMaxCurve(0,0);
   }
-  public void Configure(Color tint,int quality,bool battle){
-   systemFx.Stop(true,ParticleSystemStopBehavior.StopEmittingAndClear);
-   onField=battle;
+  public void ResetCloud(){
+   if(systemFx)systemFx.Stop(true,ParticleSystemStopBehavior.StopEmittingAndClear);
    count=0;SetVerticesDirty();
-   if(quality==0)return;
+  }
+  public void Configure(Color tint,int quality,bool battle){
+   ResetCloud();
+   onField=battle;
+   if(!systemFx||quality==0)return;
    var main=systemFx.main;
    main.simulationSpeed=1;
    main.maxParticles=battle?(quality==1?14:42):(quality==1?24:72);
@@ -47,6 +51,7 @@ namespace BattleSpiritsCrossover {
    systemFx.Play();systemFx.Emit(main.maxParticles/2);
   }
   public void Sample(float tension){
+   if(!systemFx)return;
    var main=systemFx.main;
    float speed=1+.18f*tension;
    if(!Mathf.Approximately(main.simulationSpeed,speed))main.simulationSpeed=speed;

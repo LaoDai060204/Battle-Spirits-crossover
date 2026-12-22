@@ -157,12 +157,13 @@ public sealed partial class Arena {
  }
  Color Mat(int n)=>new[]{new Color(.075f,.087f,.11f),new Color(.017f,.22f,.21f),new Color(.22f,.04f,.11f),new Color(.07f,.09f,.28f)}[n%4];
  RectTransform Panel(){
+  if(modal)Close();
   modal=views.Mount("Modal",root);
   Box(modal,U("Modal/Box"),new Color(0,.025f,.05f,.94f)).raycastTarget=true;
   GlassRim(modal,800,450,1598,898);
-  if(!choosing)GlassBack(modal,()=>{CancelPayment();Close();});
+  if(!choosing)GlassBack(modal,Back);
   return modal;
  }
- void Close(){if(modal!=null){StopCinema();modal.gameObject.SetActive(false);Destroy(modal.gameObject);modal=null;if(page=="Edit")SetPlaymat(5,false);}}
+ void Close(){returnToPause=returnToEffects=null;if(modal){StopCinema();modal.gameObject.SetActive(false);Destroy(modal.gameObject);modal=null;if(page=="Edit")SetPlaymat(5,false);}}
 }
 }

@@ -3,10 +3,10 @@ using System.Collections.Generic;
 namespace BattleSpiritsCrossover {
  public sealed partial class Arena {
   void ApplyEffect(Piece source,bool quick,Piece target,Piece[] group=null){
-   if(duel.Actor!=duel.me)return;
+   if(duel.Actor!=duel.me){CancelPayment();Close();Refresh();return;}
    bool ok=false;
    ResolveInput(()=>ok=quick?duel.Flash(source,target):duel.Play(source,target,skipClub,group),()=>{
-   duel.me.keepSoul=false;
+   duel.me.keepSoul=false;skipClub=false;
    if(ok){
     undoCost=null;
     Close();CastFX(source);
@@ -14,8 +14,8 @@ namespace BattleSpiritsCrossover {
    });
   }
   void TargetBanner(RectTransform panel,string title){
-   var veil=panel.Find("Box").GetComponent<UnityEngine.UI.RawImage>();
-   veil.color=new Color(.043f,.071f,.125f,.45f);
+   var shade=panel.Find("Box");
+   if(shade&&shade.TryGetComponent<UnityEngine.UI.RawImage>(out var veil))veil.color=new Color(.043f,.071f,.125f,.45f);
    Glass(panel,800,450,1510,774);
    Tile(panel,800,66,1510,3,White);
    Tile(panel,800,101,1110,55,new Color(.01f,.32f,.27f),plate);
@@ -27,9 +27,12 @@ namespace BattleSpiritsCrossover {
    Label(p,Ability(source.card),800,181,1160,96,White,17);
    var ray=Node(p,"Choose path",U("Battle/Node_Attack_path")).GetComponent<AttackPath>();
    var origin=Mini(p,source.id,124,151,104);
-   origin.gameObject.AddComponent<CanvasGroup>().blocksRaycasts=false;
-   ray.raycastTarget=false;ray.source=new Vector2(124,151);ray.hue=Gold;
-   StartCoroutine(TrackTarget(ray,p));
+   var group=EnsureUI<CanvasGroup>(origin);
+   if(group)group.blocksRaycasts=false;
+   if(ray){
+    ray.raycastTarget=false;ray.source=new Vector2(124,151);ray.hue=Gold;
+    StartCoroutine(TrackTarget(ray,p));
+   }
    if(!quick&&(source.skill=="revive"||source.skill=="rush"||duel.clubPlus&&!string.IsNullOrEmpty(source.card.clubSkill)))
     ActionKey(p,"SKIP",621,835,226,()=>{skipClub=true;ApplyEffect(source,false,null);});
    int total=Mathf.Min(5,targets.Count-offset);
@@ -46,7 +49,7 @@ namespace BattleSpiritsCrossover {
     string stats=trash?"COST "+unit.card.cost:unit.cores+" CORE   /   "+owner.BP(unit)+" BP";
     Txt(p,stats,U("TargetPicker/Txt_stats",x:x-12),Gold);
    }
-   ray.transform.SetAsLastSibling();
+   if(ray)ray.transform.SetAsLastSibling();
    if(offset>0)Btn("PREVIOUS",U("TargetPicker/Btn_PREVIOUS"),()=>TargetPage(source,quick,targets,offset-5),false,p);
    if(offset+5<targets.Count)Btn("NEXT",U("TargetPicker/Btn_NEXT"),()=>TargetPage(source,quick,targets,offset+5),false,p);
    Txt(p,"Select a target. Further choices follow when needed.",U("TargetPicker/Txt_Select_the_first_target_Ad"));
@@ -54,10 +57,11 @@ namespace BattleSpiritsCrossover {
   System.Collections.IEnumerator TrackTarget(AttackPath ray,RectTransform parent){
    ray.tracking=true;
    ray.destination=StagePointer();
-   while(parent&&parent==modal&&ray){
+   while(parent&&parent==modal&&parent.gameObject.activeInHierarchy&&ray){
     ray.destination=Vector2.Lerp(ray.destination,StagePointer(),1-Mathf.Exp(-48*Time.unscaledDeltaTime));
     yield return null;
    }
+   if(ray)ray.gameObject.SetActive(false);
   }
   string Ability(Card card){
    string bonus=duel!=null&&duel.clubPlus?(card.clubText??""):"";

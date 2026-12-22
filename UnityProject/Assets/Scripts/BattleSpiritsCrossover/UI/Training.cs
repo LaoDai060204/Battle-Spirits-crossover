@@ -76,12 +76,13 @@ namespace BattleSpiritsCrossover {
    if(tutorial)ActionKey(p,"RULES",1340,106,223,()=>{Close();Guide();});
    Heading(p,tutorial?"CLUB PRACTICE   /   GUIDED DUELS":"BATTLE SUKI QUIZ   /   ONE TURN",800,105,808);
    int n=0,cleared=0;
+   int[] groupClears=new int[3];
    foreach(var item in rows??Array.Empty<Challenge>()){
     if(item==null||!item.Valid(db))continue;
     int x=tutorial?800:315+485*(n/4),y=285+99*(n%4);
     if(n%4==0)MediaLabel(p,tutorial?"LEARN ON THE FIELD":new[]{"BASICS","COMBOS","LETHAL"}[n/4],x,194,420,45,Teal);
     bool done=Get("clear."+item.key)>0;
-    if(done)cleared++;
+    if(done){cleared++;groupClears[n/4]++;}
     int width=tutorial?1150:466;
     Label(p,(done?"CLEARED":"GOAL")+"   "+(n+1).ToString("00"),x,y-41,width,24,done?Teal:Sky,14,true);
     int step=n+1;
@@ -106,9 +107,18 @@ namespace BattleSpiritsCrossover {
    }
    if(n>0){
     Label(p,cleared+" / "+n+(tutorial?" PRACTICE":" QUIZZES"),227,97,274,36,White,17,true);
-    Tile(p,227,124,240,3,Border);
-    int filled=240*cleared/n;
-    if(filled>0)Tile(p,107+filled/2,124,filled,3,Teal);
+    for(int i=0;i<n;i++){
+     int cell=240/n;
+     Tile(p,107+cell*i+cell/2,124,cell-3,5,i<cleared?Teal:Border);
+    }
+    for(int group=0;group*4<n;group++){
+     int x=tutorial?800:315+485*group;
+     int count=Math.Min(4,n-group*4);
+     bool mastered=groupClears[group]==4;
+     Tile(p,x,619,216,34,Footer,plate);
+     Label(p,mastered?"MASTERED    4 / 4":groupClears[group]+" / "+count+"    CLEARED",
+      x,619,206,32,mastered?Gold:Teal,16,true);
+    }
    }
    if(n==0)MediaLabel(p,"Restore Puzzle/CardEffect/Challenges.json",800,410,900,53,Red);
    Label(p,"FIRST CLEAR PER "+(tutorial?"LESSON":"QUIZ")+"    +300 G    /    ENOUGH FOR ONE BOOSTER PACK",800,679,1240,48,White,18,true);

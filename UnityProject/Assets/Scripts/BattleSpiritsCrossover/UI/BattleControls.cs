@@ -103,7 +103,11 @@ namespace BattleSpiritsCrossover {
      zoom.name="Reaction Zoom";zoom.raycastTarget=true;
      var button=zoom.gameObject.AddComponent<UnityEngine.UI.Button>();
      button.targetGraphic=zoom;
-     button.onClick.AddListener(()=>ReadPrint(u.id));
+     var tray=root;
+     button.onClick.AddListener(()=>{
+      if(!tray||tray!=root||busy||modal||choosing||transitioning)return;
+      ReadPrint(u.id);
+     });
      Label(root,"+  Zoom",center,763,95,30,White,18,true).raycastTarget=false;
      Tile(root,center,780,76,2,Gold);
     }

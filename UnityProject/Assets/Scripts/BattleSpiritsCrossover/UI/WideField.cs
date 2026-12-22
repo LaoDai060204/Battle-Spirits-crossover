@@ -40,7 +40,7 @@ namespace BattleSpiritsCrossover {
   }
   System.Collections.IEnumerator DriftDelta(RectTransform item,CanvasGroup group){
    Vector2 origin=item.anchoredPosition;
-   for(float t=0;item&&item.gameObject.activeSelf&&t<1;t+=Time.unscaledDeltaTime/.65f){
+   for(float t=0;item&&group&&item.gameObject.activeSelf&&t<1;t+=Time.unscaledDeltaTime/.65f){
     item.anchoredPosition=origin+Vector2.up*(34*t*(2-t));
     group.alpha=Mathf.Clamp01((1-t)*3);
     yield return null;
@@ -77,6 +77,33 @@ namespace BattleSpiritsCrossover {
     Tile(root,x,y,150,23,new Color(.21f,1f,.94f,.47f),glow);
     Tile(root,x,y,7,7,new Color(.74f,1f,.98f)).rectTransform.localRotation=Quaternion.Euler(0,0,45);
    }
+  }
+  Duel pulseDuel;
+  int pulseTurn,pulseWindow;
+  void AnnouncePriority(Duel d,bool mine){
+   bool turn=pulseDuel!=d||pulseTurn!=d.turn;
+   bool flash=d.flash&&(turn||pulseWindow!=d.window);
+   pulseDuel=d;pulseTurn=d.turn;pulseWindow=d.window;
+   if(smoke||d.over||(!turn&&!flash))return;
+   StartCoroutine(PriorityPulse(root,flash?"FLASH":mine?"YOUR TURN":"OPPONENT TURN",flash?Gold:mine?Teal:Red));
+  }
+  System.Collections.IEnumerator PriorityPulse(RectTransform board,string text,Color tint){
+   // Let Gate Open and page transitions finish. A redraw invalidates the old board.
+   yield return null;
+   while(board&&board==root&&(busy||transitioning))yield return null;
+   if(!board||board!=root||modal||page!="Battle"||viewing!=null)yield break;
+   var band=Tile(board,800,414,662,62,new Color(.02f,.055f,.11f,.94f),plate);
+   band.name="Priority pulse";
+   band.raycastTarget=true;
+   var fade=EnsureUI<CanvasGroup>(band);
+   Tile(band.transform,331,1,585,2,tint);
+   Tile(band.transform,331,61,585,2,tint);
+   Label(band.transform,text,331,31,561,56,tint,31,true).raycastTarget=false;
+   for(float t=0;band&&fade&&board==root&&!busy&&!modal&&t<1&&!LeftPressed();t+=Time.unscaledDeltaTime/.45f){
+    fade.alpha=Mathf.Clamp01(Mathf.Min(.30f+9*t,4*(1-t)));
+    yield return null;
+   }
+   if(band){band.gameObject.SetActive(false);Destroy(band.gameObject);}
   }
   void Board(){
    hudPass.Clear();raisedLayer.Clear();
@@ -141,7 +168,7 @@ namespace BattleSpiritsCrossover {
      }
     }
    }
-   if(d.pending!=null&&locations.TryGetValue(d.pending,out var from)){
+   if(d.pending!=null&&locations.TryGetValue(d.pending,out var from)&&(d.blocker==null||locations.ContainsKey(d.blocker))){
     var target=TargetPoint(d.blocker,mine);
     var ray=Node(root,"Attack path",U("Battle/Node_Attack_path")).gameObject.GetComponent<AttackPath>();
     ray.raycastTarget=false;ray.source=from;ray.destination=target;ray.hue=mine?Teal:Red;ray.guarded=d.blocker!=null;
@@ -175,6 +202,7 @@ namespace BattleSpiritsCrossover {
    else if(d.pending!=null)EffectPanel();
    else PhaseRail(d);
    Commands(control,blocking,prompt);
+   AnnouncePriority(d,mine);
    if(quiz!=null){
     MediaLabel(root,LessonHint(),inspecting?905:800,d.flash?175:141,inspecting?718:860,42,Gold);
     ActionKey(root,"RESET",1377,140,200,()=>StartQuiz(quiz));

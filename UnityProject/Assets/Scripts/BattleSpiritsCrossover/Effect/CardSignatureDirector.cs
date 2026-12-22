@@ -67,6 +67,7 @@ namespace BattleSpiritsCrossover {
     galleryIndex=CardRail.Index(galleryIndex+direction,db.cards.Length);
    var card=db.cards[galleryIndex];
    var p=Panel();
+   if(page=="Battle")returnToEffects=p;
    ActionKey(p,new[]{"ALL","OWNED","MISSING"}[galleryMode]+"   "+collected+" / "+db.cards.Length,271,61,355,()=>{galleryMode=(galleryMode+1)%3;GalleryCard(galleryIndex);});
    ActionKey(p,foilGallery?"FOIL":"NORMAL",269,742,268,()=>{foilGallery=!foilGallery;galleryMode=0;GalleryCard(galleryIndex);});
    if(empty){

@@ -106,8 +106,8 @@ namespace BattleSpiritsCrossover {
    if(tab==2)ActionKey(p,"VOICE   /   "+names[trialVoice],989,566,320,()=>{trialVoice=(trialVoice+1)%6;Again();Speak(trialVoice,"start",false);});
    if(tab==2)ActionKey(p,"BANNER   /   "+ThemeNames[trialBanner],1340,566,330,()=>{trialBanner=(trialBanner+1)%12;Again();});
    for(int i=0;i<4;i++)Fader(p,i,669+i*41);
-   ActionKey(p,"SUMMON   /   "+new[]{"FULL","SMART","FAST"}[Mathf.Clamp(Get("pace",1),0,2)],219,710,350,()=>{Set("pace",(Get("pace",1)+1)%3);Again();});
-   ActionKey(p,"AI   /   "+(Get("fast")==1?"FAST":"NORMAL"),560,710,300,()=>{Set("fast",1-Get("fast"));Again();});
+   ActionKey(p,SummonCaption,219,710,350,()=>{NextSummonPace();Again();});
+   ActionKey(p,AiCaption,560,710,300,()=>{NextAiSpeed();Again();});
    ActionKey(p,new[]{"STATIC","LITE","FULL"}[detail]+" BACKGROUND",219,779,350,()=>{Set("backgroundQuality",(detail+1)%3);Again();});
    ActionKey(p,PresentationLabel,560,779,300,()=>{CyclePresentation();Again();});
    void Save(bool global){

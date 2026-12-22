@@ -54,7 +54,8 @@ public sealed partial class Arena {
  }
  RectTransform detailView,retiringDetail;
  IEnumerator DetailMotion(RectTransform panel,CanvasGroup group,bool opening){
-  float start=opening?0:group.alpha;
+  if(!panel)yield break;
+  float start=opening||!group?0:group.alpha;
   for(float t=0;t<1;t+=Time.unscaledDeltaTime/.12f){
    if(!panel||panel!=(opening?detailView:retiringDetail))yield break;
    if(!group)break;
@@ -68,6 +69,9 @@ public sealed partial class Arena {
  }
  bool DismissDetail(){
   if(!detailView||modal!=detailView)return false;
+  var glossary=detailView.Find("Battle glossary");
+  if(glossary&&glossary.gameObject.activeSelf){glossary.gameObject.SetActive(false);return true;}
+  if(detailParentId>=0){Inspect(detailParentId);return true;}
   // Hand control back immediately, even while the old art fades.
   var old=detailView;var group=EnsureUI<CanvasGroup>(old);
   group.blocksRaycasts=false;group.interactable=false;
@@ -77,20 +81,24 @@ public sealed partial class Arena {
   StartCoroutine(DetailMotion(old,group,false));
   return true;
  }
- RectTransform DetailPanel(){
+ int detailParentId=-1;
+ RectTransform DetailPanel(int parentId=-1){
+  detailParentId=parentId;
   if(retiringDetail){retiringDetail.gameObject.SetActive(false);Destroy(retiringDetail.gameObject);retiringDetail=null;}
   Close();var p=Panel();detailView=p;
   var group=EnsureUI<CanvasGroup>(p);
   group.blocksRaycasts=group.interactable=true;
   StartCoroutine(DetailMotion(p,group,true));
+  void DismissCurrent(){if(p&&p==detailView&&p==modal)DismissDetail();}
   var back=p.Find("BACK");
   if(back){
-   var click=back.GetComponent<Button>().onClick;
-   click.RemoveAllListeners();click.AddListener(()=>DismissDetail());
+   var click=EnsureUI<Button>(back).onClick;
+   click.RemoveAllListeners();click.AddListener(DismissCurrent);
   }
   var outside=Layer(p,"Box");
   outside.color=new Color(0,0,0,page=="Battle"?.13f:.67f);
-  outside.gameObject.AddComponent<Button>().onClick.AddListener(()=>DismissDetail());
+  var dismiss=EnsureUI<Button>(outside);
+  dismiss.onClick.RemoveAllListeners();dismiss.onClick.AddListener(DismissCurrent);
   return p;
  }
  void ReaderRules(Transform parent,string copy,int x,int y,int width,int height){
@@ -115,15 +123,15 @@ public sealed partial class Arena {
   PrintReader.Attach(card,art.rectTransform);
   var picture=Layer(art.transform,"PrintedFace/Illustration");
   if(CleanPicture(id,false,out var restored)&&restored)
-   picture.gameObject.AddComponent<RestoredZoom>().Open(c.code);
+   EnsureUI<RestoredZoom>(picture).Open(c.code);
   void ZoomArt(){
-   var m=DetailPanel();Art(m,id,U("Inspect/Art__2"),true);
+   var m=DetailPanel(id);Art(m,id,U("Inspect/Art__2"),true);
    var reader=m.GetComponentInChildren<PrintReader>();
    if(reader)reader.SetCaption(Label(m,"",293,842,548,42,White,15));
    Btn("DETAILS",U("Inspect/Btn_DETAILS"),()=>Inspect(id),true,m);
   }
   void Flip(){
-   var m=DetailPanel();Sleeve(m,Look("skin"),U("Inspect/Sleeve"));
+   var m=DetailPanel(id);Sleeve(m,Look("skin"),U("Inspect/Sleeve"));
    m.GetChild(m.childCount-1).GetComponent<RawImage>().raycastTarget=true;
    Btn("FRONT",U("Inspect/Btn_FRONT"),()=>Inspect(id),false,m);
   }
@@ -142,13 +150,13 @@ public sealed partial class Arena {
     Label(terms,c.title,231,36,440,60,Gold,19,true);
     ReaderRules(terms,EffectCopy(c)+"\n\nBP   /   Battle power. Ties destroy both Spirits.\nLV   /   Level depends on assigned cores.\nREST   /   Exhausted Spirits cannot attack or block normally.\nFLASH   /   Respond before or after a block.",231,223,438,306);
    });
-   KeyButton(p,"VIEW ORIGINAL PRINT",568,863,248,48,()=>ReadPrint(id));
+   KeyButton(p,"VIEW ORIGINAL PRINT",568,863,248,48,()=>ReadPrint(id,true));
    return;
   }
   card.GetComponent<PrintReader>().SetCaption(Label(p,"",x,785,510,28,White,15));
   var backdrop=Tile(p,1122,404,836,766,Ink);
   backdrop.raycastTarget=true;
-  Btn("VIEW ORIGINAL PRINT",U("Inspect/Btn_READ_CARD_11"),()=>ReadPrint(id),true,p);
+  Btn("VIEW ORIGINAL PRINT",U("Inspect/Btn_READ_CARD_11"),()=>ReadPrint(id,true),true,p);
   Txt(p,c.title,U("Inspect/Txt_ctitle"),Gold);
   Art(p,id,U("Inspect/Art"));
   ReaderRules(p,c.Rule,1122,552,790,170);

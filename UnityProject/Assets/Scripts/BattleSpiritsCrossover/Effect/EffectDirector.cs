@@ -30,7 +30,7 @@ namespace BattleSpiritsCrossover {
   }
   void ClearEffects(){
    ResetPerformance();SkipCinematics();observedDraws=-1;marks.Clear();departed.Clear();
-   aimed=guarding=highlight=null;myLife=theirLife=5;
+   lastEffectSound=0;aimed=guarding=highlight=deferredSummon=null;myLife=theirLife=5;
   }
   void Emit(DuelCue cue,Vector2 at,Color team,Vector2? target=null){
    var style=effects.Profile(cue);
@@ -97,7 +97,7 @@ namespace BattleSpiritsCrossover {
        expressionUntil[mine?0:1]=Time.unscaledTime+1.1f;
        Speak(mine?avatar:enemy,"summon",mine);
       }
-      if(key||pace==0||pace==1&&(first||special))StartCoroutine(SummonScene(u.id,at,false,true));
+      if(pace==0||pace==1&&(first||special))StartCoroutine(SummonScene(u.id,at,false,true));
      }
     }
     else if(old.cores!=u.cores){
@@ -127,6 +127,7 @@ namespace BattleSpiritsCrossover {
   void PreviewEffects(){
    Close();
    var p=Panel();
+   if(page=="Battle")returnToPause=p;
    UtilityFrame(p,"Txt_EFFECT_GALLERY");
    Txt(p,"EFFECT GALLERY",U("EffectGallery/Txt_EFFECT_GALLERY"),Gold);
    Txt(p,"Select an effect to preview it. The match stays paused.",U("EffectGallery/Txt_Select_an_effect_to_previe"));

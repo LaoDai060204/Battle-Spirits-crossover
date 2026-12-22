@@ -79,11 +79,16 @@ namespace BattleSpiritsCrossover {
    if(skipScene)yield break;
    if(!db.cards[id].model)yield break;
    bool cardOnly=false;
-   var art=ProjectionArt(id);
    var layer=Cinema();
    if(!secondary&&!preview&&!smoke&&!effects.light&&Get("pace",1)!=2&&Presentation==2){
     var state=new FilmState();
-    yield return Film(layer,id,new Vector2(800,417),state);
+    // Advance only while this projection owns the screen. Disposing Film also
+    // disposes PlayFilm, which stops the decoder and releases its render target.
+    var playback=Film(layer,id,new Vector2(800,417),state);
+    try{
+     while(layer&&layer==movieLayer&&!skipScene&&playback.MoveNext())
+      yield return playback.Current;
+    }finally{(playback as System.IDisposable)?.Dispose();}
     if(!layer||layer!=movieLayer)yield break;
     if(skipScene){RevealStand();yield break;}
     if(state.complete){
@@ -91,11 +96,17 @@ namespace BattleSpiritsCrossover {
      RevealStand();
      yield break;
     }
-    cardOnly=true;art=CardImage(id);
+    cardOnly=true;
    }
+   // Load the projection only when needed. A failed clip uses the layered
+   // illustration immediately, without decoding an additional model texture.
+   var art=cardOnly?CleanPicture(id,false,out _):ProjectionArt(id);
+   if(!art)art=CardImage(id);
+   if(cardOnly||!art)Emit(DuelCue.Buff,at,Hue(id));
+   if(!art){if(!secondary&&!preview)RevealStand();yield break;}
    var gate=Lines(layer);
    Accent(ClashLayer.Mode.Gate,.26f);
-   bool compact=secondary||effects.light;
+   bool compact=secondary||effects.light||cardOnly;
    var mesh=Project(layer,id,art,compact?234:preview?430:558,compact?222:preview?368:465,cardOnly:cardOnly);
    if(mesh.figure)mesh.move=FigureMove.Summon;
    var light=Hue(id);
@@ -107,7 +118,7 @@ namespace BattleSpiritsCrossover {
    float tall=((RectTransform)mesh.transform).sizeDelta.y;
    float duration=(compact?.58f:mesh.figure?1.46f:1.07f)*(Get("pace",1)==2?.54f:1);
    var hero=preview?at:secondary?at+Vector2.up*66:Vector2.Lerp(at,new Vector2(800,393),.79f);
-   for(float t=0;t<1&&!skipScene&&mesh&&gate;t+=Time.unscaledDeltaTime/duration){
+   for(float t=0;t<1&&!skipScene&&layer&&layer==movieLayer&&mesh&&gate;t+=Time.unscaledDeltaTime/duration){
     float rise=1-Mathf.Pow(1-Mathf.Clamp01(t/.44f),3);
     float land=Mathf.SmoothStep(0,1,(t-.62f)/.38f);
     float size=Mathf.Lerp(.055f,1,rise)*(1+.065f*Mathf.Sin(t*Mathf.PI*3));

@@ -42,8 +42,10 @@ namespace BattleSpiritsCrossover {
    content.anchoredPosition=Vector2.zero;
    reader.SetZoom(1);
   }
+  bool Ready=>isActiveAndEnabled&&paper&&(layered||source);
+  void OnDisable(){target=0;}
   void LateUpdate(){
-   if(!paper)return;
+   if(!Ready)return;
    if(!layered&&!Mathf.Approximately(Scale,previousScale)){
     // Opening the panel also scales its viewport. Preserve an early wheel/drag input.
     var center=paper.anchoredPosition;
@@ -58,6 +60,7 @@ namespace BattleSpiritsCrossover {
    Pan(cursor+(before-cursor)*ratio);
   }
   public void SetZoom(float factor){
+   if(!Ready)return;
    target=0;
    ApplyZoom(factor);
    Pan(Vector2.zero);
@@ -87,11 +90,11 @@ namespace BattleSpiritsCrossover {
    paper.anchoredPosition=pos;
   }
   public void OnDrag(PointerEventData e){
-   if(e.button!=PointerEventData.InputButton.Left)return;
+   if(!Ready||e.button!=PointerEventData.InputButton.Left)return;
    target=0;Pan(paper.anchoredPosition+e.delta/Scale);
   }
   public void OnScroll(PointerEventData e){
-   if(e.scrollDelta.y==0||!RectTransformUtility.ScreenPointToLocalPointInRectangle(View,e.position,e.enterEventCamera,out var pt))return;
+   if(!Ready||e.scrollDelta.y==0||!RectTransformUtility.ScreenPointToLocalPointInRectangle(View,e.position,e.enterEventCamera,out var pt))return;
    // A letterboxed illustration has no pixels under the cursor in the margins.
    // Clamp to the nearest visible edge before using it as the zoom anchor.
    var half=paper.sizeDelta*(layered?zoom*.5f:.5f);
@@ -108,10 +111,10 @@ namespace BattleSpiritsCrossover {
   }
  }
  public sealed partial class Arena {
-  void ReadPrint(int id){
+  void ReadPrint(int id,bool fromInspector=false){
    var tex=CardImage(id);
    if(!tex||tex==Texture2D.whiteTexture){Inspect(id);return;}
-   var panel=DetailPanel();
+   var panel=DetailPanel(fromInspector?id:-1);
    var view=Node(panel,"Print viewport",U("CardReader/Node_Print_viewport"));
    var surfaceBox=Box(view,U("CardReader/Box"),Ink);
    surfaceBox.raycastTarget=true;

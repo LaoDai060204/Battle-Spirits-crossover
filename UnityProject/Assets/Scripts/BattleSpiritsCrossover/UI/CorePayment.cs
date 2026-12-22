@@ -7,12 +7,26 @@ namespace BattleSpiritsCrossover {
   // Only the pure duel action can be retried. Never replay animation or bot UI callbacks.
   void ResolveInput(System.Action operation,System.Action finished){
    var command=duel.Interactive(operation);
+   // Only the live options in this timing frame count. Preserve parent frames
+   // across nested decisions, never count redraws, pages or target selections.
+   var frames=new List<(Duel.Decision prompt,int step)>();
    void Show(){
     if(command.Done){choosing=false;finished();return;}
     choosing=true;
     var request=command.Prompt;
+    int step=0;
+    if(request.trigger){
+     int parent=frames.FindLastIndex(frame=>frame.prompt.title==request.title&&
+      frame.prompt.cards.Intersect(request.cards).Any());
+     if(parent>=0){
+      step=frames[parent].step;
+      frames.RemoveRange(parent,frames.Count-parent);
+     }
+     frames.Add((request,++step));
+    }
     var selection=new List<Piece>();
     void Submit(){
+     if(command.Done||command.Prompt!=request)return;
      Close();
      if(!command.Answer(selection.ToArray()))throw new System.InvalidOperationException("Invalid effect choice");
      Show();
@@ -24,7 +38,7 @@ namespace BattleSpiritsCrossover {
      MediaLabel(p,unit.card.title+"   /   "+request.labels[0],800,601,1240,62,White);
      ActionKey(p,request.yes,570,712,410,()=>{selection.Add(unit);Submit();},true);
      ActionKey(p,request.no,1030,712,410,Submit);
-    }else SelectCards(request.title,(request.display??request.cards).ToList(),selection,request.max,request.min,0,Submit,request);
+    }else SelectCards(request.title,(request.display??request.cards).ToList(),selection,request.max,request.min,0,Submit,request,step);
    }
    Show();
   }
@@ -43,11 +57,15 @@ namespace BattleSpiritsCrossover {
    }else ConfirmCost(source,quick);
   }
   // Keep physical copies separate even when two cards have the same code.
-  void SelectCards(string title,List<Piece> pool,List<Piece> chosen,int max,int min,int offset,System.Action done,Duel.Decision request=null){
+  void SelectCards(string title,List<Piece> pool,List<Piece> chosen,int max,int min,int offset,System.Action done,Duel.Decision request=null,int step=0){
    Close();var p=Panel();
    TargetBanner(p,title);
+   if(step>0){
+    Tile(p,1428,101,211,44,Footer,plate);
+    Label(p,"EFFECT "+step+" / "+(step-1+request.cards.Length),1428,101,192,40,Gold,18,true).name="Trigger progress";
+   }
    MediaLabel(p,(request?.trigger==true?"EFFECT ORDER    ":request?.ordered==true?"DRAW ORDER    ":"SELECTED    ")+chosen.Count+" / "+max+"      PAGE    "+(1+offset/6)+" / "+((pool.Count+5)/6),800,196,920,54,Teal);
-   void Redraw(int first)=>SelectCards(title,pool,chosen,max,min,first,done,request);
+   void Redraw(int first)=>SelectCards(title,pool,chosen,max,min,first,done,request,step);
    for(int i=offset;i<Mathf.Min(offset+6,pool.Count);i++){
     int x=800+(i-offset)*232-(Mathf.Min(6,pool.Count-offset)-1)*116;
     var unit=pool[i];
@@ -220,7 +238,8 @@ namespace BattleSpiritsCrossover {
     ApplyEffect(u,quick,choices.Count==1?choices[0]:null);
   }
   void CancelPayment(){
-   undoCost?.Invoke();undoCost=null;
+   var rollback=undoCost;undoCost=null;skipClub=false;
+   rollback?.Invoke();
    duel?.me?.ClearEx();
   }
  }

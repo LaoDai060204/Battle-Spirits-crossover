@@ -9,6 +9,7 @@ public sealed partial class Arena {
  bool won;
  bool practiceRound;
  void Launch(bool campaign,bool ladder=false,bool practice=false,int leg=0){
+  undoCost=null;skipClub=choosing=false;
   relayLeg=leg;
   practiceRound=practice;
   ClearEffects();arrivals.Clear();candidate=0;hideTray=flipped=showTerms=false;
@@ -30,14 +31,15 @@ public sealed partial class Arena {
  void Pause(){
   var p=Panel();
   PauseGlass(p);
+  PauseShortcuts(p);
   Txt(p,"MATCH LOG",U("Pause/Txt_MATCH_LOG"),Gold);
   Txt(p,string.Join("\n",duel.history.Skip(Mathf.Max(0,duel.history.Count-10))),U("Pause/Txt_n"));
   Btn(PresentationLabel,U("Pause/Btn_standees"),()=>{
    CyclePresentation();Close();Refresh();
   },false,p);
-  Btn("EFFECTS",U("Pause/Btn_EFFECTS"),PreviewEffects,false,p);
+  Btn("EFFECTS",U("Pause/Btn_EFFECTS"),()=>{PreviewEffects();returnToPause=modal;},false,p);
   Btn("RESUME",U("Pause/Btn_RESUME"),Close,true,p);
-  Btn("GUIDE",U("Pause/Btn_GUIDE"),()=>{Close();Guide();},false,p);
+  Btn("GUIDE",U("Pause/Btn_GUIDE"),()=>{Close();Guide();returnToPause=modal;},false,p);
   Btn("CONCEDE",U("Pause/Btn_CONCEDE"),()=>{duel.me.life=0;Finish();},false,p);
  }
  GameObject moveHint;
@@ -71,7 +73,7 @@ public sealed partial class Arena {
   bool key=!strike&&u.id==(mine?Key():keys[Rival]);
   bool special=!strike&&(key||Rare(u.card));
   bool first=!strike&&seen.Add(u.id+(mine?0:db.cards.Length));
-  bool full=key||pace==0||pace==1&&(first||special||strike&&Rare(u.card));
+  bool full=pace==0||pace==1&&(first||special||strike&&Rare(u.card));
   if(special||!strike&&duel.flash)expressionUntil[mine?0:1]=Time.unscaledTime+1.1f;
   if(special)Speak(mine?avatar:enemy,"summon",mine);
   var pane=Node(fx,"Cut-in",U("CutIn/Node_Cutin"));
@@ -108,6 +110,7 @@ public sealed partial class Arena {
    travel=.72f;
   }
   for(float t=0;t<1&&!skipScene;t+=Time.unscaledDeltaTime/duration){
+   if(!pane||!strip||!line||!trail){skipScene=true;break;}
    float intro=t*duration/(duration-travel)*.68f;
    float off=intro<.18f?-1+Mathf.SmoothStep(0,1,intro/.18f):Mathf.SmoothStep(0,1,(intro-.54f)/.23f);
    strip.rectTransform.anchoredPosition=new Vector2(800+off*1750,-413);
@@ -127,7 +130,7 @@ public sealed partial class Arena {
    line.rectTransform.anchoredPosition=new Vector2((src.x+pos.x)/2,-(src.y+pos.y)/2);
    yield return null;
   }
-  Destroy(pane.gameObject);
+  if(pane){pane.gameObject.SetActive(false);Destroy(pane.gameObject);}
   var cue=strike?(block!=null?DuelCue.Guard:DuelCue.Hit)
     :(u.card.kind=="Magic"?DuelCue.Flash:DuelCue.Summon);
   if(!skipScene){

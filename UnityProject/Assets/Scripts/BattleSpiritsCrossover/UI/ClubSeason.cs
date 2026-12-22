@@ -25,7 +25,12 @@ namespace BattleSpiritsCrossover {
   void TagMenu(){
    var p=Panel();
    Heading(p,"TAG FINAL    /    TWO DECKS",800,150,678);
-   MediaLabel(p,Title(side)+" vs TOYA   /   Pick a second deck to face MIYABI. Win both for one final reward.",800,244,1270,58,White);
+   Glass(p,800,230,1204,68);
+   Tile(p,201,230,5,66,tones[side]);
+   Label(p,"DECK 1    /    "+Title(side)+"    vs    TOYA",478,230,532,50,White,20,true);
+   Label(p,"THEN",800,230,94,34,Gold,16,true);
+   Label(p,"DECK 2    /    PICK BELOW    vs    MIYABI",1120,230,536,50,Teal,20,true);
+   Label(p,"Choose a second deck to start. Win both matches in order. A loss resets the pair.",800,658,1200,37,White,19);
    for(int i=0,pos=0;i<decks.Length;i++){
     if(i==side)continue;
     int partner=i,x=392+408*pos++;

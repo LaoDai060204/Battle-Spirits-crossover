@@ -58,6 +58,7 @@ public sealed partial class Arena:MonoBehaviour {
  }
  bool bootFailed;
  void OnGUI(){
+  if(!bootFailed&&page=="Edit"&&!busy&&!transitioning&&!modal)DeckShortcuts();
   if(bootFailed)GUI.Box(new Rect(20,20,Mathf.Min(580,Screen.width-40),88),
    "Cannot load the card set. Restore Data/pack/Catalog.json and restart.");
  }
@@ -139,9 +140,9 @@ public sealed partial class Arena:MonoBehaviour {
   if(transitioning)return;
 
 #if ENABLE_INPUT_SYSTEM
-  if(!busy && ((Mouse.current!=null && Mouse.current.rightButton.wasPressedThisFrame&&CanBackAt(Pointer()))||(Keyboard.current!=null && Keyboard.current.escapeKey.wasPressedThisFrame)))Back();
+  if(!busy && ((Mouse.current!=null && Mouse.current.rightButton.wasPressedThisFrame&&CanBackAt(Pointer()))||(Keyboard.current!=null && Keyboard.current.escapeKey.wasPressedThisFrame))){Back();return;}
 #else
-  if(!busy&&((Input.GetMouseButtonDown(1)&&CanBackAt(Pointer()))||Input.GetKeyDown(KeyCode.Escape)))Back();
+  if(!busy&&((Input.GetMouseButtonDown(1)&&CanBackAt(Pointer()))||Input.GetKeyDown(KeyCode.Escape))){Back();return;}
 #endif
   if(viewing!=null){if(playing&&Time.unscaledTime>=advanceAt)Jump(frameIndex+1);return;}
   if(page=="Battle"&&!busy&&modal==null)BotTick();
@@ -154,11 +155,29 @@ public sealed partial class Arena:MonoBehaviour {
   var pulse=hits[0].gameObject.GetComponentInParent<Pulse>();
   return !pulse||pulse.right==null;
  }
+ RectTransform returnToPause,returnToEffects;
  void Back(){
-  if(choosing||CloseDeskControl())return;
+  // Never discard a mandatory choice that is still awaiting a rules-engine answer.
+  if(modal&&DismissDetail())return;
+  if(choosing)return;
+  if(modal){
+   bool gallery=modal==returnToEffects&&page=="Battle";
+   bool pause=modal==returnToPause&&page=="Battle";
+   CancelPayment();Close();
+   if(gallery)PreviewEffects();
+   else if(pause)Pause();
+   else if(quiz!=null&&(duel.over||duel.turn!=3))Open("Story");
+   return;
+  }
+  if(CloseDeskControl())return;
   if(viewing!=null){ExitReplay();return;}
-  if(modal!=null){if(DismissDetail())return;CancelPayment();Close();if(quiz!=null&&(duel.over||duel.turn!=3))Open("Story");return;}
-  if(page=="Battle"){if(focus!=null){focus=null;Refresh();}else Pause();return;}
+  if(page=="Battle"){
+   if(focus==null)Pause();
+   else if(showTerms){showTerms=false;Refresh();}
+   else if(flipped){flipped=false;Refresh();}
+   else ClearPick();
+   return;
+  }
   if(page=="Edit"){decks[side]=Read(side);Open("DeckEditor");return;}
   if(page!="Main")Open("Main");
  }
@@ -179,7 +198,7 @@ public sealed partial class Arena:MonoBehaviour {
  }
  void Refresh(){
   if(root!=null){root.gameObject.SetActive(false);Destroy(root.gameObject);}
-  modal=null;
+  modal=returnToPause=returnToEffects=null;
   root=views.Mount(page=="Main"?"MainMenu":page,stage);fx.SetAsLastSibling();
   if(page!="Battle"){
    if(!glassSky)glassSky=Paint(128,72,(x,y)=>Color.Lerp(new Color32(11,18,32,204),new Color32(19,30,48,174),.55f*x+.45f*y));

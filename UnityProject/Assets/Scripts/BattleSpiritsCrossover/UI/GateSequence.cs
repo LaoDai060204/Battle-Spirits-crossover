@@ -13,10 +13,28 @@ namespace BattleSpiritsCrossover {
   int RivalSkin=>viewing==null&&(league||practiceRound)?new[]{5,1,2,6,3,4}[enemy]:0;
   int RivalMat=>new[]{8,1,4,2,11,7}[enemy];
   static readonly Color amber=new Color(1,.35f,.07f);
+  int gateEpoch;
+  bool gatePlaying;
+  RawImage gateVeil;
+  Vector3 gateHome;
+  void ClearGate(){
+   if(!gateVeil)return;
+   if(surface)surface.rectTransform.localScale=gateHome;
+   gateVeil.gameObject.SetActive(false);
+   Destroy(gateVeil.gameObject);gateVeil=null;
+  }
   void ResetPerformance(){
+   gateEpoch++;ClearGate();
+   if(gatePlaying)gatePlaying=busy=skipScene=false;
+   // Invalidate even identical mat/quality IDs on back-to-back matches.
+   if(inDuel){
+    theme=-1;tension=0;
+    if(edgeShade)edgeShade.enabled=false;
+    if(motes)motes.ResetCloud();
+   }
    duckUntil=freezeUntil=reactionReady=0;
    for(int i=0;i<2;i++){
-    expressionUntil[i]=confidence[i]=pressure[i]=0;soulState[i]=-1;heads[i]=soulHalo[i]=null;
+    expressionUntil[i]=confidence[i]=pressure[i]=0;charged[i]=false;lowLifeEdge[i]=null;soulState[i]=-1;heads[i]=soulHalo[i]=null;
    }
   }
   void SoulBadge(Player player,bool top){
@@ -92,11 +110,18 @@ namespace BattleSpiritsCrossover {
    if(board)board.anchoredPosition=home;
   }
   IEnumerator GateOpen(){
-   busy=true;
-   while(transitioning)yield return null;
+   var epoch=++gateEpoch;
+   gatePlaying=busy=true;
+   while(transitioning&&epoch==gateEpoch&&!skipScene)yield return null;
+   if(epoch!=gateEpoch)yield break;
+   if(!root||!surface||page!="Battle"||skipScene){
+    if(skipScene)SkipCinematics();
+    gatePlaying=busy=skipScene=false;yield break;
+   }
    if(league||practiceRound)SetPlaymat(RivalMat,true);
    var board=root;var mat=surface.rectTransform;
    var veil=Tile(fx,800,450,1600,900,new Color(.01f,.02f,.08f,.45f));
+   gateVeil=veil;gateHome=mat.localScale;
    veil.name="Gate sequence";veil.raycastTarget=true;var panel=veil.rectTransform;
    SkipHint(panel);
    var fade=EnsureUI<CanvasGroup>(veil);
@@ -138,7 +163,7 @@ namespace BattleSpiritsCrossover {
    if(!smoke&&!skipScene)Speak(enemy,"start",false);
    int played=-1;
    var initial=mat.localScale;
-   for(float t=0;t<1.62f&&!skipScene;t+=Time.unscaledDeltaTime){
+   for(float t=0;t<1.62f&&!skipScene&&epoch==gateEpoch&&board&&mat&&veil&&fade;t+=Time.unscaledDeltaTime){
     float zoom=Mathf.SmoothStep(0,1,t/.8f);
     mat.localScale=initial*(1.19f-.19f*zoom);
     board.localScale=Vector3.one*(.83f+.17f*zoom);
@@ -158,12 +183,12 @@ namespace BattleSpiritsCrossover {
     }
     yield return null;
    }
+   if(epoch!=gateEpoch)yield break;
    if(league||practiceRound)SetPlaymat(Look("mat"),true);
-   mat.localScale=initial;
    if(board)board.localScale=Vector3.one;
-   veil.gameObject.SetActive(false);Destroy(veil.gameObject);
+   ClearGate();
    if(skipScene)SkipCinematics();
-   busy=skipScene=false;next=Time.unscaledTime+.2f;
+   gatePlaying=busy=skipScene=false;next=Time.unscaledTime+.2f;
   }
  }
 }

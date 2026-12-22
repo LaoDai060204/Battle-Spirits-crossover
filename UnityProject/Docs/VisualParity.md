@@ -1,4 +1,4 @@
-# Round 8 · Windows visual review
+# Round 9 · Windows visual review
 
 Close Unity 6000.0.24f1. From UnityProject run the following in PowerShell.
 
@@ -39,3 +39,28 @@ Confirm CLUB_SMOKE_PASS in the log and actual dimensions on the sheet before sig
 | FieldGlossary.png | Holy Angel Shaltiel Effect.png | Long text stays above glossary actions | [ ] | [ ] |
 
 During interactive play also check wheel scrolling versus deck paging, hover both slider thumbs, switch Flash priority, zoom and close without playing a card, and block to check the trail stops at the defender. Check Story dialogue and the four Guide steps separately. Static frames cannot verify animation timing or hit targets.
+
+## Round 9 interactive sign-off
+
+Run these checks manually on the Windows executable without `-clubSmoke`. The smoke test invokes callbacks and Back directly. It cannot prove physical keyboard handling or audio continuity.
+
+| Flow | Pass condition | 1080p | 4K |
+|---|---|---|---|
+| Story | Read a dialogue, advance once and skip another. The text and portrait clear before combat and only one match starts. | [ ] | [ ] |
+| Guide | Open from Pause. Read 1 / 4 through 4 / 4, including the last line of each callout. Esc returns to Pause, then Battle. Repeat with right-click. | [ ] | [ ] |
+| Deck Edit | Type a name. Press Ctrl+F and type a different ID. The entire name is replaced. Escape dismisses the filter, then any focused search, then the desk on separate presses. Try rapid wheel scrolling and Rails/Grid. | [ ] | [ ] |
+| Inspector | Open Details and View Original Print. Esc returns to Details, then to the same deck. Reopen several times and confirm clicks still reach the deck. Check repeated 4K browsing for increasing texture counts in the Profiler. | [ ] | [ ] |
+| Combat | Check EFFECT X / Y on simultaneous triggers. Pick a source, resolve nested decisions and check progress against remaining eligible triggers. Reopen Reaction Zoom twice without consuming Flash. Skip the turn pulse with a click. | [ ] | [ ] |
+| TAG FINAL | Confirm Deck 1 vs Toya and Deck 2 vs Miyabi before choosing the partner. Win both in order. Retry with a loss. Confirm no previous portrait flash, trail or veil remains in the next match. | [ ] | [ ] |
+| Media | Switch Menu, Story, League and Battle rapidly. Listen for smooth fades and test Pause mute, AI speed and all summon speeds. Skip a movie while loading, then rematch. | [ ] | [ ] |
+
+### Font and movie preflight
+
+```powershell
+python -m pip install fonttools
+python Tools/Tests/verify_card_glyphs.py
+```
+
+The check reads both catalogs, the printed families and every locale. Japanese `families` rule keys are reported separately. The display layer uses translated family labels. U+2605 falls back to an asterisk.
+
+Test movie restoration in a disposable checkout under a path with spaces. Run `python Tools/Media/restore_movies.py` with an empty placeholder in Video/Art. Confirm the pinned checksum passes, a bad download leaves the placeholder untouched, and a nonempty custom file causes a protective stop. In a read-only deployment or when the optional directory is absent, check the smoke log for the missing-only probe. Test the actual fallback burst in a writable build using Full pace and movie presentation.

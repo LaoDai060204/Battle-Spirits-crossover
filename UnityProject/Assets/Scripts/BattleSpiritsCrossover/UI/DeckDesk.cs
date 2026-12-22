@@ -35,6 +35,23 @@ namespace BattleSpiritsCrossover {
   RectTransform filterPopup;
   Texture2D searchPill;
   int searchExitFrame=-1;
+  // The project enables both input backends. Consume the IMGUI key event only
+  // when the desk can actually accept text, leaving other screens untouched.
+  void DeckShortcuts(){
+   if(page!="Edit"||smoke)return;
+   var key=Event.current;
+   if(key.type==EventType.KeyDown&&key.control&&key.keyCode==KeyCode.F&&FocusDeckSearch())key.Use();
+  }
+  bool FocusDeckSearch(){
+   if(page!="Edit"||busy||transitioning||modal||filterPopup||!EventSystem.current)return false;
+   if(classic){classic=false;Refresh();}
+   if(!searchField||!searchField.isActiveAndEnabled)return false;
+   EventSystem.current.SetSelectedGameObject(searchField.gameObject);
+   searchField.ActivateInputField();
+   searchField.selectionAnchorPosition=0;
+   searchField.selectionFocusPosition=searchField.text.Length;
+   return true;
+  }
   void HideFilters(){
    if(filterPopup){filterPopup.gameObject.SetActive(false);Destroy(filterPopup.gameObject);}
    filterPopup=null;
@@ -42,7 +59,8 @@ namespace BattleSpiritsCrossover {
   bool CloseDeskControl(){
    if(page!="Edit"||classic||modal)return false;
    if(filterPopup){HideFilters();return true;}
-   if(searchField&&(searchField.isFocused||searchExitFrame==Time.frameCount)){
+   if(searchField&&(searchField.isFocused||searchExitFrame==Time.frameCount||
+      (EventSystem.current&&EventSystem.current.currentSelectedGameObject==searchField.gameObject))){
     searchField.DeactivateInputField();
     if(EventSystem.current)EventSystem.current.SetSelectedGameObject(null);
     return true;
@@ -67,7 +85,7 @@ namespace BattleSpiritsCrossover {
     return line;
    }
    input.textComponent=Line("",new Color32(11,18,32,255));
-   input.placeholder=Line("Name, effect or card ID",Border);
+   input.placeholder=Line("Name, effect or ID   (Ctrl+F)",Border);
    input.characterLimit=96;input.lineType=InputField.LineType.SingleLine;
    input.text=query;
    var clear=Label(bg.transform,"X",300,20,39,38,Border,17,true);
@@ -392,7 +410,7 @@ namespace BattleSpiritsCrossover {
     Label(band,source.Length==0?"EMPTY":(pos+1)+" - "+Math.Min(pos+count,source.Length)+"   /   "+source.Length,1440,cy-136,223,36,White,16);
     void Move(int delta)=>Seek(pos+Math.Sign(delta));
     void Seek(int target){
-     if(last==0||busy||modal||transitioning)return;
+     if(last==0||busy||modal||filterPopup||transitioning||classic||!band||!band.gameObject.activeInHierarchy)return;
      int start=Mathf.Clamp(target,0,last);
      if(start==pos)return;
      if(shelf)shelfPage=start;else deskPage=start;
@@ -420,14 +438,9 @@ namespace BattleSpiritsCrossover {
       QuantityButtons(band,id,actionsX,cy+h/2+23,true);
      }
      void Change(int delta){
-      if(busy||modal||transitioning)return;
+      if(!band||!band.gameObject.activeInHierarchy||InputLocked(delta))return;
       pick=quantityId=id;quantityShelf=shelf;
-      if(MayChange(id,delta))ChangeCopies(id,delta);
-      else{
-       Refresh();
-       string reason=delta<0?"NO COPIES IN DECK":total>=60?"DECK FULL   /   60 CARDS":"LIMIT   /   3 COPIES PER NAME";
-       StartCoroutine(DeckNotice(reason,null));
-      }
+      ChangeCopies(id,delta);
      }
      var pulse=Bind(face,Layer(face,"FrameBorder"),()=>Change(1),true);
      pulse.right=()=>Change(-1);pulse.wheel=Move;
@@ -501,6 +514,7 @@ namespace BattleSpiritsCrossover {
    KeyButton(root,"BOT LAB",520,880,234,35,()=>{if(db.Legal(d))TrialRoom();else Notice("Save a legal deck first");});
    KeyButton(root,"UNDO",800,880,234,35,UndoEdit);
    KeyButton(root,"DECK STYLE",1080,880,234,35,()=>StylePanel(true));
+   if(total<40)KeyButton(root,"AUTO",1540,880,101,35,FillOwnedDeck);
    KeyButton(root,"RAILS",1360,880,234,35,()=>{classic=true;Refresh();});
   }
   void TestHand(int[] d){

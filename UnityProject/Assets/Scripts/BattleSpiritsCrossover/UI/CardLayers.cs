@@ -82,6 +82,9 @@ namespace BattleSpiritsCrossover {
   static RawImage Layer(Transform parent,string path)=>parent.Find(path).GetComponent<RawImage>();
   static Color Suit(Card c)=>suits[Mathf.Clamp(c.side,0,suits.Length-1)];
   float Letter(Transform rootView,string path,string label,float size,Color tint,bool bold=false,bool body=false,bool number=false){
+   // The shipped CardFace cmap covers the printed punctuation and math signs.
+   // Only the optional black star lacks a glyph. Family rule keys never reach Letter.
+   if(label!=null&&label.IndexOf('★')>=0)label=label.Replace('★','*');
    var slot=(RectTransform)rootView.Find(path);
    bool title=path=="Name"||path=="PrintTitle"||path=="Title"||path=="Lineage";
    bool fit=title||path=="Serial"||path=="Power"||path=="CostValue"||path=="TypeFlag"||path=="Cores"||path=="Level"||path=="Count";
