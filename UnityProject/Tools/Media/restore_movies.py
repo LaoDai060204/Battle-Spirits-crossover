@@ -26,13 +26,16 @@ def install(name,digest):
     if not re.fullmatch(r'[A-Za-z0-9-]+\.mp4',name):
         raise ValueError(name)
     path = folder / name
-    if path.exists():
+    if path.exists() and path.stat().st_size:
         if hashlib.sha256(path.read_bytes()).hexdigest()!=digest:
             raise ValueError('Keeping custom or damaged file ' + name)
         return
     data = fetch(name)
     if hashlib.sha256(data).hexdigest()!=digest:
         raise ValueError('Checksum mismatch for ' + name)
+    # Replace only an empty placeholder, after verifying the download.
+    if path.is_file() and not path.is_symlink() and path.stat().st_size == 0:
+        path.unlink()
     with path.open('xb') as stream:
         stream.write(data)
 

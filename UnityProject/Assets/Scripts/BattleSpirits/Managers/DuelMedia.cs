@@ -67,9 +67,9 @@ namespace BattleSpiritsCrossover {
   }
   IEnumerator PlayFilm(Transform parent,int id,Vector2 center,FilmState state){
    string path=files.PathOf("Video/Art/"+db.cards[id].code+".mp4");
-   if(!File.Exists(path)||!SystemInfo.SupportsRenderTextureFormat(RenderTextureFormat.ARGB32))yield break;
+   if(!File.Exists(path)||new FileInfo(path).Length<16||!SystemInfo.SupportsRenderTextureFormat(RenderTextureFormat.ARGB32))yield break;
    var screen=Img(parent,null,U("FieldSpirit/Img_art__3",w:480,h:480));
-   screen.GetComponent<SpiritRelief>().enabled=false;
+   if(screen.TryGetComponent<SpiritRelief>(out var relief)&&relief)relief.enabled=false;
    screen.raycastTarget=false;screen.enabled=false;
    var rect=screen.rectTransform;rect.anchoredPosition=new Vector2(center.x,-center.y);
    VideoPlayer player=null;
@@ -78,7 +78,8 @@ namespace BattleSpiritsCrossover {
    player=screen.gameObject.AddComponent<VideoPlayer>();
    player.playOnAwake=false;player.isLooping=false;player.audioOutputMode=VideoAudioOutputMode.None;
    player.renderMode=VideoRenderMode.RenderTexture;player.source=VideoSource.Url;
-   player.url=new Uri(path).AbsoluteUri;
+   // Windows Media Foundation accepts local paths directly. Keep literal spaces.
+   player.url=Path.GetFullPath(path).Replace('\\','/');
    surface=new RenderTexture(480,480,0,RenderTextureFormat.ARGB32);
    if(!surface.Create())yield break;
    player.targetTexture=surface;screen.texture=surface;

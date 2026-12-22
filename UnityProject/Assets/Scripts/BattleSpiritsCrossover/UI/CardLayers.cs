@@ -60,9 +60,14 @@ namespace BattleSpiritsCrossover {
     return tone;
    });
    decodedPrints.Add(foilBevel);
+   // LegacyRuntime supports uGUI Text but has no readable face for TextCore.
+   string reason="Could not create the card atlas. Check Include Font Data on CardFace.ttf.";
    try{
-   if(Resources.Load("TMP Settings")&&Shader.Find("TextMeshPro/Mobile/Distance Field")){
-    var source=Resources.Load<Font>("BSC/InterfaceFont")??Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+   var source=Resources.Load<Font>("BSC/CardFace");
+   if(!source)reason="Missing Resources/BSC/CardFace.ttf.";
+   else if(!Resources.Load("TMP Settings")||!Shader.Find("TextMeshPro/Mobile/Distance Field"))
+    reason="Missing TMP settings or shader. Import TMP Essential Resources.";
+   else{
     cardFont=TMP_FontAsset.CreateFontAsset(source,90,6,GlyphRenderMode.SDFAA,2048,2048,AtlasPopulationMode.Dynamic,true);
     if(cardFont){
      var mat=cardFont.material;
@@ -70,8 +75,8 @@ namespace BattleSpiritsCrossover {
      numerals=new Material(mat);numerals.EnableKeyword("OUTLINE_ON");numerals.SetFloat("_OutlineWidth",.15f);numerals.SetColor("_OutlineColor",Color.black);
     }
    }
-   }catch(Exception ex){cardFont=null;Debug.LogWarning(ex.Message);}
-   if(!cardFont)Debug.LogWarning("Card SDF unavailable. Using live UI text. Import TMP Essential Resources.");
+   }catch(Exception ex){cardFont=null;reason=ex.Message;}
+   if(!cardFont)Debug.LogWarning("Card SDF unavailable. Using live UI text. "+reason);
   }
   PrintStyle StyleFor(Card c)=>styles.TryGetValue(c.code,out var v)?v:new PrintStyle{rarity=Rare(c)?"X":"?",family=c.code};
   static RawImage Layer(Transform parent,string path)=>parent.Find(path).GetComponent<RawImage>();
