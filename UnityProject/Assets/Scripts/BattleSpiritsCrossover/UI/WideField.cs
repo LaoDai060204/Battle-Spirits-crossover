@@ -86,17 +86,27 @@ namespace BattleSpiritsCrossover {
     foreach(int x in new[]{170,800,1400})Box(root,U("Battle/Box__3",x:x-4,y:y-4),Silver).rectTransform.localRotation=Quaternion.Euler(0,0,45);
    }
    int hidden=Mathf.Min(8,d.bot.hand.Count);
-   for(int i=0;i<hidden;i++)
-    SleeveIcon(root,445+(2*i-hidden+1)*Mathf.Min(37,155/Mathf.Max(1,hidden-1)),43,94,RivalSkin);
+   for(int i=0;i<hidden;i++){
+    float pos=i-(hidden-1)*.5f;
+    int x=445+Mathf.RoundToInt(pos*Mathf.Min(74f,310f/Mathf.Max(1,hidden-1)));
+    var back=Tile(root,x,45-Mathf.RoundToInt(pos*pos*.75f),96,137,Footer).rectTransform;
+    back.localRotation=Quaternion.Euler(0,0,pos*2.4f);
+    SleeveIcon(back,48,68,94,RivalSkin);
+   }
    Label(root,d.bot.hand.Count.ToString(),218,105,58,34,White,22,true);
    Color turnTone=mine?Teal:Red;
-   Tile(root,211,18,500,35,new Color(.02f,.28f,.25f,.94f),plate);
+   Tile(root,211,18,500,35,mine?new Color(.02f,.28f,.25f,.94f):new Color(.40f,.065f,.09f,.94f),plate);
    Tile(root,112,20,315,45,turnTone,plate);
    Tile(root,108,17,310,39,Footer,plate);
    Label(root,(mine?"PLAYER":"ENEMY")+" TURN   "+d.turn,120,18,225,35,White,25);
    Label(root,step+(d.window==0?" STEP":""),357,18,180,35,d.flash?Gold:White,22);
    Tile(root,800,1,1600,2,turnTone);
    Label(root,(d.clubPlus?"CLUB+   /   ":"")+d.log,1150,72,478,58,White,16);
+   EnsureHudGems();
+   Tile(root,1508,375,184,356,White,deckDock);
+   Tile(root,1516,375,168,1,Silver);
+   Tile(root,1460,375,90,23,Footer,plate);
+   Label(root,"COUNT",1460,375,78,22,White,15,true);
    locations.Clear();
    for(int i=0;i<2;i++){
     var p=i==0?d.bot:d.me;
@@ -137,20 +147,23 @@ namespace BattleSpiritsCrossover {
    RecordBoard();ObserveBoard();
    bool prompt=control&&(blocking||d.flash);
    if(!prompt)hideTray=false;
+   // The card inspector and current effect occupy the left HUD column.
+   bool inspecting=focus!=null;
    if(d.flash&&!hideTray){
     Tile(root,800,450,1600,900,new Color(0,0,.04f,.45f));
     string action=control?"YOUR FLASH    /    Select a highlighted card or pass":"OPPONENT FLASH    /    Waiting for a response";
-    Tile(root,800,131,746,35,Ink);
-    Label(root,action,800,131,725,33,Gold,17,true);
+    int bannerX=inspecting?920:800;
+    Tile(root,bannerX,131,746,35,Ink);
+    Label(root,action,bannerX,131,725,33,Gold,17,true);
    }
    if(prompt&&!hideTray)Reactions(blocking);
    else HandFan();
    if(focus!=null)InPlayPrint(focus);
    else if(d.pending!=null)EffectPanel();
-   PhaseRail(d);
+   else PhaseRail(d);
    Commands(control,blocking,prompt);
    if(quiz!=null){
-    MediaLabel(root,LessonHint(),800,d.flash?175:141,860,42,Gold);
+    MediaLabel(root,LessonHint(),inspecting?905:800,d.flash?175:141,inspecting?718:860,42,Gold);
     ActionKey(root,"RESET",1377,140,200,()=>StartQuiz(quiz));
    }
   }
@@ -163,7 +176,7 @@ namespace BattleSpiritsCrossover {
    int row=j<3?0:1;
    return new Vector2(row==0?60+j*24:72+(j-3)*24,top?107+row*16:783-row*16);
   }
-  Texture2D portraitHex,coreFacet,lifeSocket;
+  Texture2D portraitHex,coreFacet,lifeSocket,deckDock;
   void EnsureHudGems(){
    if(coreFacet)return;
    portraitHex=Paint(396,196,(u,v)=>{
@@ -189,10 +202,23 @@ namespace BattleSpiritsCrossover {
     c.a=.84f*Mathf.Clamp01(rim*64);
     return c;
    });
+   // Render only the visible half of the shared deck cradle. Cache it across board refreshes.
+   deckDock=Paint(368,712,(u,v)=>{
+    float y=2*v-1,x=1-u;
+    float d=Mathf.Sqrt(x*x+y*y);
+    if(d>=1)return Color.clear;
+    float gleam=Mathf.Clamp01(.38f-.3f*y+.21f*Mathf.Cos(9*y));
+    var face=Color.Lerp(new Color(.065f,.09f,.14f,.88f),new Color(.28f,.36f,.43f,.9f),gleam);
+    if(d>.97f)face=Color.Lerp(Border,White,gleam);
+    else if(d>.94f)face=Footer;
+    else if(d>.92f)face=Silver;
+    face.a*=Mathf.Clamp01((1-d)*220);
+    return face;
+   });
+   decodedPrints.Add(deckDock);
    decodedPrints.Add(portraitHex);decodedPrints.Add(coreFacet);decodedPrints.Add(lifeSocket);
   }
   void SideHud(Player p,bool top){
-   EnsureHudGems();
    int slot=top?1:0,y=top?72:772;
    Color hue=top?new Color(1,.32f,.24f):Teal;
    var edge=Tile(root,800,y,198,98,hue,portraitHex);lowLifeEdge[slot]=edge;
@@ -222,20 +248,29 @@ namespace BattleSpiritsCrossover {
    Label(root,p.reserve.ToString(),111,reserve,38,32,White,21,true);
    SoulBadge(p,top);
    int pileY=top?289:462,trashY=top?109:609;
-   Tile(root,1557,pileY,234,185,new Color(.28f,.35f,.44f,.5f),glow);
+   int gemY=top?340:410;
+   Tile(root,1454,gemY,65,65,hue,glow);
+   Tile(root,1454,gemY,32,32,hue).rectTransform.localRotation=Quaternion.Euler(0,0,45);
+   Tile(root,1454,gemY,41,41,White,coreFacet);
+   Label(root,p.count.ToString(),1454,gemY,33,30,White,20,true);
    if(p.deck.Count>0){
+    int depth=Mathf.Clamp((p.deck.Count+6)/7,1,9);
+    var stack=Tile(root,1542,pileY+depth,92,132,Ink).rectTransform;
+    stack.localRotation=Quaternion.Euler(0,0,-42);
     var pile=Tile(root,1542,pileY,92,132,Border).rectTransform;
     pile.localRotation=Quaternion.Euler(0,0,-42);
     SleeveIcon(pile,46,65,88,top?RivalSkin:Look("skin"));
    }
-   Tile(root,1460,pileY,56,37,Footer,plate);
-   Label(root,p.deck.Count.ToString(),1460,pileY,47,33,p.deck.Count==0?Red:White,22,true);
+   int amountY=top?256:494;
+   Tile(root,1465,amountY,56,37,Footer,plate);
+   Label(root,p.deck.Count.ToString(),1465,amountY,47,33,p.deck.Count==0?Red:White,22,true);
    Tile(root,1513,trashY,174,126,new Color(0,0,0,.24f));
    if(p.trash.Count>0){
     var last=p.trash.Last();
     Mini(root,last.id,1467,trashY,63,()=>Choose(last)).localRotation=Quaternion.Euler(0,0,-19);
    }
-   Label(root,"TRASH "+p.trash.Count,1548,trashY-24,92,24,hue,16,true);
+   Tile(root,1548,trashY-29,107,27,hue,plate);
+   Label(root,"TRASH "+p.trash.Count,1548,trashY-29,92,24,Ink,16,true);
    Label(root,"SPENT "+p.Spent,1548,trashY+1,92,24,White,15);
    if(p.removed.Count>0)Label(root,"OUT "+p.removed.Count,1548,trashY+26,92,24,White,15);
   }
@@ -260,6 +295,7 @@ namespace BattleSpiritsCrossover {
    Txt(root,"HAND   "+n,U("HandFan/Txt_HAND"));
    float span=382;
    float inc=Mathf.Min(106,span/Mathf.Max(1,limit-1));
+   int haloLayer=root.childCount;
    RectTransform picked=null;
    for(int i=0;i<limit;i++){
     var u=d.me.hand[(offset+i)%n];
@@ -267,18 +303,34 @@ namespace BattleSpiritsCrossover {
     float x=1193+a*inc;
     // Face takes a top-left origin. Lift clear of the command strip and right trash pile.
     float y=u==focus?(x>1290?675:646):688+a*a*.9f;
-    if(viewing==null&&d.Actor==d.me&&(FlashPayable(u)||Payable(u)))Img(root,glow,U("HandFan/Img_glow",x:x-54,y:y-60),Teal);
+    bool playable=viewing==null&&d.Actor==d.me&&(d.flash?FlashPayable(u):Payable(u));
+    bool highlighted=viewing==null&&(u.id==Key()||u==focus||playable&&d.flash);
+    if(playable||highlighted){
+     Color aura=highlighted?Gold:Teal;
+     var halo=Img(root,glow,U("HandFan/Img_glow",x:x-58,y:y-82),new Color(aura.r,aura.g,aura.b,.52f));
+     halo.transform.SetSiblingIndex(haloLayer++);
+    }
     var card=Face(root,u.id,U("HandFan/Face",x:x,y:y),false,()=>Choose(u));
-    if(viewing==null&&(u.id==Key()||u==focus)){
+    if(playable&&!highlighted){
+     // The left shoulder stays visible even in a tightly overlapped eight-card hand.
+     Tile(card,18,1,36,3,Teal);
+     Tile(card,1,10,3,20,Teal);
+    }
+    if(highlighted){
      var edge=Layer(card,"FrameBorder");edge.color=Gold;
      card.GetComponent<Pulse>().idle=Gold;
      Tile(card,card.rect.width>0?(int)card.rect.width/2:50,3,(int)card.rect.width,5,Gold);
     }
     if(viewing==null&&!smoke){
      var pulse=card.GetComponent<Pulse>();
-     int fee=d.me.Quote(u,d.flash).fee;
+     var quote=d.me.Quote(u,d.flash);
+     int fee=quote.fee;
      string cost="COST "+u.card.cost+"  >  "+fee+(u.card.Minimum>0?"   + "+u.card.Minimum+" CORE":"");
-     var hint=Tile(root,Mathf.Min(1477,(int)x+60),(int)y-52,230,33,Footer);
+     string payment=quote.borrow>0?"BORROW "+quote.borrow+" FROM FIELD":
+       quote.forced?"SOUL CORE REQUIRED":quote.option?"SOUL CORE OPTIONAL":"";
+     bool extra=playable&&payment.Length!=0;
+     var hint=Tile(root,Mathf.Min(1477,(int)x+60),(int)y-(extra?62:52),230,extra?53:33,Footer);
+     if(extra)Label(hint.transform,payment,115,39,224,21,quote.borrow>0?Sky:Gold,14,true);
      Tile(hint.transform,115,32,184,1,Teal);
      Label(hint.transform,cost,115,16,224,31,White,16,true);
      hint.gameObject.SetActive(false);

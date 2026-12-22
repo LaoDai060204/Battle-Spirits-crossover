@@ -16,9 +16,14 @@ namespace BattleSpiritsCrossover {
    Btn("GLOSSARY",U("Inspection/Btn_GLOSSARY"),()=>{showTerms=!showTerms;Refresh();},showTerms,panel);
    Btn("×",U("Inspection/Btn",x:width-45),ClearPick,false,panel);
    if(showTerms){
-    Box(panel,U("Inspection/Box__2",w:width-12),Ink);
-    Txt(panel,u.card.title,U("Inspection/Txt_ucardtitle",w:width-36),Gold);
-    Txt(panel,Ability(u.card),U("Inspection/Txt_Abilityucard",w:width-50));
+    Box(panel,U("Inspection/Box__2",y:-144,w:width-12,h:144),Ink).raycastTarget=true;
+    Tile(panel,256,252,500,3,Teal);
+    Tile(panel,256,576,464,1,Border);
+    Txt(panel,u.card.title,U("Inspection/Txt_ucardtitle",y:-144,w:width-36),Gold);
+    var rules=Txt(panel,u.card.Rule+(duel.clubPlus&&!string.IsNullOrEmpty(u.card.clubText)?"\nCLUB+    "+u.card.clubText:""),
+     U("Inspection/Txt_Abilityucard",y:-144,w:width-50,h:144),White);
+    rules.alignment=TextAnchor.MiddleLeft;
+    rules.lineSpacing=1.12f;
     Txt(panel,"BP   /   Battle power. Tied units both fall.\nLV   /   Level depends on cores assigned.\nREST   /   Cannot attack or block while exhausted.\nFLASH   /   Respond before or after a block.",U("Inspection/Txt_BP_Battle_power_Tied",w:width-38),Teal);
    }
   }
@@ -41,18 +46,23 @@ namespace BattleSpiritsCrossover {
   void EffectPanel(){
    var d=duel;var u=d.pending;
    bool stop=d.blocker!=null;
-   var hue=d.active==d.me?Teal:Red;
+   var hue=d.flash?(d.priority==d.me?Gold:Red):Teal;
    var p=Node(root,"Current effect",U("EffectPanel/Node_Current_effect"));
    Box(p,U("EffectPanel/Box"),new Color(.83f,.95f,.94f));
    Box(p,U("EffectPanel/Box__2"),new Color(.09f,.09f,.095f,.97f));
+   Tile(p,227,26,444,42,new Color(.02f,.24f,.21f));
+   Tile(p,227,25,283,32,new Color(.04f,.48f,.41f),plate);
    Img(p,plate,U("EffectPanel/Img_plate"),Teal);
+   Tile(p,227,372,444,50,new Color(.02f,.21f,.20f));
+   Tile(p,227,398,444,2,Teal);
    Txt(p,stop?"EFFECT   /   BLOCK":"EFFECT   /   ATTACK",U("EffectPanel/Txt_EFFECT_BLOCK"),Ink);
    Txt(p,u.card.title,U("EffectPanel/Txt_ucardtitle"),Gold);
    Txt(p,d.Power+" BP",U("EffectPanel/Txt_BP"));
    Box(p,U("EffectPanel/Box__3"),Silver);
    string result=stop?d.blocker.card.title+"\n"+d.Defense+" BP\n"+(d.Power>d.Defense?"Attacker leads":d.Power==d.Defense?"Equal power":"Defender leads"):
-    d.window==2?(d.Forced?"Block required":"Block or lose 1 Life"):SkillLine(u);
-   Txt(p,result,U("EffectPanel/Txt_result"));
+    d.window==2?(d.Forced?"Block required": "Block or take Life damage")+"\n"+SkillLine(u):
+    string.IsNullOrWhiteSpace(u.card.effect)?SkillLine(u):u.card.effect;
+   Txt(p,result,U("EffectPanel/Txt_result"),White).lineSpacing=1.14f;
    Txt(p,d.flash?"FLASH    /    "+(d.priority==d.me?"YOUR MOVE":"CPU"):d.window==2?"DEFENSE":"RESOLVING",U("EffectPanel/Txt_FLASH"),hue);
   }
   Piece[] Options(bool blocking)=>blocking?duel.me.field.Where(duel.Ready).ToArray():duel.me.hand.Where(FlashPayable).Concat(duel.me.field.Where(duel.CanNest)).ToArray();
@@ -63,20 +73,23 @@ namespace BattleSpiritsCrossover {
    if(at>=0)candidate=at;
    Box(root,U("Reactions/Box"),new Color(.07f,.07f,.074f,.95f)).raycastTarget=true;
    Box(root,U("Reactions/Box__2"),Teal);
-   Tile(root,838,642,417,32,new Color(.01f,.28f,.24f),plate);
-   Txt(root,blocking?"CHOOSE A BLOCKER":"FLASH RESPONSE",U("Reactions/Txt_CHOOSE_A_BLOCKER"),White);
+   Tile(root,1030,640,426,30,new Color(.01f,.28f,.24f),plate);
+   Tile(root,1192,640,90,26,Teal,plate);
+   Label(root,(candidate+1)+" / "+list.Length,1192,640,76,26,Ink,16,true);
+   Txt(root,blocking?"CHOOSE A BLOCKER":"FLASH RESPONSE",U("Reactions/Txt_CHOOSE_A_BLOCKER",x:144,y:-2),White);
    int start=Mathf.Clamp(candidate-2,0,Mathf.Max(0,list.Length-5));
    int count=Mathf.Min(5,list.Length);
    for(int j=0;j<count;j++){
     int k=j+start;
     var u=list[k];float x=1030+(j-(count-1)*.5f)*144-52;
-    Box(root,U("Reactions/Box__3",x:x-5),!blocking||candidate==k?Gold:Border);
-    Face(root,u.id,U("Reactions/Face",x:x),false,()=>{candidate=k;Choose(u);});
     bool selected=candidate==k;
-    Tile(root,(int)x+52,671,105,21,selected?Gold:Teal,plate);
-    Label(root,duel.me.field.Contains(u)?"FIELD":"HAND",(int)x+52,671,86,21,Ink,15,true);
-    Img(root,plate,U("Reactions/Img_plate",x:x),Ink);
-    Txt(root,blocking?duel.me.BP(u)+" BP":duel.CanNest(u)?"REFRESH":"COST "+duel.me.Quote(u,true).fee,U("Reactions/Txt_BP",x:x),White);
+    int drop=selected?0:9;
+    Box(root,U("Reactions/Box__3",x:x-5,y:drop),selected?Gold:Border);
+    Face(root,u.id,U("Reactions/Face",x:x,y:drop),false,()=>{candidate=k;Choose(u);});
+    Tile(root,(int)x+52,671+drop,105,21,selected?Gold:Teal,plate);
+    Label(root,duel.me.field.Contains(u)?"FIELD":"HAND",(int)x+52,671+drop,86,21,Ink,15,true);
+    Img(root,plate,U("Reactions/Img_plate",x:x,y:drop),Ink);
+    Txt(root,blocking?duel.me.BP(u)+" BP":duel.CanNest(u)?"REFRESH":"COST "+duel.me.Quote(u,true).fee,U("Reactions/Txt_BP",x:x,y:drop),selected?Gold:White);
    }
    if(list.Length>1){
     Btn("<",U("Reactions/Btn"),()=>Cycle(list,-1));

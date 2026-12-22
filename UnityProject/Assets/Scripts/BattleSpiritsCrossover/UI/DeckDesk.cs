@@ -383,7 +383,7 @@ namespace BattleSpiritsCrossover {
      if(selected){
       selectedEdge=edge;
       // Keep the controls outside the scaling face and inside this band's wheel target.
-      QuantityButtons(band,id,x,cy+h/2+25);
+      QuantityButtons(band,id,x,cy+h/2+25,true);
      }
      void Change(int delta){
       if(busy||modal||transitioning)return;

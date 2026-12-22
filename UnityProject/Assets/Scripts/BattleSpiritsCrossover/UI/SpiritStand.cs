@@ -30,10 +30,10 @@ namespace BattleSpiritsCrossover {
    figure.localScale=Vector3.one*(.65f+.35f*lift+.06f*emphasis);
    int frame=(int)(time*20);
    bool sampleLight=lastLight!=frame;
+   if(sampleLight)lastLight=frame;
    if(relief&&sampleLight){
     float wave=Mathf.Sin(time*.88f+phase);
     relief.Pose(wave*(6+emphasis*5),3*Mathf.Cos(time*.79f+phase),.35f,Mathf.Repeat(time*.34f+phase,1));
-    lastLight=frame;
    }
    // The base stays fixed on the card. Its contact shadow contracts as
    // the Spirit floats upward and broadens when it settles into REST.
@@ -100,26 +100,31 @@ namespace BattleSpiritsCrossover {
     target=pad;pad.localScale=new Vector3(1,.68f,1);
     var hit=Box(pad,U("FieldSpirit/Box__3",w:width),Color.clear);
     float center=width*.5f;
-    float deckWidth=Mathf.Min(width*.61f,100);
+    float deckWidth=w;
     float floorHeight=deckWidth*1.46f;
     var plinth=Node(pad,"Tilted print",U("FieldSpirit/Node_Tilted_print",x:center-deckWidth/2,y:-floorHeight/2,w:deckWidth,h:floorHeight));
-    plinth.localRotation=Quaternion.Euler(68,0,0);
+    // Unflatten the print independently from the halo. At 68 degrees the
+    // print was only 25% of its height and disappeared beneath the BP strip.
+    plinth.anchoredPosition=new Vector2(center,-pad.rect.height*.5f);
+    plinth.localScale=new Vector3(1,1/pad.localScale.y,1);
     var print=Node(plinth,"Orientation",U("FieldSpirit/Node_Orientation",w:deckWidth,h:floorHeight));
     print.localRotation=Quaternion.Euler(0,0,90*u.exhaustion);
     Box(print,U("FieldSpirit/Box__4",w:deckWidth+4,h:floorHeight+5),Ink);
-    Box(print,U("FieldSpirit/Box__5",w:deckWidth+4,h:floorHeight+4),tint);
+    Box(print,U("FieldSpirit/Box__5",w:deckWidth+4,h:floorHeight+4),selected?side:u.tired?Border:tint);
     var baseTile=PlaceUI(Instantiate(cardTemplate,print,false),(int)(deckWidth/2),(int)(floorHeight/2),(int)deckWidth,(int)floorHeight);
     DressTile(baseTile,u.id);
-    Img(pad,glow,U("FieldSpirit/Img_glow__2",w:width),new Color(tint.r,tint.g,tint.b,selected?.58f:.30f));
+    Img(pad,glow,U("FieldSpirit/Img_glow__2",w:width),new Color(tint.r,tint.g,tint.b,selected?.30f:.12f));
     var circle=Img(pad,Gate(),U("FieldSpirit/Img_Gate",w:width),new Color(tint.r,tint.g,tint.b,selected?.94f:.56f));
-    var shadow=Img(pad,glow,U("FieldSpirit/Img_glow__3",x:center-width*.43f,w:width*.86f),new Color(0,0,0,.93f));
+    var shadow=Img(pad,glow,U("FieldSpirit/Img_glow__3",x:center-width*.43f,w:width*.86f),new Color(0,0,0,.54f));
     float scale=Mathf.Min((width-6)/art.width,152f/art.height);
     float aw=art.width*scale,ah=art.height*scale;
     var rig=Node(pad,"Stand",U("FieldSpirit/Node_Stand",x:center-aw/2,y:-ah,w:aw,h:ah));
     var outline=Img(rig,art,U("FieldSpirit/Img_art",w:aw+4,h:ah),new Color(0,.015f,.04f,.7f));
     var aura=Img(rig,art,U("FieldSpirit/Img_art__2",w:aw+2,h:ah+2),new Color(tint.r,tint.g,tint.b,.68f));
     var sculpture=Img(rig,art,U("FieldSpirit/Img_art__3",w:aw,h:ah),u.tired?new Color(.66f,.72f,.86f):White);
-    var button=Bind(pad,circle,()=>Choose(u),true);
+    // Pulse resets card scales to one on hover exit. The rig already supplies
+    // hover motion and the pedestal must retain its 0.68 Y projection.
+    var button=Bind(pad,circle,()=>Choose(u));
     hit.raycastTarget=true;
     if(!arrivals.TryGetValue(u,out var bornAt))arrivals[u]=bornAt=Time.unscaledTime;
     var stand=pad.gameObject.GetComponent<SpiritStand>();
@@ -159,21 +164,35 @@ namespace BattleSpiritsCrossover {
    hudPass.Add(()=>{
    // Two short rows hug the lower edge, even when the print is exhausted.
    float wide=Mathf.Min(148,span-3);
-   int bottom=Mathf.RoundToInt(y+(art!=null?65:h*.5f));
+   int bottom=Mathf.RoundToInt(y+h*.5f);
+   bool sideways=u.exhaustion==1;
+   int left=Mathf.RoundToInt(x-breadth*.5f);
+   int top=Mathf.RoundToInt(y-h*.5f);
    int widthPx=Mathf.Clamp(Mathf.RoundToInt(wide),28,98);
    bool soul=u==duel.me.soulHost||u==duel.bot.soulHost;
    Color level=u.Level>=3?new Color32(255,151,104,255):u.Level==2?new Color32(255,211,107,255):new Color32(105,220,255,255);
    Color power=bp>u.BaseBP?(Color)new Color32(134,239,172,255):bp<u.BaseBP?Red:White;
    int chip=Mathf.Min(widthPx,82);
-   var pill=Tile(root,Mathf.RoundToInt(x),bottom-20,chip,41,new Color(.012f,.02f,.04f,.77f)).rectTransform;
-   Tile(pill,chip*3/4,10,chip/2-2,18,soul?new Color(.54f,.13f,.025f):new Color(.035f,.19f,.42f),plate);
-   Label(pill,"Lv"+u.Level,chip/4,10,chip/2,19,level,16,true);
-   Label(pill,(soul?"S":"C")+u.cores,chip*3/4,10,chip/2,19,soul?new Color(1,.84f,.47f):White,15,true);
-   var number=Label(pill,u.card.bp>0?bp.ToString():"NEXUS",chip/2,30,chip,24,power,22,true);
+   // Exhausted cards turn left. Keep the cost at the rotated corner
+   // and move the two upright stat rows right to reveal the illustration.
+   int statX=Mathf.RoundToInt(x+(sideways?Mathf.Max(0,(breadth-chip)*.5f-2):0));
+   bool status=shield||symbols||u==duel.blocker||u==duel.pending||u.exhaustion==2;
+   if(breadth>=62&&(!status||sideways)&&(!sideways||breadth>=chip+34)){
+    int cy=sideways?bottom-12:top+12;
+    Tile(root,left+17,cy,32,21,Ink,plate);
+    Label(root,u.card.cost.ToString(),left+17,cy,27,21,White,16,true);
+   }
+   var pill=Tile(root,statX,bottom-22,chip,44,new Color(.012f,.02f,.04f,.62f)).rectTransform;
+   int gem=Mathf.Min(chip/2,27);
+   Tile(pill,chip*3/4,10,gem,gem,soul?new Color(1,.47f,.08f):White,soul?portraitHex:coreFacet);
+   Label(pill,"Lv"+u.Level,chip/4,10,chip/2,21,level,18,true);
+   Label(pill,u.cores.ToString(),chip*3/4,10,gem,21,soul?Ink:White,16,true);
+   var number=Label(pill,u.card.bp>0?bp.ToString():"NEXUS",chip/2,31,chip,27,power,25,true);
    var rim=number.gameObject.AddComponent<UnityEngine.UI.Outline>();
    rim.effectColor=new Color(0,0,0,.95f);rim.effectDistance=new Vector2(1.25f,-1.25f);
-   if(shield||symbols||u.tired||u==duel.blocker||u==duel.pending){
-    string label=shield?"PROTECTED":u==duel.blocker?"BLOCK":u==duel.pending?"ATTACK":u.tired?"REST":"COST "+u.card.cost;
+   if(status){
+    string label=shield?"PROTECTED":u==duel.blocker?"BLOCK":u==duel.pending?"ATTACK":u.exhaustion==2?"HEAVY REST":u.tired?"REST":"COST "+u.card.cost;
+    wide=Mathf.Min(wide,Mathf.Max(84,breadth));
     Img(root,plate,U("FieldSpirit/Img_plate__2",x:x-wide/2,y:y-h*.5f,w:wide),Ink);
     Txt(root,label,U("FieldSpirit/Txt_label",x:x-wide/2,y:y-h*.5f,w:wide),shield?Teal:u==duel.pending||u==duel.blocker?side:White);
    }

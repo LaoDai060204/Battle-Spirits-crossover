@@ -17,7 +17,7 @@ namespace BattleSpiritsCrossover {
   public static int Index(int i,int n)=>((i%n)+n)%n;
   public void Init(int index){pos=target=Mathf.Max(0,index);Layout();}
   public void Shift(int amount){
-   if(blocked()||held)return;
+   if(blocked()||held||ids.Length<2)return;
    speed=0;target=Mathf.Round(moving?target:pos)+amount;moving=true;
   }
   public void OnScroll(PointerEventData e){
@@ -25,7 +25,7 @@ namespace BattleSpiritsCrossover {
    if(d!=0)Shift(d>0?1:-1);
   }
   public void OnBeginDrag(PointerEventData e){
-   if(blocked()||e.button!=PointerEventData.InputButton.Left)return;
+   if(blocked()||ids.Length<2||e.button!=PointerEventData.InputButton.Left)return;
    held=true;speed=0;moving=false;
    e.eligibleForClick=false;
   }
@@ -88,27 +88,43 @@ namespace BattleSpiritsCrossover {
    var rail=clip.gameObject.GetComponent<CardRail>();rail.ids=ids;
    rail.blocked=()=>modal!=null||busy;
    RectTransform counter=null;
+   // Keep sparse filtered pools centered without showing duplicate prints.
+   int first=Mathf.Max(0,3-ids.Length/2);
+   int limit=Mathf.Min(7,first+ids.Length);
+   var track=Tile(root,1012,y+248,1050,4,Footer).rectTransform;
+   int thumbWidth=Mathf.Clamp(1050*7/ids.Length,64,1050);
+   var thumb=Tile(track,thumbWidth/2,2,thumbWidth,4,Teal).rectTransform;
    var faces=new RectTransform[7];var shown=new int[7];
    for(int i=0;i<7;i++){
     int k=i;
     var slot=rail.slots[i]=Node(clip,"Slot",U("Rail/Node_Slot"));
+    if(i<first||i>=limit){slot.gameObject.SetActive(false);continue;}
     // Same card proportions at center and edges. Reserve a separate strip for +/-.
     var t=Node(slot,"Card",U("Rail/Node_Card"));
     var edge=Box(t,U("Rail/Box__3"),i==3?Gold:new Color(.14f,.39f,.42f));
     faces[i]=PlaceUI(Instantiate(cardTemplate,t,false),72,105,144,210);
     var pulse=Bind(t,edge,()=>{if(k==3)Preview(shown[k]);else rail.Shift(k-3);},true);
+    pulse.right=()=>{if(!busy&&!modal&&!transitioning)Inspect(shown[k]);};
     TileHover(faces[i],pulse);
    }
    rail.paint=(slot,id)=>{
+    if(!faces[slot])return;
     shown[slot]=id;
     if(slot==3){
      if(counter){counter.gameObject.SetActive(false);Destroy(counter.gameObject);}
-     counter=QuantityButtons(rail.slots[3],id,72,239);
+     counter=QuantityButtons(rail.slots[3],id,72,239,true);
     }
     DressTile(faces[slot],id,upper?Owned(id):d[id],id==draftKey,Owned(id)==0);
    };
    bool initial=true;
-   rail.selected=id=>{if(upper)sourcePos=id;else deckPos=id;if(!initial)Preview(id);};
+   rail.selected=id=>{
+    if(upper)sourcePos=id;else deckPos=id;
+    if(ids.Length>7){
+     float fraction=(float)Array.IndexOf(ids,id)/(ids.Length-1);
+     thumb.anchoredPosition=new Vector2(thumbWidth*.5f+(1050-thumbWidth)*fraction,-2);
+    }
+    if(!initial)Preview(id);
+   };
    int start=Array.IndexOf(ids,upper?sourcePos:deckPos);
    rail.Init(start);initial=false;
    Btn("<",U("Rail/Btn",y:y+88),()=>rail.Shift(-1));

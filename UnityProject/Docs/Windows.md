@@ -8,9 +8,9 @@ Dùng Unity Hub cài **6000.0.24f1**, Windows Build Support và kích hoạt Edi
 
 ### Đối chiếu giao diện bằng ảnh của bản Windows
 
-Chạy `.\PlayCheck.ps1 -VisualReview` để yêu cầu cửa sổ 1920×1080 và lưu 11 ảnh PNG vào `Logs/Visual-<thời gian>/` trong lần kiểm tra bản Windows. Cờ này cũng dùng được với `.\BuildCheck.ps1`. Chỉ bản game chạy kiểm thử mới chụp khung hình. Ảnh nằm trên máy và không tự tải lên GitHub.
+Chạy `.\PlayCheck.ps1 -VisualReview` để yêu cầu cửa sổ 1920×1080 và lưu 14 ảnh PNG vào `Logs/Visual-<thời gian>/` trong lần kiểm tra bản Windows. Cờ này cũng dùng được với `.\BuildCheck.ps1`. Chỉ bản game chạy kiểm thử mới chụp khung hình. Ảnh nằm trên máy và không tự tải lên GitHub.
 
-Đối chiếu `DeckEdit.png` và `Inspector.png` với ảnh mẫu trong `Game Interface/`. Kiểm tra chữ, huy hiệu và nút ±. Dùng `Opening.png` và `Field.png` để soi vị trí hai chân dung, vùng Life, hàng bài và thanh lệnh. Bảy ảnh còn lại ghi lại menu, danh sách deck, chọn đối thủ, kết quả, tùy chỉnh, shop và mở gói.
+Đối chiếu `DeckEdit.png`, `DeckRails.png` và `Inspector.png` với ảnh mẫu trong `Game Interface/`. Kiểm tra chữ, huy hiệu và nút ±. Dùng `Opening.png` và `Field.png` để soi vị trí hai chân dung, vùng Life, hàng bài và thanh lệnh. So sánh cùng một thế cờ trong `Field.png`, `FieldInspector.png` và `FieldGlossary.png` để kiểm tra tranh, phần chữ và khả năng quan sát sân khi đọc hiệu ứng. Bảy ảnh còn lại ghi lại menu, danh sách deck, chọn đối thủ, kết quả, tùy chỉnh, shop và mở gói.
 
 Xem các dòng `BSC_VISUAL` trong log Smoke để biết độ phân giải thực tế. Unity có thể thu cửa sổ trên màn hình nhỏ. Script kiểm tra sự hiện diện của ảnh, còn độ sắc nét và bố cục cần đối chiếu bằng mắt.
 

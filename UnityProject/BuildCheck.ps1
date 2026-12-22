@@ -27,7 +27,7 @@ if ($run.ExitCode -ne 0 -or !(Select-String -LiteralPath $testLog -SimpleMatch '
 }
 
 if ($VisualReview) {
-    foreach ($screen in 'Menu','DeckList','DeckEdit','Inspector','FreeBattle','Opening','Result','Customization','Shop','Pack','Field') {
+    foreach ($screen in 'Menu','DeckList','DeckEdit','DeckRails','Inspector','FreeBattle','Opening','Result','Customization','Shop','Pack','Field','FieldInspector','FieldGlossary') {
         $shot = Join-Path $shots "$screen.png"
         if (!(Test-Path -LiteralPath $shot -PathType Leaf) -or (Get-Item -LiteralPath $shot).Length -lt 100) { throw "Missing frame $shot" }
     }

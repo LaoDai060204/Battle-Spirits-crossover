@@ -38,13 +38,16 @@ namespace BattleSpiritsCrossover {
     case 1:return "DeckList";
     case 2:return "DeckEdit";
     case 27:return "Inspector";
+    case 28:return "DeckRails";
     case 4:return "FreeBattle";
     case 50:return "Opening";
     case 5:return page=="Result"?"Result":null;
     case 10:return "Customization";
     case 12:return "Shop";
     case 15:return "Pack";
-    case 20:return "Field";
+    case 19:return "Field";
+    case 52:return "FieldInspector";
+    case 53:return "FieldGlossary";
     default:return null;
    }
   }
@@ -387,6 +390,16 @@ namespace BattleSpiritsCrossover {
       Debug.LogError("Missing readable card details");return;
      }
      Close();
+     ClickTest("RAILS");break;
+    case 28:
+     var rails=root.GetComponentsInChildren<CardRail>();
+     if(!classic||rails.Length!=2||rails.Any(row=>row.ids==null||row.ids.Length==0||
+         row.slots.Count(slot=>slot&&slot.gameObject.activeInHierarchy)!=Mathf.Min(7,row.ids.Length)||
+         !row.slots[3].Find("Quantity/+")||!row.slots[3].Find("Quantity/-"))){
+      Debug.LogError("Deck carousel missing cards or centered quantity controls");return;
+     }
+     ClickTest("GRID");break;
+    case 29:
      ClickTest("TEST HAND");phase=21;break;
     case 21: ClickTest("REDRAW");break;
     case 22: Close();ClickTest("DECK STYLE");break;
@@ -470,7 +483,24 @@ namespace BattleSpiritsCrossover {
      var item=files.Json<Challenges>("Puzzle/CardEffect/Challenges.json");
      if(item?.challenges==null||item.challenges.Length!=12||item.lessons?.Length!=4){Debug.LogError("Training data missing");return;}
      StartQuiz(item.challenges[0]);phase++;frames=0;break;
-    case 19: ClickTest("RESET");break;
+    case 19:
+     Choose(duel.me.field.Single());
+     phase=52;frames=0;break;
+    case 52:
+     if(focus!=duel.me.field.Single()||!LiveArtReady(root.Find("Inspection/InspectorCardView"))){
+      Debug.LogError("Field inspection lost its selected Spirit or artwork");return;
+     }
+     ClickTest("GLOSSARY");break;
+    case 53:
+     if(!showTerms||focus!=duel.me.field.Single()){
+      Debug.LogError("Glossary lost field selection");return;
+     }
+     ClickTest("CLOSE");
+     if(root.Find("Inspection")||focus!=null||showTerms){
+      Debug.LogError("Field inspection failed to dismiss");return;
+     }
+     break;
+    case 54: ClickTest("RESET");phase=20;break;
     case 20:
      if(quiz==null||duel.me.field.Count!=1||duel.bot.life!=1){Debug.LogError("Quiz reset failed");return;}
      var practice=files.Json<Challenges>("Puzzle/CardEffect/Challenges.json");

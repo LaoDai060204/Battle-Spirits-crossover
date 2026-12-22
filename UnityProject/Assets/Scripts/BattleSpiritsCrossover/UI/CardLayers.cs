@@ -14,7 +14,7 @@ namespace BattleSpiritsCrossover {
   [Serializable] sealed class PrintStyles {public PrintStyle[] cards=Array.Empty<PrintStyle>();}
   readonly Dictionary<string,PrintStyle> styles=new Dictionary<string,PrintStyle>();
   RectTransform inspectorTemplate;
-  Texture2D tileHighlight;
+  Texture2D tileHighlight,countShade,foilBevel;
   TMP_FontAsset cardFont;
   Material numerals;
   static readonly Color Paper=new Color(10/255f,15/255f,31/255f);
@@ -38,7 +38,28 @@ namespace BattleSpiritsCrossover {
       styles[row.code]=row;
     }
    }catch(ArgumentException ex){Debug.LogWarning("Card presentation overrides skipped. "+ex.Message);}
-   tileHighlight=Paint(128,188,(x,y)=>x<.02f||x>.98f||y<.014f||y>.986f?White:Color.clear);
+   // Share the masks across both bands, including recycled tiles. The corner
+   // shadow stays under the numbers without forming a bar over the print.
+   countShade=Paint(96,56,(u,v)=>{
+    float x=2*u-1,y=2*v-1;
+    float opacity=1-Mathf.SmoothStep(0,1,(x*x*x*x+y*y*y*y-.1f)/.87f);
+    return new Color(0,0,0,opacity);
+   });
+   decodedPrints.Add(countShade);
+   float Border(float u,float v)=>Mathf.Min(Mathf.Min(u,1-u)*128,Mathf.Min(v,1-v)*188);
+   tileHighlight=Paint(256,376,(x,y)=>{
+    float d=Border(x+.5f/256,y+.5f/376);
+    return new Color(1,1,1,Mathf.Max(Mathf.Clamp01(3-d),.18f*Mathf.Clamp01((5-d)/2)));
+   });
+   foilBevel=Paint(256,376,(x,y)=>{
+    float d=Border(x+.5f/256,y+.5f/376);
+    if(d>2.5f)return Color.clear;
+    float shine=.5f+.5f*Mathf.Cos((x+.64f*y)*18);
+    var tone=Color.Lerp(new Color(.56f,.74f,1),new Color(1,.92f,.68f),shine);
+    tone.a=Mathf.Clamp01(2.5f-d)*(.52f+.44f*shine);
+    return tone;
+   });
+   decodedPrints.Add(foilBevel);
    try{
    if(Resources.Load("TMP Settings")&&Shader.Find("TextMeshPro/Mobile/Distance Field")){
     var source=Resources.Load<Font>("BSC/InterfaceFont")??Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
@@ -58,7 +79,7 @@ namespace BattleSpiritsCrossover {
   float Letter(Transform rootView,string path,string label,float size,Color tint,bool bold=false,bool body=false,bool number=false){
    var slot=(RectTransform)rootView.Find(path);
    bool title=path=="Name"||path=="PrintTitle"||path=="Title"||path=="Lineage";
-   bool fit=title||path=="Serial"||path=="Power"||path=="CostValue"||path=="TypeFlag"||path=="Cores"||path=="Level";
+   bool fit=title||path=="Serial"||path=="Power"||path=="CostValue"||path=="TypeFlag"||path=="Cores"||path=="Level"||path=="Count";
    int minimum=path=="Lineage"?10:title?15:Mathf.RoundToInt(size*.72f);
    if(cardFont){
     var t=slot.GetComponent<TextMeshProUGUI>()??slot.gameObject.AddComponent<TextMeshProUGUI>();
@@ -75,6 +96,13 @@ namespace BattleSpiritsCrossover {
    backup.fontStyle=bold?FontStyle.Bold:FontStyle.Normal;backup.supportRichText=true;
    backup.alignment=body?TextAnchor.UpperLeft:TextAnchor.MiddleCenter;backup.resizeTextForBestFit=fit;
    backup.resizeTextMinSize=minimum;backup.resizeTextMaxSize=Mathf.RoundToInt(size);backup.lineSpacing=body?1.28f:1;
+   // Legacy text has no SDF underlay. Use a single shadow pass on the
+   // printed copy over artwork, leaving the scrolling summaries untouched.
+   if((path=="Body"&&rootView.parent.localScale.x>=.25f)||path=="Title"||path=="Power"||path=="CostValue"){
+    var shadow=slot.GetComponent<Shadow>()??slot.gameObject.AddComponent<Shadow>();
+    shadow.effectColor=new Color(0,0,0,.88f);
+    shadow.effectDistance=path=="Body"?new Vector2(1.5f,-2):new Vector2(2,-3);
+   }
    backup.text=Regex.Replace(label,@"</?line-height[^>]*>","");
    return body?backup.preferredHeight:0;
   }
@@ -110,7 +138,7 @@ namespace BattleSpiritsCrossover {
      var box=(RectTransform)inset;box.anchorMin=Vector2.zero;box.anchorMax=Vector2.one;
      box.sizeDelta=box.anchoredPosition=Vector2.zero;
      var graphic=rim.GetComponent<RawImage>();graphic.raycastTarget=false;
-     BindImage(graphic,tileHighlight,new Color(.69f,.81f,.94f,.52f));
+     BindImage(graphic,foilBevel,White);
     }
     inset.gameObject.SetActive(true);
    }else if(art.transform.Find("FoilRim") is Transform oldRim)oldRim.gameObject.SetActive(false);
@@ -136,7 +164,7 @@ namespace BattleSpiritsCrossover {
     number.anchoredPosition=new Vector2(-inset,inset);
     var badge=Layer(r,"CountBadge");
     badge.gameObject.SetActive(true);
-    BindImage(badge,Texture2D.whiteTexture,count==0?new Color(0,0,0,.70f):new Color(0,0,0,.55f));
+    BindImage(badge,countShade,new Color(1,1,1,count==0?.81f:.59f));
     badge.raycastTarget=false;
     var backing=badge.rectTransform;
     backing.anchorMin=backing.anchorMax=backing.pivot=new Vector2(1,0);
