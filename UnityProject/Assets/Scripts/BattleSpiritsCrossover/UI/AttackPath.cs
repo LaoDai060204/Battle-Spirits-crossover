@@ -7,6 +7,7 @@ namespace BattleSpiritsCrossover {
   public Vector2 source,destination;
   public Color hue;
   public bool guarded,tracking;
+  internal bool speedFrame;
   int frame=-1;
   Vector2 drawnTarget;
   void Update(){
@@ -27,8 +28,33 @@ namespace BattleSpiritsCrossover {
    v.AddVert(b+n,color,Vector2.zero);v.AddVert(b-n,color,Vector2.zero);
    v.AddTriangle(k,k+1,k+2);v.AddTriangle(k,k+2,k+3);
   }
+  // One untextured mesh. Tapered peripheral strokes leave the two BP rows clear.
+  void SpeedLines(VertexHelper v){
+   for(int side=-1;side<=1;side+=2){
+    for(int i=0;i<22;i++){
+     float t=Mathf.Repeat(i*.618034f+frame*.035f,1);
+     float y=side*(178-i*15);
+     var a=new Vector2(side*(745-95*t),y);
+     var b=new Vector2(side*(410-85*t+45*Mathf.Sin(i*9)),y*.68f+side*42);
+     float w=i%6==0?9:2;
+     var tint=i%5==0?Color.white:hue;
+     tint.a=.23f*Mathf.Sin(t*Mathf.PI);
+     int n=v.currentVertCount;
+     v.AddVert(a+Vector2.up*w,tint,Vector2.zero);
+     v.AddVert(a-Vector2.up*w,tint,Vector2.zero);
+     tint.a=0;
+     v.AddVert(b,tint,Vector2.zero);
+     v.AddTriangle(n,n+1,n+2);
+    }
+    var corner=new Vector2(-680,181)*side;
+    var edge=corner+new Vector2(420,-68)*side;
+    Bar(v,corner,edge,18,hue);
+    Bar(v,corner-Vector2.up*13*side,edge-Vector2.up*13*side,2,Color.white);
+   }
+  }
   protected override void OnPopulateMesh(VertexHelper vh){
    vh.Clear();
+   if(speedFrame){SpeedLines(vh);return;}
    Vector2 a=ScreenPoint(source),b=ScreenPoint(destination),dir=(b-a).normalized;
    var normal=new Vector2(-dir.y,dir.x);
    if((b-a).sqrMagnitude<64)return;
@@ -99,6 +125,16 @@ namespace BattleSpiritsCrossover {
  }
  public sealed partial class Arena {
   void FrameCutIn(RawImage strip,Color accent){
+   if(!effects.light){
+    var edge=Node(strip.transform,"Speed frame",U("Battle/Node_Attack_path"));
+    edge.anchoredPosition=new Vector2(800,-207);
+    edge.sizeDelta=new Vector2(1600,414);
+    if(edge.TryGetComponent<AttackPath>(out var mesh)){
+     mesh.raycastTarget=false;mesh.speedFrame=true;mesh.hue=accent;
+     // Immediately above the dark inset, below the art, text and portrait.
+     edge.SetSiblingIndex(1);
+    }
+   }
    var lines=Lines(strip.transform);
    lines.rectTransform.anchoredPosition=new Vector2(800,-207);
    lines.Frame(ClashLayer.Mode.Panel,Vector2.zero,Vector2.zero,0,accent,effects.light);
@@ -107,23 +143,36 @@ namespace BattleSpiritsCrossover {
    var owner=duel;
    var layer=Node(fx,"Impact",U("Impact/Node_Impact",x:at.x,y:at.y));
    combatOverlays.Add(layer);
+   var pass=EnsureUI<CanvasGroup>(layer);
+   pass.interactable=pass.blocksRaycasts=false;
    var rays=Lines(layer);
    rays.rectTransform.anchoredPosition=Vector2.zero;
    Color color=blocked?new Color(.32f,.76f,1):hue;
    var ring=Img(layer,Gate(),U("Impact/Img_Gate"),color);
    var orbit=Img(layer,Gate(),U("Impact/Img_Gate__2"),Gold);
    var burst=Img(layer,glow,U("Impact/Img_glow"),White);
-   var energy=color;
+   var energy=Color.Lerp(color,blocked?Sky:new Color(.94f,.32f,1),strike?.36f:0);
    // The strike enters from the top. Align the beam's lower pivot to the hit
    // and extend it slightly past the screen to cover the angled trajectory.
-   float span=at.y+16;
+   float span=(at.y+16)/.94f;
    var shaft=Box(layer,U("Impact/Box",y:-span,h:span),energy);
    shaft.rectTransform.pivot=new Vector2(.5f,0);
    shaft.rectTransform.anchoredPosition=Vector2.zero;
-   shaft.rectTransform.localRotation=Quaternion.Euler(0,0,strike?-3:0);
+   shaft.rectTransform.localRotation=Quaternion.Euler(0,0,strike?(at.x<800?18:-18):0);
    // White-hot core and two crossing rings follow the impact through its entire lifetime.
    var core=Tile(shaft.transform,0,0,5,Mathf.RoundToInt(span),White);
    core.rectTransform.anchorMin=core.rectTransform.anchorMax=new Vector2(.5f,.5f);
+   if(strike&&!effects.light){
+    // Fuse two specular streaks and a soft bloom into the moving beam.
+    for(int side=-1;side<=1;side+=2){
+     var streak=Tile(shaft.transform,side*16,0,2,Mathf.RoundToInt(span*.73f),White);
+     streak.rectTransform.anchorMin=streak.rectTransform.anchorMax=new Vector2(.5f,.5f);
+     streak.rectTransform.localRotation=Quaternion.Euler(0,0,side*1.75f);
+    }
+    var halo=Tile(shaft.transform,0,0,105,Mathf.RoundToInt(span*1.5f),energy,glow);
+    halo.rectTransform.anchorMin=halo.rectTransform.anchorMax=new Vector2(.5f,.5f);
+    halo.rectTransform.SetAsFirstSibling();
+   }
    var shock=effects.light?null:Tile(layer,0,0,389,389,energy,glow);
    if(shock)shock.transform.SetAsFirstSibling();
    var label=Txt(layer,blocked?"GUARD   "+defense+" BP":strike?"LIFE  -1":"",U("Impact/Txt_GUARD",y:at.y<140?54:-110),White);
@@ -132,7 +181,7 @@ namespace BattleSpiritsCrossover {
    Vector2 resting=board.anchoredPosition;
    bool recoil=strike&&!effects.light&&Get("backgroundQuality",1)!=0;
    try{
-   for(float progress=0;progress<1&&page=="Battle"&&duel==owner&&!skipScene&&layer&&layer.gameObject.activeSelf&&rays&&ring&&orbit&&burst&&shaft&&core&&label;progress+=Time.unscaledDeltaTime/time){
+   for(float progress=0;progress<1&&page=="Battle"&&duel==owner&&!skipScene&&layer&&pass&&layer.gameObject.activeSelf&&rays&&ring&&orbit&&burst&&shaft&&core&&label;progress+=Time.unscaledDeltaTime/time){
     // Brief local hold, with no global time-scale change.
     float t=strike&&!effects.light?Mathf.Clamp01((progress-.12f)/.88f):progress;
     rays.Frame(ClashLayer.Mode.Flash,Vector2.zero,new Vector2(800,450),t,energy,effects.light);
@@ -153,6 +202,7 @@ namespace BattleSpiritsCrossover {
     orbit.color=Color.Lerp(Gold,Color.clear,t*t);
     var flare=Color.Lerp(White,energy,scale);flare.a=1-scale;burst.color=flare;
     float fade=Mathf.Clamp01(t*(effects.light?3:1.85f));
+    pass.alpha=1-t*t*t;
     shaft.rectTransform.localScale=new Vector3(1-.75f*fade,1,1);
     shaft.color=Color.Lerp(energy,Color.clear,fade);
     core.color=Color.Lerp(White,Color.clear,fade);

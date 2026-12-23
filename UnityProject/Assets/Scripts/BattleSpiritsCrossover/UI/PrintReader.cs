@@ -153,8 +153,8 @@ namespace BattleSpiritsCrossover {
    var surfaceBox=Box(view,U("CardReader/Box"),Ink);
    surfaceBox.raycastTarget=true;
    if(page=="Battle"){
-    PlaceUI(view,293,425,538,758);
-    PlaceUI(surfaceBox.rectTransform,269,379,538,758);
+    PlaceUI(view,286,416,524,736);
+    PlaceUI(surfaceBox.rectTransform,262,368,524,736);
     surfaceBox.color=new Color(.03f,.04f,.05f,.85f);
    }
    EnsureUI<RectMask2D>(view);
@@ -176,10 +176,19 @@ namespace BattleSpiritsCrossover {
    reader.SetCaption(label);
    reader.SetZoom(0);
    PrintReference(panel,db.cards[id]);
-   Btn("FIT",U("CardReader/Btn_FIT"),()=>reader.SetZoom(0),true,panel);
-   Btn("1:1",U("CardReader/Btn_11"),()=>reader.SetZoom(1),false,panel);
-   Btn("2X",U("CardReader/Btn_2X"),()=>reader.SetZoom(2),false,panel);
-   Btn("DETAILS",U("CardReader/Btn_DETAILS"),()=>{if(panel&&panel==detailView&&panel==modal)Inspect(id);},false,panel);
+   var fit=Btn("FIT",U("CardReader/Btn_FIT"),()=>reader.SetZoom(0),true,panel);
+   var pixels=Btn("1:1",U("CardReader/Btn_11"),()=>reader.SetZoom(1),false,panel);
+   var twice=Btn("2X",U("CardReader/Btn_2X"),()=>reader.SetZoom(2),false,panel);
+   var details=Btn("DETAILS",U("CardReader/Btn_DETAILS"),()=>{if(panel&&panel==detailView&&panel==modal)Inspect(id);},false,panel);
+   if(page=="Battle"){
+    // Leave the full command bar and the right-hand response tray visible.
+    PlaceUI(fit,77,813,106,44);
+    PlaceUI(pixels,191,813,106,44);
+    PlaceUI(twice,305,813,106,44);
+    PlaceUI(details,457,813,182,44);
+    PlaceUI(label.rectTransform,286,25,524,44);
+    label.fontSize=14;
+   }
   }
  }
 }

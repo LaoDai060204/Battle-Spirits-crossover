@@ -14,9 +14,9 @@ namespace BattleSpiritsCrossover {
   // Only the opt-in Windows build test records game frames. Batch Editor has no end-of-frame guarantee.
   string reviewFolder,reviewFrame;
   bool recordingFrame;
-  System.Collections.IEnumerator RecordFrame(string label){
+  System.Collections.IEnumerator RecordFrame(string label,float delay=.48f){
    recordingFrame=true;
-   yield return new WaitForSecondsRealtime(.48f);
+   yield return new WaitForSecondsRealtime(delay);
    yield return new WaitForEndOfFrame();
    var image=new Texture2D(Screen.width,Screen.height,TextureFormat.RGBA32,false);
    var previous=RenderTexture.active;
@@ -684,6 +684,90 @@ namespace BattleSpiritsCrossover {
       fragmentCount!=0||effects.HasShots||signatures.HasCues||duckUntil!=recovery)
     throw new System.InvalidOperationException("Skip left effects active or disrupted audio recovery");
   }
+  void CheckKeyMesh(){
+   var tile=Mini(root,Key(),800,450,120);
+   try{
+    DressTile(tile,Key(),1,true);
+    var star=tile.Find("KeyStar");
+    if(!star||!star.gameObject.activeInHierarchy||!star.TryGetComponent<KeyStarMesh>(out var mesh)||
+       !mesh.isActiveAndEnabled||!star.TryGetComponent<RawImage>(out var art)||art.raycastTarget)
+     throw new System.InvalidOperationException("Missing or interactive KEY star");
+    using(var vertices=new VertexHelper()){
+     mesh.ModifyMesh(vertices);
+     if(vertices.currentVertCount<11)throw new System.InvalidOperationException("Empty KEY mesh");
+    }
+    DressTile(tile,Key(),1,false);
+    if(star.gameObject.activeSelf)throw new System.InvalidOperationException("Recycled KEY retained its star");
+   }finally{tile.gameObject.SetActive(false);Destroy(tile.gameObject);}
+  }
+  void CheckResultStyle(bool win){
+   var caption=root.Find("REMATCH/Caption");
+   if(!caption||!caption.TryGetComponent<Text>(out var label)||label.text!=(win?"REMATCH":"RETRY")||
+      !root.Find("EDIT DECK")||(win?root.Find("Defeat crest")!=null:!root.Find("Defeat crest")))
+    throw new System.InvalidOperationException("Result actions or crest inconsistent with outcome");
+  }
+  System.Collections.IEnumerator ReviewMore(){
+   // Only render fixtures after the live reader test. Never call Finish or modify a save.
+   if(reviewFolder!=null){
+    int rare=System.Array.FindIndex(db.cards,c=>c.kind=="Spirit"&&Rare(c));
+    var guest=new Piece{id=rare,card=db.cards[rare],cores=db.cards[rare].Minimum};
+    StartCoroutine(ShowMove(guest,true,duel.blocker));
+    yield return RecordFrame("CutIn",.10f);
+    yield return new WaitForSecondsRealtime(.85f);
+    StartCoroutine(Impact(locations[duel.blocker],true,true,Teal,duel.Defense));
+    yield return RecordFrame("Impact",.08f);
+    yield return new WaitForSecondsRealtime(.40f);
+    chapter=0;story=true;
+    StartCoroutine(VersusIntro());
+    yield return RecordFrame("ShopBattle");
+    skipScene=true;
+    while(busy)yield return null;
+    skipScene=false;story=false;
+   }
+   duel=previousMatch;
+   won=true;Open("Result");CheckResultStyle(true);
+   if(reviewFolder!=null)yield return RecordFrame("Victory");
+   won=false;Open("Result");CheckResultStyle(false);
+   if(reviewFolder!=null)yield return RecordFrame("Defeat");
+   shopTab=0;Open("Shop");ProbeClick(root,"COSMETICS");
+   var shelf=root.Find("Prism shelf");
+   if(!shelf)throw new System.InvalidOperationException("Missing cosmetic shelf");
+   foreach(string name in new[]{"Playmat swatch","Sleeve preview"}){
+    var item=shelf.Find(name);
+    if(!item||!item.TryGetComponent<RawImage>(out var picture)||!picture.texture)
+     throw new System.InvalidOperationException("Missing "+name);
+   }
+   foreach(string name in new[]{"Playmat status","Sleeve status"}){
+    var item=shelf.Find(name);
+    if(!item||!item.TryGetComponent<Text>(out var status)||string.IsNullOrWhiteSpace(status.text))
+     throw new System.InvalidOperationException("Missing "+name);
+   }
+   if(reviewFolder!=null)yield return RecordFrame("Shelf");
+   Open("Ranked");
+   if(reviewFolder!=null)yield return RecordFrame("League");
+   Open("Story");
+   if(reviewFolder!=null)yield return RecordFrame("Story");
+   Guide();var guide=modal;
+   ProbeClick(guide,"VICTORY CONDITIONS");
+   var panel=guide.Find("Victory conditions");
+   if(!panel||!panel.gameObject.activeInHierarchy||!panel.GetComponentsInChildren<Text>().Any(t=>t.text=="REDUCE LIFE TO 0")||
+      !panel.GetComponentsInChildren<Text>().Any(t=>t.text=="OPPONENT DECK OUT"))
+    throw new System.InvalidOperationException("Incomplete victory conditions");
+   if(reviewFolder!=null)yield return RecordFrame("Conditions");
+   ProbeClick(panel,"RETURN TO GUIDE");
+   if(modal!=guide||panel&&panel.gameObject.activeSelf)throw new System.InvalidOperationException("Victory guide failed to close");
+   Close();
+   if(reviewFolder!=null){
+    var book=files.Json<Challenges>("Puzzle/CardEffect/Challenges.json");
+    for(int i=0;i<2;i++){
+     LessonMenu(true);ProbeClick(modal,book.lessons[i].goal);
+     yield return RecordFrame(i==0?"LessonOne":"LessonTwo");
+     Close();
+    }
+   }
+   Debug.Log("BSC_SMOKE_PARITY_PASS");
+   phase=59;frames=0;
+  }
   void SmokeStep(){
    if(smokeFailed||smokePassed)return;
    if(reportedPhase!=phase){
@@ -712,7 +796,7 @@ namespace BattleSpiritsCrossover {
      if(System.Array.Exists(db.cards,c=>c.model&&!SpiritFigure.Ready(c.code))){
       Debug.LogError("A shipping Spirit failed validation");return;
      }
-     CheckRoundTenData();CheckSummonPulse();CheckFinishLayers();
+     CheckRoundTenData();CheckSummonPulse();CheckFinishLayers();CheckKeyMesh();
      ClickTest("DECK BUILDER");break;
     case 1: ClickTest("EDIT DECK");break;
     case 2:
@@ -924,6 +1008,9 @@ namespace BattleSpiritsCrossover {
      BeginLiveReaderCheck();phase=57;frames=0;break;
     case 57:
      if(!CheckLiveReaderTick())return;
+     phase=58;frames=0;StartCoroutine(ReviewMore());return;
+    case 58:return;
+    case 59:
      var elapsed=Time.realtimeSinceStartup-startedSmoke;
      Debug.Log("CLUB_SMOKE_AVG_FPS "+((Time.frameCount-startFrame)/elapsed).ToString("F2",System.Globalization.CultureInfo.InvariantCulture));
      // Editor exit is deferred. Phase 21 belongs to Test Hand, not shutdown.

@@ -42,7 +42,7 @@ namespace BattleSpiritsCrossover {
    // Fit the complete 1038:1516 face between the header and the reading tray.
    const int width=438, faceHeight=640, top=670, height=68;
    PlaceUI(panel,227,430,width,top+height);
-   Tile(panel,223,326,442,644,new Color(0,0,0,.42f));
+   Tile(panel,222,322,442,644,new Color(0,0,0,.42f));
    Tile(panel,219,320,442,644,Color.Lerp(Suit(c),White,.38f));
    var view=Tile(panel,219,320,width,faceHeight,White);
    view.name="ArtMask";
@@ -63,8 +63,9 @@ namespace BattleSpiritsCrossover {
    pointer.right=ReadCard;
    pointer.onHover=()=>PlayCue(ClubCue.Hover,.16f);
 
+   Tile(panel,219,656,width,25,Ink);
    Label(panel,c.code+"   /   "+c.kind+"   ×"+copies+"    COST "+c.cost+"   REDUCE "+c.reduce,
-    219,655,width,24,Teal,16,true);
+    219,656,width-10,23,Teal,16,true);
    var viewport=Tile(panel,219,top+height/2,width,height,Footer);
    viewport.name="Deck rules";viewport.raycastTarget=true;
    var box=viewport.rectTransform;

@@ -1,6 +1,6 @@
-# RC1 · Windows visual review
+# Round 14 · Windows visual review
 
-Start with the [Windows sign-off summary](QA.md). All player checkboxes remain open for Round 12 on `c535cb9`.
+Start with the [Windows sign-off summary](QA.md). All player checkboxes remain open for Round 14 after `3b6960f`.
 
 Close Unity 6000.0.24f1. From UnityProject run the following in PowerShell.
 
@@ -10,7 +10,7 @@ python -m pip install "Pillow>=9.1"
 python Tools/Tests/visual_parity.py
 ```
 
-The script writes VisualParity.jpg in the latest Logs/Visual-* run. Pass a specific run directory as the first argument to compare an older capture. The left column shows Game Interface originals. The right column shows the Windows build. Use the sheet for layout and the original PNGs at 100% for text, detail and clipping.
+The script writes VisualParity.jpg in the latest Logs/Visual-* run. Pass a specific run directory as the first argument to compare another complete Round 14 run. The left column shows Game Interface originals. The right column shows the Windows build. Use the sheet for layout and the original PNGs at 100% for text, detail and clipping.
 
 For a separate 4K run on a UHD display, use the executable printed by PlayCheck and an empty folder.
 
@@ -21,7 +21,7 @@ Start-Process $game -Wait -ArgumentList ('-clubSmoke -clubVisuals "{0}" -screen-
 python Tools/Tests/visual_parity.py $shots.FullName
 ```
 
-Confirm CLUB_SMOKE_PASS in the log and actual dimensions on the sheet before signing off. Mark both columns separately. A defeat uses the same layout as Victory. Glossary and Opening use the nearest corresponding reference.
+Confirm CLUB_SMOKE_PASS in the log and actual dimensions on the sheet before signing off. Mark both columns separately. Check BSC_SMOKE_LIVE_READER_PASS and BSC_SMOKE_PARITY_PASS. The first 14 captures retain their original labels. Result records the played outcome. Opening and Field share the arena reference.
 
 | Capture | Reference | Check | 1080p | 4K |
 |---|---|---|---|---|
@@ -39,6 +39,28 @@ Confirm CLUB_SMOKE_PASS in the log and actual dimensions on the sheet before sig
 | Field.png | Field Battle Spirits.png | Active side rim and upright Spirit stats | [ ] | [ ] |
 | FieldInspector.png | In-Battle Card Inspection.png | Left print clear of field and command bar | [ ] | [ ] |
 | FieldGlossary.png | Holy Angel Shaltiel Effect.png | Long text stays above glossary actions | [ ] | [ ] |
+
+## Supplemental pairs
+
+The sheet compares 25 distinct Windows frames against all 26 original PNGs. Repeated frames isolate different checks. The final two outcome fixtures use the same completed match for comparison and never award currency. The shop versus and attack fixtures stage real presentation functions after the live reader check. Inspect the source frames at full resolution. A static frame cannot prove timing, player input or battle rules.
+
+| Capture | Reference | Check | 1080p | 4K |
+|---|---|---|---|---|
+| `DeckList.png` | Deck List.png | Leads stop outside the sleeve and action labels | [ ] | [ ] |
+| `CutIn.png` | Attack effects on the battlefield.png | Guest X-Rare speed frame and stripe leave the title and portrait legible | [ ] | [ ] |
+| `Impact.png` | In-Battle Attack Cut-in.png | Diagonal beam meets defender, bright core and rings stay centered | [ ] | [ ] |
+| `Story.png` | Story Mode.png | Warm windows, chapter hierarchy and character edge | [ ] | [ ] |
+| `ShopBattle.png` | Shop Battle.png | Opposed portraits and angled VS seam before the first round | [ ] | [ ] |
+| `Shelf.png` | Sleeve & Playmat Shop.png | Tilted sleeve, swatch and ownership or price text | [ ] | [ ] |
+| `Conditions.png` | Victory Conditions.png | Life and deck-out diagrams, concession hint and return button | [ ] | [ ] |
+| `League.png` | Ranked Match.png | Paired portraits, rank and six medallions | [ ] | [ ] |
+| `League.png` | Online Ranked Match.png | Compare progress and crest only. All opponents are offline | [ ] | [ ] |
+| `LessonOne.png` | Toya instructs Burst and Mirage.png | Compare Toya callout framing with the reduction lesson. Hand stays visible | [ ] | [ ] |
+| `LessonTwo.png` | Yuu’s guide on using cards and cores.png | Compare portrait, emerald edge and Core illustration clearance in lesson 2 | [ ] | [ ] |
+| `FreeBattle.png` | Character.png | Inspect the six rival faces against the character lineup | [ ] | [ ] |
+| `Menu.png` | Toya.png | Check Toya framing and shoulder rim against the source pose | [ ] | [ ] |
+| `Victory.png` | Victory Match Result.png | Gold title, rewards, REMATCH and no defeat crest | [ ] | [ ] |
+| `Defeat.png` | Victory Match Result.png | Deliberate variation with slate and crimson, REGROUP, RETRY and EDIT DECK | [ ] | [ ] |
 
 During interactive play also check wheel scrolling versus deck paging, hover both slider thumbs, switch Flash priority, zoom and close without playing a card, and block to check the trail stops at the defender. Check Story dialogue and the four Guide steps separately. Static frames cannot verify animation timing or hit targets.
 
@@ -76,7 +98,7 @@ python Tools/Tests/verify_card_layers.py
 python Tools/Tests/verify_round11.py
 ```
 
-The third check inspects Prism bindings, utility control bounds at canvas scales 1, 1.2, 1.6 and 2.4, and the correspondence between smoke labels and the 14 rows above. Windows smoke also switches a hidden card from foil to normal and checks the live Collection header, filter and glow. A sheet built with reference stand-ins checks only the image assembly process. All visual and timing checks below await real player runs.
+The third check inspects Prism bindings, utility control bounds at canvas scales 1, 1.2, 1.6 and 2.4, and the correspondence between smoke labels and the first 14 rows above. Windows smoke also switches a hidden card from foil to normal and checks the live Collection header, filter and glow. A sheet built with reference stand-ins checks only the image assembly process. All visual and timing checks below await real player runs.
 
 Inspect the PNGs at native size. Use live mouse input for motion, cancellation and hit testing. For each resolution record the build, graphics device, settings and capture folder.
 

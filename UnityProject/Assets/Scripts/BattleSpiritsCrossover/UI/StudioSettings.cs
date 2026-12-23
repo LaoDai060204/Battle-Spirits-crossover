@@ -91,6 +91,8 @@ namespace BattleSpiritsCrossover {
    for(int i=0;i<3;i++){
     int k=i;
     var category=Btn(new[]{"SLEEVES","PLAYMATS","AVATARS"}[i],U("Customization/Btn_CARD_SLEEVES",x:i*416),()=>{tab=k;Again();},tab==i,p);
+    var underline=category.anchoredPosition;
+    Tile(p,Mathf.RoundToInt(underline.x),Mathf.RoundToInt(-underline.y)+24,331,tab==i?3:1,tab==i?Gold:Border);
     var caption=category.Find("Caption");
     if(caption&&caption.TryGetComponent<Text>(out var text))text.fontStyle=FontStyle.BoldAndItalic;
    }
@@ -101,6 +103,11 @@ namespace BattleSpiritsCrossover {
     bool active=i==(tab==0?trialSkin:tab==1?trialMat:trialAvatar);
     Tile(p,x,y,162,139,active?Gold:Border);
     Tile(p,x,y,active?154:160,active?131:137,Ink);
+    if(active&&tab==0){
+     Tile(p,x+63,y-50,24,24,Gold,plate);
+     Tile(p,x+59,y-48,9,3,Ink).rectTransform.localRotation=Quaternion.Euler(0,0,-40);
+     Tile(p,x+65,y-51,14,3,Ink).rectTransform.localRotation=Quaternion.Euler(0,0,48);
+    }
     if(tab==0){
      var a=Tile(p,x,y-17,88,98,White,skins);
      a.uvRect=i==0?UV(skins,423,286,326,469):UV(skins,873+189*(i%4),266+187*(i/4),147,162);

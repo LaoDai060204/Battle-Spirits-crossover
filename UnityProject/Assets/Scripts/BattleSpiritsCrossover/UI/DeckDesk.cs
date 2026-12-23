@@ -326,25 +326,26 @@ namespace BattleSpiritsCrossover {
     Tile(root,x,y,12,12,Ink).rectTransform.localRotation=Quaternion.Euler(0,0,45);
     Tile(root,x,y,8,8,color).rectTransform.localRotation=Quaternion.Euler(0,0,45);
    }
-   // Deck selector to sleeve, then branch to the key heading and its name.
-   Line(610,188,36,2,lit);
-   Line(627,211,2,46,lit);
-   Line(640,233,26,2,lit);
-   Line(722,233,24,2,lit);
-   Line(731,227,2,14,lit);
-   Line(762,221,64,2,lit);
-   Line(731,517,2,568,lit);
-   Line(742,800,24,2,lit);
-   Pin(611,188,lit);
+   // Selector ends at 605. The 67 x 96 sleeve and its trim occupy 644..718.
+   // Keep the stem in the gutter between the chart (700) and the key print.
+   Line(623,188,26,2,lit);
+   Line(635,211,2,46,lit);
+   Line(639,233,8,2,lit);
+   Line(725,233,12,2,lit);
+   Line(731,510,2,580,lit);
+   Line(751,221,40,2,lit);
+   Line(739,800,16,2,lit);
+   Pin(616,188,lit);
    Pin(731,233,lit);
-   Pin(746,800,lit);
-   // Right gutter of DeckEditor. Highlight only the primary Edit action.
-   Line(1084,223,56,2,Gold);
-   Line(1111,453,2,462,lit);
-   foreach(int y in new[]{223,335,451,567,683}){
+   Pin(731,800,lit);
+   // Each endpoint stops before the action's hit box, even on the short Manage row.
+   Line(1088,223,46,2,Gold);
+   Line(1111,508,2,570,lit);
+   foreach(int y in new[]{223,335,451,567,683,792}){
     Color color=y==223?Gold:lit;
-    Line(1128,y,36,2,color);
-    Pin(1128,y,color);
+    int end=y==792?1150:1121;
+    Line((1111+end)/2,y,end-1111,2,color);
+    Pin(end,y,color);
    }
   }
   void DeckListSurface(){
@@ -354,7 +355,12 @@ namespace BattleSpiritsCrossover {
    Tile(root,568,488,1056,730,new Color(0,0,0,.28f));
    Tile(root,563,482,1052,726,White);
    Tile(root,563,482,1048,722,new Color32(45,51,58,255));
-   Tile(root,563,180,1048,116,new Color32(10,167,139,255));
+   DeskShade(Tile(root,563,180,1048,116,White),new Color32(9,110,104,255),new Color32(10,167,139,255));
+   // Frame and name the active deck sleeve without displacing the cost rows.
+   Tile(root,681,233,74,103,White);
+   Tile(root,681,233,71,100,Ink);
+   Tile(root,681,160,103,28,Footer,DeskStrip());
+   Label(root,"SLEEVE",681,160,90,26,White,15,true);
    Label(root,"DECK LIST",169,136,218,26,White,17,true);
    bool valid=db.Legal(decks[side]);
    Tile(root,939,159,265,43,Footer,DeskStrip());
@@ -365,7 +371,7 @@ namespace BattleSpiritsCrossover {
    Tile(root,377,526,642,441,new Color32(79,89,98,255));
    for(int i=0;i<9;i++){
     int row=337+48*i;
-    Tile(root,377,row,627,35,Footer);
+    Tile(root,377,row,627,35,i%2==0?Footer:Ink);
     Tile(root,69,row,6,35,Teal);
    }
    Tile(root,377,800,646,64,Footer);
@@ -373,11 +379,12 @@ namespace BattleSpiritsCrossover {
    DeskShade(Tile(root,922,221,287,41,White,DeskStrip()),Ink,new Color(.17f,.25f,.29f));
    EnsureStar();
    Tile(root,825,221,51,40,new Color(1,.62f,.12f,.58f),glow);
-   DeskShade(Tile(root,825,221,27,27,White,starBadge),Gold,new Color(1,.98f,.78f));
-   Tile(root,563,761,1048,2,Teal);
+   EnsureUI<KeyStarMesh>(Tile(root,825,221,27,27,Gold,starBadge));
+   Tile(root,374,761,670,2,Teal);
+   Tile(root,919,761,338,2,Teal);
    DeckLeads();
    Tile(root,800,881,1600,38,Footer);
-   Label(root,"LEFT CLICK    SELECT          /          RIGHT CLICK    BACK",1300,881,566,33,White,16,true);
+   Label(root,"LEFT CLICK    SELECT          /          RIGHT CLICK    BACK",1310,881,538,33,White,16,true);
   }
   string DeckLabel(int slot)=>smoke?Title(slot):PlayerPrefs.GetString("club1.alias."+slot,Title(slot));
   void DeckAnalysis(int[] d,int key,int x,int y,int width){
@@ -488,7 +495,7 @@ namespace BattleSpiritsCrossover {
    KeyButton(root,"SIGNATURE PREVIEW",90,825,159,40,()=>{galleryMode=0;foilGallery=Get("foil"+pick)>0;GalleryCard(pick);});
    KeyButton(root,"DETAILS",215,825,86,40,()=>Inspect(pick));
    KeyButton(root,"KEY CARD",309,825,98,40,()=>{if(d[pick]>0){Checkpoint();draftKey=pick;Refresh();}});
-   QuantityButtons(root,pick,403,825).localScale=Vector3.one*1.24f;
+   QuantityButtons(root,pick,403,824).localScale=Vector3.one*1.14f;
    void UpdatePool(){
     var pool=Pool();
     results.text=pool.Length+" / "+ids.Length;
@@ -498,7 +505,7 @@ namespace BattleSpiritsCrossover {
    }
    // A stable track keeps the pointer captured as the moving row is replaced.
    void Band(int[] source,bool shelf){
-    int count=shelf?8:9,step=shelf?131:116,w=shelf?124:111,h=shelf?181:162;
+    int count=shelf?8:9,step=shelf?130:115,w=shelf?122:107,h=shelf?178:156;
     int cy=shelf?244:628;
     int last=Math.Max(0,source.Length-count);
     int pos=Mathf.Clamp(shelf?shelfPage:deskPage,0,last);
@@ -567,7 +574,7 @@ namespace BattleSpiritsCrossover {
       selectedEdge=edge;
       // Keep the controls outside the scaling face and inside this band's wheel target.
       int actionsX=Mathf.Clamp(x,586,1450);
-      QuantityButtons(band,id,actionsX,cy+h/2+23,true);
+      QuantityButtons(band,id,actionsX,cy+h/2+27,true);
      }
      void Change(int delta){
       if(!band||!band.gameObject.activeInHierarchy||InputLocked(delta))return;

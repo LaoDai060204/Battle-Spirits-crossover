@@ -7,6 +7,32 @@ using UnityEngine.TextCore.LowLevel;
 using UnityEngine.UI;
 
 namespace BattleSpiritsCrossover {
+ // Radial facets use geometry in Canvas space. The shared badge supplies only
+ // its opaque centre texel, so neither the atlas nor a glyph limits edge detail.
+ internal sealed class KeyStarMesh:BaseMeshEffect {
+  public override void ModifyMesh(VertexHelper mesh){
+   if(!IsActive())return;
+   mesh.Clear();
+   Rect rect=graphic.rectTransform.rect;
+   float radius=Mathf.Min(rect.width,rect.height)*.49f;
+   if(radius<=0)return;
+   Vector2 uv=new Vector2(.5f,.5f);
+   mesh.AddVert(rect.center,new Color32(255,251,194,255),uv);
+   for(int i=0;i<10;i++){
+    float a=i*Mathf.PI*.2f;
+    bool tip=(i&1)==0;
+    var ray=new Vector2(Mathf.Sin(a),Mathf.Cos(a))*radius*(tip?1f:.47f);
+    mesh.AddVert(rect.center+ray*.88f,tip?new Color32(255,221,56,255):new Color32(238,148,18,255),uv);
+    mesh.AddVert(rect.center+ray,new Color32(255,244,164,255),uv);
+   }
+   for(int i=0;i<10;i++){
+    int a=i*2+1,b=(i+1)%10*2+1;
+    mesh.AddTriangle(0,a,b);
+    mesh.AddTriangle(a,a+1,b);
+    mesh.AddTriangle(a+1,b+1,b);
+   }
+  }
+ }
  public sealed partial class Arena {
   [Serializable] sealed class PrintStyle {
    public string code="",rarity="",family="";
@@ -206,7 +232,10 @@ namespace BattleSpiritsCrossover {
      var keyEdge=EnsureUI<Outline>(mark);
      keyEdge.effectColor=Color.black;keyEdge.effectDistance=new Vector2(.85f,-.85f);
      mark.transform.SetAsLastSibling();
-     BindImage(star,starBadge,Gold);PlaceUI(star.rectTransform,cx,cy,diameter-3,diameter-3);star.transform.SetAsLastSibling();
+     BindImage(star,starBadge,Gold);
+     star.raycastTarget=false;
+     EnsureUI<KeyStarMesh>(star);
+     PlaceUI(star.rectTransform,cx,cy,diameter-3,diameter-3);star.transform.SetAsLastSibling();
     }
     ring.transform.SetAsLastSibling();
    }

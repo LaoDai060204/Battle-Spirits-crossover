@@ -109,10 +109,10 @@ namespace BattleSpiritsCrossover {
     int k=i;ActionKey(root,new[]{"BOOSTER PACKS","FIXED SETS","COSMETICS"}[i],370+430*i,103,406,()=>{shopTab=k;Refresh();},i==shopTab);
    }
    if(shopTab==0){
-    int[] positions={800,1128,1378,464};
+    int[] positions={800,1112,1350,485};
     for(int i=3;i>=0;i--){
      int k=(pack+i)%4,x=positions[i],width=i==0?192:i==2?126:164;
-     int y=i==2?308:342;
+     int y=i==2?308:346;
      var ids=Pool(k);
      SealedPack(root,k,x,y,width,i==0?Gold:Ink,ids.Count(id=>Owned(id)>0)+" / "+ids.Length,()=>{pack=k;Refresh();});
     }
@@ -147,31 +147,60 @@ namespace BattleSpiritsCrossover {
      ActionKey(root,"6,000 G",999,y,284,()=>Bundle(true));ActionKey(root,"600 BC",1303,y,270,()=>Bundle(false),true);
     }
    }else{
-    string[] labels={"PLAYMAT","SLEEVE","AVATAR","VOICE"};
-    for(int i=0;i<4;i++){
-     int k=i,y=292+i*139;
-     Glass(root,800,y,1320,124);
-     bool paid=Get("prism"+i)>0,active=paid&&Get("style"+i)>0;
-     Color badge=active?Gold:paid?Teal:Silver;
-     int frameW=i==0?151:i==1?77:102,frameH=i==0?88:i==1?108:116;
-     Tile(root,228,y,frameW+105,frameH+30,paid?badge:Teal,glow);
-     Tile(root,228,y,frameW,frameH,paid?badge:White);
-     Tile(root,228,y,frameW-4,frameH-4,Footer);
-     Tile(root,1110,y-40,208,26,paid?badge:White,plate);
-     Label(root,active?"EQUIPPED":paid?"OWNED":"150 BC",1110,y-40,194,26,Ink,16,true);
-     if(i==0)Tile(root,228,y,145,82,backgroundFrame?White:Mat(Look("mat")),backgroundFrame);
-     else if(i==1)SleeveIcon(root,228,y,71,Look("skin"));
-     else Tile(root,228,y,96,110,White,actors[i==2?avatar:Get("voicePack")%6]).uvRect=new Rect(.2f,.51f,.6f,.49f);
-     Label(root,labels[i]+"   /   PRISM EDITION",468,y,325,46,Teal,20,true);
-     if(i==3&&Get("prism3")==1)
-      ActionKey(root,names[Get("voicePack")%6]+"  >",758,y,195,()=>{Set("voicePack",(Get("voicePack")+1)%6);Refresh();SpeakPack(Get("voicePack"),"start");});
-
-     ActionKey(root,active?"UNEQUIP":paid?"EQUIP":"UNLOCK",1110,y+10,454,()=>{
-      if(!Current())return;
-      if(!paid){if(bc<150){Notice("Insufficient BC");return;}Set("bc",bc-150);Set("prism"+k,1);}
-      Set("style"+k,1-Get("style"+k));Refresh();if(k==3)SpeakPack(avatar,"start");
-     },paid);
+    PrismShelf(screen);
+   }
+  }
+  void PrismShelf(RectTransform screen){
+   int mat=Mathf.Clamp(Look("mat"),0,ThemeNames.Length-1);
+   int skin=Mathf.Clamp(Look("skin"),0,11);
+   int voice=Mathf.Clamp(Get("voicePack"),0,names.Length-1);
+   // Sample the equipped playmat, not the grey shop background. SetPlaymat
+   // owns the shared surface, including its low-detail and no-shader fallback.
+   SetPlaymat(mat,true);
+   var shelf=Tile(screen,800,494,1470,642,Footer).rectTransform;
+   shelf.name="Prism shelf";
+   Tile(shelf,734,320,2,608,Border);
+   Tile(shelf,735,445,1426,2,Border);
+   string[] labels={"PLAYMAT","SLEEVE","AVATAR","VOICE"};
+   for(int i=0;i<4;i++){
+    int k=i,x=i==0||i==2?367:1102;
+    bool paid=Get("prism"+i)>0,active=paid&&Get("style"+i)>0;
+    Color accent=active?Gold:paid?Teal:White;
+    if(i<2){
+     Tile(shelf,x,37,654,45,Teal,plate);
+     Label(shelf,labels[i]+"   /   PRISM EDITION",x,37,606,40,Ink,22,true);
+     Tile(shelf,x,205,602,302,i==0?MatColor(mat):Teal,glow);
+     if(i==0){
+      Tile(shelf,x,202,414,236,accent);
+      Tile(shelf,x,202,408,230,Ink);
+      Tile(shelf,x,202,400,225,backgroundFrame?White:Mat(mat),backgroundFrame).name="Playmat swatch";
+     }else{
+      Tile(shelf,x+7,211,181,254,Ink).rectTransform.localRotation=Quaternion.Euler(0,0,-9);
+      var border=Tile(shelf,x,202,175,249,accent).rectTransform;
+      border.localRotation=Quaternion.Euler(0,0,-9);
+      var sleeve=Tile(shelf,x,202,169,243,active?Gold:White,skins);
+      sleeve.name="Sleeve preview";
+      sleeve.rectTransform.localRotation=border.localRotation;
+      sleeve.uvRect=skin==0?UV(skins,423,286,326,469):UV(skins,873+189*(skin%4),266+187*(skin/4),147,162);
+     }
+     Label(shelf,i==0?ThemeNames[mat]:"SLEEVE   "+(skin+1).ToString("00"),x,356,575,28,White,17,true);
+    }else{
+     Tile(shelf,x-244,541,119,147,accent);
+     Tile(shelf,x-244,541,113,141,White,actors[i==2?avatar:voice]).uvRect=new Rect(.21f,.41f,.58f,.59f);
+     Label(shelf,labels[i]+"   /   PRISM EDITION",x+65,483,444,40,Teal,20,true);
+     if(i==3&&paid)
+      KeyButton(shelf,names[voice]+"  >",x+65,532,290,38,()=>{Set("voicePack",(voice+1)%names.Length);Refresh();SpeakPack(Get("voicePack"),"start");});
+     else Label(shelf,names[i==2?avatar:voice],x+65,532,400,38,White,19,true);
     }
+    int y=i<2?402:590,center=i<2?x:x+65;
+    Tile(shelf,center-121,y,201,44,accent,plate);
+    var status=Label(shelf,active?"EQUIPPED":paid?"OWNED":"150 BC",center-121,y,180,40,Ink,18,true);
+    if(i<2)status.name=i==0?"Playmat status":"Sleeve status";
+    KeyButton(shelf,active?"UNEQUIP":paid?"EQUIP":"UNLOCK",center+110,y,220,45,()=>{
+     if(!screen||screen!=root||modal)return;
+     if(!paid){if(bc<150){Notice("Insufficient BC");return;}Set("bc",bc-150);Set("prism"+k,1);}
+     Set("style"+k,active?0:1);Refresh();if(k==3)SpeakPack(avatar,"start");
+    },paid);
    }
   }
   void Notice(string message){MediaLabel(Panel(),message,800,421,1200,130,Gold);}
@@ -270,13 +299,15 @@ namespace BattleSpiritsCrossover {
       var front=Mini(anchor,row.id,150,217,292);
       StartCoroutine(FlipIn(front));
       if(rareCard)StartCoroutine(RareBurst(p,beam));
-      Glass(p,x,754,248,68);
-      Label(p,rareCard?"X-RARE":db.cards[row.id].kind.ToUpperInvariant(),x,739,238,27,rareCard?Gold:Sky,14,true);
+      Glass(p,x,759,248,68);
+      Label(p,rareCard?"X-RARE":db.cards[row.id].kind.ToUpperInvariant(),x,743,238,27,rareCard?Gold:Sky,14,true);
       bool refund=row.badge.Contains("+30 G");
       if(refund)StartCoroutine(CountRefund());
       bool fresh=row.badge.StartsWith("NEW");
       if(fresh||refund){
-       var tag=Tile(anchor,204,4,166,39,Footer,plate).rectTransform;
+       // Screen-aligned labels live above the rotated fan. Reserve one
+       // 286-unit column per card, even when all five reveal together.
+       var tag=Tile(p,x,160+delta*delta*6,166,39,Footer,plate).rectTransform;
        Tile(tag,83,19,161,34,fresh?Gold:Teal,plate);
        Tile(tag,83,4,132,2,White);
        Tile(tag,83,34,132,2,new Color(0,0,0,.42f));
@@ -284,12 +315,12 @@ namespace BattleSpiritsCrossover {
        Label(tag,refund?(fresh?"NEW  +30 G":"+30 G"):"NEW!",83,19,145,32,Ink,23,true);
       }
       string caption=refund&&row.badge.StartsWith("NEW")?"NEW FOIL":"";
-      Tile(p,x,768,227,26,Footer);
+      Tile(p,x,774,227,26,Footer);
       if(caption!=""){
-       Label(p,caption,x-49,768,119,25,Teal,15,true);
-       Tile(p,x+13,768,1,17,Border);
-       Label(p,"+30 G",x+62,768,96,25,White,16,true);
-      }else Label(p,row.badge,x,768,224,26,row.badge.StartsWith("NEW")?Teal:White,16,true);
+       Label(p,caption,x-49,774,119,25,Teal,15,true);
+       Tile(p,x+13,774,1,17,Border);
+       Label(p,"+30 G",x+62,774,96,25,White,16,true);
+      }else Label(p,row.badge,x,774,224,26,row.badge.StartsWith("NEW")?Teal:White,16,true);
      }
      flips.Add(Flip);
      back.raycastTarget=true;

@@ -1,4 +1,4 @@
-"""Pair a Windows VisualReview run with the 14 references in Docs/VisualParity.md."""
+"""Pair a Windows VisualReview run with all 26 references in Docs/VisualParity.md."""
 import argparse
 from pathlib import Path
 import re
@@ -17,9 +17,13 @@ def main():
     if not run or not run.is_dir():
         parser.error("No VisualReview folder. Run PlayCheck.ps1 -VisualReview first.")
     doc = (ROOT / "Docs/VisualParity.md").read_text(encoding="utf-8")
-    pairs = re.findall(r"^\| ([^|]+\.png) \| ([^|]+\.png) \|", doc, re.M)
-    if len(pairs) != 14 or len({a for a, b in pairs}) != 14:
-        parser.error("Expected 14 unique capture rows in VisualParity.md")
+    pairs = re.findall(r"^\| `?(\w+\.png)`? \| ([^|/\\]+\.png) \|", doc, re.M)
+    references = {ref for _, ref in pairs}
+    originals = {p.name for p in args.refs.glob("*.png") if p.is_file()}
+    if len(references) != 26 or references != originals:
+        parser.error(f"Expected all 26 PNGs. Unmapped {sorted(originals-references)}, missing {sorted(references-originals)}")
+    if len(set(pairs)) != len(pairs) or len({shot for shot, _ in pairs}) != 25:
+        parser.error("Expected 25 distinct Round 14 captures and no duplicate pairs")
     paths = [(args.refs / ref, run / shot) for shot, ref in pairs]
     missing = [str(p) for row in paths for p in row if not p.is_file()]
     if missing:
@@ -34,11 +38,11 @@ def main():
             x, y = 8 + 808 * j, 490 * i
             with Image.open(path) as image:
                 label = ("REFERENCE" if j == 0 else "WINDOWS") + f"    {path.name}    {image.width} x {image.height}"
-                draw.text((x, y + 9), label, fill="#55e1c6" if j == 0 else "white")
+                draw.text((x, y + 9), label.replace("’", "\u0027"), fill="#55e1c6" if j == 0 else "white")
                 frame = ImageOps.contain(image.convert("RGB"), (800, 450), Image.Resampling.LANCZOS)
                 sheet.paste(frame, (x + (800-frame.width)//2, y + 30 + (450-frame.height)//2))
     sheet.save(out, quality=94, subsampling=0)
-    print(out)
+    print(f"{len(references)}/26 references, {len(pairs)} comparisons, {out}")
 
 
 if __name__ == "__main__":

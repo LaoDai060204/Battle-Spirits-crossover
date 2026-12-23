@@ -169,8 +169,9 @@ namespace BattleSpiritsCrossover {
     var t=Btn("",U("FreeBattle/Btn",x:x,y:y),()=>{enemy=k;Refresh();},i==enemy);
     var frame=EnsureUI<MetalButton>(t);
     frame.rival=true;frame.rivalTint=i==4?new Color(.71f,.74f,.8f):RivalColor(i);
-    var portrait=Tile(t,140,75,240,142,White,ExpressionFor(i,i==enemy?FaceMood.Confident:FaceMood.Neutral));
-    portrait.uvRect=new Rect(.17f,.59f,.66f,.41f);
+    // Match the sloped 266 x 222 foil aperture without skewing the painted face.
+    var portrait=Tile(t,140,75,242,140,White,ExpressionFor(i,i==enemy?FaceMood.Confident:FaceMood.Neutral));
+    portrait.uvRect=new Rect(.145f,.565f,.71f,.435f);
     portrait.gameObject.AddComponent<PortraitBlend>().slanted=true;
     var nameLabel=Txt(t,names[i],U("FreeBattle/Txt_namesi"),i==enemy?Gold:White);
     Tile(t,174,163,99,23,new Color(.11f,.15f,.22f));
@@ -179,6 +180,10 @@ namespace BattleSpiritsCrossover {
     EnsureStar();
     for(int j=0;j<5;j++)Tile(t,38+25*j,199,21,21,j<Profile(i).stars?Gold:Border,starBadge);
     RivalSeal(t,i,190,199,42);
+    if(Get("cups")>0||i<Get("stage")){
+     Tile(t,76,128,92,24,Ink,plate);
+     Label(t,"CLEARED",76,128,83,23,Teal,14,true);
+    }
    }
    SeasonBand(root,318,744,604,151,Teal);
    Label(root,names[enemy],245,699,318,47,White,32,true);
@@ -215,6 +220,8 @@ namespace BattleSpiritsCrossover {
    var screen=root;
    bool Current()=>screen&&screen==root&&!modal;
    int round=Mathf.Clamp(Get("stage"),0,5);
+   int xp=Mathf.Max(0,Get("xp"));
+   int division=Mathf.Max(1,5-xp/100);
    Heading(root,"LOCAL LEAGUE   /   SEASON "+(1+Get("cups")),376,113,641);
    Label(root,"WIN   +3,000 G   +200 BC   +1 PACK      /      FINAL   +600 BC   +SLEEVE",1116,112,798,44,White);
    for(int i=0;i<2;i++){
@@ -226,14 +233,34 @@ namespace BattleSpiritsCrossover {
     Tile(root,px,327,370,351,tint,glow);
     StagePortrait(Tile(root,px,322,303,328,White,ExpressionFor(id,FaceMood.Confident)));
     Label(root,names[id],tx,226,240,48,White,30,true);
-    Tile(root,tx,317,221,52,tint,plate);
-    Label(root,i==0?"D"+Mathf.Max(1,5-Get("xp")/100):RivalStyles[id],tx,317,197,50,Ink,24,true);
-    if(i==0)Label(root,round+" / 6 LEAGUE",tx,399,219,48,White,21,true);
-    else Stars(tx,399,Profile(id).stars,23);
+    if(i==0){
+     // Local XP drives the league crest. D1 is the last division.
+     Tile(root,tx,320,216,142,new Color(.93f,.21f,.18f,.62f),glow);
+     void Diamond(int size,Color ink){
+      Tile(root,tx,320,size,size,ink).rectTransform.localRotation=Quaternion.Euler(0,0,45);
+     }
+     Diamond(91,White);Diamond(86,Teal);Diamond(78,Ink);Diamond(66,Red);Diamond(61,Footer);
+     Label(root,"D"+division,tx,320,85,53,White,34,true);
+     Label(root,division==1?"TOP DIVISION":(100-xp%100)+" XP TO D"+(division-1),tx,407,240,29,White,17,true);
+     Tile(root,tx,432,222,11,Border);
+     int filled=division==1?218:218*(xp%100)/100;
+     if(filled>0)Tile(root,tx-109+filled/2,432,filled,7,Teal);
+     Label(root,xp+" XP",tx,463,219,30,Teal,18,true);
+    }else{
+     RivalSeal(root,id,tx,308,111);
+     Tile(root,tx,388,235,43,tint,plate);
+     Label(root,RivalStyles[id],tx,388,199,40,Ink,21,true);
+     Stars(tx,435,Profile(id).stars,23);
+     Label(root,"ROUND "+(round+1)+" OF 6",tx,477,221,32,White,18,true);
+    }
    }
    VersusStamp(root,332,350);
+   // The thin progress rail sits in the gutter, clear of the six card faces.
+   Tile(root,800,518,1255,3,Border);
+   if(round>0)Tile(root,173+251*round/2,518,251*round,3,Teal);
    for(int i=0;i<6;i++){
     int k=i,x=173+i*251;
+    Tile(root,x,518,9,9,i==round?Gold:i<round?Teal:Silver).rectTransform.localRotation=Quaternion.Euler(0,0,45);
     Glass(root,x,598,239,144);
     Tile(root,x,529,238,5,i==round?Gold:i<round?Teal:Border);
     RivalSeal(root,i,x-84,554,43);
@@ -289,7 +316,56 @@ namespace BattleSpiritsCrossover {
    "Toya gave you a workout. Now let us see what your other deck can do."
   };
   GameObject storyLog;
+  RectTransform victoryGuide;
+  void HideVictoryConditions(){
+   if(!victoryGuide)return;
+   victoryGuide.gameObject.SetActive(false);
+   Destroy(victoryGuide.gameObject);
+   victoryGuide=null;
+  }
+  void VictoryConditions(RectTransform p){
+   if(!p||modal!=p||victoryGuide)return;
+   EnsureHudGems();
+   var sheet=Tile(p,800,450,1600,900,White);
+   sheet.raycastTarget=true;
+   var pageView=victoryGuide=sheet.rectTransform;
+   pageView.name="Victory conditions";
+   DeskShade(sheet,new Color32(225,243,248,255),new Color32(177,209,215,255));
+   Tile(pageView,800,5,1600,10,Teal);
+   SeasonBand(pageView,350,65,642,77,Teal);
+   Label(pageView,"VICTORY CONDITIONS",350,65,566,68,White,32,true);
+   Label(pageView,"WIN BY EITHER CONDITION",1234,64,605,52,Ink,23,true);
+   for(int i=0;i<2;i++){
+    int x=i==0?430:1170;
+    Color accent=i==0?Teal:Sky;
+    Tile(pageView,x,392,692,485,Border);
+    Tile(pageView,x,392,686,479,new Color32(11,22,37,255));
+    Tile(pageView,x,154,688,6,accent);
+    Label(pageView,i==0?"REDUCE LIFE TO 0":"OPPONENT DECK OUT",x,211,630,65,White,29,true);
+    Tile(pageView,x,372,537,258,accent,glow);
+    if(i==0){
+     for(int j=-2;j<=2;j++){
+      Tile(pageView,x+85*j,315,82,80,White,coreFacet);
+      Tile(pageView,x+85*j,405,82,80,new Color(.29f,.32f,.40f),coreFacet);
+     }
+     Label(pageView,"5 LIFE    >    0 LIFE",x,469,530,41,Teal,22,true);
+    }else{
+     for(int j=0;j<4;j++)SleeveIcon(pageView,x-112+5*j,365-4*j,107,0);
+     Label(pageView,">",x,365,56,80,White,44,true);
+     Tile(pageView,x+109,365,109,155,Sky);
+     Tile(pageView,x+109,365,103,149,Ink);
+     Label(pageView,"0",x+109,365,83,98,White,60,true);
+     Label(pageView,"START STEP",x,469,530,41,Sky,22,true);
+    }
+    Tile(pageView,x,506,605,1,Border);
+    Label(pageView,i==0?"Win as soon as your opponent loses their last Life.":"Win if your opponent starts their turn with no cards left in their deck.",x,564,600,88,White,22);
+   }
+   Tile(pageView,800,789,1600,222,Footer);
+   Label(pageView,"To concede a battle, open MENU and choose CONCEDE.",800,731,1370,54,White,22);
+   KeyButton(pageView,"RETURN TO GUIDE",800,816,478,62,HideVictoryConditions,true);
+  }
   bool CloseStoryLog(){
+   if(victoryGuide&&victoryGuide.gameObject.activeInHierarchy){HideVictoryConditions();return true;}
    if(!storyLog||!storyLog.activeInHierarchy)return false;
    storyLog.SetActive(false);return true;
   }
@@ -318,6 +394,7 @@ namespace BattleSpiritsCrossover {
    Heading(p,stageNames[arc],286,79,490);
    var progress=Label(p,"",1118,81,356,47,Teal,19,true);
    Glass(p,800,801,1558,158);
+   DialogueAccents(p);
    var trim=Tile(p,188,722,286,48,Teal,plate);
    Tile(p,188,722,275,42,Ink,plate);
    var accent=Tile(p,341,722,6,43,Teal);

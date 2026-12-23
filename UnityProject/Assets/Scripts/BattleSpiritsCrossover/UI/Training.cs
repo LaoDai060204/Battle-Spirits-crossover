@@ -21,7 +21,15 @@ namespace BattleSpiritsCrossover {
       float pane=Mathf.Abs(Mathf.Repeat(7*x/(1+.25f*x),1)-.5f);
       float lintel=y+.095f*x;
       if(pane>.475f||Mathf.Abs(lintel-.16f)<.009f||lintel<.075f)room*=.34f;
-      else room+=new Color(.31f,.31f,.22f)*Mathf.Clamp01(.8f-2*Mathf.Abs(lintel-.34f));
+      else{
+       float sunset=Mathf.Clamp01(1-3.5f*Mathf.Abs(lintel-.39f));
+       room+=Color.Lerp(new Color(.14f,.18f,.38f),new Color(.56f,.37f,.17f),sunset)*(.32f+.68f*sun);
+       // Rooflines outside the mullions, with a single illuminated facade.
+       float roof=.49f+.045f*Mathf.Sin(Mathf.Floor(u*24)*17);
+       if(y>roof)room*=.38f+.28f*sun;
+       if(y>roof+.019f&&Mathf.Repeat(u*114,1)<.34f&&Mathf.Repeat(y*36,1)<.41f)
+        room+=new Color(.26f,.14f,.03f)*sun;
+      }
      }else{
       float depth=y-.44f;
       float seam=Mathf.Abs(Mathf.Repeat(4*x/depth,1)-.5f);
@@ -43,6 +51,24 @@ namespace BattleSpiritsCrossover {
    Tile(p,1160,288,880,564,light,glow);
    Tile(p,392,493,720,442,new Color(.12f,.51f,.81f,.36f),glow);
   }
+  void DialogueAccents(RectTransform p){
+   // Two opposing rails behind the name tab and transcript controls.
+   for(int i=0;i<2;i++){
+    int dir=i==0?1:-1;
+    Color hue=i==0?Teal:Red;
+    Tile(p,800-dir*365,877,718,3,hue);
+    Tile(p,800-dir*745,801,5,144,hue).rectTransform.localRotation=Quaternion.Euler(0,0,-12);
+    Tile(p,800-dir*735,801,2,128,Silver).rectTransform.localRotation=Quaternion.Euler(0,0,-12);
+   }
+   Tile(p,1372,723,276,47,Teal,plate);
+   Tile(p,1372,723,270,43,Ink,plate);
+   Tile(p,1420,65,235,58,Teal,plate);
+  }
+  static string LessonInk(string text){
+   foreach(string keyword in new[]{"Soul Core","Matching symbol","Lv2","USE FLASH","+ CORE","PLAY","ATTACK","5 Life","Right click"})
+    text=text.Replace(keyword,"<color=#AB2541><b>"+keyword+"</b></color>");
+   return text;
+  }
   void GuideCards(RectTransform p){
    Txt(p,"HOW TO PLAY",U("Guide/Txt_HOW_TO_PLAY"),White);
    string[] steps={"START  /  MAIN","CORES","COMBAT","INSPECT"};
@@ -55,15 +81,18 @@ namespace BattleSpiritsCrossover {
    for(int i=0;i<steps.Length;i++){
     int y=210+154*i;
     Tile(p,800,y,1320,132,Teal);
-    Img(p,Texture2D.whiteTexture,U("Guide/Img_plate",y:154*i),new Color(.94f,.97f,1));
+    Img(p,Texture2D.whiteTexture,U("Guide/Img_plate",y:154*i),new Color(.96f,.98f,1));
+    Tile(p,390,y,4,115,Teal).rectTransform.localRotation=Quaternion.Euler(0,0,-16);
     Tile(p,264,y,200,47,Teal,plate);
     DeskShade(Tile(p,264,y,188,40,White,plate),Ink,new Color(.10f,.28f,.32f));
     Label(p,(i+1)+" / 4",264,y,154,38,White,21,true);
     var heading=Label(p,steps[i],927,y-38,1018,32,new Color(.01f,.37f,.33f),20,true);
     heading.alignment=TextAnchor.MiddleLeft;
-    var hint=Txt(p,hints[i],U("Guide/Txt_lessonsi",y:154*i),Ink);
+    var hint=Txt(p,LessonInk(hints[i]),U("Guide/Txt_lessonsi",y:154*i),Ink);
+    hint.supportRichText=true;
     hint.alignment=TextAnchor.MiddleLeft;
    }
+   KeyButton(p,"VICTORY CONDITIONS",800,800,380,46,()=>VictoryConditions(p),true);
   }
   void BannerInk(UnityEngine.UI.Text label){
    if(!label)return;
@@ -100,14 +129,24 @@ namespace BattleSpiritsCrossover {
      intro.Find("BACK").gameObject.SetActive(false);
      var shade=intro.Find("Box");
      if(shade&&shade.TryGetComponent<UnityEngine.UI.RawImage>(out var bg))bg.color=new Color(0,0,0,.28f);
-     Tile(intro,800,229,1360,150,Teal,plate);
-     Tile(intro,800,229,1349,142,White,plate);
-     Tile(intro,332,226,176,134,White,actors[avatar]).uvRect=new Rect(.18f,.59f,.64f,.41f);
-     Tile(intro,418,229,5,138,Teal);
-     Tile(intro,548,187,198,38,Ink,plate);
-     Label(intro,"STEP   "+step+" / 4",548,187,176,36,White,17,true);
-     Label(intro,LessonHint(),920,227,930,42,Ink,21,true).alignment=TextAnchor.MiddleLeft;
-     KeyButton(intro,"BEGIN",1204,270,200,42,()=>Close(),true);
+     // Keep the hand, reaction strip, and both Core counters clear.
+     const int cy=209;
+     Tile(intro,800,cy+5,1290,138,new Color(0,0,0,.43f),plate);
+     Tile(intro,800,cy,1290,138,Teal,plate);
+     Tile(intro,800,cy,1284,132,White,plate);
+     Tile(intro,329,cy,238,132,Teal,plate);
+     int teacher=step==1||step==4?4:1;
+     var portrait=Tile(intro,331,cy,190,130,White,ExpressionFor(teacher,FaceMood.Confident));
+     portrait.uvRect=new Rect(.25f,.66f,.5f,.34f);
+     portrait.gameObject.AddComponent<PortraitBlend>().slanted=true;
+     Tile(intro,318,cy+51,151,28,Ink,plate);
+     Label(intro,names[teacher],318,cy+51,125,26,White,16,true);
+     Tile(intro,452,cy,4,128,Teal).rectTransform.localRotation=Quaternion.Euler(0,0,-15);
+     Tile(intro,568,cy-41,166,33,Ink,plate);
+     Label(intro,"STEP   "+step+" / 4",568,cy-41,147,31,White,17,true);
+     var lesson=Label(intro,LessonInk(LessonHint()),932,cy,886,45,Ink,21);
+     lesson.supportRichText=true;lesson.alignment=TextAnchor.MiddleLeft;
+     KeyButton(intro,"BEGIN",1248,cy+43,200,36,()=>Close(),true);
      KeyButton(intro,"SKIP",1440,81,168,37,()=>Close());
     },done);
     if(++n==(tutorial?4:12))break;
@@ -202,6 +241,7 @@ namespace BattleSpiritsCrossover {
    }
    if(label&&label.isActiveAndEnabled)label.text=final;
   }
+  partial void FinishResultChrome();
   void Recap(){
    var screen=root;
    bool Current()=>screen&&root==screen&&!modal;
@@ -240,7 +280,8 @@ namespace BattleSpiritsCrossover {
     BeginEdit();
    });
    ActionKey(root,"MAIN MENU",1456,762,205,()=>{if(Current())Open("Main");});
-   if(smoke)return;
+   FinishResultChrome();
+   if(smoke||!won)return;
    int count=0;
    void Award(string text,Color color){
     var label=MediaLabel(root,text,1050,530,245,48,color);

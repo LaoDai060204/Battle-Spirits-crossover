@@ -11,18 +11,25 @@ public sealed partial class Arena {
  Rect UV(Texture2D t,float x,float y,float w,float h)=>new Rect(x/t.width,1-(y+h)/t.height,w/t.width,h/t.height);
  Texture2D menuVignette;
  void Hero(int id){
-  Img(root,glow,U("Hero/Img_glow"),Teal);
+  bool setback=page=="Result"&&!won;
+  Color slate=new Color32(75,100,133,255);
+  if(setback){
+   Tile(root,800,501,1600,798,new Color32(13,21,38,191));
+   Tile(root,353,469,824,798,new Color(.52f,.11f,.22f,.48f),glow);
+  }
+  Img(root,glow,U("Hero/Img_glow"),setback?slate:Teal);
   if(page!="Main"){
-   Img(root,plate,U("Hero/Img_plate"),Teal);
+   Img(root,plate,U("Hero/Img_plate"),setback?slate:Teal);
    Img(root,plate,U("Hero/Img_plate__2"),Ink);
   }
-  bool animate=Get("backgroundQuality",1)!=0;
+  bool animate=!setback&&Get("backgroundQuality",1)!=0;
   if(page=="Main"&&animate)StartCoroutine(Wallpaper(root));
   if(page=="Main"){
    if(!menuVignette){
     menuVignette=Paint(384,216,(u,v)=>{
      float dx=(u-.27f)*1.76f,dy=v-.49f;
-     return new Color(.012f,.035f,.09f,.52f*Mathf.SmoothStep(0,1,dx*dx+dy*dy));
+     float falloff=Mathf.SmoothStep(0,1,dx*dx+dy*dy);
+     return new Color(.005f,.032f,.069f,.63f*falloff);
     });
     decodedPrints.Add(menuVignette);
    }
@@ -32,6 +39,11 @@ public sealed partial class Arena {
    dial.name="Toya gate";
    if(animate&&!smoke)StartCoroutine(TurnDial(dial));
    Tile(root,440,682,620,530,new Color(.15f,1,.93f,.64f),glow);
+   // Twin narrow shoulder lights leave the face and menu column clear.
+   for(int side=-1;side<=1;side+=2){
+    var beam=Tile(root,442+side*202,528,137,652,new Color(.32f,1,.94f,.46f),glow);
+    beam.rectTransform.localRotation=Quaternion.Euler(0,0,-side*12);
+   }
   }
   bool useHero=page=="Main"&&id==4&&toya;
   var a=Img(root,useHero?toya:ExpressionFor(id,page=="Result"?(won?FaceMood.Victory:FaceMood.Defeat):FaceMood.Neutral),U("Hero/Img_id4toyaactorsid"));
@@ -43,14 +55,42 @@ public sealed partial class Arena {
     rim.effectDistance=new Vector2(-3,1);
     rim.useGraphicAlpha=true;rim.effectColor=new Color(.36f,1,.95f,.7f);
    }
-   if(!useHero)a.uvRect=new Rect(.17f,.34f,.66f,.66f);
+   if(!useHero)a.uvRect=new Rect(.16f,.355f,.68f,.645f);
+  }else if(page=="Result"){
+   PlaceUI(a.rectTransform,416,499,532,761);
+   a.uvRect=new Rect(.16f,.355f,.68f,.645f);
   }
-  if(id!=4&&page!="Main") {
+  if(id!=4&&page!="Main"&&page!="Result") {
    if(page!="FreeBattle"){Img(root,plate,U("Hero/Img_plate__3"),Ink);
    Txt(root,names[id],U("Hero/Txt_namesid"),Teal);}
   }
   StartCoroutine(Entrance(a));
   if(animate)for(int i=0;i<(detail==1?10:18);i++)StartCoroutine(Drift(Img(root,glow,U("Hero/Img_glow__2",w:i%4*6,h:i%4*6),i%2==0?White:Sky),i));
+ }
+ // Recap has installed all four actions. Keep their identities, callbacks
+ // and match routing intact, including daily challenges and both relay legs.
+ partial void FinishResultChrome(){
+  if(won)return;
+  var slate=new Color32(140,164,195,255);
+  var crimson=new Color32(205,62,92,255);
+  var crest=Tile(root,380,710,554,108,new Color32(13,24,43,242),plate);
+  crest.name="Defeat crest";
+  Tile(root,380,657,496,2,slate);
+  Tile(root,380,762,496,3,crimson);
+  Tile(root,176,710,76,76,slate,Gate());
+  Label(root,"REGROUP",417,690,355,38,slate,24,true);
+  Label(root,"Try a new opening or tune your deck.",417,729,399,34,White,18);
+  var retry=root.Find("REMATCH");
+  if(retry&&retry.TryGetComponent<MetalButton>(out var frame)&&frame.caption){
+   frame.caption.text="RETRY";
+   frame.trim=crimson;
+   frame.Mark(false);
+  }
+  // Put the two recovery actions side by side.
+  if(root.Find("EDIT DECK") is RectTransform edit)PlaceUI(edit,1007,762,206,52);
+  if(root.Find("NEXT") is RectTransform nextButton)PlaceUI(nextButton,1232,762,218,52);
+  var reward=root.Find("Txt_CHAMPION_18_XP_800_BC");
+  if(reward&&reward.TryGetComponent<Text>(out var amount))amount.color=slate;
  }
  IEnumerator TurnDial(RectTransform dial){
   while(dial&&dial.gameObject.activeInHierarchy){
@@ -67,11 +107,12 @@ public sealed partial class Arena {
  }
  IEnumerator Entrance(RawImage pic){
   Vector2 target=pic.rectTransform.anchoredPosition;
+  Color tone=page=="Result"&&!won?new Color32(181,198,218,255):White;
   for(float u=0;enteringPage&&u<1&&pic;u+=Time.unscaledDeltaTime/.20f){
    pic.rectTransform.anchoredPosition=target+Vector2.left*92*Mathf.Pow(1-u,3);
-   pic.color=new Color(1,1,1,Mathf.Clamp01(4*u));yield return null;
+   pic.color=new Color(tone.r,tone.g,tone.b,Mathf.Clamp01(4*u));yield return null;
   }
-  if(pic!=null){pic.color=White;pic.rectTransform.anchoredPosition=target;}
+  if(pic){pic.color=tone;pic.rectTransform.anchoredPosition=target;}
   if(Get("backgroundQuality",1)==0)yield break;
   var offset=Vector2.zero;
   while(pic&&page=="Main"&&pic.isActiveAndEnabled){

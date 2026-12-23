@@ -68,7 +68,7 @@ namespace BattleSpiritsCrossover {
    int c=Mathf.FloorToInt(pos+.5f);
    for(int i=0;i<7;i++){
     var t=slots[i];float delta=c+i-3-pos;
-    t.anchoredPosition=new Vector2(525+delta*Step,-106);
+    t.anchoredPosition=new Vector2(525+delta*Step,-105);
     t.localScale=Vector3.one*(.9f-.006f*Mathf.Min(3,Mathf.Abs(delta)));
     t.localRotation=Quaternion.identity;
     if(c!=center)paint(i,ids[Index(c+i-3,ids.Length)]);
@@ -87,7 +87,8 @@ namespace BattleSpiritsCrossover {
    pick=id;
    bool animate=!preview;
    if(preview){preview.gameObject.SetActive(false);Destroy(preview.gameObject);}
-   preview=Inspector(root,id,252,423,406,602);
+   // The GRID shortcut starts at y=717. Keep the entire print above it.
+   preview=Inspector(root,id,248,411,406,594);
    if(animate)StartCoroutine(PreviewIn(preview));
    detailLine.text=db.cards[id].title+"   /   "+db.cards[id].code+"   /   "+decks[side][id]+" OF 3";
   }
@@ -127,7 +128,7 @@ namespace BattleSpiritsCrossover {
     shown[slot]=id;
     if(slot==3){
      if(counter){counter.gameObject.SetActive(false);Destroy(counter.gameObject);}
-     counter=QuantityButtons(rail.slots[3],id,72,239,true);
+     counter=QuantityButtons(rail.slots[3],id,72,242,true);
     }
     DressTile(faces[slot],id,upper?Owned(id):d[id],id==draftKey,Owned(id)==0);
    };

@@ -8,7 +8,7 @@ namespace BattleSpiritsCrossover {
    var panel=Node(root,"Inspection",U("Inspection/Node_Inspection",w:width));
    Box(panel,U("Inspection/Box",w:width+8),new Color(.02f,.02f,.03f,.83f)).raycastTarget=true;
    if(flipped)Sleeve(panel,duel.bot.field.Contains(u)||duel.bot.trash.Contains(u)?RivalSkin:Look("skin"),U("Inspection/Sleeve",w:width));
-   else Inspector(panel,id,256,372,512,734);
+   else Inspector(panel,id,256,364,512,720);
    Btn("ZOOM ART",U("Inspection/Btn_ZOOM_ART"),()=>{
     var m=DetailPanel();Art(m,id,U("Inspection/Art"),true);
    },false,panel);
@@ -23,9 +23,22 @@ namespace BattleSpiritsCrossover {
     var rules=Txt(panel,u.card.Rule+(duel.clubPlus&&!string.IsNullOrEmpty(u.card.clubText)?"\nCLUB+    "+u.card.clubText:""),
      U("Inspection/Txt_Abilityucard",y:-144,w:width-50,h:144),White);
     rules.alignment=TextAnchor.MiddleLeft;
-    rules.lineSpacing=1.12f;
+    FitBattleRules(rules,18);
     Txt(panel,"BP   /   Battle power. Tied units both fall.\nLV   /   Level depends on cores assigned.\nREST   /   Cannot attack or block while exhausted.\nFLASH   /   Respond before or after a block.",U("Inspection/Txt_BP_Battle_power_Tied",w:width-38),Teal);
    }
+  }
+  // Use the authored text rectangle as a hard viewport. A long localized
+  // effect can scroll independently without covering a command or phase tag.
+  void FitBattleRules(UnityEngine.UI.Text text,int size){
+   text.resizeTextForBestFit=false;text.fontSize=size;text.lineSpacing=1.1f;
+   text.horizontalOverflow=HorizontalWrapMode.Wrap;
+   text.raycastTarget=false;
+   var rect=text.rectTransform;
+   if(text.preferredHeight+4<=rect.rect.height)return;
+   var at=rect.anchoredPosition;
+   text.gameObject.SetActive(false);
+   ReaderRules(rect.parent,text.text,Mathf.RoundToInt(at.x),Mathf.RoundToInt(-at.y),
+    Mathf.FloorToInt(rect.rect.width),Mathf.FloorToInt(rect.rect.height));
   }
   string SkillLine(Piece u){
    switch(u.skill){
@@ -64,7 +77,7 @@ namespace BattleSpiritsCrossover {
     string.IsNullOrWhiteSpace(u.card.effect)?SkillLine(u):u.card.effect;
    var body=Txt(p,result,U("EffectPanel/Txt_result"),White);
    body.alignment=TextAnchor.UpperLeft;
-   body.lineSpacing=1.14f;
+   FitBattleRules(body,19);
    Tile(p,227,148,399,1,new Color(.83f,.95f,.94f,.32f));
    Tile(p,227,349,444,2,hue);
    Txt(p,d.flash?"FLASH    /    "+(d.priority==d.me?"YOUR MOVE":"CPU"):d.window==2?"DEFENSE":"RESOLVING",U("EffectPanel/Txt_FLASH"),hue);
