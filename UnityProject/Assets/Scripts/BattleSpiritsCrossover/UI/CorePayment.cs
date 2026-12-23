@@ -68,8 +68,12 @@ namespace BattleSpiritsCrossover {
    Close();var p=Panel();
    TargetBanner(p,title);
    if(step>0){
-    Tile(p,1428,101,211,44,Footer,plate);
-    Label(p,"EFFECT "+step+" / "+(step-1+request.cards.Length),1428,101,192,40,Gold,18,true).name="Trigger progress";
+    int total=step-1+request.cards.Length;
+    Tile(p,1428,101,211,50,Footer,plate);
+    Tile(p,1428,123,188,3,Border);
+    int progress=188*step/Mathf.Max(1,total);
+    Tile(p,1334+progress/2,123,progress,3,Gold);
+    Label(p,"EFFECT "+step+" / "+total,1428,99,192,40,Gold,20,true).name="Trigger progress";
    }
    MediaLabel(p,(request?.trigger==true?"EFFECT ORDER    ":request?.ordered==true?"DRAW ORDER    ":"SELECTED    ")+chosen.Count+" / "+max+"      PAGE    "+(1+offset/6)+" / "+((pool.Count+5)/6),800,196,920,54,Teal);
    void Redraw(int first)=>SelectCards(title,pool,chosen,max,min,first,done,request,step);
@@ -151,7 +155,13 @@ namespace BattleSpiritsCrossover {
     Tile(p,704,213,1,26,Border);
     Tile(p,895,213,1,26,Border);
     Label(p,"RESERVE   "+Mathf.Clamp(remaining,0,regular)+" / "+regular+"   NORMAL",496,213,397,39,safe?Teal:White,18,true).name="Core budget";
-    Label(p,"FIELD   "+taken,798,213,170,39,White,17,true);
+    Label(p,"FIELD   "+taken,798,213,170,39,taken>0?Gold:White,18,true);
+    // Compare requested normal cores with the reserve, separately from Soul use.
+    Tile(p,496,234,374,4,Border);
+    if(regular>0&&remaining>0){
+     int used=Mathf.Max(1,374*Mathf.Min(remaining,regular)/regular);
+     Tile(p,309+used/2,234,used,4,remaining>regular?Red:Teal);
+    }
     string advice=remaining<0?"RETURN "+(-remaining)+" EXCESS":remaining>regular?"NEED "+(remaining-regular)+" MORE":!legal?"ADJUST SOUL":safe?"RESERVE ONLY":acknowledgeSoul?"REVIEW SOUL CORE":mode!=SoulUse.Keep?"SOUL SELECTED":"FIELD PAYMENT";
     Label(p,advice,1095,213,372,39,!legal?Red:safe?Teal:mode==SoulUse.Keep?Sky:Gold,17,true);
     if(me.soul||me.soulHost!=null){
@@ -184,6 +194,7 @@ namespace BattleSpiritsCrossover {
      if(take[i]>0)ActionKey(p,"-",x-64,691,115,()=>{take[i]--;Draw(offset);});
      if(take[i]<available)ActionKey(p,"+",x+64,691,115,()=>{take[i]++;Draw(offset);});
     }
+    if(me.field.Count>4)Label(p,"FIELD   "+(offset/4+1)+" / "+((me.field.Count+3)/4),800,398,280,20,Teal,14,true);
     if(offset>0)ActionKey(p,"PREVIOUS",270,777,244,()=>Draw(offset-4));
     if(offset+4<me.field.Count)ActionKey(p,"NEXT",1300,777,244,()=>Draw(offset+4));
     var lost=Enumerable.Range(0,me.field.Count).Where(Depletes).Select(i=>"#"+(i+1)).ToArray();

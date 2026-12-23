@@ -43,7 +43,7 @@ public sealed partial class Arena:MonoBehaviour {
   b.navigation=new Navigation{mode=Navigation.Mode.None};
   var pulse=EnsureUI<Pulse>(t);pulse.enabled=true;pulse.rim=g;pulse.idle=g.color;pulse.card=card;
   pulse.onHover=()=>PlayCue(ClubCue.Hover,.16f);
-  b.onClick.AddListener(()=>{if(!b||!b.isActiveAndEnabled||busy||transitioning||Time.unscaledTime<freezeUntil&&!LiveReader)return;PlayCue(ClubCue.Click,.43f);Burst(t.position,false);action();});return pulse;
+  b.onClick.AddListener(()=>{if(!b||!b.isActiveAndEnabled||busy||Time.unscaledTime<freezeUntil&&!LiveReader)return;PlayCue(ClubCue.Click,.43f);Burst(t.position,false);action();});return pulse;
  }
  Texture2D Paint(int w,int h,Func<float,float,Color> fn){
   var t=new Texture2D(w,h,TextureFormat.RGBA32,false);t.wrapMode=TextureWrapMode.Clamp;
@@ -58,7 +58,7 @@ public sealed partial class Arena:MonoBehaviour {
  }
  bool bootFailed;
  void OnGUI(){
-  if(!bootFailed&&page=="Edit"&&!busy&&!transitioning&&!modal)DeckShortcuts();
+  if(!bootFailed&&page=="Edit"&&!busy&&!modal)DeckShortcuts();
   if(bootFailed)GUI.Box(new Rect(20,20,Mathf.Min(580,Screen.width-40),88),
    "Cannot load the card set. Restore Data/pack/Catalog.json and restart.");
  }
@@ -108,8 +108,6 @@ public sealed partial class Arena:MonoBehaviour {
 
   InitPlaymat();FitScreen();
   fx=Node(stage,"FX",U("Overlay/Node_FX"));SetupEffects();StartCoroutine(LoadSounds());
-  curtain=Node(fx,"Page reveal",U("Overlay/Curtain")).GetComponent<StageLines>();
-  curtain.gameObject.SetActive(false);
   decks=new[]{Read(0),Read(1),Read(2),Read(3)};side=Mathf.Clamp(Get("side"),0,3);Inventory();
  }
  void OnDestroy(){
@@ -137,12 +135,12 @@ public sealed partial class Arena:MonoBehaviour {
  void Start(){if(bootFailed)return;Open("Main");LoadPresentation();}
  void Update(){
   if(bootFailed)return;
-  TickDisplay();
+  TickPageMotion();TickDisplay();
   if(hoverTip&&(!tipOwner||!tipOwner.isActiveAndEnabled||!tipOwner.hover))ClearHint();
   FitScreen();TickPlaymat();Mix();PerformanceTick();
   if(Time.unscaledTime<freezeUntil&&!LiveReader)return;
   if(smoke){SmokeStep();return;}
-  if(transitioning)return;
+
 
 #if ENABLE_INPUT_SYSTEM
   if(!busy && ((Mouse.current!=null && Mouse.current.rightButton.wasPressedThisFrame&&CanBackAt(Pointer()))||(Keyboard.current!=null && Keyboard.current.escapeKey.wasPressedThisFrame))){Back();return;}
@@ -198,10 +196,10 @@ public sealed partial class Arena:MonoBehaviour {
  }
  void UpdateResponse(){
   if(!LiveReader||duel==null||modal&&!ReadingCard){if(responseBadge)HideResponse();return;}
-  string text=deferredReaderChoice!=null?"! YOUR RESPONSE   /   CHOOSE":
+  string text=deferredReaderChoice!=null?"ACTION NEEDED   /   CHOOSE":
    duel.over?"MATCH RESULT":!duel.AwaitingPlayer?null:
-   duel.flash?(hasResponse?"! YOUR RESPONSE   /   FLASH":null):
-   duel.window==2?(hasResponse?"! YOUR RESPONSE   /   BLOCK":null):"YOUR TURN";
+   duel.flash?(hasResponse?"ACTION NEEDED   /   FLASH":null):
+   duel.window==2?(hasResponse?"ACTION NEEDED   /   BLOCK":null):"YOUR TURN";
   if(text==null){if(responseBadge)HideResponse();return;}
   var parent=ReadingCard?detailView:root;
   if(!responseBadge||responseBadge.parent!=parent||badgeText!=text){
@@ -226,6 +224,7 @@ public sealed partial class Arena:MonoBehaviour {
  }
  RectTransform returnToPause,returnToEffects;
  void Back(){
+  if(HandDrag.CancelActive())return;
   // Never discard a mandatory choice that is still awaiting a rules-engine answer.
   if(CloseStoryLog()||CloseDisplayLayer())return;
   if(modal&&DismissDetail())return;
@@ -270,10 +269,20 @@ public sealed partial class Arena:MonoBehaviour {
    flushArt=true;
    if(page=="Battle"){markerLog=null;lifeFrames.Clear();rareFrames.Clear();timelineDuel=null;pulseDuel=null;timelineOpen=false;}
   }
-  bool changed=page!=n;page=n;born=Time.unscaledTime;focus=null;Refresh();
-  if(changed)RevealPage();
+  FinishPageMotion();
+  bool changed=page!=n;
+  bool returning=n=="Main"||page=="Edit"&&n=="DeckEditor"||page=="Result"&&n!="Battle";
+  if(changed&&root&&(!smoke||smokeMotion)){
+   outgoing=root;root=null;
+   outgoingGroup=EnsureUI<CanvasGroup>(outgoing);
+   outgoingGroup.interactable=outgoingGroup.blocksRaycasts=false;
+   ClearUiSelection();
+  }
+  page=n;born=Time.unscaledTime;focus=null;Refresh();
+  if(changed&&(!smoke||smokeMotion))RevealPage(returning);
  }
  void Refresh(){
+  if(transitioning)FinishPageMotion();
   // Keep the exact reader tree alive across board rebuilds, including zoom and scroll.
   var reader=ReadingCard?detailView:null;
   if(reader)reader.SetParent(stage,false);
@@ -285,7 +294,7 @@ public sealed partial class Arena:MonoBehaviour {
    if(!glassSky)glassSky=Paint(128,72,(x,y)=>Color.Lerp(new Color32(11,18,32,204),new Color32(19,30,48,174),.55f*x+.45f*y));
    Tile(root,800,450,1600,900,White,glassSky);
   }
-  if(page=="Main")Node(root,"Menu lights",U("MainMenu/Lights")).GetComponent<StageLines>().frozen=Get("backgroundQuality",1)==0;
+  if(page=="Main"&&Node(root,"Menu lights",U("MainMenu/Lights")).TryGetComponent<StageLines>(out var lights))lights.frozen=Get("backgroundQuality",1)==0;
   if(page=="DeckEditor")Node(root,"Deck panels",U("DeckEditor/Lights"));
   if(page=="Edit"&&classic)Node(root,"Collection panels",U("Edit/Lights"));
   if(page!="Battle"&&page!="Edit"&&page!="Main")Header();

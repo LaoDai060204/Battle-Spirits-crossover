@@ -14,6 +14,7 @@ namespace BattleSpiritsCrossover {
    if(!IsActive())return;
    mesh.Clear();
    Rect rect=graphic.rectTransform.rect;
+   float pixel=1f/Mathf.Max(.01f,graphic.rectTransform.lossyScale.x);
    float radius=Mathf.Min(rect.width,rect.height)*.49f;
    if(radius<=0)return;
    Vector2 uv=new Vector2(.5f,.5f);
@@ -22,14 +23,20 @@ namespace BattleSpiritsCrossover {
     float a=i*Mathf.PI*.2f;
     bool tip=(i&1)==0;
     var ray=new Vector2(Mathf.Sin(a),Mathf.Cos(a))*radius*(tip?1f:.47f);
-    mesh.AddVert(rect.center+ray*.88f,tip?new Color32(255,221,56,255):new Color32(238,148,18,255),uv);
-    mesh.AddVert(rect.center+ray,new Color32(255,244,164,255),uv);
+    // Homothetic rings preserve the concave corners. The outer ring fades
+    // across approximately one framebuffer pixel normal to each edge.
+    float fringe=Mathf.Min(.26f,2.35f*pixel/radius);
+    mesh.AddVert(rect.center+ray*(1-fringe-.13f),tip?new Color32(255,221,56,255):new Color32(210,116,12,255),uv);
+    mesh.AddVert(rect.center+ray*(1-fringe),new Color32(255,244,164,255),uv);
+    mesh.AddVert(rect.center+ray,new Color32(255,217,77,0),uv);
    }
    for(int i=0;i<10;i++){
-    int a=i*2+1,b=(i+1)%10*2+1;
+    int a=i*3+1,b=(i+1)%10*3+1;
     mesh.AddTriangle(0,a,b);
     mesh.AddTriangle(a,a+1,b);
     mesh.AddTriangle(a+1,b+1,b);
+    mesh.AddTriangle(a+1,a+2,b+1);
+    mesh.AddTriangle(a+2,b+2,b+1);
    }
   }
  }
@@ -55,8 +62,10 @@ namespace BattleSpiritsCrossover {
   void InitCardLayers(){
    var clarity=Resources.Load<Shader>("BSC/PrintClarity");
    if(clarity&&clarity.isSupported)printClarity=new Material(clarity);
-   cardTemplate=Resources.Load<GameObject>("BSC/DeckCardTile").GetComponent<RectTransform>();
-   inspectorTemplate=Resources.Load<GameObject>("BSC/InspectorCardView").GetComponent<RectTransform>();
+   var cardTemplatePrefab=Resources.Load<GameObject>("BSC/DeckCardTile");
+   if(!cardTemplatePrefab||!cardTemplatePrefab.TryGetComponent(out cardTemplate))throw new InvalidOperationException("Missing DeckCardTile RectTransform");
+   var inspectorTemplatePrefab=Resources.Load<GameObject>("BSC/InspectorCardView");
+   if(!inspectorTemplatePrefab||!inspectorTemplatePrefab.TryGetComponent(out inspectorTemplate))throw new InvalidOperationException("Missing InspectorCardView RectTransform");
    var data=Resources.Load<TextAsset>("BSC/CardPresentation");
    try{
     if(data)foreach(var row in JsonUtility.FromJson<PrintStyles>(data.text)?.cards??Array.Empty<PrintStyle>()){
@@ -68,7 +77,7 @@ namespace BattleSpiritsCrossover {
    // shadow stays under the numbers without forming a bar over the print.
    countShade=Paint(96,56,(u,v)=>{
     float x=2*u-1,y=2*v-1;
-    float opacity=1-Mathf.SmoothStep(0,1,(x*x*x*x+y*y*y*y-.49f)/.49f);
+    float opacity=1-Mathf.SmoothStep(0,1,(x*x*x*x+y*y*y*y-.65f)/.32f);
     return new Color(0,0,0,opacity);
    });
    decodedPrints.Add(countShade);
@@ -110,7 +119,7 @@ namespace BattleSpiritsCrossover {
    if(!cardFont)Debug.LogWarning("Card SDF unavailable. Using live UI text. "+reason);
   }
   PrintStyle StyleFor(Card c)=>styles.TryGetValue(c.code,out var v)?v:new PrintStyle{rarity=Rare(c)?"X":"?",family=c.code};
-  static RawImage Layer(Transform parent,string path)=>parent.Find(path).GetComponent<RawImage>();
+  static RawImage Layer(Transform parent,string path)=>EnsureUI<RawImage>(parent.Find(path));
   static Color Suit(Card c)=>suits[Mathf.Clamp(c.side,0,suits.Length-1)];
   float Letter(Transform rootView,string path,string label,float size,Color tint,bool bold=false,bool body=false,bool number=false){
    // The shipped CardFace cmap covers the printed punctuation and math signs.
@@ -149,7 +158,7 @@ namespace BattleSpiritsCrossover {
    // A foil finish can add a static rim. Only X-Rare and the active KEY move.
    return Rare(db.cards[id])||id==(page=="Edit"?draftKey:Key());
   }
-  void FaceSheen(RectTransform view,int id,bool key=false,bool safeArt=true){
+  void FaceSheen(RectTransform view,int id,bool key=false){
    bool holo=key||ShowSheen(id);
    bool metal=StyleFor(db.cards[id]).rarity=="M";
    var slot=view.Find("Prism") as RectTransform;
@@ -164,8 +173,8 @@ namespace BattleSpiritsCrossover {
    var shine=EnsureUI<Prism>(slot);
    slot.gameObject.SetActive(true);
    int quality=Get("backgroundQuality",1);
-   int hz=quality<=0?0:quality==1?20:30;
-   shine.Configure(holo,metal,safeArt,holo?.53f:metal?.48f:.14f,hz,effects);
+   int hz=quality<=0?0:quality==1?30:60;
+   shine.Configure(holo,metal,holo?.53f:metal?.48f:.14f,hz,effects);
   }
   void FinishArt(RectTransform r,int id,bool foil,bool key=false){
    var c=db.cards[id];
@@ -178,7 +187,7 @@ namespace BattleSpiritsCrossover {
      inset=rim.transform;inset.SetParent(art.transform,false);
      var box=(RectTransform)inset;box.anchorMin=Vector2.zero;box.anchorMax=Vector2.one;
      box.sizeDelta=box.anchoredPosition=Vector2.zero;
-     var graphic=rim.GetComponent<RawImage>();graphic.raycastTarget=false;
+     var graphic=EnsureUI<RawImage>(inset);graphic.raycastTarget=false;
      BindImage(graphic,foilBevel,White);
     }
     inset.gameObject.SetActive(true);
@@ -205,7 +214,7 @@ namespace BattleSpiritsCrossover {
     number.anchoredPosition=new Vector2(-inset,inset);
     var badge=Layer(r,"CountBadge");
     badge.gameObject.SetActive(true);
-    BindImage(badge,countShade,new Color(1,1,1,count==0?.99f:.94f));
+    BindImage(badge,countShade,new Color(1,1,1,count==0?1f:.98f));
     badge.raycastTarget=false;
     var backing=badge.rectTransform;
     backing.anchorMin=backing.anchorMax=backing.pivot=new Vector2(1,0);
@@ -214,8 +223,7 @@ namespace BattleSpiritsCrossover {
     backing.SetAsLastSibling();
     Letter(r,"Count","×"+count.ToString("00"),size,count==0?new Color(1,.36f,.32f):White,true,false,true);
     // TMP uses the shared outlined material. Only the uGUI fallback needs a mesh outline.
-    var legacy=number.GetComponent<Text>();
-    if(legacy){
+    if(number.TryGetComponent<Text>(out var legacy)&&legacy){
      var outline=EnsureUI<Outline>(legacy);
      outline.effectColor=Color.black;outline.effectDistance=new Vector2(1.5f,-1.5f);
     }

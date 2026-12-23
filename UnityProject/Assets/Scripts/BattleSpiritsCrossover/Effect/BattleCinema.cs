@@ -22,10 +22,10 @@ namespace BattleSpiritsCrossover {
    projectionLayer.SetAsLastSibling();
    return projectionLayer;
   }
-  ClashLayer Lines(Transform parent)=>Node(parent,"Combat light",U("SetupEffects/Clash")).GetComponent<ClashLayer>();
+  ClashLayer Lines(Transform parent)=>EnsureUI<ClashLayer>(Node(parent,"Combat light",U("SetupEffects/Clash")));
   Color Hue(int id)=>motifs.TryGetValue(db.cards[id].code,out var spec)?spec.hue:tones[db.cards[id].side];
   SpiritRelief Surface(RawImage art,int id,bool full,bool shatter=false,bool field=false){
-   var mesh=art.GetComponent<SpiritRelief>();
+   var mesh=EnsureUI<SpiritRelief>(art);
    reliefs.TryGetValue(db.cards[id].code,out var map);
    mesh.Configure(map,Hue(id),full,shatter);
    if(!shatter){
@@ -50,7 +50,7 @@ namespace BattleSpiritsCrossover {
    var pic=Img(parent,art,U("FieldSpirit/Img_art__3",w:s*art.width,h:s*art.height));
    pic.raycastTarget=false;
    if(!shatter&&!Raised(id)){
-    var flat=pic.GetComponent<SpiritRelief>();
+    var flat=EnsureUI<SpiritRelief>(pic);
     flat.enabled=false;
     return flat;
    }
@@ -76,6 +76,11 @@ namespace BattleSpiritsCrossover {
   // frame, cost and BP. It follows REST rotation and dies with its field slot.
   const string IllustrationPath="ArtMask/PrintedFace/Illustration";
   readonly Dictionary<Piece,Transform> fieldArt=new Dictionary<Piece,Transform>();
+  readonly List<RawImage> arrivalLights=new List<RawImage>(12);
+  void ClearArrivalLights(){
+   foreach(var item in arrivalLights)if(item){item.enabled=false;Destroy(item.gameObject);}
+   arrivalLights.Clear();
+  }
   void PulseArrival(Piece unit){
    if(skipScene||!fieldArt.TryGetValue(unit,out var art)||!art||!glow)return;
    StartCoroutine(PulseIllustration(art,Hue(unit.id),Get("pace",1)==2?.35f:.41f));
@@ -83,7 +88,7 @@ namespace BattleSpiritsCrossover {
   IEnumerator PulseIllustration(Transform art,Color hue,float duration){
    int generation=coreSequence;
    var shine=Tile(art,0,0,1,1,Color.clear,glow);
-   shine.name="Arrival light";
+   shine.name="Arrival light";shine.raycastTarget=false;arrivalLights.Add(shine);
    var rect=shine.rectTransform;
    rect.anchorMin=Vector2.zero;rect.anchorMax=Vector2.one;
    rect.sizeDelta=rect.anchoredPosition=Vector2.zero;
@@ -91,12 +96,13 @@ namespace BattleSpiritsCrossover {
    float strength=effects&&effects.light?.13f:.24f;
    try{
     for(float t=0;t<1&&generation==coreSequence&&shine&&shine.isActiveAndEnabled&&!skipScene;t+=Time.unscaledDeltaTime/duration){
-     tint.a=strength*Mathf.Sin(Mathf.PI*Mathf.Sqrt(t));
+     float decay=1-Mathf.Clamp01((t-.16f)/.84f);
+     tint.a=strength*Mathf.SmoothStep(0,1,t/.16f)*decay*decay;
      shine.color=tint;
      yield return null;
     }
    }finally{
-    if(shine){shine.enabled=false;Destroy(shine.gameObject);}
+    if(arrivalLights.Remove(shine)&&shine){shine.enabled=false;Destroy(shine.gameObject);}
    }
   }
   IEnumerator Charge(int id,Vector2 src,Vector2 dst,float duration,bool guarded){

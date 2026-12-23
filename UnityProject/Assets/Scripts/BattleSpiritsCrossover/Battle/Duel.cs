@@ -9,7 +9,18 @@ namespace BattleSpiritsCrossover {
  public bool model,releaseLv2,inherit,freeRevival,exSymbol,soulMagic;
  public int changeCost;
  public string families;
- public bool Family(string name)=>families!=null&&("・"+families+"・").Contains("・"+name+"・");
+ public bool Family(string name){
+  if(families==null)return false;
+  name=name??string.Empty;
+  for(int start=0;start<=families.Length-name.Length;){
+   int end=start+name.Length;
+   if((end==families.Length||families[end]=='・')&&string.CompareOrdinal(families,start,name,0,name.Length)==0)return true;
+   int separator=families.IndexOf('・',start);
+   if(separator<0)break;
+   start=separator+1;
+  }
+  return false;
+ }
  // Absent in two-level catalogs. Never extrapolate BP from the picture.
  public int lv3Cores,lv3BP;
  public bool HasLv3=>kind=="Spirit"&&lv3Cores>level&&lv3BP>0;
@@ -103,7 +114,12 @@ public partial class Player {
  }
  public void ClearEx(){selectedSource=null;selectedEx=null;}
  Piece[] Payment(Piece u)=>selectedSource==u?selectedEx:Suggested(u);
- public bool ValidEx(Piece u)=>selectedSource!=u||!selectedEx.Except(Candidates(u)).Any();
+ public bool ValidEx(Piece u){
+  if(selectedSource!=u)return true;
+  foreach(var x in selectedEx)
+   if(!u.card.inherit||!trash.Contains(x)||x.card.side!=u.card.side||!HasEx(x))return false;
+  return true;
+ }
  // Count only when quoting a fee. Spend still selects the exact physical cards.
  int ReductionCount(Piece u,int symbols){
   if(selectedSource==u)return selectedEx.Length;
@@ -375,12 +391,20 @@ public partial class Duel {
  public int PreviewDefense(Piece u)=>other.BP(u)+Bonus(u,!other.acted);
  public int PreviewPower(Piece u)=>PowerOf(u,!active.acted);
  public int Power=>pending==null?0:PowerOf(pending,firstAttack);
- int PowerOf(Piece pending,bool first)=>active.BP(pending)+Bonus(pending,first)+
-  (pending.skill=="fang"||pending.high&&(pending.skill=="rush"||pending.skill=="mono")?2000:0)+
-  active.field.Sum(x=>x.skill=="gorge"&&pending.card.side==0?2000:x.skill=="reef"&&Fish(pending)?1000:0);
+ int PowerOf(Piece pending,bool first){
+  int power=active.BP(pending)+Bonus(pending,first)+
+   (pending.skill=="fang"||pending.high&&(pending.skill=="rush"||pending.skill=="mono")?2000:0);
+  foreach(var x in active.field)
+   power+=x.skill=="gorge"&&pending.card.side==0?2000:x.skill=="reef"&&Fish(pending)?1000:0;
+  return power;
+ }
  public int Defense=>blocker==null?0:other.BP(blocker)+Bonus(blocker,firstBlock);
- public bool AttackOption(Piece u)=>clubPlus&&CanAttack(u)&&u.high&&
-  (u.card.clubSkill=="attackBoost"||u.card.clubSkill=="attackDestroy"&&other.field.Any(x=>AttackTarget(u,x)));
+ public bool AttackOption(Piece u){
+  if(!clubPlus||!CanAttack(u)||!u.high)return false;
+  if(u.card.clubSkill=="attackBoost")return true;
+  if(u.card.clubSkill=="attackDestroy")foreach(var x in other.field)if(AttackTarget(u,x))return true;
+  return false;
+ }
  public bool AttackTarget(Piece u,Piece target)=>u.card.clubSkill=="attackDestroy"&&other.field.Contains(target)
   &&Fighter(target)&&target.tired&&target.card.cost<=u.card.clubValue;
  public bool Declare(Piece u)=>Declare(u,null,false);
@@ -473,7 +497,12 @@ public partial class Duel {
   if(!active.field.Contains(pending)||(blocker!=null&&!other.field.Contains(blocker)))window=4;
   return true;
  }
- public bool Forced=>pending!=null&&pending.skill=="challenge"&&other.field.Any(Ready);
+ public bool Forced{
+  get{
+   if(pending!=null&&pending.skill=="challenge")foreach(var x in other.field)if(Ready(x))return true;
+   return false;
+  }
+ }
  public Piece Block(){
   var legal=other.field.Where(Ready).OrderBy(other.BP);
   return legal.FirstOrDefault(v=>other.BP(v)>=Power)??(other.life<=2||Forced?legal.FirstOrDefault():null);

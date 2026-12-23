@@ -51,20 +51,23 @@ namespace BattleSpiritsCrossover {
  [RequireComponent(typeof(RawImage))]
  public sealed class PortraitBlend:BaseMeshEffect {
   internal bool slanted;
+  Texture lastTexture;
+  bool hero;
   static readonly float[] stops={0,.045f,.105f,.18f,.82f,.895f,.955f,1};
   // Animate the crop rather than stretching the player's HUD slot.
   internal static void Frame(RawImage image,float time,float accent,float pressure){
    float breath=.004f*Mathf.Sin(time*1.8f);
-   float zoom=breath+.04f*accent+.019f*pressure;
+   float zoom=breath+.027f*accent+.012f*pressure;
    float lift=.009f*accent-.012f*pressure;
    image.uvRect=new Rect(.285f+zoom,.67f+zoom*.67f+breath+lift,.43f-2*zoom,.29f-1.34f*zoom);
-   image.color=Color.white;
+   image.color=Color.Lerp(Color.white,new Color(1,.87f,.85f),pressure);
   }
   public override void ModifyMesh(VertexHelper vh){
    if(!IsActive())return;
    vh.Clear();
    var rect=graphic.rectTransform.rect;
-   bool hero=graphic.mainTexture&&graphic.mainTexture.name=="Hero";
+   var texture=graphic.mainTexture;
+   if(texture!=lastTexture){lastTexture=texture;hero=texture&&texture.name=="Hero";}
    var crop=((RawImage)graphic).uvRect;
    for(int y=0;y<stops.Length;y++)for(int x=0;x<stops.Length;x++){
     float u=stops[x],v=stops[y];

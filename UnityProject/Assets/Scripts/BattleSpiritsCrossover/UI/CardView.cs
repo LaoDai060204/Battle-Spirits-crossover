@@ -125,7 +125,7 @@ public sealed partial class Arena {
  }
  void ReaderRules(Transform parent,string copy,int x,int y,int width,int height){
   var summary=Tile(parent,x,y,width,height,Footer).rectTransform;
-  summary.name="Rules reference";summary.GetComponent<RawImage>().raycastTarget=true;
+  summary.name="Rules reference";EnsureUI<RawImage>(summary).raycastTarget=true;
   summary.gameObject.AddComponent<RectMask2D>();
   var line=PrintSlot(summary,"Summary",10,0,width-20,height);
   line.pivot=new Vector2(0,1);line.anchoredPosition=new Vector2(10,0);
@@ -155,20 +155,20 @@ public sealed partial class Arena {
   }
   void Flip(){
    var m=DetailPanel(id);Sleeve(m,Look("skin"),U("Inspect/Sleeve"));
-   m.GetChild(m.childCount-1).GetComponent<RawImage>().raycastTarget=true;
+   EnsureUI<RawImage>(m.GetChild(m.childCount-1)).raycastTarget=true;
    Btn("FRONT",U("Inspect/Btn_FRONT"),()=>Inspect(id),false,m);
   }
   if(battle){
    // Keep the full card, including the serial number, clear of the command rail.
    Tile(p,x,816,512,32,Footer);
-   card.GetComponent<PrintReader>().SetCaption(Label(p,"",x,816,508,28,White,15));
+   EnsureUI<PrintReader>(card).SetCaption(Label(p,"",x,816,508,28,White,15));
    KeyButton(p,"ZOOM ART",105,863,150,48,ZoomArt);
    KeyButton(p,"FLIP",233,863,94,48,Flip);
    RectTransform terms=null;
    KeyButton(p,"GLOSSARY",362,863,152,48,()=>{
     if(terms){terms.gameObject.SetActive(!terms.gameObject.activeSelf);return;}
     terms=Tile(p,800,425,462,390,Ink).rectTransform;
-    terms.name="Battle glossary";terms.GetComponent<RawImage>().raycastTarget=true;
+    terms.name="Battle glossary";EnsureUI<RawImage>(terms).raycastTarget=true;
     Tile(terms,231,2,462,3,Teal);
     Label(terms,c.title,231,36,440,60,Gold,19,true);
     ReaderRules(terms,EffectCopy(c)+"\n\nBP   /   Battle power. Ties destroy both Spirits.\nLV   /   Level depends on assigned cores.\nREST   /   Exhausted Spirits cannot attack or block normally.\nFLASH   /   Respond before or after a block.",231,223,438,306);
@@ -176,7 +176,7 @@ public sealed partial class Arena {
    if(havePrint)KeyButton(p,"VIEW ORIGINAL PRINT",568,863,248,48,()=>ReadPrint(id,true));
    return;
   }
-  card.GetComponent<PrintReader>().SetCaption(Label(p,"",x,785,510,28,White,15));
+  EnsureUI<PrintReader>(card).SetCaption(Label(p,"",x,785,510,28,White,15));
   var backdrop=Tile(p,1122,404,836,766,Ink);
   backdrop.raycastTarget=true;
   if(havePrint)Btn("VIEW ORIGINAL PRINT",U("Inspect/Btn_READ_CARD_11"),()=>ReadPrint(id,true),true,p);

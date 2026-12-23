@@ -17,7 +17,9 @@ namespace BattleSpiritsCrossover {
   float heat,compression,release,travel=1;
   bool settling;
   void OnEnable(){TryGetComponent(out metal);TryGetComponent(out button);}
-  void OnDisable(){
+  void OnApplicationFocus(bool active){if(!active)ResetPulse();}
+  void OnDisable()=>ResetPulse();
+  void ResetPulse(){
    if(!hover&&!down&&!settling&&lifted==0)return;
    hover=down=settling=false;
    if(lifted!=0)((RectTransform)transform).anchoredPosition-=Vector2.up*lifted;
@@ -29,24 +31,24 @@ namespace BattleSpiritsCrossover {
   bool Disabled=>button&&!button.IsInteractable();
   public void OnPointerEnter(PointerEventData e){
    if(Disabled)return;
-   hover=settling=true;travel=0;onHover?.Invoke();
+   hover=settling=true;travel=0;if(metal){heat=1;metal.Paint(1,0,0);}onHover?.Invoke();
   }
-  public void OnPointerExit(PointerEventData e){leave?.Invoke();hover=down=false;settling=true;}
+  public void OnPointerExit(PointerEventData e){leave?.Invoke();hover=down=false;travel=1;release=0;settling=true;}
   public void OnPointerDown(PointerEventData e){
    if(Disabled||e.button!=PointerEventData.InputButton.Left)return;
-   down=settling=true;compression=.62f;release=0;
+   down=settling=true;compression=1;release=0;if(metal)metal.Paint(1,travel,1);
   }
   public void OnPointerUp(PointerEventData e){
    if(!down)return;
-   down=false;release=1;travel=0;settling=true;
+   down=false;release=1;travel=1;if(metal){compression=0;metal.Paint(heat,1,0);}settling=true;
   }
   void Update(){
    if(!settling||!rim)return;
    float dt=Mathf.Min(.06f,Time.unscaledDeltaTime);
-   heat=Mathf.MoveTowards(heat,hover?1:0,dt*12.5f);
+   heat=Mathf.MoveTowards(heat,hover?1:0,dt*20);
    compression=Mathf.MoveTowards(compression,down?1:0,dt*13);
-   travel=Mathf.Min(1,travel+dt*2.4f);
-   release=Mathf.Max(0,release-dt*3.6f);
+   travel=Mathf.Min(1,travel+dt*4.6f);
+   release=Mathf.Max(0,release-dt*8);
    float bounce=release*Mathf.Sin((1-release)*7.8f);
    // Keep button hit areas fixed while the mesh animates its pressed state.
    if(card)transform.localScale=Vector3.one*(1+heat*.035f-compression*.03f+bounce*.017f);

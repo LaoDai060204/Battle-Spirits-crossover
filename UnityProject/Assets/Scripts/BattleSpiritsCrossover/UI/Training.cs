@@ -47,6 +47,14 @@ namespace BattleSpiritsCrossover {
    var light=StageLight(chapter);
    var tint=chapter==0?White:Color.Lerp(new Color(.13f,.29f,.68f),light,.45f);
    Tile(p,800,450,1600,900,tint,clubroomLight);
+   if(chapter>0){
+    for(int i=0;i<5;i++){
+     int x=200+i*300;
+     var shaft=Tile(p,x,246,86,725,new Color(.34f,.69f,1,.32f),glow);
+     shaft.rectTransform.localRotation=Quaternion.Euler(0,0,(i-2)*13);
+     Tile(p,x,70,192,44,new Color(.64f,.88f,1,.78f),glow);
+    }
+   }
    light.a=.65f;
    Tile(p,1160,288,880,564,light,glow);
    Tile(p,392,493,720,442,new Color(.12f,.51f,.81f,.36f),glow);
@@ -130,7 +138,7 @@ namespace BattleSpiritsCrossover {
      var shade=intro.Find("Box");
      if(shade&&shade.TryGetComponent<UnityEngine.UI.RawImage>(out var bg))bg.color=new Color(0,0,0,.28f);
      // Keep the hand, reaction strip, and both Core counters clear.
-     const int cy=209;
+     const int cy=161;
      Tile(intro,800,cy+5,1290,138,new Color(0,0,0,.43f),plate);
      Tile(intro,800,cy,1290,138,Teal,plate);
      Tile(intro,800,cy,1284,132,White,plate);
@@ -161,7 +169,8 @@ namespace BattleSpiritsCrossover {
      int x=tutorial?800:315+485*group;
      int count=Math.Min(4,n-group*4);
      bool mastered=groupClears[group]==4;
-     Tile(p,x,619,216,34,Footer,plate);
+     Tile(p,x,619,236,38,mastered?Gold:Border,plate);
+     Tile(p,x,619,228,34,Footer,plate);
      Label(p,mastered?"MASTERED    4 / 4":groupClears[group]+" / "+count+"    CLEARED",
       x,619,206,32,mastered?Gold:Teal,16,true);
     }
@@ -177,8 +186,8 @@ namespace BattleSpiritsCrossover {
    myLife=duel.me.life;theirLife=duel.bot.life;
    hideTray=false;offset=candidate=0;next=0;Open("Battle");
    if(restarting){
-    var message=Tile(root,800,223,339,40,Footer);
-    Label(message.transform,"FIELD RESET",170,20,328,34,Teal,17,true);
+    var message=Tile(root,1377,185,181,31,Footer,plate);
+    Label(message.transform,"FIELD RESET",90,15,168,30,Teal,16,true);
     message.name="Reset confirmation";
     StartCoroutine(ResetFeedback(message.gameObject.AddComponent<CanvasGroup>()));
     PlayCue(ClubCue.Draw,.32f);
@@ -186,6 +195,7 @@ namespace BattleSpiritsCrossover {
   }
   System.Collections.IEnumerator ResetFeedback(CanvasGroup group){
    group.blocksRaycasts=false;
+   if(detail>0)StartCoroutine(BadgeBounce((RectTransform)group.transform));
    for(float t=0;group&&t<.82f;t+=Time.unscaledDeltaTime){
     group.alpha=Mathf.Clamp01((.82f-t)/.18f);
     yield return null;
@@ -246,13 +256,27 @@ namespace BattleSpiritsCrossover {
    var screen=root;
    bool Current()=>screen&&root==screen&&!modal;
    Glass(root,1214,651,661,131);
-   Tile(root,885,651,4,130,Teal);
+   Color recapAccent=won?Gold:(Color)new Color32(224,88,109,255);
+   Tile(root,885,651,4,130,recapAccent);
+   Tile(root,1214,585,656,2,recapAccent);
+   if(won&&detail>0&&!smoke){
+    var gleam=Tile(root,950,162,128,26,Gold,glow);
+    StartCoroutine(VictoryGleam(gleam.rectTransform));
+   }
    Label(root,"TURN "+duel.turn+"     /     DAMAGE "+TotalDamage+"     /     FLASH "+PlayerFlashCount+"     /     BEST HIT "+peakDamage,1214,605,624,31,White,18,true);
    int star=mvp>=0&&mvp<db.cards.Length?mvp:Key();
    string tag=mvp<0?"KEY":star==Key()?"MVP   /   KEY":"MVP";
-   Label(root,tag+"     "+(star>=0?db.cards[star].title:"-"),1214,635,626,30,Gold,17,true);
+   Label(root,tag+"     "+(star>=0?db.cards[star].title:"-"),1214,635,626,30,won?Gold:Silver,17,true);
    Label(root,TacticalTip,1214,665,626,30,White,17);
-   Label(root,bonus,1214,696,626,26,Teal,16,true);
+   if(won)Label(root,bonus,1214,696,626,26,Teal,16,true);
+   else{
+    string plan=duel.deckOut?"Pressure Life earlier before your deck runs out.":
+     PlayerFlashCount==0?"Check your Flash options before passing.":
+     duel.bot.life<=2?"Keep a second attacker ready to finish the push.":
+     "Leave a Spirit ready to block the counterattack.";
+    Tile(root,1214,696,642,28,new Color32(58,34,51,255),plate);
+    Label(root,"RETRY   /   "+plan,1214,696,614,26,White,16,true);
+   }
    if(won&&firstStage&&!smoke){
     if(relayLeg==2)Set("relayCleared",1);
     Tile(root,1214,282,354,33,Gold,plate);
@@ -294,6 +318,14 @@ namespace BattleSpiritsCrossover {
    if(won&&league)Award("+1 PACK",White);
    if(won&&bonus.Contains("SLEEVE"))Award("+ SLEEVE",Gold);
    if(won&&bonus.Contains("PLAYMAT"))Award("+ PLAYMAT",Gold);
+  }
+  System.Collections.IEnumerator VictoryGleam(RectTransform gleam){
+   for(float t=0;gleam&&gleam.gameObject.activeInHierarchy&&t<1;t+=Time.unscaledDeltaTime/.68f){
+    gleam.anchoredPosition=new Vector2(930+568*t,-162);
+    gleam.localScale=Vector3.one*(1.6f*Mathf.Sin(Mathf.PI*t));
+    yield return null;
+   }
+   if(gleam)Destroy(gleam.gameObject);
   }
   System.Collections.IEnumerator FlyReward(RectTransform token,int i){
    token.gameObject.SetActive(false);

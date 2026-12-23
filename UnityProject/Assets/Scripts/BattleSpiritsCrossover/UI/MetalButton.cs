@@ -26,7 +26,7 @@ namespace BattleSpiritsCrossover {
    if(h<=0||w<=0)return;
    float skew=rival?h*.20f:major?h*(header?.42f:.68f):0;
    // Compress only the rendered face, keeping the hit rectangle stationary.
-   float sx=1-.016f*pressure,sy=1-.062f*pressure;
+   float sx=1-.025f*pressure,sy=sx;
    Vector2 At(float x,float y)=>new Vector2(rect.center.x+(x+skew*(1-y/h)-w*.5f)*sx,
     rect.center.y+(h*.5f-y)*sy);
    void Fill(float x,float y,float x2,float y2,Color top,Color bottom){
@@ -44,9 +44,9 @@ namespace BattleSpiritsCrossover {
    void Reflection(float inset,float top,float bottom){
     float span=end-2*inset;
     if(span<=0||focus<=0||sweep>=1||bottom<=top)return;
-    float width=span*.18f,lean=Mathf.Min((bottom-top)*.29f,span*.09f);
+    float width=span*.105f,lean=Mathf.Min((bottom-top)*.29f,span*.09f);
     float center=inset+width+(span-2*width-lean)*sweep;
-    var shine=new Color(1,.94f,.69f,.19f*focus*Mathf.Sin(Mathf.PI*sweep));
+    var shine=new Color(1,.94f,.69f,.28f*focus*Mathf.Sin(Mathf.PI*sweep));
     var fade=new Color(1,.94f,.69f,0);
     int n=v.currentVertCount;
     for(int k=-1;k<=1;k++){
@@ -58,9 +58,10 @@ namespace BattleSpiritsCrossover {
      v.AddTriangle(j,j+2,j+3);v.AddTriangle(j,j+3,j+1);
     }
    }
+   float active=accent||pressure>0?1:focus;
    if(rival){
     // One mesh for the slanted foil rim, faction wash and nameplate.
-    var rim=Color.Lerp(new Color32(211,228,236,255),gold,accent?1:focus);
+    var rim=Color.Lerp(new Color32(211,228,236,255),gold,active);
     var dark=new Color32(12,17,23,255);
     var light=Color.Lerp(rivalTint,Color.white,.34f+focus*.12f);
     if(accent){
@@ -69,6 +70,7 @@ namespace BattleSpiritsCrossover {
     }
     Fill(0,0,end,h,rim,rim);
     Fill(4,4,end-4,h-4,Color.Lerp(rivalTint,dark,.52f),light);
+    Reflection(4,4,h-76);
     Fill(4,h-76,end-4,h-4,dark,dark);
     Fill(4,h-42,end-4,h-41,rim,rim);
     if(accent){
@@ -88,11 +90,11 @@ namespace BattleSpiritsCrossover {
     Fill(2,1,end-2,h-2,inside,glass);
     return;
    }
-   Color edge=major&&accent?gold:Color.Lerp(trim,gold,focus);
+   Color edge=Color.Lerp(trim,gold,active);
    float cut=major?0:Mathf.Min(8,Mathf.Min(w,h)*.20f);
    if(major){
     Color silver=new Color32(184,201,212,255);
-    Color glow=accent?gold:trim;
+    Color glow=edge;
     Color core=accent?new Color32(83,61,4,255):new Color32(16,18,21,255);
     if(accent){
      Fill(-9,-6,end+9,h+6,new Color(1,.83f,0,.19f),new Color(1,.83f,0,.19f));

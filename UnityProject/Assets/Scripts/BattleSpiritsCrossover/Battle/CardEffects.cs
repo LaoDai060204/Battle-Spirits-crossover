@@ -10,7 +10,11 @@ namespace BattleSpiritsCrossover {
   static bool Fighter(Piece v)=>v.card.bp>0;
   static bool Purple(Piece v)=>v.card.side==1&&Fighter(v);
   static int Ordinary(Player p,Piece v)=>v.cores-(p.soulHost==v?1:0);
-  public bool Protected(Player p,Piece v)=>attack&&v.skill=="muteki"&&p.field.Where(Fighter).All(Ex);
+  public bool Protected(Player p,Piece v){
+   if(!attack||v.skill!="muteki")return false;
+   foreach(var x in p.field)if(Fighter(x)&&!Ex(x))return false;
+   return true;
+  }
   void ChangeBP(Piece v,int delta){
    if(v==null||delta==0)return;
    v.boost+=delta;
@@ -132,8 +136,11 @@ namespace BattleSpiritsCrossover {
   }
   public bool ChangeCostMatches(Piece u,int required)=>u.card.cost==required||
    (u.card.changeCost>0&&u.card.changeCost==required&&Math.Min(active.life,other.life)<=3&&active.hand.Contains(u));
-  Piece ChangeTarget(Piece source)=>active.hand.FirstOrDefault(x=>Fighter(x)&&ChangeCostMatches(x,7)&&
-   x.card.title!=source.card.title&&x.card.title.Contains("Ex-Aid"));
+  Piece ChangeTarget(Piece source){
+   foreach(var x in active.hand)if(Fighter(x)&&ChangeCostMatches(x,7)&&
+    x.card.title!=source.card.title&&x.card.title.Contains("Ex-Aid"))return x;
+   return null;
+  }
   public bool CanChange(Piece source)=>!over&&!attack&&window==0&&!active.changed&&active.field.Contains(source)&&
    source.skill=="max"&&source.tired&&ChangeTarget(source)!=null;
   public bool ChangeForm(Piece source){
@@ -150,8 +157,11 @@ namespace BattleSpiritsCrossover {
    return true;
   }
   public IEnumerable<Piece> NestTargets(Piece source)=>active.field.Where(v=>v!=source&&v.tired&&Fish(v)).OrderByDescending(active.BP);
-  public bool CanNest(Piece source)=>!over&&flash&&priority==active&&active.field.Contains(source)&&
-   source.skill=="nest"&&source.high&&!source.used&&NestTargets(source).Any();
+  public bool CanNest(Piece source){
+   if(over||!flash||priority!=active||!active.field.Contains(source)||source.skill!="nest"||!source.high||source.used)return false;
+   foreach(var v in active.field)if(v!=source&&v.tired&&Fish(v))return true;
+   return false;
+  }
   public bool NestFlash(Piece source,Piece target=null){
    if(!CanNest(source)||target!=null&&!NestTargets(source).Contains(target))return false;
    RefreshUnit(target??NestTargets(source).First());
@@ -159,8 +169,11 @@ namespace BattleSpiritsCrossover {
    return true;
   }
   public IEnumerable<Piece> ReefTargets()=>active.hand.Where(x=>x.card.Family("甲魚")&&x.card.cost<=4);
-  public bool CanRecycle(Piece nexus)=>!over&&!attack&&window==0&&active.field.Contains(nexus)&&
-    nexus.skill=="reef"&&nexus.high&&!nexus.used&&ReefTargets().Any();
+  public bool CanRecycle(Piece nexus){
+   if(over||attack||window!=0||!active.field.Contains(nexus)||nexus.skill!="reef"||!nexus.high||nexus.used)return false;
+   foreach(var x in active.hand)if(x.card.Family("甲魚")&&x.card.cost<=4)return true;
+   return false;
+  }
   public bool Recycle(Piece nexus,Piece target=null){
    if(!CanRecycle(nexus)||target!=null&&!ReefTargets().Contains(target))return false;
    var v=target??ReefTargets().First();

@@ -10,8 +10,9 @@ namespace BattleSpiritsCrossover {
   readonly RawImage[] heads=new RawImage[2],soulHalo=new RawImage[2];
   readonly int[] soulState={-1,-1};
   readonly bool[] charged=new bool[2];
-  int RivalSkin=>viewing==null&&(league||practiceRound)?new[]{5,1,2,6,3,4}[enemy]:0;
-  int RivalMat=>new[]{8,1,4,2,11,7}[enemy];
+  static readonly int[] rivalSleeves={5,1,2,6,3,4},rivalMats={8,1,4,2,11,7};
+  int RivalSkin=>viewing==null&&(league||practiceRound)?rivalSleeves[enemy]:0;
+  int RivalMat=>rivalMats[enemy];
   static readonly Color amber=new Color(1,.35f,.07f);
   int gateEpoch;
   bool gatePlaying;
@@ -129,7 +130,7 @@ namespace BattleSpiritsCrossover {
    lifeCut=cut;
    cut.localRotation=Quaternion.Euler(0,0,5);
    Tile(cut,428,37,855,68,Footer);
-   Tile(cut,157,32,279,106,White,actors[mine?avatar:enemy]).uvRect=new Rect(.15f,.69f,.70f,.27f);
+   Tile(cut,157,32,279,106,White,ExpressionFor(mine?avatar:enemy,FaceMood.Pressed)).uvRect=new Rect(.15f,.69f,.70f,.27f);
    BannerInk(Label(cut,"L I F E    B R E A K",558,37,490,62,White,28,true));
    var center=cut.anchoredPosition;
    for(float t=0;board&&cut&&lifeCut==cut&&t<1;t+=Time.unscaledDeltaTime*2.65f){
@@ -169,8 +170,8 @@ namespace BattleSpiritsCrossover {
     Tile(plate,318,111,626,2,Gold);
     int sign=i==0?1:-1;
     int face=318-sign*138,caption=318+sign*161;
-    var eyes=Tile(plate,face,49,349,151,White,actors[actor]);
-    eyes.uvRect=new Rect(.19f,.65f,.62f,.32f);
+    var eyes=Tile(plate,face,49,349,151,White,ExpressionFor(actor,FaceMood.Confident));
+    eyes.uvRect=new Rect(.17f,.62f,.66f,.38f);
     eyes.gameObject.AddComponent<PortraitBlend>();
     for(int k=0;k<3;k++){
      var slash=Tile(plate,318+sign*(15+k*10),58,k==0?6:3,131,k==0?White:tone);

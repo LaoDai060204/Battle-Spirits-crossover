@@ -26,6 +26,7 @@ namespace BattleSpiritsCrossover {
   public void Play(SignatureSpec spec,Vector2 at,bool top,bool fast,float scale=1){
    // Reuse expired slots before replacing a visible signature. Stagger
    // same-frame triggers by up to 90 ms without a coroutine or input lock.
+   var point=new Vector2(at.x-800,450-at.y);
    int index=cursor,free=-1,simultaneous=0;
    float oldest=float.PositiveInfinity,now=Time.unscaledTime;
    for(int i=0;i<cues.Length;i++){
@@ -35,12 +36,16 @@ namespace BattleSpiritsCrossover {
      if(free<0)free=slot;
      continue;
     }
+    if(old.spec==spec&&now-old.born<.09f&&old.mirror==(top?-1:1)&&(old.at-point).sqrMagnitude<64){
+     cues[slot].scale=Mathf.Max(old.scale,scale);
+     SetVerticesDirty();return;
+    }
     if(old.born>=now)simultaneous++;
     if(old.born<oldest){oldest=old.born;index=slot;}
    }
    if(free>=0)index=free;
    float delay=Mathf.Min(3,simultaneous)*(fast?.015f:.03f);
-   cues[index]=new Cue{spec=spec,at=new Vector2(at.x-800,450-at.y),born=now+delay,
+   cues[index]=new Cue{spec=spec,at=point,born=now+delay,
     length=spec.seconds*(fast?.54f:1),mirror=top?-1:1,scale=scale};
    cursor=(index+1)%cues.Length;animating=true;SetVerticesDirty();
   }

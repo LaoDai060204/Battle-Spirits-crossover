@@ -144,7 +144,7 @@ namespace BattleSpiritsCrossover {
    void Commit(Piece target,bool skip){
     if(page!="Battle"||d!=duel||!d.AwaitingPlayer||d.PendingChoice||!d.CanAttack(source))return;
     Close();
-    ResolveInput(()=>d.Declare(source,target,skip),()=>{next=Time.unscaledTime+.6f;ClearPick();});
+    ResolveInput(()=>d.Declare(source,target,skip),()=>{PaceNext(.6f);ClearPick();});
    }
    if(!d.AttackOption(source)){Commit(null,false);return;}
    Close();var p=Panel();
@@ -197,8 +197,8 @@ namespace BattleSpiritsCrossover {
      if(!hideTray||choice==u){
       Btn(blocking?"CONFIRM BLOCK":"USE FLASH",U("Commands/Btn_CONFIRM_BLOCK"),()=>{
        if(!Current())return;
-       if(blocking){ResolveInput(()=>d.Defend(choice),()=>{next=Time.unscaledTime+.42f;ClearPick();});}
-       else if(d.CanNest(choice))PickOne("FLASH   /   Refresh an Armored Fish",d.NestTargets(choice),target=>{if(d.NestFlash(choice,target))ClearPick();});
+       if(blocking){ResolveInput(()=>d.Defend(choice),()=>{PaceNext(.42f);ClearPick();});}
+       else if(d.CanNest(choice))PickOne("FLASH   /   Refresh an Armored Fish",d.NestTargets(choice),target=>{if(d.NestFlash(choice,target)){PaceNext(0);ClearPick();}});
        else AskEffect(choice,true);
       },true);
      }
@@ -207,7 +207,7 @@ namespace BattleSpiritsCrossover {
     if(!blocking||!d.Forced)Btn(blocking?"TAKE HIT":"PASS",U("Commands/Btn_TAKE_HIT"),()=>{
      if(!Current())return;
      if(blocking)d.Defend(null);else d.Pass();
-     next=Time.unscaledTime+.32f;ClearPick();
+     PaceNext(.32f);ClearPick();
     });
     return;
    }
@@ -224,7 +224,7 @@ namespace BattleSpiritsCrossover {
      Txt(root,d.attack?"Main Step only":d.me.field.Count>=20&&u.card.kind!="Magic"?"Field full":"Need "+(d.me.Quote(u,false).fee+u.card.Minimum)+" cores",U("Commands/Txt_Main_Step_only"),Gold);
     }else if(u==null)Txt(root,d.attack?"Choose a ready Spirit":"Select a card or drag it to your field",U("Commands/Txt_Choose_a_ready_Spirit"));
     Btn(d.turn==1?"END TURN":d.attack?"END ATTACK":"END MAIN",U("Commands/Btn_END_TURN"),()=>{
-     ResolveInput(()=>{if(d.turn==1||d.attack)d.End();else d.attack=true;},()=>{next=Time.unscaledTime+.48f;ClearPick();});
+     ResolveInput(()=>{if(d.turn==1||d.attack)d.End();else d.attack=true;},()=>{PaceNext(.48f);ClearPick();});
     },true);
    }else Txt(root,d.AwaitingBot?"CPU PLAYING":"RESOLVING",U("Commands/Txt_RESOLVING"),Teal);
   }

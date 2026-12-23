@@ -9,7 +9,7 @@ namespace BattleSpiritsCrossover {
    for(int i=0;i<mesh.currentVertCount;i++){
     mesh.PopulateUIVertex(ref vertex,i);
     float y=Mathf.InverseLerp(graphic.rectTransform.rect.yMin,graphic.rectTransform.rect.yMax,vertex.position.y);
-    var tint=Color.Lerp(new Color32(126,181,208,255),Color.white,Mathf.SmoothStep(0,1,y));
+    var tint=Color.Lerp(new Color32(131,186,216,255),Color.white,Mathf.SmoothStep(0,1,y*1.32f));
     tint.a=vertex.color.a/255f;vertex.color=tint;
     mesh.SetUIVertex(vertex,i);
    }
@@ -30,6 +30,7 @@ namespace BattleSpiritsCrossover {
   void MenuEmblem(){
    // Space between the profile and balances, above the first button.
    Tile(root,955,61,484,112,new Color(.14f,.75f,.8f,.34f),glow);
+   Tile(root,955,52,314,8,new Color(.98f,.84f,.42f,.70f),glow);
    Tile(root,799,36,90,1,Teal);Tile(root,1111,36,90,1,Teal);
    Label(root,"BATTLE SPIRITS",955,36,207,32,Gold,23,true);
    var title=Label(root,"CrossOver",955,80,404,74,White,64,true);
@@ -150,8 +151,8 @@ namespace BattleSpiritsCrossover {
     Node(root,"Profile insignia",U("Chrome/Insignia"));
     Portrait(root,avatar,U("Chrome/Portrait"));
     Label(root,names[avatar],298,51,208,40,White,30,true);
-    Label(root,"D"+System.Math.Max(1,5-Get("xp")/100),541,66,56,46,White,26,true);
-    Balances(Label(root,"",1406,88,242,38,White,29,true),Label(root,"",1406,48,242,40,White,33,true));
+    Label(root,"D"+System.Math.Max(1,5-Get("xp")/100),541,66,60,42,Gold,25,true);
+    Balances(Label(root,"",1406,87,242,36,Gold,28,true),Label(root,"",1406,48,242,38,White,30,true));
     return;
    }
    GlassPane(root,800,27,1600,54);

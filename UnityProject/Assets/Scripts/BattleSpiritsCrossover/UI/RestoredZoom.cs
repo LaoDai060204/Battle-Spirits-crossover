@@ -59,22 +59,25 @@ namespace BattleSpiritsCrossover {
    var pending=request;
    request=null;
    StopAllCoroutines();
-   if(pending!=null){
-    try{
-     // A decode can finish between the last coroutine tick and the close click.
-     if(!pending.isDone)pending.Abort();
-     else if(pending.result==UnityWebRequest.Result.Success){
-      var stale=TakeTexture(pending);
-      if(stale&&stale!=owned)Destroy(stale);
-     }
-    }finally{pending.Dispose();}
-   }
-   if(owned){
-    if(image&&image.texture==owned)image.texture=preview;
-    Destroy(owned);owned=null;
-   }
+   // Detach ownership before aborting. A completed decode may still be
+   // awaiting its coroutine tick, and a second close must be idempotent.
+   var current=owned;
+   owned=null;
+   if(current&&image&&image.texture==current)image.texture=preview;
    preview=null;
+   try{
+    if(pending==null)return;
+    if(!pending.isDone)pending.Abort();
+    if(pending.isDone&&pending.result==UnityWebRequest.Result.Success){
+     var stale=TakeTexture(pending);
+     if(stale&&stale!=current)Destroy(stale);
+    }
+   }finally{
+    ReleaseTexture(current);
+    if(pending!=null)pending.Dispose();
+   }
   }
+  static void ReleaseTexture(Texture2D owned){if(owned)Destroy(owned);}
   void OnDisable()=>CancelLoad();
  }
 }

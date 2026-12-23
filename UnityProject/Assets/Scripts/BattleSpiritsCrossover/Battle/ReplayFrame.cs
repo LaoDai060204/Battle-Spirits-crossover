@@ -16,13 +16,23 @@ namespace BattleSpiritsCrossover {
     for(int i=0;i<codes.Length;i++)codes[i]=list[i].card.code;
     return codes;
    }
-   var values=new int[p.field.Count*3];
+   // Save trash indices in zone order, even for identical prints.
+   var converted=Array.Empty<int>();
+   if(p.converted.Count!=0){
+    int count=0;
+    foreach(var card in p.trash)if(p.converted.Contains(card))count++;
+    if(count>0){
+     converted=new int[count];
+     for(int i=p.trash.Count-1;i>=0;i--)if(p.converted.Contains(p.trash[i]))converted[--count]=i;
+    }
+   }
+   var values=p.field.Count==0?Array.Empty<int>():new int[p.field.Count*3];
    for(int i=0;i<p.field.Count;i++){
     var unit=p.field[i];
     values[3*i]=unit.cores;values[3*i+1]=unit.boost;values[3*i+2]=unit.exhaustion;
    }
    return new ReplaySide{life=p.life,stock=p.stock,reserve=p.reserve,count=p.count,soul=p.soul,
-    host=p.field.IndexOf(p.soulHost),hand=Codes(p.hand),field=Codes(p.field),deck=Codes(p.deck),trash=Codes(p.trash),removed=Codes(p.removed),converted=p.converted.Count==0?Array.Empty<int>():p.trash.Select((x,i)=>p.converted.Contains(x)?i:-1).Where(i=>i>=0).ToArray(),
+    host=p.field.IndexOf(p.soulHost),hand=Codes(p.hand),field=Codes(p.field),deck=Codes(p.deck),trash=Codes(p.trash),removed=Codes(p.removed),converted=converted,
     stats=values};
   }
   public Player Restore(Catalog db){

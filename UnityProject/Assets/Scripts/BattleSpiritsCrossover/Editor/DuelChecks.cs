@@ -84,6 +84,11 @@ public static class DuelChecks {
   }
   Require<UnityEngine.UI.RawImage>("Modal","Box");
   Require<UnityEngine.UI.Button>("Modal","Btn_BACK");
+  Require<UnityEngine.UI.RawImage>("DeckCardTile","KeyStar");
+  Require<UnityEngine.UI.Text>("Result","Txt_VICTORY");
+  Require<UnityEngine.UI.Text>("Benchmark","Txt");
+  Require<UnityEngine.UI.RawImage>("Benchmark","Box");
+  Require<UnityEngine.UI.RawImage>("Benchmark","Box__2");
   Require<FieldSigil>("Battle","Node_Playmat");
   Require<AttackPath>("Battle","Node_Attack_path");
   Require<CardRail>("Rail","Node_Card_carousel");

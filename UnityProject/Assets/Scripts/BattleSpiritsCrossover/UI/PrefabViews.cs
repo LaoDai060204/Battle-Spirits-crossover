@@ -91,14 +91,18 @@ namespace BattleSpiritsCrossover {
    target.texture=texture;
    target.enabled=true;
   }
+  static T RequiredPart<T>(Transform part) where T:Component{
+   if(part&&part.TryGetComponent<T>(out var component)&&component)return component;
+   throw new InvalidOperationException("Missing "+typeof(T).Name+" on "+(part?part.name:"absent UI part"));
+  }
   RawImage Img(Transform p,Texture texture,UiPart slot,Color? tint=null){
-   var g=slot.Take(p).GetComponent<RawImage>();
+   var g=RequiredPart<RawImage>(slot.Take(p));
    BindImage(g,texture,tint);return g;
   }
   RawImage Box(Transform p,UiPart slot,Color color)=>Img(p,Texture2D.whiteTexture,slot,color);
   Text Txt(Transform p,string s,UiPart slot,Color? c=null){
    // A text template can also serve MediaLabel. Only screen owners create panel backgrounds.
-   var t=slot.Take(p).GetComponent<Text>();
+   var t=RequiredPart<Text>(slot.Take(p));
    if(!t.font||t.font.name=="LegacyRuntime"||t.font.name=="Arial")t.font=font;
    t.text=s;t.color=c.GetValueOrDefault(slot.TextColor);
    t.canvasRenderer.SetColor(Color.white);
@@ -117,11 +121,11 @@ namespace BattleSpiritsCrossover {
   MetalButton highlighted;
   RectTransform Btn(string label,UiPart slot,Action act,bool accent=false,Transform parent=null){
    var t=slot.Take(parent?parent:root);t.name=label;
-   var rim=t.GetComponent<RawImage>();BindImage(rim,Texture2D.whiteTexture);
-   var metal=t.GetComponent<MetalButton>();
+   var rim=RequiredPart<RawImage>(t);BindImage(rim,Texture2D.whiteTexture);
+   var metal=RequiredPart<MetalButton>(t);
    metal.accent=accent;
    rim.SetVerticesDirty();
-   var title=t.Find("Caption").GetComponent<Text>();
+   var title=RequiredPart<Text>(t.Find("Caption"));
    if(t.sizeDelta.x>=160){
     title.rectTransform.offsetMin=new Vector2(16,title.rectTransform.offsetMin.y);
     title.rectTransform.offsetMax=new Vector2(-16,title.rectTransform.offsetMax.y);

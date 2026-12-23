@@ -139,7 +139,19 @@ namespace BattleSpiritsCrossover {
    lines.rectTransform.anchoredPosition=new Vector2(800,-207);
    lines.Frame(ClashLayer.Mode.Panel,Vector2.zero,Vector2.zero,0,accent,effects.light);
   }
-  IEnumerator Impact(Vector2 at,bool strike,bool blocked,Color hue,int defense){
+  // Only the latest strike may restore the mat. Life Break owns the HUD root.
+  RectTransform impactMat;
+  Vector2 impactHome;
+  int impactSerial;
+  void ResetImpactRecoil(){
+   impactSerial++;
+   if(impactMat)impactMat.anchoredPosition=impactHome;
+   impactMat=null;
+  }
+  IEnumerator Impact(Vector2 at,bool strike,bool blocked,Color hue,int defense,int attackBP=0,bool premium=false){
+   if(skipScene||page!="Battle")yield break;
+   float margin=Mathf.Clamp01(Mathf.Abs(attackBP-(blocked?defense:0))/10000f);
+   float force=strike?.88f+.32f*margin+(premium?.09f:0):.84f;
    var owner=duel;
    var layer=Node(fx,"Impact",U("Impact/Node_Impact",x:at.x,y:at.y));
    combatOverlays.Add(layer);
@@ -177,20 +189,25 @@ namespace BattleSpiritsCrossover {
    if(shock)shock.transform.SetAsFirstSibling();
    var label=Txt(layer,blocked?"GUARD   "+defense+" BP":strike?"LIFE  -1":"",U("Impact/Txt_GUARD",y:at.y<140?54:-110),White);
    float time=Get("pace",1)==2?.16f:strike?.35f:.20f;
-   var board=root;
-   Vector2 resting=board.anchoredPosition;
-   bool recoil=strike&&!effects.light&&Get("backgroundQuality",1)!=0;
+   bool recoil=strike&&!effects.light&&detail>0&&!gatePlaying;
+   if(recoil){
+    ResetImpactRecoil();
+    impactMat=surface&&surface.enabled?surface.rectTransform:fallback.rectTransform;
+    impactHome=impactMat.anchoredPosition;
+   }
+   int serial=impactSerial;
+   if(blocked)effects.Mark(DuelEffectLayer.Stamp.Clash,at,4,color,84*force,effects.light||time<.2f,premium);
    try{
    for(float progress=0;progress<1&&page=="Battle"&&duel==owner&&!skipScene&&layer&&pass&&layer.gameObject.activeSelf&&rays&&ring&&orbit&&burst&&shaft&&core&&label;progress+=Time.unscaledDeltaTime/time){
     // Brief local hold, with no global time-scale change.
     float t=strike&&!effects.light?Mathf.Clamp01((progress-.12f)/.88f):progress;
     rays.Frame(ClashLayer.Mode.Flash,Vector2.zero,new Vector2(800,450),t,energy,effects.light);
-    if(board&&board==root&&recoil){
-     float amplitude=(blocked?5:9)*Mathf.Exp(-8*t);
-     board.anchoredPosition=resting+new Vector2(Mathf.Sin(57*t),Mathf.Sin(44*t))*amplitude;
+    if(recoil&&serial==impactSerial&&impactMat){
+     float amplitude=(blocked?3:4)*force*Mathf.Exp(-7*t);
+     impactMat.anchoredPosition=impactHome+new Vector2(Mathf.Sin(28*t),Mathf.Sin(21*t))*amplitude;
     }
     float scale=1-(1-t)*(1-t);
-    ring.rectTransform.localScale=Vector3.one*(.26f+scale);
+    ring.rectTransform.localScale=Vector3.one*((.26f+scale)*force);
     ring.rectTransform.localRotation=Quaternion.Euler(0,0,110*scale);
     float separation=18*Mathf.Sin(scale*Mathf.PI);
     ring.rectTransform.anchoredPosition=Vector2.left*separation;
@@ -199,11 +216,11 @@ namespace BattleSpiritsCrossover {
     orbit.rectTransform.localRotation=Quaternion.Euler(40,0,-190*scale);
     burst.rectTransform.localScale=Vector3.one*(1.7f-t);
     ring.color=Color.Lerp(Color.Lerp(color,White,.34f),Color.clear,t*t);
-    orbit.color=Color.Lerp(Gold,Color.clear,t*t);
+    orbit.color=Color.Lerp(premium?Gold:Color.Lerp(color,Gold,.27f),Color.clear,t*t);
     var flare=Color.Lerp(White,energy,scale);flare.a=1-scale;burst.color=flare;
     float fade=Mathf.Clamp01(t*(effects.light?3:1.85f));
-    pass.alpha=1-t*t*t;
-    shaft.rectTransform.localScale=new Vector3(1-.75f*fade,1,1);
+    pass.alpha=Mathf.Lerp(.32f,1,Mathf.SmoothStep(0,1,progress/.12f))*(1-Mathf.SmoothStep(0,1,(t-.45f)/.55f));
+    shaft.rectTransform.localScale=new Vector3(force*(1-.75f*fade),1,1);
     shaft.color=Color.Lerp(energy,Color.clear,fade);
     core.color=Color.Lerp(White,Color.clear,fade);
     if(shock){
@@ -214,7 +231,7 @@ namespace BattleSpiritsCrossover {
     yield return null;
    }
    }finally{
-    if(board&&recoil)board.anchoredPosition=resting;
+    if(recoil&&serial==impactSerial)ResetImpactRecoil();
     combatOverlays.Remove(layer);
     if(layer){layer.gameObject.SetActive(false);Destroy(layer.gameObject);}
    }

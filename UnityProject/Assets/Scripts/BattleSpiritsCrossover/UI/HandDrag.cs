@@ -14,6 +14,11 @@ namespace BattleSpiritsCrossover {
   // Only the physical left-button drag owns the board, never a hover.
   static HandDrag capture;
   internal static bool DragActive=>capture&&capture.isActiveAndEnabled&&capture.moving;
+  internal static bool CancelActive(){
+   if(!DragActive)return false;
+   capture.CancelDrag();
+   return true;
+  }
   // One shared pointer selection per dealt hand. Keep the deal and drag writers exclusive.
   internal sealed class Fan { internal int selected=-1; internal bool dragging; internal HandDrag owner; internal System.Func<bool> canHover; }
   Fan fan;
@@ -27,7 +32,7 @@ namespace BattleSpiritsCrossover {
    if(!pulse||!pulse.rim)return;
    Unbind();
    source=pulse;
-   fan=group;slot=seat;rect=(RectTransform)transform;home=rect.anchoredPosition;
+   fan=group;slot=seat;rect=(RectTransform)transform;home=rect.anchoredPosition;rotation=rect.localRotation;
    hit=pulse.rim;padding=hit.raycastPadding;
    pulse.onHover+=Raise;
    pulse.leave+=Lower;
@@ -40,7 +45,7 @@ namespace BattleSpiritsCrossover {
    fan.owner=this;fan.selected=slot;raised=true;
    order=rect.GetSiblingIndex();rect.SetAsLastSibling();
    // Extend the lower hit edge to keep a stationary pointer over the lifted card.
-   hit.raycastPadding=padding+new Vector4(0,-27,0,0);
+   hit.raycastPadding=padding+new Vector4(0,-36,0,0);
   }
   // Unity locks sibling order during parent activation. A discarded hand never
   // needs a reorder. A reused hand restores its seat after it becomes active.
@@ -66,7 +71,11 @@ namespace BattleSpiritsCrossover {
   }
   void OnDestroy()=>Unbind();
   void OnDisable()=>ResetDrag(false);
-  void OnApplicationFocus(bool active){if(!active)CancelDrag();}
+  void OnApplicationFocus(bool active){
+   if(active)return;
+   if(source)source.leave?.Invoke();
+   CancelDrag();
+  }
   internal void CancelDrag()=>ResetDrag(true);
   void ResetDrag(bool restoreNow){
    if(capture==this)capture=null;
@@ -79,26 +88,34 @@ namespace BattleSpiritsCrossover {
    }
    if(restoreNow)RestorePendingOrder();
    shift=velocity=Vector2.zero;
-   if(rect&&fan!=null)rect.anchoredPosition=home;
+   if(rect&&fan!=null){rect.anchoredPosition=home;rect.localRotation=rotation;}
   }
   void LateUpdate(){
    RestorePendingOrder();
    if(moving){if(!zone||allowed==null||!allowed())CancelDrag();return;}
    if(fan==null||!rect)return;
-   if(raised&&(!source||!source.hover||!fan.canHover()))Lower();
+   if(raised&&(!source||!source.hover||!fan.canHover())){
+    if(source)source.leave?.Invoke();
+    Lower();
+   }
    int distance=slot-fan.selected;
-   Vector2 goal=fan.selected<0?Vector2.zero:distance==0?new Vector2(0,24):
-    new Vector2(Mathf.Sign(distance)*(Mathf.Abs(distance)==1?21:Mathf.Abs(distance)==2?11:4),0);
+   Vector2 goal=fan.selected<0?Vector2.zero:distance==0?new Vector2(0,30):
+    new Vector2(Mathf.Sign(distance)*(Mathf.Abs(distance)==1?24:Mathf.Abs(distance)==2?12:4),0);
    // Reserve both paging controls, including the rotated outer corners.
    if(fan.selected>=0)goal.x=Mathf.Clamp(goal.x,1054-home.x,1452-home.x);
    if(shift.Equals(goal)&&velocity.sqrMagnitude==0)return;
    // Exact damped spring with a small overshoot, stable across variable frame rates.
-   float dt=Time.unscaledDeltaTime,decay=Mathf.Exp(-20*dt),c=Mathf.Cos(16*dt),s=Mathf.Sin(16*dt);
+   float dt=Mathf.Min(.12f,Time.unscaledDeltaTime);
+   float damping=distance==0?32:26;
+   const float frequency=16;
+   float decay=Mathf.Exp(-damping*dt),c=Mathf.Cos(frequency*dt),s=Mathf.Sin(frequency*dt)/frequency;
    var error=shift-goal;
-   shift=goal+decay*(error*c+(velocity+20*error)*(s/16));
-   velocity=decay*(velocity*c-(20*velocity+656*error)*(s/16));
+   shift=goal+decay*(error*c+(velocity+damping*error)*s);
+   velocity=decay*(velocity*c-(damping*velocity+(damping*damping+frequency*frequency)*error)*s);
    if((shift-goal).sqrMagnitude<.001f&&velocity.sqrMagnitude<.2f){shift=goal;velocity=Vector2.zero;}
    rect.anchoredPosition=home+shift;
+   // Straighten the selected print as it rises. Keep the original pose exact on exit.
+   rect.localRotation=shift.y<=0?rotation:Quaternion.Slerp(rotation,Quaternion.identity,shift.y/30);
   }
   public void OnBeginDrag(PointerEventData e){
    if(!isActiveAndEnabled||moving||DragActive||!zone||allowed==null||!allowed()||fan!=null&&fan.dragging||e.button!=PointerEventData.InputButton.Left)return;
@@ -111,16 +128,22 @@ namespace BattleSpiritsCrossover {
     if(previous)previous.Lower();
     fan.dragging=true;
    }
-   index=rect.GetSiblingIndex();rect.SetAsLastSibling();rotation=rect.localRotation;
+   index=rect.GetSiblingIndex();rect.SetAsLastSibling();if(fan==null)rotation=rect.localRotation;
    rect.localRotation=Quaternion.identity;origin=rect.anchoredPosition;
    moving=true;capture=this;e.eligibleForClick=false;
   }
   public void OnDrag(PointerEventData e){
-   if(!moving||!zone||!rect)return;
-   if(RectTransformUtility.ScreenPointToLocalPointInRectangle(zone,e.position,e.pressEventCamera,out var point))rect.anchoredPosition=origin+point-start;
+   if(!moving||!zone||!rect||e.button!=PointerEventData.InputButton.Left)return;
+   if(RectTransformUtility.ScreenPointToLocalPointInRectangle(zone,e.position,e.pressEventCamera,out var point)){
+    var delta=point-start;
+    // Cosmetic arc peaks halfway to the field. Drop tests use the raw pointer.
+    float t=Mathf.Clamp01(delta.y/300f);
+    rect.anchoredPosition=origin+delta+Vector2.up*(64*t*(1-t));
+    rect.localRotation=Quaternion.Euler(0,0,Mathf.Clamp(-delta.x*.04f,-6,6)*(1-t));
+   }
   }
   public void OnEndDrag(PointerEventData e){
-   if(!moving)return;
+   if(!moving||e.button!=PointerEventData.InputButton.Left)return;
    CancelDrag();
    if(!zone||allowed==null||drop==null||!allowed()||!RectTransformUtility.ScreenPointToLocalPointInRectangle(zone,e.position,e.pressEventCamera,out var local))return;
    if(Mathf.Abs(local.x)<610&&local.y>=-185&&local.y<=72)drop(0);

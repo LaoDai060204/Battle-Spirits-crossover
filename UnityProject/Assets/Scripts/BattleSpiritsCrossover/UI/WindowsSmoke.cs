@@ -5,6 +5,7 @@ namespace BattleSpiritsCrossover {
  public sealed partial class Arena {
   // Opt-in Play Mode or standalone test. Use starter decks and suppress progression writes.
   bool smoke;
+  bool smokeMuted,smokeMotion;
   int phase,frames;
   int reportedPhase=-1;
   bool smokeFailed,smokePassed;
@@ -245,7 +246,7 @@ namespace BattleSpiritsCrossover {
       !duel.bot.field.Contains(smokeSummon)||duel.bot.hand.Contains(smokeSummon))
     throw new System.InvalidOperationException("Reading interrupted summon or lost its print");
    if(duel.window!=2)return false;
-   if(!responseBadge||!duel.AwaitingPlayer||duel.pending!=smokeSummon||
+   if(!responseBadge||badgeText!="ACTION NEEDED   /   BLOCK"||!duel.AwaitingPlayer||duel.pending!=smokeSummon||
       !responseBadge.TryGetComponent<Button>(out var respond)||!respond.IsInteractable())
     throw new System.InvalidOperationException("Missing live block response");
    TickDuel();
@@ -563,7 +564,16 @@ namespace BattleSpiritsCrossover {
      yield return null;
      cards[0].OnBeginDrag(pointer);cards[0].OnDrag(pointer);
      if(!fan.dragging)throw new System.InvalidOperationException("Drag did not start");
-     cards[0].CancelDrag();pulses[0].OnPointerExit(pointer);
+     bool dropped=false;
+     cards[0].drop=_=>dropped=true;
+     pointer.position=new Vector2(Screen.width-1,1);
+     cards[0].OnDrag(pointer);
+     if(!HandDrag.CancelActive()||HandDrag.DragActive||HandDrag.CancelActive())
+      throw new System.InvalidOperationException("Hand capture did not release exactly once");
+     cards[0].OnEndDrag(pointer);
+     if(dropped||fan.dragging)throw new System.InvalidOperationException("Cancelled edge release dispatched a drop");
+     pointer.position=new Vector2(350,360);
+     pulses[0].OnPointerExit(pointer);
      yield return new WaitForSecondsRealtime(.7f);
      for(int i=0;i<count;i++){
       var r=(RectTransform)cards[i].transform;
@@ -618,7 +628,29 @@ namespace BattleSpiritsCrossover {
     if(cycle==5)warm=live;
     else if(live>warm)throw new System.InvalidOperationException("Texture count grew "+warm+" to "+live);
    }
-   Open("Ranked");phase=42;frames=0;
+   smokeMotion=true;
+   try{
+    foreach(string screen in new[]{"Story","Shop","Story","Ranked"}){
+     var prior=root;
+     Open(screen);
+     if(!transitioning||outgoing!=prior||!outgoingGroup||outgoingGroup.blocksRaycasts||outgoingGroup.interactable)
+      throw new System.InvalidOperationException("Outgoing page retained input on "+screen);
+     smokeMuted=screen=="Shop"||screen=="Ranked";
+     Mix();
+     if(smokeMuted&&(audioOut.volume>0||speaker&&speaker.volume>0||
+        output.Any(src=>src&&src.volume>0)||voices.Any(src=>src&&src.volume>0)))
+      throw new System.InvalidOperationException("Audible source under master mute");
+     yield return null;
+    }
+   }finally{smokeMotion=smokeMuted=false;}
+   float until=Time.realtimeSinceStartup+6;
+   while((transitioning||!MixRecovered())&&Time.realtimeSinceStartup<until)yield return null;
+   int song=ScoreForPage();
+   if(transitioning||outgoing||!MixRecovered()||current>=0&&current!=(tracks[song]?song:defaults[song])||
+      !root.TryGetComponent<CanvasGroup>(out var group)||group.alpha!=1||root.anchoredPosition!=pageHome)
+    throw new System.InvalidOperationException("Rapid switch failed to restore page or mix");
+   Debug.Log("BSC_SMOKE_CROSSFADE_PASS");
+   phase=42;frames=0;
   }
   void CheckDisplayGuard(){
    ProbeClick(root,"DISPLAY");
@@ -693,14 +725,30 @@ namespace BattleSpiritsCrossover {
        !mesh.isActiveAndEnabled||!star.TryGetComponent<RawImage>(out var art)||art.raycastTarget)
      throw new System.InvalidOperationException("Missing or interactive KEY star");
     using(var vertices=new VertexHelper()){
-     mesh.ModifyMesh(vertices);
-     if(vertices.currentVertCount<11)throw new System.InvalidOperationException("Empty KEY mesh");
+     foreach(float scale in new[]{1f,1.2f,1.6f,2.4f}){
+      star.localScale=Vector3.one*(scale/star.parent.lossyScale.x);
+      mesh.ModifyMesh(vertices);
+      if(vertices.currentVertCount!=31||vertices.currentIndexCount!=150)
+       throw new System.InvalidOperationException("Incomplete KEY mesh at "+scale);
+      UIVertex tip=default,inner=default;
+      vertices.PopulateUIVertex(ref tip,3);vertices.PopulateUIVertex(ref inner,2);
+      var bounds=art.rectTransform.rect;
+      float radius=.49f*Mathf.Min(bounds.width,bounds.height);
+      float fringe=(tip.position.y-inner.position.y)*star.lossyScale.x;
+      if(tip.color.a!=0||inner.color.a!=255||radius<=0||
+         !Mathf.Approximately(tip.position.y,bounds.center.y+radius)||
+         Mathf.Abs(fringe-Mathf.Min(2.35f,.26f*radius*scale))>.01f)
+       throw new System.InvalidOperationException("Invalid KEY edge at "+scale);
+     }
     }
     DressTile(tile,Key(),1,false);
     if(star.gameObject.activeSelf)throw new System.InvalidOperationException("Recycled KEY retained its star");
    }finally{tile.gameObject.SetActive(false);Destroy(tile.gameObject);}
   }
   void CheckResultStyle(bool win){
+   var titles=root.GetComponentsInChildren<Text>().Where(t=>t.text=="VICTORY"||t.text=="DEFEAT").ToArray();
+   if(titles.Length!=1||titles[0].text!=(win?"VICTORY":"DEFEAT"))
+    throw new System.InvalidOperationException("Stale or missing result title");
    var caption=root.Find("REMATCH/Caption");
    if(!caption||!caption.TryGetComponent<Text>(out var label)||label.text!=(win?"REMATCH":"RETRY")||
       !root.Find("EDIT DECK")||(win?root.Find("Defeat crest")!=null:!root.Find("Defeat crest")))
@@ -798,7 +846,21 @@ namespace BattleSpiritsCrossover {
      }
      CheckRoundTenData();CheckSummonPulse();CheckFinishLayers();CheckKeyMesh();
      ClickTest("DECK BUILDER");break;
-    case 1: ClickTest("EDIT DECK");break;
+    case 1: TrialRoom();phase=60;break;
+    case 60:
+     if(!modal)throw new System.InvalidOperationException("Bot Lab closed early");
+     var lab=modal.GetComponentsInChildren<Text>();
+     if(lab.Any(t=>t.text=="Stopped at action limit"))throw new System.InvalidOperationException("Bot Lab stalled");
+     if(!lab.Any(t=>t.text.StartsWith("MATCHES   100 / 100")))return;
+     var rows=lab.Where(t=>t.name=="Txt").ToArray();
+     var bars=modal.GetComponentsInChildren<RawImage>().Where(t=>t.name=="Box__2").ToArray();
+     if(rows.Length!=4||bars.Length!=4)throw new System.InvalidOperationException("Missing Bot Lab row");
+     for(int i=0;i<4;i++){
+      int wins=int.Parse(rows[i].text.Split(' ')[0]);
+      if(rows[i].text!=wins+" W   /   "+(25-wins)+" L"||!Mathf.Approximately(bars[i].transform.localScale.x,wins/25f))
+       throw new System.InvalidOperationException("Incorrect Bot Lab bar "+i);
+     }
+     Close();phase=1;ClickTest("EDIT DECK");break;
     case 2:
      int savedKey=draftKey;
      var savedDeck=decks[side].ToArray();
@@ -914,6 +976,7 @@ namespace BattleSpiritsCrossover {
     case 6:
      if(page!="Battle"||duel==previousMatch||duel.over){Debug.LogError("Rematch failed");return;}
      if(gateVeil||gatePlaying||projectionLayer||skipScene||choosing||modal||
+        responseBadge||detailView||timelineOpen||HandDrag.DragActive||fragmentCount!=0||effects.HasShots||signatures.HasCues||
         undoCost!=null||combatOverlays.Count>0||duckUntil>Time.unscaledTime||!heads[0]||!heads[1])
       throw new System.InvalidOperationException("Rematch retained a cinematic, pending action or stale HUD");
      var demo=files.Json<MatchLog>("replay/Demo.json");

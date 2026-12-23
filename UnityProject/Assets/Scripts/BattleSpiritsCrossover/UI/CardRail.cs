@@ -27,7 +27,9 @@ namespace BattleSpiritsCrossover {
    // Limit queued momentum so a fast wheel burst cannot keep repainting
    // previews for seconds after the pointer switches to the other row.
    float nearest=Mathf.Round(pos);
-   target=Mathf.Clamp((moving?target:nearest)+amount,nearest-6,nearest+6);
+   // A direction change cancels the old destination on this wheel tick.
+   bool continuing=moving&&(target-pos)*amount>0;
+   target=Mathf.Clamp((continuing?target:nearest)+amount,nearest-4,nearest+4);
    moving=true;
   }
   public void OnScroll(PointerEventData e){
@@ -49,7 +51,9 @@ namespace BattleSpiritsCrossover {
    speed=Mathf.Lerp(speed,Mathf.Clamp(dx/Mathf.Max(.005f,Time.unscaledDeltaTime),-18,18),.6f);
    Layout();
   }
-  public void OnEndDrag(PointerEventData e){held=false;}
+  public void OnEndDrag(PointerEventData e){if(e.button==PointerEventData.InputButton.Left)held=false;}
+  void OnDisable(){held=moving=false;speed=0;}
+  void OnApplicationFocus(bool active){if(!active){held=moving=false;speed=0;}}
   void Update(){
    if(Paused){held=moving=false;speed=0;return;}
    if(held){speed*=Mathf.Exp(-5*Time.unscaledDeltaTime);return;}
@@ -59,7 +63,7 @@ namespace BattleSpiritsCrossover {
    }else{
     speed=0;if(!moving)target=Mathf.Round(pos);
     if(pos==target&&!moving)return;
-    pos=Mathf.Lerp(pos,target,1-Mathf.Exp(-19*dt));
+    pos=Mathf.Lerp(pos,target,1-Mathf.Exp(-24*dt));
     if(Mathf.Abs(pos-target)<.002f){pos=Mathf.Repeat(target,ids.Length);moving=false;}
    }
    Layout();

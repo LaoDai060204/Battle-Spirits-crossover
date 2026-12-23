@@ -120,7 +120,8 @@ namespace BattleSpiritsCrossover {
    if(key.type==EventType.KeyDown&&key.control&&key.keyCode==KeyCode.F&&FocusDeckSearch())key.Use();
   }
   bool FocusDeckSearch(){
-   if(page!="Edit"||busy||transitioning||modal||filterPopup||!EventSystem.current)return false;
+   if(page!="Edit"||busy||transitioning||modal||!EventSystem.current)return false;
+   if(filterPopup)HideFilters();
    if(classic){classic=false;Refresh();}
    if(!searchField||!searchField.isActiveAndEnabled)return false;
    EventSystem.current.SetSelectedGameObject(searchField.gameObject);
@@ -414,7 +415,17 @@ namespace BattleSpiritsCrossover {
     else if(quick==0)note+="    /    No Magic responses";
    }
    Tile(root,x,y,width,40,Footer,plate).name="Deck analysis";
-   Label(root,archetype,x-width/4,y,width/2-18,35,Teal,16,true);
+   // Keep the count labels separate from the key advice on narrow displays.
+   Tile(root,x,y,1,26,Border);
+   Label(root,archetype,x-width/4,y-2,width/2-18,32,Teal,16,true);
+   int available=width/2-34;
+   int left=x-width/2+17,filled=0;
+   for(int sideId=0;sideId<4;sideId++){
+    filled+=colors[sideId];
+    int end=x-width/2+17+available*filled/Math.Max(1,total);
+    if(end>left)Tile(root,(left+end)/2,y+16,end-left,3,tones[sideId]);
+    left=end;
+   }
    Label(root,note,x+width/4,y,width/2-12,35,White,15,true);
   }
   readonly int[] lastPoolStart=new int[4],lastDeckStart=new int[4];
@@ -527,6 +538,7 @@ namespace BattleSpiritsCrossover {
     if(!shelf){
      selectionLine=Label(band,"",1018,cy-136,596,34,White,16,true);
      selectionLine.name="Card readout";
+     selectionLine.supportRichText=false;selectionLine.lineSpacing=1;
      CaptionFor(pick);
     }
     Tile(band,598,cy-114,210,2,Teal);
@@ -544,7 +556,8 @@ namespace BattleSpiritsCrossover {
      Band(source,shelf);
     }
     void Arrow(int delta,bool enabled){
-     var arrow=KeyButton(band,delta<0?"<":">",delta<0?477:1559,cy,34,76,()=>Move(delta));
+     // Arrows move one visible page, wheels move one print.
+     var arrow=KeyButton(band,delta<0?"<":">",delta<0?477:1559,cy,34,76,()=>Seek(pos+count*delta));
      if(enabled)return;
      arrow.GetComponent<Button>().interactable=false;
      EnsureUI<CanvasGroup>(arrow).alpha=.33f;
@@ -612,7 +625,12 @@ namespace BattleSpiritsCrossover {
      hit.name=shelf?"Collection position":"Deck position";hit.raycastTarget=true;
      Tile(hit.transform,520,10,1040,8,Footer);
      var travel=Tile(hit.transform,520,10,1040,20,Color.clear);
-     var grip=Tile(travel.transform,0,10,90,8,White);
+     var grip=Tile(travel.transform,0,10,90,12,White);
+     for(int mark=-1;mark<=1;mark++){
+      var ridge=Tile(grip.transform,0,0,2,7,Ink).rectTransform;
+      ridge.anchorMin=ridge.anchorMax=new Vector2(.5f,.5f);
+      ridge.anchoredPosition=new Vector2(mark*5,0);
+     }
      // Slider tint multiplies this bevel, retaining hover and disabled states.
      DeskShade(grip,new Color(.68f,.79f,.85f),White);
      var glint=Tile(grip.transform,0,0,1,2,new Color(1,1,1,.47f)).rectTransform;
@@ -630,17 +648,17 @@ namespace BattleSpiritsCrossover {
      colors.pressedColor=Gold;
      colors.selectedColor=Teal;
      colors.disabledColor=Border;
-     colors.fadeDuration=.08f;
+     colors.fadeDuration=.055f;
      track.colors=colors;
      track.wholeNumbers=true;track.handleRect=grip.rectTransform;
      EnsureUI<Pulse>(hit).wheel=delta=>track.value+=Math.Sign(delta);
      if(shelf)poolTrack=track;else deckTrack=track;
     }
     track.onValueChanged.RemoveAllListeners();
-    int bar=1040*count/Math.Max(count,source.Length);
+    int bar=Math.Max(48,1040*count/Math.Max(count,source.Length));
     PlaceUI((RectTransform)track.handleRect.parent,520,10,1040-bar,20);
     // Slider stretches the handle vertically across its 20px hit target.
-    track.handleRect.sizeDelta=new Vector2(bar,-12);
+    track.handleRect.sizeDelta=new Vector2(bar,-8);
     track.handleRect.anchoredPosition=Vector2.zero;
     track.maxValue=last;track.interactable=last>0;
     track.SetValueWithoutNotify(pos);

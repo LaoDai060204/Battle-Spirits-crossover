@@ -14,14 +14,14 @@ namespace BattleSpiritsCrossover {
   AudioClip drawSample,placement,summonSample,impactSample,lifeSample;
   // Side indices mirror CardLayers. White and yellow also identify
   // defensive frost and Soul Core radiance on the four starter decks.
-  void StampAt(DuelEffectLayer.Stamp kind,Vector2 at,int suit,float size){
+  void StampAt(DuelEffectLayer.Stamp kind,Vector2 at,int suit,float size,bool gold=false){
    if(!effects||skipScene)return;
    suit=Mathf.Clamp(suit,0,suits.Length-1);
-   effects.Mark(kind,at,suit,suits[suit],size*(effects.light?.76f:1),effects.light||Get("pace",1)==2);
+   effects.Mark(kind,at,suit,suits[suit],size*(effects.light?.76f:1),effects.light||Get("pace",1)==2,gold);
   }
   int previewSuit;
   void SetupEffects(){
-   effects=Node(fx,"Duel effects",U("SetupEffects/Node_Duel_effects")).gameObject.GetComponent<DuelEffectLayer>();
+   effects=EnsureUI<DuelEffectLayer>(Node(fx,"Duel effects",U("SetupEffects/Node_Duel_effects")));
    effects.Configure(Resources.Load<DuelEffectLibrary>("BSC/DuelEffects"));
    effects.light=Get("liteFx")==1;
    AudioClip Clip(string file)=>Resources.Load<AudioClip>("BSC/Sfx/"+file);
@@ -31,7 +31,7 @@ namespace BattleSpiritsCrossover {
   }
   // Cancel only the presentation. Keep field history and life counters intact.
   void SkipCinematics(){
-   coreSequence++;ClearCombatOverlays();ResetImpulse();
+   coreSequence++;ClearCombatOverlays();ResetImpulse();ResetImpactRecoil();ClearArrivalLights();
    StopCinema();
    effects.ClearAll();
    signatures.ResetLayer();
@@ -48,7 +48,7 @@ namespace BattleSpiritsCrossover {
    }
    var style=effects.Profile(cue);
    if(!style)return;
-   effects.Play(cue,at,target??at,team,Get("pace",1)==2);
+   if(!skipScene||modal)effects.Play(cue,at,target??at,team,Get("pace",1)==2);
    if(style.volume<=0)return;
    float level=Mathf.Clamp01(style.volume);
    switch(cue){

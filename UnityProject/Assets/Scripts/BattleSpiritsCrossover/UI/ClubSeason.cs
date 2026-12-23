@@ -369,6 +369,14 @@ namespace BattleSpiritsCrossover {
    if(!storyLog||!storyLog.activeInHierarchy)return false;
    storyLog.SetActive(false);return true;
   }
+  static bool DialogueSpace(){
+#if ENABLE_INPUT_SYSTEM
+   var keyboard=UnityEngine.InputSystem.Keyboard.current;
+   return keyboard!=null&&keyboard.spaceKey.wasPressedThisFrame;
+#else
+   return Input.GetKeyDown(KeyCode.Space);
+#endif
+  }
   void StoryConversation(int index){
    // The entry point is Dialogue(0). All changes of line reuse this same modal.
    int arc=Mathf.Clamp(chapter,0,2);
@@ -404,13 +412,17 @@ namespace BattleSpiritsCrossover {
    body.alignment=TextAnchor.MiddleLeft;
    var ink=body.gameObject.AddComponent<StoryInk>();
    int line=Mathf.Max(0,index),shown=0;
-   float elapsed=0;
+   float elapsed=0,beat=0,focusMix=0;
+   int advanceFrame=-1;
+   float delay=0;
    bool auto=false;
    RectTransform nextButton=null;
    void Next(){
-    if(!p||p!=modal||CloseStoryLog())return;
+    if(!p||p!=modal||advanceFrame==Time.frameCount)return;
+    advanceFrame=Time.frameCount;
+    if(CloseStoryLog())return;
     if(shown<lines[line].Length){
-     shown=lines[line].Length;elapsed=shown/34f;ink.Reveal(shown);
+     shown=lines[line].Length;elapsed=delay=0;ink.Reveal(shown);
     }else if(line+1==lines.Length)StartDuel();
     else{line++;RenderLine();}
    }
@@ -427,8 +439,7 @@ namespace BattleSpiritsCrossover {
     int who=Actor(line);
     progress.text="CHAPTER "+(arc+1)+"     /     "+(line+1)+" OF "+lines.Length;
     speaker.text=names[who];speaker.color=who==arc?Gold:Teal;trim.color=accent.color=speaker.color;
-    Color muted=new Color(.58f,.61f,.72f);
-    lead.color=who==player?White:muted;other.color=who==arc?White:muted;
+    beat=0;delay=0;
     lead.texture=ExpressionFor(player,who!=player?FaceMood.Neutral:line==1?FaceMood.Pressed:FaceMood.Confident);
     other.texture=ExpressionFor(arc,who==arc?FaceMood.Confident:FaceMood.Neutral);
     body.text=lines[line];shown=0;elapsed=0;ink.Reveal(0);
@@ -452,11 +463,30 @@ namespace BattleSpiritsCrossover {
      yield return null;
      if(!p||modal!=p||!ink||!log)yield break;
      if(log.gameObject.activeSelf)continue;
-     float end=lines[line].Length/34f;
-     elapsed=Mathf.Min(end+2,elapsed+Time.unscaledDeltaTime);
-     shown=Mathf.Min(lines[line].Length,Mathf.FloorToInt(elapsed*34));
-     ink.Reveal(shown);
-     if(auto&&elapsed>=end+1.9f)Next();
+     if(DialogueSpace()){Next();continue;}
+     if(!lead||!other)yield break;
+     float dt=Time.unscaledDeltaTime;
+     beat=Mathf.Min(1,beat+dt/.36f);
+     focusMix=Mathf.MoveTowards(focusMix,Actor(line)==player?1:0,dt*5);
+     float mix=Mathf.SmoothStep(0,1,focusMix);
+     var muted=new Color(.58f,.61f,.72f);
+     lead.color=Color.Lerp(muted,White,mix);
+     other.color=Color.Lerp(White,muted,mix);
+     float lift=detail>0?.016f+.012f*Mathf.Sin(Mathf.PI*beat):0;
+     lead.rectTransform.localScale=Vector3.one*(1+lift*mix);
+     other.rectTransform.localScale=Vector3.one*(1+lift*(1-mix));
+     string words=lines[line];
+     if(shown<words.Length){
+      delay-=dt;
+      while(delay<=0&&shown<words.Length){
+       char glyph=words[shown++];
+       delay+=glyph==','?.105f:glyph=='.'||glyph=='?'||glyph=='!'?.18f:1f/36;
+      }
+      ink.Reveal(shown);
+     }else{
+      elapsed+=dt;
+      if(auto&&elapsed>=1.12f+words.Length*.011f)Next();
+     }
     }
    }
    RenderLine();StartCoroutine(Type());
@@ -477,7 +507,9 @@ namespace BattleSpiritsCrossover {
    int clickedAt=Time.frameCount;
    while(transitioning&&!skipScene&&page=="Battle"&&owner==duel)yield return null;
    if(owner!=duel||page!="Battle")yield break;
-   var shade=Tile(fx,800,450,1600,900,new Color(.016f,.04f,.10f,.94f));
+   Color backdrop=story&&chapter==0?new Color(.16f,.07f,.035f,.95f):
+    relayLeg>0?new Color(.055f,.038f,.14f,.97f):new Color(.016f,.04f,.10f,.94f);
+   var shade=Tile(fx,800,450,1600,900,backdrop);
    shade.name="Versus intro";shade.raycastTarget=true;versusLayer=shade;
    var p=shade.rectTransform;
    var fade=EnsureUI<CanvasGroup>(shade);
@@ -509,10 +541,16 @@ namespace BattleSpiritsCrossover {
    VersusStamp(p,425,500);
    string stageName=relayLeg>0?"TAG FINAL    /    "+relayLeg+" OF 2":story?stageNames[chapter]:dailyMatch?"DAILY CHALLENGE":"LOCAL LEAGUE   R"+(1+enemy);
    Heading(p,stageName,800,64,646);
+   if(relayLeg>0){
+    for(int leg=1;leg<=2;leg++){
+     int x=800+(leg==1?-97:97);
+     Tile(p,x,120,184,6,leg<relayLeg?Gold:leg==relayLeg?rival:Border);
+    }
+   }
    string bark=relayLeg>0?relayBarks[relayLeg-1]:openingBarks[enemy];
    Label(p,bark,800,708,1310,56,White,25,true);
    if(!skipScene&&!smoke){versusAnnounced=true;SpeakPack(enemy,"start",false);}
-   for(float t=0;owner==duel&&page=="Battle"&&fade&&leftWing&&rightWing&&t<1;t+=Time.unscaledDeltaTime/1.2f){
+   for(float t=0;owner==duel&&page=="Battle"&&fade&&leftWing&&rightWing&&t<1;t+=Time.unscaledDeltaTime/(relayLeg>0?1.52f:1.2f)){
     if(skipScene||Time.frameCount!=clickedAt&&LeftPressed()){skipScene=true;break;}
     float slide=610*(1-Mathf.SmoothStep(0,1,t/.25f));
     leftWing.anchoredPosition=new Vector2(400-slide,-425+slide*.14f);

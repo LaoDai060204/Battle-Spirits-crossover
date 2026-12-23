@@ -2,7 +2,7 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 namespace BattleSpiritsCrossover {
- public sealed class PrintReader:MonoBehaviour,IDragHandler,IScrollHandler,IPointerClickHandler {
+ public sealed class PrintReader:MonoBehaviour,IBeginDragHandler,IEndDragHandler,IDragHandler,IScrollHandler,IPointerClickHandler {
   public RectTransform paper;
   public Text caption;
   public Canvas screen;
@@ -12,7 +12,20 @@ namespace BattleSpiritsCrossover {
   float Fit=>Mathf.Min(View.rect.width/source.width,View.rect.height/source.height);
   float Scale=>Mathf.Max(.01f,View.lossyScale.x);
   Vector2 cursor;
-  float target;
+  float target,lastDrag;
+  Vector2 momentum,panPosition;
+  bool dragging;
+  // uGUI Text needs an immutable string. Bound the shared cache to one
+  // print resolution and one layered set, independent of reader lifetime.
+  static string[] layeredLabels,printLabels;
+  static Vector2Int printSize;
+  string[] labels;
+  static string[] BuildLabels(string prefix,string separator){
+   var result=new string[401];
+   for(int i=0;i<result.Length;i++)
+    result[i]=prefix+i+"%"+separator+"WHEEL ZOOM   /   DRAG PAN   /   DOUBLE-CLICK RESET";
+   return result;
+  }
   bool layered;
   int displayed=-1;
   public void SetCaption(Text label){
@@ -20,8 +33,18 @@ namespace BattleSpiritsCrossover {
    if(!caption)return;
    caption.raycastTarget=false;
    caption.fontStyle=FontStyle.Normal;
-   var shadow=caption.GetComponent<Shadow>();
-   if(!shadow)shadow=caption.gameObject.AddComponent<Shadow>();
+   if(layered){
+    if(layeredLabels==null)layeredLabels=BuildLabels("","   /   ");
+    labels=layeredLabels;
+   }else if(source){
+    var size=new Vector2Int(source.width,source.height);
+    if(printLabels==null||printSize!=size){
+     printSize=size;
+     printLabels=BuildLabels(size.x+" x "+size.y+"   /   ","\n");
+    }
+    labels=printLabels;
+   }
+   if(!caption.TryGetComponent<Shadow>(out var shadow)||!shadow)shadow=caption.gameObject.AddComponent<Shadow>();
    shadow.effectDistance=new Vector2(1,-1);
    shadow.effectColor=new Color(0,0,0,.92f);
    UpdateCaption();
@@ -31,8 +54,7 @@ namespace BattleSpiritsCrossover {
    int percent=Mathf.RoundToInt((!layered&&zoom==0?Fit*Scale:zoom)*100);
    if(percent==displayed)return;
    displayed=percent;
-   string dimensions=layered?"":source.width+" x "+source.height+"   /   ";
-   caption.text=dimensions+percent+"%"+(layered?"   /   ":"\n")+"WHEEL ZOOM   /   DRAG PAN   /   DOUBLE-CLICK RESET";
+   if(labels!=null)caption.text=percent>=0&&percent<labels.Length?labels[percent]:"FIT   /   WHEEL ZOOM   /   DRAG PAN   /   DOUBLE-CLICK RESET";
   }
   public void OnPointerClick(PointerEventData e){
    if(e.button==PointerEventData.InputButton.Left&&e.clickCount==2&&!e.dragging)
@@ -47,13 +69,27 @@ namespace BattleSpiritsCrossover {
    reader.SetZoom(1);
   }
   bool Ready=>isActiveAndEnabled&&paper&&(layered||source);
-  void OnDisable(){target=0;}
+  void StopMotion(){
+   dragging=false;momentum=Vector2.zero;target=0;
+  }
+  void OnDisable()=>StopMotion();
+  void OnApplicationFocus(bool focused){if(!focused)StopMotion();}
   void LateUpdate(){
    if(!Ready)return;
    if(!layered&&!Mathf.Approximately(Scale,previousScale)){
     // Opening the panel also scales its viewport. Preserve an early wheel/drag input.
     var center=paper.anchoredPosition;
     ApplyZoom(zoom);Pan(center);
+   }
+   if(!dragging&&momentum.sqrMagnitude>0){
+    const float friction=12f;
+    float decay=Mathf.Exp(-friction*Time.unscaledDeltaTime);
+    Vector2 next=panPosition+momentum*((1-decay)/friction);
+    Pan(next);
+    momentum*=decay;
+    if(next.x!=panPosition.x)momentum.x=0;
+    if(next.y!=panPosition.y)momentum.y=0;
+    if(momentum.sqrMagnitude<4)momentum=Vector2.zero;
    }
    if(target<=0||target==zoom)return;
    float step=Mathf.Lerp(zoom,target,1-Mathf.Exp(-24*Time.unscaledDeltaTime));
@@ -65,7 +101,7 @@ namespace BattleSpiritsCrossover {
   }
   public void SetZoom(float factor){
    if(!Ready)return;
-   target=0;
+   StopMotion();
    ApplyZoom(factor);
    Pan(Vector2.zero);
   }
@@ -85,6 +121,7 @@ namespace BattleSpiritsCrossover {
   void Pan(Vector2 point){
    var limit=Vector2.Max(Vector2.zero,(paper.sizeDelta*(layered?zoom:1)-View.rect.size)*.5f);
    var pos=Vector2.Min(limit,Vector2.Max(-limit,point));
+   panPosition=pos;
    if(!layered&&zoom==1){
     // Align the bottom left texture boundary to the framebuffer pixel grid.
     var camera=screen&&screen.renderMode!=RenderMode.ScreenSpaceOverlay?screen.worldCamera:null;
@@ -93,12 +130,29 @@ namespace BattleSpiritsCrossover {
    }
    paper.anchoredPosition=pos;
   }
+  public void OnBeginDrag(PointerEventData e){
+   if(!Ready||e.button!=PointerEventData.InputButton.Left)return;
+   StopMotion();dragging=true;
+   lastDrag=Time.unscaledTime-Time.unscaledDeltaTime;
+  }
+  public void OnEndDrag(PointerEventData e){
+   if(e.button!=PointerEventData.InputButton.Left)return;
+   dragging=false;
+   if(Time.unscaledTime-lastDrag>.065f)momentum=Vector2.zero;
+  }
   public void OnDrag(PointerEventData e){
    if(!Ready||e.button!=PointerEventData.InputButton.Left)return;
-   target=0;Pan(paper.anchoredPosition+e.delta/Scale);
+   if(!dragging)OnBeginDrag(e);
+   float dt=Mathf.Max(.001f,Time.unscaledTime-lastDrag);
+   lastDrag=Time.unscaledTime;
+   var before=panPosition;
+   Pan(before+e.delta/Scale);
+   var velocity=Vector2.ClampMagnitude((panPosition-before)/dt,1800);
+   momentum=Vector2.Lerp(momentum,velocity,1-Mathf.Exp(-38*dt));
   }
   public void OnScroll(PointerEventData e){
-   if(!Ready||e.scrollDelta.y==0||!RectTransformUtility.ScreenPointToLocalPointInRectangle(View,e.position,e.enterEventCamera,out var pt))return;
+   if(dragging||!Ready||e.scrollDelta.y==0||!RectTransformUtility.ScreenPointToLocalPointInRectangle(View,e.position,e.enterEventCamera,out var pt))return;
+   momentum=Vector2.zero;
    // A letterboxed illustration has no pixels under the cursor in the margins.
    // Clamp to the nearest visible edge before using it as the zoom anchor.
    var half=paper.sizeDelta*(layered?zoom*.5f:.5f);
@@ -168,9 +222,9 @@ namespace BattleSpiritsCrossover {
    reader.screen=canvas?canvas.rootCanvas:null;
    reader.source=tex;
    reader.paper=Img(view,tex,U("CardReader/Img_tex")).rectTransform;
-   if(printClarity)reader.paper.GetComponent<RawImage>().material=printClarity;
+   if(printClarity&&reader.paper.TryGetComponent<RawImage>(out var ink)&&ink)ink.material=printClarity;
    reader.paper.anchorMin=reader.paper.anchorMax=new Vector2(.5f,.5f);
-   FaceSheen(reader.paper,id,safeArt:false);
+   FaceSheen(reader.paper,id);
    var label=Txt(panel,"",U("CardReader/Txt"),Teal);
    label.resizeTextForBestFit=false;label.fontSize=16;label.lineSpacing=1;
    reader.SetCaption(label);

@@ -121,7 +121,7 @@ namespace BattleSpiritsCrossover {
   }
   bool CloseDisplayLayer(){
    if(!displayPanel||displayPanel!=modal)return false;
-   if(resolutionList){resolutionList.gameObject.SetActive(false);Destroy(resolutionList.gameObject);resolutionList=null;return true;}
+   if(resolutionList){ClearUiSelection();resolutionList.gameObject.SetActive(false);Destroy(resolutionList.gameObject);resolutionList=null;return true;}
    if(displayPending)RevertDisplay();
    return false;
   }
@@ -165,9 +165,10 @@ namespace BattleSpiritsCrossover {
     int y=232+80*i;
     Label(p,title,553,y,430,46,White,22,true);
     var b=KeyButton(p,title,1015,y,506,52,()=>{step();UpdateLabels();});
-    labels[i]=b.Find("Caption").GetComponent<Text>();
+    b.Find("Caption").TryGetComponent<Text>(out labels[i]);
    }
    void Dropdown(){
+    ClearUiSelection();
     var cover=Tile(p,800,450,1600,900,new Color(0,0,0,.4f));cover.raycastTarget=true;
     resolutionList=cover.rectTransform;
     EnsureUI<Button>(cover).onClick.AddListener(()=>CloseDisplayLayer());

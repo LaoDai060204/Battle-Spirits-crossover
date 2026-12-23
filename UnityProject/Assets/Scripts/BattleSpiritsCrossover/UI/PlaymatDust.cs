@@ -9,6 +9,7 @@ namespace BattleSpiritsCrossover {
   Texture halo;
   int count;
   bool onField,configured;
+  float pressureGain;
   public override Texture mainTexture=>halo?halo:Texture2D.whiteTexture;
   public void Init(Texture sprite){
    raycastTarget=false;
@@ -62,7 +63,8 @@ namespace BattleSpiritsCrossover {
   public void Sample(float tension){
    if(!configured||!isActiveAndEnabled||!systemFx)return;
    var main=systemFx.main;
-   float speed=1+.18f*tension;
+   pressureGain=Mathf.SmoothStep(0,1,tension);
+   float speed=1+.21f*pressureGain;
    if(!Mathf.Approximately(main.simulationSpeed,speed))main.simulationSpeed=speed;
    count=systemFx.GetParticles(buffer);
    SetVerticesDirty();
@@ -86,7 +88,7 @@ namespace BattleSpiritsCrossover {
      // Keep glints along the rails and soften them under Spirit stat labels.
      float rail=Mathf.Abs(p.y-35);
      float edge=Mathf.Max(Mathf.Abs(p.x)/628f,rail/285f);
-     c.a*=Mathf.Lerp(.22f,1.35f,Mathf.Clamp01((edge-.69f)*3.4f));
+     c.a*=Mathf.SmoothStep(.12f,1.06f+.26f*pressureGain,(edge-.62f)*2.8f);
      w*=.78f;
     }
     Quad(vh,p,w,w,c);

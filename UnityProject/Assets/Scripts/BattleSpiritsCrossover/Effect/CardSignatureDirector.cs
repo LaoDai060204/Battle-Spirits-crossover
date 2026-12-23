@@ -30,7 +30,7 @@ namespace BattleSpiritsCrossover {
    clip.SetData(samples,0);stingers[id]=clip;return clip;
   }
   void LoadSignatures(){
-   signatures=Node(fx,"Card signatures",U("LoadSignatures/Node_Card_signatures")).gameObject.GetComponent<CardSignatureLayer>();
+   signatures=EnsureUI<CardSignatureLayer>(Node(fx,"Card signatures",U("LoadSignatures/Node_Card_signatures")));
    signatures.raycastTarget=false;
    var file=Resources.Load<TextAsset>("BSC/CardSignatures");
    if(!file)return;
@@ -45,10 +45,12 @@ namespace BattleSpiritsCrossover {
    }catch(System.Exception e){Debug.LogWarning(e.Message);}
   }
   void Signature(int id,Vector2 at,bool top,float scale=1){
+   if(skipScene&&page=="Battle"&&!modal)return;
    if(scale>=1){
     var card=db.cards[id];
-    bool feature=Rare(card)||card.SoulMagic||page=="Battle"&&duel!=null&&id==(top?keys[Rival]:Key());
-    StampAt(DuelEffectLayer.Stamp.Arrival,at,card.side,feature?114:74);
+    bool premium=Rare(card)||page=="Battle"&&duel!=null&&id==(top?keys[Rival]:Key());
+    bool feature=premium||card.SoulMagic;
+    StampAt(DuelEffectLayer.Stamp.Arrival,at,card.side,feature?114:74,premium);
     if(feature)PushField();
    }
    if(!motifs.TryGetValue(db.cards[id].code,out var spec))return;

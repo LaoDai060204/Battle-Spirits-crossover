@@ -7,6 +7,21 @@ namespace BattleSpiritsCrossover {
   // Also supports self-play. Interactive human decisions always take precedence.
   internal bool simulatingBot;
   bool Cpu(Player p)=>!Manual(p)&&(p==bot||simulatingBot);
+  // Milliseconds before the next decision, independent of frame rate.
+  internal int ResponseBeat(){
+   if(flash){
+    foreach(var x in bot.field)if(CanNest(x))return 405;
+    return 205;
+   }
+   if(window==2)return bot.life==1?465:310;
+   if(turn>1){
+    int needed=me.life;
+    foreach(var x in me.field)if(Ready(x))needed++;
+    foreach(var x in bot.field)
+     if(Ready(x)&&(x.skill!="raraia"||bot.soulHost==x)&&--needed==0)return 510;
+   }
+   return attack?275:235;
+  }
   int Threat(Player p,Piece v){
    int score=p.BP(v)/100+v.card.cost*4+(Ready(v)?36:0)+(v.high?15:0);
    if(v==pending||v==blocker)score+=130;

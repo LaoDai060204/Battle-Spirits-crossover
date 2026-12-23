@@ -197,10 +197,17 @@ namespace BattleSpiritsCrossover {
     if(child.TryGetComponent<MetalButton>(out _))child.SetAsLastSibling();
    }
   }
+  static void FitLabLine(UnityEngine.UI.Text line){
+   line.horizontalOverflow=HorizontalWrapMode.Wrap;
+   line.resizeTextForBestFit=true;
+   line.resizeTextMinSize=12;
+   line.resizeTextMaxSize=line.fontSize;
+   line.lineSpacing=1;
+  }
   void TrialRoom(){
    var panel=Panel();
    UtilityFrame(panel,"BotLab");
-   Txt(panel,"BOT LAB     /     "+Title(side),U("TrialRoom/Txt_BOT_LAB"),White);
+   FitLabLine(Txt(panel,"BOT LAB     /     "+Title(side),U("TrialRoom/Txt_BOT_LAB"),White));
    Txt(panel,"100 tactical matches    •    25 per opponent    •    alternating first player",U("TrialRoom/Txt_100_tactical_matches"),Teal);
    StartCoroutine(Benchmark(panel,(int[])decks[side].Clone()));
   }
@@ -227,15 +234,17 @@ namespace BattleSpiritsCrossover {
     int row=0,y=232+i*103;
     Glass(panel,800,y+35,1416,86);
     Tile(panel,101,y+35,4,74,tones[i]);
-    Label(panel,Title(i),289,y+35,350,48,White,20,true);
-    Box(panel,U("Benchmark/Box",y:y+22),Ink);
+    FitLabLine(Label(panel,Title(i),289,y+35,350,62,White,20,true));
+    var track=Box(panel,U("Benchmark/Box",y:y+22),Ink).rectTransform;
     GlassRim(panel,850,y+35,722,30);
     var bar=Box(panel,U("Benchmark/Box__2",y:y+22),Gold);
     DeskShade(bar,new Color32(220,128,22,255),Gold);
     bar.rectTransform.pivot=new Vector2(0,.5f);
-    bar.rectTransform.anchoredPosition=new Vector2(490,-y-35);
+    bar.rectTransform.sizeDelta=track.sizeDelta;
+    bar.rectTransform.anchoredPosition=track.anchoredPosition-Vector2.right*(track.sizeDelta.x*.5f);
     bar.rectTransform.localScale=new Vector3(0,1,1);
-    var counter=Txt(panel,"",U("Benchmark/Txt",y:y));
+    var counter=Txt(panel,"0 W   /   0 L",U("Benchmark/Txt",y:y),White);
+    FitLabLine(counter);
     for(int j=0;j<25;j++){
      bool first=(i+j)%2==0;
      var d=new Duel(db,first?recipe:opponent,first?opponent:recipe,8100+i*25+j);
@@ -257,7 +266,9 @@ namespace BattleSpiritsCrossover {
      progress.text="MATCHES   "+count+" / 100        WIN %   "+(100f*wins/count).ToString("0.0")+"%        AVG TURNS   "+(turns/(float)count).ToString("0.0");
     }
    }
-   if(System.Linq.Enumerable.Max(stuck)>0)Txt(panel,"MOST LEFT IN HAND   /   "+db.cards[System.Array.IndexOf(stuck,System.Linq.Enumerable.Max(stuck))].title,U("Benchmark/Txt_Training_only_No_rewards_o"),Teal);
+   int most=0;
+   for(int i=1;i<stuck.Length;i++)if(stuck[i]>stuck[most])most=i;
+   if(stuck.Length>0&&stuck[most]>0)FitLabLine(Txt(panel,"MOST LEFT IN HAND   /   "+db.cards[most].title,U("Benchmark/Txt_Training_only_No_rewards_o"),Teal));
   }
  }
 }

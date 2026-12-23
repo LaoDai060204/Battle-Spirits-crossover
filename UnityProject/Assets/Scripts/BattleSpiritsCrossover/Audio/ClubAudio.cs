@@ -5,10 +5,13 @@ namespace BattleSpiritsCrossover {
  public enum ClubCue { Hover, Click, Draw, Place, Core, Flash, Clash, SpiritBreak, LifeBreak }
 
  public sealed partial class Arena {
-  readonly AudioSource[] voices=new AudioSource[8];
+  readonly AudioSource[] voices=new AudioSource[12];
   readonly AudioClip[] bank=new AudioClip[System.Enum.GetValues(typeof(ClubCue)).Length];
   readonly float[] readyAt=new float[System.Enum.GetValues(typeof(ClubCue)).Length];
   int nextVoice=3;
+  // Relative to Draw at -19 dB RMS, in ClubCue order. Keep LifeBreak
+  // slightly in front while its sidechain reduces the other buses.
+  static readonly float[] cueTrim={.74f,.92f,1,.88f,.76f,.85f,.98f,.90f,.86f};
   readonly AudioClip[] overrides=new AudioClip[System.Enum.GetValues(typeof(ClubCue)).Length];
   readonly AudioClip[] bells=new AudioClip[6];
   readonly System.Random inflection=new System.Random(8204);
@@ -34,21 +37,29 @@ namespace BattleSpiritsCrossover {
     looseSounds.Add(bells[slot]);
    }
    var voice=VoiceSlot(nextVoice);
-   voice.panStereo=Stereo(x);voice.pitch=1;
+   if(!voice.isPlaying){voice.panStereo=Stereo(x);voice.pitch=1;}
    voice.PlayOneShot(bells[slot],level);
   }
   AudioSource VoiceSlot(int slot){
-   if(slot>=3)nextVoice=slot==voices.Length-1?3:slot+1;
-   var source=voices[slot];
-   if(!source){
-    source=voices[slot]=gameObject.AddComponent<AudioSource>();
-    source.playOnAwake=false;
+   // Never hard-stop a sample at an arbitrary phase. When the pool
+   // saturates, layer on the existing voice without retuning its tail.
+   if(slot>=3){
+    for(int i=3;i<voices.Length;i++){
+     slot=nextVoice;
+     nextVoice=slot==voices.Length-1?3:slot+1;
+     if(!voices[slot].isPlaying)break;
+    }
    }
-   source.Stop();source.volume=VoiceGain(slot);
+   var source=voices[slot];
+   source.volume=VoiceGain(slot);
    return source;
   }
 
   void LoadBank(){
+   for(int i=0;i<voices.Length;i++){
+    voices[i]=gameObject.AddComponent<AudioSource>();
+    voices[i].playOnAwake=false;
+   }
    for(int i=0;i<bank.Length;i++)
     bank[i]=Resources.Load<AudioClip>("BSC/Sfx/Club/"+(ClubCue)i);
   }
@@ -60,8 +71,8 @@ namespace BattleSpiritsCrossover {
    if(!preview&&now<readyAt[id])return;
    bool repeating=readyAt[id]>0&&now<readyAt[id]+.12f;
    readyAt[id]=now+(cue==ClubCue.Hover?.05f:cue==ClubCue.Core?.06f:.035f);
-   // The two shortest recurring cues measure ~2 dB hotter than Draw/Clash.
-   if(cue==ClubCue.Hover||cue==ClubCue.Core)gain*=repeating&&!preview?.56f:.8f;
+   gain*=cueTrim[id];
+   if(repeating&&!preview)gain*=cue==ClubCue.Hover||cue==ClubCue.Core?.64f:.86f;
    var clip=overrides[id]?overrides[id]:bank[id];
    if(!clip){
     switch(cue){
@@ -81,9 +92,10 @@ namespace BattleSpiritsCrossover {
     gain*=.955f+.075f*(float)inflection.NextDouble();
     if(screenX==800&&cue==ClubCue.Core&&focus!=null&&locations.TryGetValue(focus,out var pos))screenX=pos.x;
    }
-   source.panStereo=Stereo(screenX);
-   source.pitch=Mathf.Clamp(pitch,.65f,1.8f);
-   source.volume=VoiceGain(slot);
+   if(!source.isPlaying){
+    source.panStereo=Stereo(screenX);
+    source.pitch=Mathf.Clamp(pitch,.65f,1.8f);
+   }
    source.PlayOneShot(clip,Mathf.Clamp01(gain));
   }
 
@@ -115,8 +127,9 @@ namespace BattleSpiritsCrossover {
     var cue=(ClubCue)i;
     var button=PlaceUI(Btn(labels[i],U("MainMenu/Btn_HOW_TO_PLAY"),()=>{},false,p),
                         954+i%3*220,426+i/3*60,211,50);
-    button.GetComponent<Pulse>().onHover=null;
-    var events=button.GetComponent<Button>().onClick;
+    if(button.TryGetComponent<Pulse>(out var pulse))pulse.onHover=null;
+    if(!button.TryGetComponent<Button>(out var testButton))continue;
+    var events=testButton.onClick;
     events.RemoveAllListeners();
     events.AddListener(()=>{
      if(!busy&&!transitioning)PlayCue(cue,.54f,cue==ClubCue.Core?1+.12f*(step++%5):1,true);

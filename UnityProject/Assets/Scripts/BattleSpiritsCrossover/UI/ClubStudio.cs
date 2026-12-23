@@ -19,10 +19,17 @@ namespace BattleSpiritsCrossover {
   int Owned(int id){
    return Mathf.Clamp(acquired[id],0,3);
   }
-  string Grant(int id,string origin){
+  // Queue all changes for one pack purchase before flushing PlayerPrefs.
+  // Smoke sessions still route through Arena.Set's isolated wallet.
+  void StoreGrant(string key,int value,bool batch){
+   if(batch&&!smoke)PlayerPrefs.SetInt("club1."+key,value);
+   else Set(key,value);
+  }
+  string Grant(int id,string origin,bool batch=false){
    int copies=Owned(id);
-   if(copies>=3){Set("gold",gold+30);return "+30 G";}
-   acquired[id]=copies+1;Set("owned."+db.cards[id].code,copies+1);Set("source."+id,origin=="Story"?2:origin=="Set"?1:3);
+   if(copies>=3){StoreGrant("gold",gold+30,batch);return "+30 G";}
+   acquired[id]=copies+1;StoreGrant("owned."+db.cards[id].code,copies+1,batch);
+   StoreGrant("source."+id,origin=="Story"?2:origin=="Set"?1:3,batch);
    return copies==0?"NEW":"x"+(copies+1);
   }
   // Shared, clamped foil masks. Move only the UV window for the specular reflection.
@@ -54,11 +61,13 @@ namespace BattleSpiritsCrossover {
   IEnumerator SweepFoil(RawImage glint,int set,Pulse pulse,RectTransform bag){
    Vector2 resting=bag.anchoredPosition;
    float hover=0;
-   while(glint&&glint.gameObject.activeInHierarchy){
+   while(glint&&pulse&&bag&&glint.gameObject.activeInHierarchy){
     float t=Mathf.Repeat(Time.unscaledTime*.31f+set*.19f,1);
     hover=Mathf.MoveTowards(hover,pulse.hover&&!pulse.down?1:0,Time.unscaledDeltaTime*7);
     bag.anchoredPosition=resting+Vector2.up*(Mathf.SmoothStep(0,1,hover)*(5+1.5f*Mathf.Sin(Time.unscaledTime*3)));
-    glint.uvRect=new Rect(.68f-Mathf.Min(1,t*1.65f)*.68f,0,.32f,1);
+    float pass=Mathf.Clamp01(t*1.65f);
+    glint.uvRect=new Rect(.68f*(1-pass),0,.32f,1);
+    glint.color=new Color(1,1,1,(.62f+.38f*hover)*Mathf.Clamp01(8*Mathf.Min(pass,1-pass)));
     yield return null;
    }
   }
@@ -140,8 +149,9 @@ namespace BattleSpiritsCrossover {
       if(!Current())return;
       if(Pool(k).All(id=>Owned(id)>=3)){Notice("Set complete");return;}
       if(coins?gold<6000:bc<600){Notice("Insufficient funds");return;}
-      if(coins)Set("gold",gold-6000);else Set("bc",bc-600);
-      foreach(int id in Pool(k))for(int left=3-Owned(id);left>0;left--)Grant(id,"Set");
+      if(coins)StoreGrant("gold",gold-6000,true);else StoreGrant("bc",bc-600,true);
+      foreach(int id in Pool(k))for(int left=3-Owned(id);left>0;left--)Grant(id,"Set",true);
+      if(!smoke)PlayerPrefs.Save();
       Refresh();Notice(Title(k)+"   /   COMPLETE");
      }
      ActionKey(root,"6,000 G",999,y,284,()=>Bundle(true));ActionKey(root,"600 BC",1303,y,270,()=>Bundle(false),true);
@@ -183,6 +193,12 @@ namespace BattleSpiritsCrossover {
       sleeve.rectTransform.localRotation=border.localRotation;
       sleeve.uvRect=skin==0?UV(skins,423,286,326,469):UV(skins,873+189*(skin%4),266+187*(skin/4),147,162);
      }
+     if(detail>0){
+      PackMaterials();
+      var sheen=Tile(shelf,x,202,i==0?400:169,i==0?225:243,Color.clear,packGlint);
+      if(i==1)sheen.rectTransform.localRotation=Quaternion.Euler(0,0,-9);
+      StartCoroutine(PrismSheen(screen,sheen,i));
+     }
      Label(shelf,i==0?ThemeNames[mat]:"SLEEVE   "+(skin+1).ToString("00"),x,356,575,28,White,17,true);
     }else{
      Tile(shelf,x-244,541,119,147,accent);
@@ -203,25 +219,36 @@ namespace BattleSpiritsCrossover {
     },paid);
    }
   }
+  IEnumerator PrismSheen(RectTransform screen,RawImage sheen,int slot){
+   while(screen&&screen==root&&sheen&&sheen.isActiveAndEnabled){
+    float t=Mathf.Clamp01(Mathf.Repeat(Time.unscaledTime*.25f+slot*.5f,1)*3);
+    sheen.uvRect=new Rect(.68f*(1-t),0,.32f,1);
+    sheen.color=new Color(1,1,1,.54f*Mathf.Sin(t*Mathf.PI));
+    yield return null;
+   }
+  }
   void Notice(string message){MediaLabel(Panel(),message,800,421,1200,130,Gold);}
   // Credit the whole pack before animating so early dismissal cannot lose a refund.
-  string GrantPackCard(int id){
-   string badge=Grant(id,"Pack");
+  string GrantPackCard(int id,bool batch=false){
+   string badge=Grant(id,"Pack",batch);
    int past=Get("foil"+id);
-   Set("foil"+id,past+1);
+   StoreGrant("foil"+id,past+1,batch);
    if(badge=="+30 G")return past==0?"NEW FOIL   /   +30 G":"EXTRA   +30 G";
    return past>0?badge:badge=="NEW"?"NEW FOIL":"NEW FOIL   /   "+badge;
   }
   void BuyPacks(int count,bool reward=false){
-   if(reward&&Get("bonusPacks")<=0)return;
+   if(count<1||reward&&(count!=1||Get("bonusPacks")<=0))return;
    if(!reward&&gold<PackRules.Price*count){Notice("Insufficient gold");return;}
    int pity=Get("pity");
    var cards=PackRules.Draw(db.cards,pack,count,ref pity,n=>UnityEngine.Random.Range(0,n));
    if(cards.Length==0){Notice("Check pack data");return;}
-   if(reward)Set("bonusPacks",Get("bonusPacks")-1);else Set("gold",gold-PackRules.Price*count);
-   var draws=new List<(int id,string badge)>();
-   foreach(int id in cards)draws.Add((id,GrantPackCard(id)));
-   Set("pity",pity);Refresh();
+   if(reward)StoreGrant("bonusPacks",Get("bonusPacks")-1,true);
+   else StoreGrant("gold",gold-PackRules.Price*count,true);
+   var draws=new List<(int id,string badge)>(cards.Length);
+   foreach(int id in cards)draws.Add((id,GrantPackCard(id,true)));
+   StoreGrant("pity",pity,true);
+   if(!smoke)PlayerPrefs.Save();
+   Refresh();
    void Show(int index,bool opened){
     Close();var p=Panel();
     Tile(p,800,417,1600,774,new Color(0,.55f,.62f,.64f),glow);
@@ -257,17 +284,19 @@ namespace BattleSpiritsCrossover {
       beam.gameObject.SetActive(false);
      }
     }
-    int shownRefund=0;
+    int shownRefund=0,refundTarget=0;
     var tally=Label(p,"",299,852,340,44,Teal,20,true);
     IEnumerator CountRefund(){
      int start=shownRefund;
-     shownRefund+=30;
-     for(int step=1;step<7;step++){
-      if(!p||modal!=p||!tally||shownRefund!=start+30)yield break;
-      tally.text="REFUND   +"+(start+step*5)+" G";
-      yield return new WaitForSecondsRealtime(.035f);
+     int target=refundTarget+=30;
+     for(float t=0;;t=Mathf.Min(1,t+Time.unscaledDeltaTime/.22f)){
+      if(!p||modal!=p||!tally||refundTarget!=target)yield break;
+      int value=Mathf.RoundToInt(Mathf.Lerp(start,target,t*(2-t)));
+      if(shownRefund!=value){shownRefund=value;tally.text="REFUND   +"+value+" G";}
+      if(t>=1)break;
+      yield return null;
      }
-     if(p&&modal==p&&shownRefund==start+30)PlayCue(ClubCue.Core,.32f,1.42f);
+     PlayCue(ClubCue.Core,.32f,1.42f);
     }
     RectTransform center=null;bool chimed=false;var flips=new List<Action>();
     for(int i=0;i<5;i++){
@@ -309,6 +338,7 @@ namespace BattleSpiritsCrossover {
        // 286-unit column per card, even when all five reveal together.
        var tag=Tile(p,x,160+delta*delta*6,166,39,Footer,plate).rectTransform;
        Tile(tag,83,19,161,34,fresh?Gold:Teal,plate);
+       if(detail>0)StartCoroutine(BadgeBounce(tag));
        Tile(tag,83,4,132,2,White);
        Tile(tag,83,34,132,2,new Color(0,0,0,.42f));
        Tile(tag,26,6,53,18,White,glow);
@@ -341,6 +371,13 @@ namespace BattleSpiritsCrossover {
     ActionKey(p,index+1<count?"NEXT PACK":"DONE",1085,852,343,()=>{if(!p||modal!=p)return;if(index+1<count)Show(index+1,false);else Close();});
    }
    Show(0,false);
+  }
+  IEnumerator BadgeBounce(RectTransform tag){
+   for(float t=0;tag&&tag.gameObject.activeInHierarchy&&t<1;t+=Time.unscaledDeltaTime/.24f){
+    tag.localScale=Vector3.one*(1-.22f*Mathf.Cos(2*Mathf.PI*t)*(1-t)*(1-t));
+    yield return null;
+   }
+   if(tag)tag.localScale=Vector3.one;
   }
   IEnumerator RareEdge(RectTransform panel,RawImage back,Outline edge,int slot){
    while(panel&&panel==modal&&back&&back.enabled){

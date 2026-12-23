@@ -37,16 +37,25 @@ namespace BattleSpiritsCrossover {
   }
   public void Play(DuelCue cue,Vector2 start,Vector2 end,Color team,bool fast){
    var p=Profile(cue);if(!p)return;
-   int index=-1,priority=Priority(cue)+1;
+   float now=Time.unscaledTime;
+   var a=ToLocal(start);var b=ToLocal(end);
+   int index=-1,priority=Priority(cue)+1,free=-1;
    for(int i=0;i<Capacity;i++){
     int slot=(cursor+i)%Capacity;
-    if(!pool[slot].style||Time.unscaledTime-pool[slot].born>=pool[slot].length){index=slot;break;}
+    var prior=pool[slot];
+    float age=now-prior.born;
+    if(!prior.style||age>=prior.length){if(free<0)free=slot;continue;}
+    // Preserve travel direction and distinct core ticks. Never restart a burst
+    // just because the same origin was observed twice in a single frame.
+    if(prior.style==p&&age<(cue==DuelCue.Buff?.034f:.085f)&&
+       (prior.start-a).sqrMagnitude<64&&(prior.end-b).sqrMagnitude<64)return;
     int tier=Priority(pool[slot].style.cue);
     if(tier<priority){priority=tier;index=slot;}
    }
+   if(free>=0)index=free;
    if(index<0)return;
-   pool[index]=new Shot{style=p,start=ToLocal(start),end=ToLocal(end),tint=Color.Lerp(p.tint,team,p.teamBlend),
-    born=Time.unscaledTime,length=Mathf.Clamp(p.duration,.1f,2f)*(fast?.55f:1f)};
+   pool[index]=new Shot{style=p,start=a,end=b,tint=Color.Lerp(p.tint,team,p.teamBlend),
+    born=now,length=cue==DuelCue.Summon?(fast?.35f:.41f):Mathf.Clamp(p.duration,.1f,2f)*(fast?.55f:1f)};
    cursor=(index+1)%Capacity;activeShots=true;SetVerticesDirty();
   }
   public void ClearAll(){
@@ -120,14 +129,26 @@ namespace BattleSpiritsCrossover {
   struct Seal {
    public Stamp stamp;
    public int suit;
+   public bool gold;
    public Vector2 point;
    public Color tint;
    public float start,life,radius;
   }
   readonly Seal[] seals=new Seal[12];
   int nextSeal;
-  public void Mark(Stamp stamp,Vector2 at,int suit,Color tint,float strength,bool fast){
-   float life=stamp==Stamp.Clash?.32f:stamp==Stamp.Crystal?.42f:.56f;
+  public void Mark(Stamp stamp,Vector2 at,int suit,Color tint,float strength,bool fast,bool gold=false){
+   float life=stamp==Stamp.Arrival?(fast?.35f:.41f):
+    (stamp==Stamp.Clash?.32f:stamp==Stamp.Crystal?.42f:.56f)*(fast?.62f:1);
+   var point=ToLocal(at);
+   float now=Time.unscaledTime;
+   for(int i=0;i<seals.Length;i++){
+    ref var old=ref seals[i];
+    if(old.life>0&&old.stamp==stamp&&old.suit==suit&&now-old.start<.08f&&(point-old.point).sqrMagnitude<64){
+     old.gold|=gold;
+     old.radius=Mathf.Max(old.radius,Mathf.Clamp(strength,18,156));
+     SetVerticesDirty();return;
+    }
+   }
    int index=-1;
    for(int i=0;i<seals.Length;i++){
     int slot=(nextSeal+i)%seals.Length;
@@ -139,8 +160,8 @@ namespace BattleSpiritsCrossover {
     if(stamp!=Stamp.Clash&&stamp!=Stamp.Crystal)return;
     index=nextSeal;
    }
-   seals[index]=new Seal{stamp=stamp,point=ToLocal(at),suit=suit,tint=tint,
-    start=Time.unscaledTime,life=life*(fast?.62f:1),radius=Mathf.Clamp(strength,18,156)};
+   seals[index]=new Seal{stamp=stamp,point=point,gold=gold,suit=suit,tint=tint,
+    start=now,life=life,radius=Mathf.Clamp(strength,18,156)};
    nextSeal=(index+1)%seals.Length;activeShots=true;SetVerticesDirty();
   }
   static void Facet(VertexHelper v,Vector2 basePoint,Vector2 tip,float width,Color c){
@@ -156,6 +177,15 @@ namespace BattleSpiritsCrossover {
   }
   void SealMesh(VertexHelper v,Seal s,float t){
    const float tau=6.2831853f;
+   // Two to four frames of contraction, then a single hot edge on release.
+   if(s.stamp!=Stamp.Shatter){
+    if(t<.16f){
+     float u=t/.16f;
+     Ring(v,s.point,s.radius*(.76f-.43f*u*u),s.stamp==Stamp.Arrival?.52f:1,0,1+2*u,Fade(s.tint,.25f+.6f*u),24);
+     return;
+    }
+    t=(t-.16f)/.84f;
+   }
    float f=1-t,k=1-f*f,r=s.radius;
    var p=s.point;
    var c=Fade(s.tint,1-t*t);
@@ -216,6 +246,14 @@ namespace BattleSpiritsCrossover {
    }
    // Refraction is approximated with a moving double rim, never a framebuffer copy.
    float radius=r*(.39f+.61f*k);
+   if(s.gold){
+    Color gilt=new Color(1,.78f,.22f,f);
+    Ring(v,p,radius+8,.52f,t,3*f,gilt,48);
+    if(!light){
+     Ring(v,p,radius+12,.52f,-t,1.5f,Fade(gilt,.7f),48);
+     Crest(v,p,radius+6,4*k,.82f,4*f,Color.Lerp(gilt,core,.64f));
+    }
+   }
    Ring(v,p,radius,.52f,t,2.5f,Fade(c,.72f),32);
    if(!light)Ring(v,p,radius+6*f,.52f,-t,7*f,Fade(c,.19f),32);
    int count=light?5:10;

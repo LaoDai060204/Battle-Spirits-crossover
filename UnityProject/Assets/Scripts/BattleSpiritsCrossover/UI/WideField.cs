@@ -36,15 +36,17 @@ namespace BattleSpiritsCrossover {
      Tile(battleMath,217,18,427,33,new Color32(7,21,35,255),plate);
      Tile(battleMath,217,1,394,2,Gold);
      Tile(battleMath,217,36,394,1,Teal);
-     mathCaption=Label(battleMath,"",217,18,424,34,White,16,true);
+     mathCaption=Label(battleMath,"",217,18,424,34,White,17,true);
     }
     int power=choosingAttack?d.PreviewPower(attacker):d.Power;
     int defense=d.blocker==defender?d.Defense:d.PreviewDefense(defender);
     int mine=d.active==d.me?power:defense,other=d.active==d.me?defense:power;
     mathCaption.color=mine==other?Gold:mine>other?Teal:Red;
     string outcome=mine==other?"TIE / BOTH DESTROYED":mine>other?"WIN":d.active==d.me?"LOSE / BLOCKED":"LOSE / GUARD FALLS";
-    mathCaption.text="YOUR BP "+mine+" vs "+other+"    >    "+outcome;
+    string margin=mine==other?"":mine>other?"  +"+(mine-other):"  -"+(other-mine);
+    mathCaption.text="YOUR BP "+mine+" vs "+other+"   /   "+outcome+margin;
     var center=(a+b)*.5f;
+    center.y=Mathf.Clamp(center.y,360,463);
     battleMath.anchoredPosition=new Vector2(Mathf.Clamp(center.x,focus!=null?750:688,timelineOpen?964:1350),-center.y);
     mathOwner=pulse;
     battleMath.SetAsLastSibling();battleMath.gameObject.SetActive(true);
@@ -242,7 +244,12 @@ namespace BattleSpiritsCrossover {
    logHistoryCount=history.Count;
    int limit=Mathf.Max(0,history.Count-rows);
    timelineOffset=Mathf.Clamp(timelineOffset,0,limit);
-   Label(pane,"MATCH LOG    /    "+history.Count,140,25,240,37,Teal,19,true);
+   Label(pane,(timelineOffset==0?"LIVE":"HISTORY")+"   /   "+history.Count+" ACTIONS",140,25,248,37,timelineOffset==0?Teal:Gold,18,true);
+   if(limit>0){
+    int height=Mathf.Max(22,rows*398/history.Count);
+    Tile(pane,397,250,4,398,Ink);
+    Tile(pane,397,51+height/2+timelineOffset*(398-height)/limit,4,height,timelineOffset==0?Teal:Gold);
+   }
    KeyButton(pane,"CLOSE",336,25,110,33,()=>CloseTimeline());
    void Scroll(int amount){
     if(!pane||pane!=timelinePanel||modal||busy)return;
@@ -268,7 +275,7 @@ namespace BattleSpiritsCrossover {
     line.alignment=TextAnchor.MiddleLeft;line.resizeTextMinSize=11;line.resizeTextMaxSize=16;
    }
    KeyButton(pane,"NEWER",83,476,135,34,()=>Scroll(-rows));
-   Label(pane,(timelineOffset+1).ToString()+" / "+Mathf.Max(1,history.Count),201,476,98,30,White,14);
+   Label(pane,history.Count==0?"0":(timelineOffset+1)+" - "+Mathf.Min(history.Count,timelineOffset+rows),201,476,98,30,White,14);
    KeyButton(pane,"OLDER",320,476,135,34,()=>Scroll(rows));
    if(animate)StartCoroutine(SlideTimeline(pane));
   }
@@ -539,16 +546,18 @@ namespace BattleSpiritsCrossover {
    if(card.TryGetComponent<Pulse>(out var pulse))drag.Arrange(fan,seat,pulse);
   }
   void HandFan(){
-   var d=duel;int n=d.me.hand.Count,limit=Mathf.Min(n,8);
-   offset=n>8?CardRail.Index(offset,n):0;
-   if(n>8){
+   const int capacity=10;
+   var d=duel;int n=d.me.hand.Count,limit=Mathf.Min(n,capacity);
+   int turn=d.turn;
+   offset=n>capacity?CardRail.Index(offset,n):0;
+   if(n>capacity){
     Btn("<",U("HandFan/Btn"),()=>{offset--;Refresh();});
     Btn(">",U("HandFan/Btn__2"),()=>{offset++;Refresh();});
    }
    Txt(root,"HAND   "+n,U("HandFan/Txt_HAND"));
    float span=382;
    float inc=Mathf.Min(106,span/Mathf.Max(1,limit-1));
-   var fan=new HandDrag.Fan{canHover=()=>!busy&&!modal&&!transitioning};
+   var fan=new HandDrag.Fan{canHover=()=>page=="Battle"&&d==duel&&turn==d.turn&&!busy&&!modal&&!transitioning&&!choosing};
    int haloLayer=root.childCount;
    RectTransform picked=null;
    for(int i=0;i<limit;i++){
@@ -556,7 +565,7 @@ namespace BattleSpiritsCrossover {
     float a=i-(limit-1)*.5f;
     float x=1193+a*inc;
     // Face takes a top-left origin. Lift clear of the command strip and right trash pile.
-    float y=u==focus?(x>1290?675:646):688+a*a*.9f;
+    float y=u==focus?(x>1290?675:646):688+Mathf.Min(11,a*a*.9f);
     bool playable=viewing==null&&d.Actor==d.me&&(d.flash?FlashPayable(u):Payable(u));
     bool highlighted=viewing==null&&(u.id==Key()||u==focus||playable&&d.flash);
     if(playable||highlighted){
@@ -567,7 +576,7 @@ namespace BattleSpiritsCrossover {
     var card=Face(root,u.id,U("HandFan/Face",x:x,y:y),false,()=>Choose(u));
     card.TryGetComponent<Pulse>(out var pulse);
     if(playable&&!highlighted){
-     // The left shoulder stays visible even in a tightly overlapped eight-card hand.
+     // The left shoulder stays visible even in a tightly overlapped ten-card hand.
      Tile(card,18,1,36,3,Teal);
      Tile(card,1,10,3,20,Teal);
     }
@@ -592,10 +601,10 @@ namespace BattleSpiritsCrossover {
      pulse.leave+=()=>{if(hint)hint.gameObject.SetActive(false);};
 
      pulse.right=()=>{if(!modal&&!busy&&!transitioning)Inspect(u.id);};
-     pulse.wheel=step=>{if(!busy&&!modal&&n>8){offset+=step;Refresh();}};
+     pulse.wheel=step=>{if(!fan.dragging&&fan.canHover()&&n>capacity){offset+=step;Refresh();}};
     }
     if(focus==u)picked=card;
-    card.localRotation=Quaternion.Euler(0,0,u==focus?0:-a*4);
+    card.localRotation=Quaternion.Euler(0,0,u==focus?0:Mathf.Clamp(-a*4,-14,14));
     bool dealing=Time.unscaledTime-born<.035f&&!smoke;
 
     card.TryGetComponent<HandDrag>(out var drag);
@@ -603,9 +612,9 @@ namespace BattleSpiritsCrossover {
     if(dealing)StartCoroutine(DealIntoFan(card,drag,fan,i,viewing==null));
     else if(drag&&viewing==null)drag.Arrange(fan,i,pulse);
     if(viewing!=null||!drag)continue;
-    drag.zone=root;drag.allowed=()=>drag.isActiveAndEnabled&&fan.canHover()&&d.AwaitingPlayer&&!d.PendingChoice;
+    drag.zone=root;drag.allowed=()=>drag.isActiveAndEnabled&&fan.canHover()&&d.AwaitingPlayer&&!d.PendingChoice&&d.me.hand.Contains(u);
     drag.drop=direction=>{
-     if(direction!=0){if(n>8){offset+=direction;Refresh();}return;}
+     if(direction!=0){if(n>capacity){offset+=direction;Refresh();}return;}
      AskEffect(u,d.flash);
     };
    }

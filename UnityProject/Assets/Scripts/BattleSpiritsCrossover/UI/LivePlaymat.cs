@@ -19,12 +19,12 @@ namespace BattleSpiritsCrossover {
   // Existing saved mat slots. RivalMat maps Yellow, Blue, Red, Purple, White, Green
   // to 8, 1, 4, 2, 11, 7 respectively. Banner dyes remain independent.
   static readonly int[] MatLights={
-   0x38d6c2,0x327dea,0xa166df,0x37c6a1,0xf35b32,0x8dc8ec,
-   0xc353f6,0x25c478,0xfac34e,0x435deb,0xd15ac6,0xc9ddec
+   0x40b9ae,0x477bd2,0x9462c8,0x41b59c,0xe45742,0x8ab6d4,
+   0xad5cdb,0x38b37a,0xe2aa45,0x5060d1,0xb864b3,0xabc6df
   };
   static readonly int[] MatReflections={
-   0x6595d9,0x57d9ff,0xeeaff6,0xb6ee91,0xffb15c,0xcef5ff,
-   0xf582ce,0x94ffdf,0xffeeb6,0x8dafff,0xb0a4ff,0x90ccff
+   0x799bd0,0x70c7ed,0xd597ea,0xadd392,0xff996b,0xbbe2f2,
+   0xe385c0,0x81e6c4,0xf5d699,0x8aa9ed,0xaba3ec,0x8eb9eb
   };
   static Color MatRGB(int rgb)=>new Color32((byte)(rgb>>16),(byte)(rgb>>8),(byte)rgb,255);
   internal static Color MatColor(int id)=>MatRGB(MatLights[Mathf.Clamp(id,0,MatLights.Length-1)]);
@@ -44,7 +44,7 @@ namespace BattleSpiritsCrossover {
 
   void InitPlaymat(){
    var layer=Node(stage,"Live playmat",U("LiveBackdrop/Node_Live_playmat"));
-   fallback=Node(layer,"Facets",U("LiveBackdrop/Node_Facets")).gameObject.GetComponent<FacetBackdrop>();
+   fallback=EnsureUI<FacetBackdrop>(Node(layer,"Facets",U("LiveBackdrop/Node_Facets")));
    fallback.raycastTarget=false;
    var shader=Resources.Load<Shader>("BSC/LivePlaymat");
    if(shader && shader.isSupported && SystemInfo.SupportsRenderTextureFormat(RenderTextureFormat.ARGB32))
@@ -62,7 +62,7 @@ namespace BattleSpiritsCrossover {
    breath.SetCurve("",typeof(Transform),"localScale.x",curve);
    breath.SetCurve("",typeof(Transform),"localScale.y",curve);
    breathing.AddClip(breath,breath.name);
-   motes=Node(layer,"Stardust",U("LiveBackdrop/Node_Stardust")).gameObject.GetComponent<PlaymatDust>();
+   motes=EnsureUI<PlaymatDust>(Node(layer,"Stardust",U("LiveBackdrop/Node_Stardust")));
    motes.Init(glow);
    // One small alpha ramp under the HUD. Also works on the shader fallback.
    edgeRamp=Paint(256,144,(u,v)=>{
@@ -96,9 +96,9 @@ namespace BattleSpiritsCrossover {
    motes.Configure(battle?Color.Lerp(rim,new Color32(185,235,251,255),.26f):rim,q,battle);
    if(!battle){tension=0;edgeShade.enabled=false;}
    bloom.rectTransform.anchoredPosition=new Vector2(battle?800:470,-450);
-   bloom.color=new Color(tone.r,tone.g,tone.b,battle?.048f:.18f);
+   bloom.color=new Color(tone.r,tone.g,tone.b,battle?.036f:.18f);
    breathing.Stop();
-   surface.color=battle?Color.Lerp(new Color(.83f,.87f,.91f),new Color(.73f,.84f,.97f),tension):White;
+   surface.color=battle?Color.Lerp(new Color(.83f,.87f,.91f),new Color(.74f,.81f,.9f),tension):White;
    fallback.color=surface.color;
    bloom.enabled=q>0;
    if(q>0)breathing.Play(breath.name);
@@ -125,12 +125,12 @@ namespace BattleSpiritsCrossover {
    float now=Time.unscaledTime;
    if(inDuel){
     bool pressed=page=="Battle"&&duel!=null&&(duel.me.life<=2||duel.bot.life<=2);
-    float nextTension=Mathf.MoveTowards(tension,pressed?1:0,Time.unscaledDeltaTime*3);
+    float nextTension=Mathf.MoveTowards(tension,pressed?1:0,Time.unscaledDeltaTime*(pressed?2.6f:1.9f));
     if(tension!=nextTension){
      tension=nextTension;
      edgeShade.enabled=tension>0;
-     edgeShade.color=Color.Lerp(new Color32(11,18,32,0),new Color32(11,18,32,148),tension);
-     surface.color=Color.Lerp(new Color(.83f,.87f,.91f),new Color(.73f,.84f,.97f),tension);
+     edgeShade.color=Color.Lerp(new Color32(11,18,32,0),new Color32(11,18,32,128),tension);
+     surface.color=Color.Lerp(new Color(.83f,.87f,.91f),new Color(.74f,.81f,.9f),tension);
      fallback.color=surface.color;
     }
    }

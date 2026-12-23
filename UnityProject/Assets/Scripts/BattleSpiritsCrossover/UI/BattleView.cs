@@ -58,7 +58,7 @@ public sealed partial class Arena {
   focus=null;
   skipScene=false;
   // ObserveBoard handles all new field entries, including free and nested summons.
-  next=Time.unscaledTime+(Get("fast")==1?.19f:Rare(u.card)||u.id==keys[Rival]?.56f:.41f);
+  PaceNext(Get("fast")==1?.19f:Rare(u.card)||u.id==keys[Rival]?.56f:.41f);
   if(u.card.kind=="Magic"){
    Refresh();StartCoroutine(ShowMove(u,false,null));return;
   }
@@ -68,7 +68,9 @@ public sealed partial class Arena {
  IEnumerator ShowMove(Piece u,bool strike,Piece block){
   var owner=duel;
   int moveTurn=owner.turn;
-  bool Current()=>owner==duel&&page=="Battle"&&viewing==null&&owner.turn==moveTurn;
+  int generation=coreSequence;
+  int attackBP=strike?duel.Power:0;
+  bool Current()=>owner==duel&&page=="Battle"&&viewing==null&&owner.turn==moveTurn&&generation==coreSequence;
   skipScene=false;
   int pace=Get("pace",1);
 
@@ -151,7 +153,7 @@ public sealed partial class Arena {
   }
   if(strike&&block!=null&&!skipScene&&full&&!effects.light)yield return new WaitForSecondsRealtime(.06f);
   if(!Current())yield break;
-  if(!skipScene)yield return Impact(dst,strike,block!=null,accent,defense);
+  if(!skipScene)yield return Impact(dst,strike,block!=null,accent,defense,attackBP,Rare(u.card)||u.id==(mine?Key():keys[Rival]));
  }
  // The animation captures combat stats synchronously, then runs independently.
  // The command owns scoring and commits once, including after a nested choice.
@@ -166,9 +168,19 @@ public sealed partial class Arena {
     int hit=before-opponent.life;peakDamage=Mathf.Max(peakDamage,hit);
     int score=power+hit*100000;if(score>bestPower){bestPower=score;mvp=attacker.id;}
    }
-   next=Time.unscaledTime+(Get("fast")==1?.19f:.59f);
+   PaceNext(Get("fast")==1?.19f:.59f);
    focus=null;Refresh();
   });
+ }
+ // Schedule once when a command hands priority over. Never restart the clock
+ // during an Update, reader repaint or a pending nested choice.
+ void PaceNext(float fallback){
+  var d=duel;
+  if(d!=null&&!d.over&&!d.PendingChoice&&d.AwaitingBot){
+   var style=practiceRound||league||Get("expert",1)==1?Profile(enemy):null;
+   fallback=ClubBot.DecisionDelay(d,style,Get("fast")==1,keys[Rival],relayLeg==2);
+  }
+  next=Time.unscaledTime+fallback;
  }
  void BotTick(){
   var d=duel;
@@ -178,8 +190,8 @@ public sealed partial class Arena {
   if(Time.unscaledTime<next)return;
   if(d.ResolvingCombat){ResolveCombat(d);return;}
   if(d.AwaitingPlayer){
-   if(d.flash&&!hasResponse){d.Pass();ClearPick();}
-   else if(d.window==2&&!hasResponse){d.Defend(null);ClearPick();}
+   if(d.flash&&!hasResponse){d.Pass();PaceNext(0);ClearPick();}
+   else if(d.window==2&&!hasResponse){d.Defend(null);PaceNext(0);ClearPick();}
    return;
   }
   if(d.AwaitingBot)TakeBotAction(d);
@@ -193,7 +205,7 @@ public sealed partial class Arena {
   var played=before.FirstOrDefault(v=>d.bot.field.Contains(v)||d.bot.trash.Contains(v));
   if(played!=null){CastFX(played);return;}
   bool quick=count==d.bot.field.Count&&hand==d.bot.hand.Count&&window==d.window;
-  next=Time.unscaledTime+(Get("fast")==1?.16f:quick?.28f:.52f);focus=null;Refresh();
+  PaceNext(Get("fast")==1?.16f:quick?.28f:.52f);focus=null;Refresh();
   });
  }
  void Finish(){

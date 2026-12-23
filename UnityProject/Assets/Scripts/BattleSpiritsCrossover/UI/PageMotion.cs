@@ -2,33 +2,48 @@ using System.Collections;
 using UnityEngine;
 namespace BattleSpiritsCrossover {
  public sealed partial class Arena {
-  StageLines curtain;
-  Coroutine reveal;
+  RectTransform outgoing;
+  CanvasGroup outgoingGroup,incomingGroup;
+  Vector2 pageHome,departureHome;
+  float pageStart,pageDuration,pageShift;
   bool transitioning;
-  void RevealPage(){
-   if(!curtain||smoke)return;
-   if(reveal!=null)StopCoroutine(reveal);
-   reveal=StartCoroutine(Uncover());
-  }
-  IEnumerator Uncover(){
+  void RevealPage(bool returning){
+   incomingGroup=EnsureUI<CanvasGroup>(root);
+   pageHome=root.anchoredPosition;
+   if(outgoing)departureHome=outgoing.anchoredPosition;
+   pageStart=Time.unscaledTime;
+   pageDuration=Get("pace",1)==2?.18f:.21f;
+   pageShift=returning?-18:18;
    transitioning=true;
-   curtain.transform.SetAsLastSibling();
-   curtain.gameObject.SetActive(true);
-   float duration=Get("pace",1)==2?.18f:.22f;
-   for(float p=0;p<1;p+=Time.unscaledDeltaTime/duration){
-    curtain.progress=1-(1-p)*(1-p)*(1-p);
-    curtain.SetVerticesDirty();
-    yield return null;
-   }
-   curtain.gameObject.SetActive(false);transitioning=false;reveal=null;
+   BlendPage(1);
+  }
+  void TickPageMotion(){
+   if(!transitioning)return;
+   float q=1-(Time.unscaledTime-pageStart)/pageDuration;
+   if(q<=0||!root||LeftPressed()){FinishPageMotion();return;}
+   BlendPage(q*q*q);
+  }
+  void BlendPage(float remaining){
+   root.anchoredPosition=pageHome+Vector2.right*(pageShift*remaining);
+   incomingGroup.alpha=1-remaining;
+   if(!outgoing)return;
+   outgoing.anchoredPosition=departureHome-Vector2.right*(pageShift*.5f*(1-remaining));
+   outgoingGroup.alpha=remaining;
+  }
+  void FinishPageMotion(){
+   if(!transitioning)return;
+   transitioning=false;
+   if(root&&incomingGroup){root.anchoredPosition=pageHome;incomingGroup.alpha=1;}
+   if(outgoing){outgoing.gameObject.SetActive(false);Destroy(outgoing.gameObject);}
+   outgoing=null;incomingGroup=outgoingGroup=null;
   }
   IEnumerator Slide(RectTransform button,float delay){
    var end=button.anchoredPosition;
    if(!button.TryGetComponent<MetalButton>(out var metal))yield break;
-   float duration=Get("pace",1)==2?.18f:.224f;
+   float duration=Get("pace",1)==2?.16f:.18f;
    for(float p=-delay;enteringPage&&p<1&&button;p+=Time.unscaledDeltaTime/duration){
     float q=1-Mathf.Max(0,p);
-    button.anchoredPosition=end+Vector2.right*(96*q*q*(1.62f*q-.62f));
+    button.anchoredPosition=end+Vector2.right*(22*q*q*q);
     yield return null;
    }
    while(button&&metal&&button.gameObject.activeInHierarchy){

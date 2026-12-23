@@ -124,6 +124,27 @@ namespace BattleSpiritsCrossover {
    var host=p.soulHost;
    return x.skill=="phoenix"&&p.CanAwaken(x)&&(host==null||host.cores>host.card.Minimum);
   }
+  // Sample once per handoff. No speculative commands, random draws or clock
+  // state in the rules engine. Only the current hand and public board matter.
+  public static float DecisionDelay(Duel d,BotProfile style,bool fast,int key,bool tagFinal=false){
+   if(!d.AwaitingBot)return 0;
+   var p=d.bot;
+   int beat=d.ResponseBeat();
+   if(d.flash||d.window==0&&!d.attack){
+    foreach(var card in p.hand){
+     if(d.flash?card.card.kind!="Magic":card.id!=key&&!PackRules.Rare(card.card))continue;
+     if(style==null?d.flash?d.CanFlash(card):d.CanPlay(card):Budget(p,d.me,card,out _,out _)){
+      beat=Math.Max(beat,d.flash?405:490);
+      break;
+     }
+    }
+   }
+   int accent=tagFinal?(beat>=400?92:-32):style==null?0:
+    style.rush>0?-48:style.guard>0?32:style.removal>0?52:style.ramp>0?14:
+    style.tempo>0?-27:style.adaptive>0?(beat>=400?66:-12):0;
+   int variation=((d.turn*7+p.reserve*3+p.hand.Count+d.window*5+p.field.Count)%7-3)*5;
+   return (beat+accent+variation)*(fast?.00042f:.001f);
+  }
   public static void Act(Duel d,BotProfile style=null){
    bool old=d.simulatingBot;
    try{d.simulatingBot=true;Think(d,style);}

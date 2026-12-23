@@ -136,8 +136,8 @@ namespace BattleSpiritsCrossover {
   }
   void Crossfade(int id,float dt){
    if(!tracks[id])id=defaults[id];
-   // Reverse an in-flight blend without restarting playback. If a third
-   // track is requested, finish the current blend before reusing its source.
+   // Preserve playback position on reversals. On a third request,
+   // retire the quieter source first without a discontinuity in gain.
    int other=1-channel;
    float duration=.45f;
    if(id!=current&&tracks[id]){
@@ -149,7 +149,14 @@ namespace BattleSpiritsCrossover {
      standby.Stop();standby.volume=0;standby.pitch=1;
      standby.clip=tracks[id];standby.Play();
      fadePosition=0;channel=other;current=id;
-    }else duration=.085f;
+    }else{
+     if(fadePosition<.5f){
+      fadePosition=1-fadePosition;
+      channel=other;
+      current=System.Array.IndexOf(tracks,standby.clip);
+     }
+     duration=.155f;
+    }
    }
    fadePosition=Mathf.Clamp01(fadePosition+dt/duration);
    float weight=Mathf.SmoothStep(0,1,fadePosition);
@@ -161,14 +168,17 @@ namespace BattleSpiritsCrossover {
    float round=Mathf.Clamp(enemy,0,5)/5f;
    float pitch=page=="Battle"&&league?1+.04f*Mathf.SmoothStep(0,1,round):1;
    incoming.pitch=Mathf.MoveTowards(incoming.pitch,pitch,.14f*dt);
-   incoming.volume=level*weight;
-   outgoing.volume=level*(1-weight);
+   // Equal power across unrelated arrangements, with eased endpoints.
+   float angle=weight*(Mathf.PI*.5f);
+   incoming.volume=level*Mathf.Sin(angle);
+   outgoing.volume=fadePosition>=1?0:level*Mathf.Cos(angle);
    if(fadePosition>=1&&outgoing.clip){outgoing.Stop();outgoing.clip=null;}
   }
   float VoiceGain(int slot)=>audioOut.volume*(slot==2?1:1-.65f*duckMix);
+  float duckEnvelope,masterGain=1;
   static readonly string[] mixerKeys={"club1.mix0","club1.mix1","club1.mix2","club1.mix3"};
-  float MixerLevel(int bus)=>smoke?1:Mathf.Clamp01(PlayerPrefs.GetInt(mixerKeys[bus],100)*.01f);
-  float MusicGain()=>MixerLevel(0)*MixerLevel(1)*volume*(busy?.042f:.098f);
+  float MixerLevel(int bus)=>smoke?(bus==0&&smokeMuted?0:1):Mathf.Clamp01(PlayerPrefs.GetInt(mixerKeys[bus],100)*.01f);
+  float MusicGain()=>masterGain*MixerLevel(1)*volume*(busy?.042f:.098f);
   bool MixRecovered(){
    if(duckMix>.001f||Time.unscaledTime<duckUntil)return false;
    float normal=MixerLevel(0)*MixerLevel(2);
@@ -180,14 +190,22 @@ namespace BattleSpiritsCrossover {
   }
   void Mix(){
    bool duck=Time.unscaledTime<duckUntil;
-   duckMix=Mathf.MoveTowards(duckMix,duck?1:0,Time.unscaledDeltaTime*(duck?24:4));
-   audioOut.volume=MixerLevel(0)*MixerLevel(2);
+   float dt=Mathf.Min(Time.unscaledDeltaTime,.05f);
+   duckEnvelope=Mathf.MoveTowards(duckEnvelope,duck?1:0,dt*(duck?22:4));
+   duckMix=Mathf.SmoothStep(0,1,duckEnvelope);
+   float master=MixerLevel(0);
+   masterGain=master<=0?0:Mathf.MoveTowards(masterGain,master,dt*15);
+   audioOut.volume=masterGain*MixerLevel(2);
    for(int v=0;v<voices.Length;v++)if(voices[v])
     voices[v].volume=VoiceGain(v);
-   if(speaker){speaker.volume=.87f*MixerLevel(0)*MixerLevel(3);speaker.pitch=!smoke&&PlayerPrefs.GetInt("club1.style3",0)==1?1.08f:1;}
+   if(speaker){speaker.volume=.87f*masterGain*MixerLevel(3);speaker.pitch=!smoke&&PlayerPrefs.GetInt("club1.style3",0)==1?1.08f:1;}
 
    if(!InRoom&&soundRoomOpen)ExitSoundRoom();
-   if(!suspended)Crossfade(ScoreForPage(),Mathf.Min(Time.unscaledDeltaTime,.05f));
+   if(!suspended)Crossfade(ScoreForPage(),dt);
+   else if(masterGain<=0){
+    bedGain=0;
+    foreach(var src in output)if(src)src.volume=0;
+   }
   }
   bool soundRoomOpen;
   void ExitSoundRoom(){

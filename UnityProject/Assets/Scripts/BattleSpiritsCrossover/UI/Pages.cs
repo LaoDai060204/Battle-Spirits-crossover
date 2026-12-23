@@ -34,7 +34,8 @@ public sealed partial class Arena {
     decodedPrints.Add(menuVignette);
    }
    Tile(root,800,450,1600,900,White,menuVignette);
-   Tile(root,440,544,910,875,new Color(0,.97f,1,.44f),glow);
+   Tile(root,440,544,910,875,new Color(0,.91f,1,.39f),glow);
+   Tile(root,310,297,520,466,new Color(1,.76f,.40f,.28f),glow);
    var dial=Tile(root,442,477,746,746,new Color(.24f,1,.98f,.28f),Gate()).rectTransform;
    dial.name="Toya gate";
    if(animate&&!smoke)StartCoroutine(TurnDial(dial));
@@ -100,16 +101,17 @@ public sealed partial class Arena {
  }
  IEnumerator Drift(RawImage g,int i){
   while(g!=null&&g.isActiveAndEnabled){
-   float t=(Time.unscaledTime*(.14f+.01f*(i%7))+i*.347f)%1;
-   g.rectTransform.anchoredPosition=new Vector2(135+(i*7%18)*34+Mathf.Sin(t*6+i)*64,-860+t*710);
-   g.transform.localScale=Vector3.one*Mathf.Sin(t*Mathf.PI);yield return null;
+   float depth=(i%4)/3f;
+   float t=Mathf.Repeat(Time.unscaledTime*(.065f+.058f*depth)+i*.347f,1);
+   g.rectTransform.anchoredPosition=new Vector2(135+(i*7%18)*34+Mathf.Sin(t*6+i)*(28+depth*32),-860+t*710);
+   g.transform.localScale=Vector3.one*(Mathf.Sin(t*Mathf.PI)*(.72f+.18f*Mathf.Sin(15*t+i)));yield return null;
   }
  }
  IEnumerator Entrance(RawImage pic){
   Vector2 target=pic.rectTransform.anchoredPosition;
   Color tone=page=="Result"&&!won?new Color32(181,198,218,255):White;
   for(float u=0;enteringPage&&u<1&&pic;u+=Time.unscaledDeltaTime/.20f){
-   pic.rectTransform.anchoredPosition=target+Vector2.left*92*Mathf.Pow(1-u,3);
+   pic.rectTransform.anchoredPosition=target+Vector2.left*28*Mathf.Pow(1-u,3);
    pic.color=new Color(tone.r,tone.g,tone.b,Mathf.Clamp01(4*u));yield return null;
   }
   if(pic){pic.color=tone;pic.rectTransform.anchoredPosition=target;}
@@ -158,7 +160,7 @@ public sealed partial class Arena {
    metal.caption.fontSize=metal.caption.resizeTextMaxSize=46;
    metal.caption.rectTransform.offsetMin=new Vector2(49,5);
    metal.caption.rectTransform.offsetMax=new Vector2(-49,-5);
-   StartCoroutine(Slide(t,row*.105f));
+   StartCoroutine(Slide(t,row*.035f));
   }
   Entry(0,"STORY MODE",U("MainMenu/Btn_STORY_MODE"),()=>Open("Story"),Teal);
   Entry(1,"FREE BATTLE",U("MainMenu/Btn_FREE_BATTLE"),()=>Open("FreeBattle"),Teal);
@@ -189,11 +191,37 @@ public sealed partial class Arena {
  Color Mat(int n)=>Color.Lerp(Ink,MatColor(n),.24f);
  RectTransform Panel(){
   if(modal)Close();
+  ClearUiSelection();
+  if(fadingShade){fadingShade.gameObject.SetActive(false);Destroy(fadingShade.gameObject);fadingShade=null;}
   modal=views.Mount("Modal",root);
-  Box(modal,U("Modal/Box"),new Color(0,.025f,.05f,.94f)).raycastTarget=true;
+  modalShade=Box(modal,U("Modal/Box"),new Color(0,.025f,.05f,.91f));
+  modalShade.raycastTarget=true;
+  if(!smoke)StartCoroutine(DimPanel(modal,modalShade,true));
   GlassRim(modal,800,450,1598,898);
   if(!choosing)GlassBack(modal,Back);
   return modal;
+ }
+ RawImage modalShade,fadingShade;
+ static void ClearUiSelection(){
+  var events=UnityEngine.EventSystems.EventSystem.current;
+  if(events&&!events.alreadySelecting&&events.currentSelectedGameObject)events.SetSelectedGameObject(null);
+ }
+ IEnumerator DimPanel(RectTransform panel,RawImage shade,bool opening){
+  float start=opening?0:shade.canvasRenderer.GetAlpha();
+  for(float t=0;t<1;t+=Time.unscaledDeltaTime/(opening?.14f:.095f)){
+   if(!shade||!shade.isActiveAndEnabled)yield break;
+   if(opening){
+    // The reader supplies its own full-panel transition and custom backdrop tint.
+    if(panel!=modal)yield break;
+    if(panel==detailView){shade.canvasRenderer.SetAlpha(1);yield break;}
+   }else if(shade!=fadingShade)yield break;
+   float q=1-t;
+   shade.canvasRenderer.SetAlpha(opening?1-q*q*q:start*q*q*q);
+   yield return null;
+  }
+  if(!shade)yield break;
+  if(opening){if(panel==modal)shade.canvasRenderer.SetAlpha(1);}
+  else if(shade==fadingShade){fadingShade=null;Destroy(shade.gameObject);}
  }
  void ResetModalState(){
   RevertDisplay();
@@ -204,6 +232,15 @@ public sealed partial class Arena {
   ResetModalState();
   returnToPause=returnToEffects=null;
   if(!modal)return;
+  ClearUiSelection();
+  if(!smoke&&modal!=detailView&&modalShade&&modalShade.transform.parent==modal&&root&&
+     modalShade.transform.childCount==0&&!modalShade.TryGetComponent<Button>(out _)){
+   // Retire only the tint. Controls and the full-screen click shield die now.
+   fadingShade=modalShade;fadingShade.raycastTarget=false;
+   fadingShade.transform.SetParent(root,false);
+   StartCoroutine(DimPanel(modal,fadingShade,false));
+  }
+  modalShade=null;
   StopCinema();modal.gameObject.SetActive(false);Destroy(modal.gameObject);modal=null;
   if(page=="Edit")SetPlaymat(5,false);
  }
