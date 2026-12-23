@@ -1,7 +1,7 @@
 {
-  "date": "2026-12-23",
-  "base_commit": "a89a183",
-  "scope": "Round 13 live reader, unity/crossover-6000-offline",
+  "date": "2026-12-24",
+  "base_commit": "f51eae2cd7f263dd9ed121cd271ee789a1e20761",
+  "scope": "Round 15, unity/crossover-6000-offline",
   "target": "Unity 6000.0.24f1 / StandaloneWindows64",
   "release_status": "pending_unity_6000_0_24f1",
   "linux_checks": {
@@ -87,6 +87,52 @@
       "timeout_limit": 3000,
       "timeouts": 0,
       "failed_priority_or_payment_checks": 0
+    },
+    "visual_pairing": "25 mock slots vs 26 references, 29 comparisons. Assembly only, no game captures.",
+    "archived_media": "Optional pack checked separately with verify_media.py --require-movies, 42 MP4 and 36 voice clips, 78 unique decodes. No summon movie enabled.",
+    "allocations": {
+      "method": "Temporary .NET 8 harness, GC.GetAllocatedBytesForCurrentThread after warmup, recipe 0 vs 1, seed 82100, one converted trash card. Not Unity frame data.",
+      "priority_polls": 1000000,
+      "poll_bytes": 0,
+      "snapshots": 10000,
+      "before_bytes": 14240000,
+      "after_bytes": 10560000,
+      "reduction_percent": 25.84
+    },
+    "timing": {
+      "method": "LivePriority instrumented separately in temporary harness. Checks fast < normal and bounded positive TAG and normal delays. Simulated scheduling, not wall time.",
+      "profiles": {
+        "Aggro": {
+          "decisions": 1203,
+          "mean_normal_ms": 238.0,
+          "max_actions": 85
+        },
+        "Guard": {
+          "decisions": 1217,
+          "mean_normal_ms": 313.5,
+          "max_actions": 76
+        },
+        "Control": {
+          "decisions": 1149,
+          "mean_normal_ms": 340.3,
+          "max_actions": 77
+        },
+        "Ramp": {
+          "decisions": 1216,
+          "mean_normal_ms": 296.8,
+          "max_actions": 85
+        },
+        "Tempo": {
+          "decisions": 1167,
+          "mean_normal_ms": 256.5,
+          "max_actions": 79
+        },
+        "Tactical": {
+          "decisions": 1176,
+          "mean_normal_ms": 286.1,
+          "max_actions": 77
+        }
+      }
     }
   },
   "windows": {
@@ -99,7 +145,8 @@
     "gc_bytes_per_frame": null,
     "ram_mib": null,
     "checklist": "Docs/QA.md",
-    "live_reader_phases_56_57": "not run"
+    "live_reader_phases_56_57": "not run",
+    "crossfade_and_rematch": "not run"
   },
   "historical_before_rc1": {
     "date": "2026-12-19",
@@ -296,5 +343,6 @@
       "roslyn": "60 runtime and 7 editor scripts, stand-in API references, warnings as errors",
       "Unity_6000_0_24f1": "Not run for this revision."
     }
-  }
+  },
+  "tested_code_commit": "99b2ae097be1f9448bcfbf126a26c213304c3a7d"
 }

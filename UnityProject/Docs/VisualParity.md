@@ -1,6 +1,6 @@
-# Round 14 · Windows visual review
+# Round 15 · Windows visual review
 
-Start with the [Windows sign-off summary](QA.md). All player checkboxes remain open for Round 14 after `3b6960f`.
+Start with the [Windows sign-off summary](QA.md). All player checkboxes remain open for Round 15 after `f51eae2`.
 
 Close Unity 6000.0.24f1. From UnityProject run the following in PowerShell.
 
@@ -10,7 +10,7 @@ python -m pip install "Pillow>=9.1"
 python Tools/Tests/visual_parity.py
 ```
 
-The script writes VisualParity.jpg in the latest Logs/Visual-* run. Pass a specific run directory as the first argument to compare another complete Round 14 run. The left column shows Game Interface originals. The right column shows the Windows build. Use the sheet for layout and the original PNGs at 100% for text, detail and clipping.
+The script writes VisualParity.jpg in the latest Logs/Visual-* run. Pass a specific run directory as the first argument to compare another complete Round 15 run. The left column shows Game Interface originals. The right column shows the Windows build. Use the sheet for layout and the original PNGs at 100% for text, detail and clipping.
 
 For a separate 4K run on a UHD display, use the executable printed by PlayCheck and an empty folder.
 

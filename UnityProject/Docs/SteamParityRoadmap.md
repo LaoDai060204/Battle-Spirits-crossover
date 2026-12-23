@@ -1,4 +1,45 @@
-# Rounds 11–12 | Offline Windows RC1
+# Round 15 · Windows release candidate
+
+Base `f51eae2` · tested source `99b2ae097be1f9448bcfbf126a26c213304c3a7d` · Windows sign-off pending. The following documentation commit records these measurements. Use [QA](QA.md) for release checks and [VisualParity](VisualParity.md) for the 26 reference layouts.
+
+| Area | Changes and handoff |
+|---|---|
+| Shell | Interruptible 180–210 ms page fades, outgoing raycasts disabled, independent modal shading and drag-first Esc handling. |
+| Cards | Satin bevel, metallic glint and cursor-driven border foil. Procedural KEY geometry, damped print pan and owned 4K request cleanup. |
+| Combat | Brief field pulse, BP and rarity impact scaling, pooled bursts, pressure lighting and recoil cancellation. |
+| Controls | Drag cancellation, fan springs, wheel steps, action prompts and single-scheduled bot handoffs. |
+| Story and shop | Space advances dialogue, distinct result beats, grants saved before reveal and animated refund feedback. |
+| Audio and rules | Two-channel equal-power blend, bounded cue playback, timing estimates from available actions and reduced replay allocations. |
+| QA | Screen, mute, KEY, result and fan checks. Verify physical input, playback, long sessions and GPU timing on Windows. |
+
+## Changed files by owner
+
+Scripts are under Assets/Scripts/BattleSpiritsCrossover, defaulting to UI. All 45 C# files were compiled in the reference check. No prefab YAML or media was replaced.
+
+1. Arena.cs, Pages.cs, GlassUI.cs, StudioChrome.cs, PageMotion.cs, MetalButton.cs, Pulse.cs. Esc calls HandDrag.CancelActive before Back. Smoke motion is opt-in.
+2. CardLayers.cs, CardView.cs, CleanArtwork.cs, PrintReader.cs, RestoredZoom.cs, Prism.cs. One Prism.Configure caller supplies the finish parameters.
+3. LivePlaymat.cs, PlaymatDust.cs, AttackPath.cs and Effect/{BattleCinema, CardSignatureDirector, CardSignatureLayer, DuelEffectLayer, EffectDirector}.cs. Impact uses the captured attack power and rarity.
+4. BattleView.cs, BattleControls.cs, WideField.cs, CorePayment.cs, HandDrag.cs, DeckDesk.cs, CardRail.cs. PaceNext calls ClubBot.DecisionDelay once per scheduled bot handoff.
+5. ClubSeason.cs, ClubStudio.cs, Training.cs, GateSequence.cs, PortraitBlend.cs. Internal REMATCH binding survives the RETRY label.
+6. Music.cs, Audio/ClubAudio.cs, AI/ClubBot.cs and Battle/{Duel, CardEffects, ReplayFrame, Triggers, WindBot}.cs. The smoke mute flag bypasses user preferences only in the test. Bot cadence estimates available plays, with a separate second-leg beat.
+7. WindowsSmoke.cs, PrefabViews.cs, TrialRoom.cs, Editor/DuelChecks.cs and Docs/{QA.md, QA_VALIDATION.json, SteamParityRoadmap.md, VisualParity.md}. Confirm BSC_SMOKE_CROSSFADE_PASS on hardware.
+
+## What automation covers
+
+Smoke tests malformed import without touching the clipboard, scripted fan events, skip during ducking, mix recovery and synthetic DISPLAY close/expiry. Phase 55 logs `BSC_SMOKE_TEXTURES` after 5 and 55 same-card cycles. It compares surviving textures observed on panel RawImages. Global counts are diagnostic. Check actual 4K decoding, GPU memory, playback, physical input and window changes separately.
+
+See [QA_VALIDATION.json](QA_VALIDATION.json) for offline evidence and [CardRules.md](CardRules.md) for rules limitations. Historical laptop results predate this candidate.
+
+
+## Offline priority audit
+
+Roslyn C# 9 reference compilation with warnings as errors and 9,600 standalone matches passed. The additional LivePriority run completed 576 matches, with at most 85 actions. The six profiles played both seats against the default bot on 16 starter deck pairings. Wins per 96 were Aggro 47, Guard 33, Control 43, Ramp 46, Tempo 49 and Tactical 50. Guard merits further balance testing. No priority or payment assertion failed.
+
+To repeat, compile `Tools/Tests/LivePriority.cs` as a .NET 8 console entry point with the runtime sources listed in `Tests/Simulation.csproj` (Battle, ClubBot, DeckFile and ClubScore). Pass the UnityProject directory as the only argument.
+
+
+## Historical notes through Round 12
+
 
 Round 11 (`c535cb9`) covers layered finishes on 61 prints, 42 Spirit rigs, seven playmat recipes, utility layouts and 14 smoke capture pairs. Round 12 hardens their runtime paths. See the [Windows sign-off summary](QA.md) and [offline evidence](QA_VALIDATION.json).
 
