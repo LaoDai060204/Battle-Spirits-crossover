@@ -119,7 +119,7 @@ namespace BattleSpiritsCrossover {
    if(tab==2)ActionKey(p,"VOICE   /   "+names[trialVoice],989,566,320,()=>{trialVoice=(trialVoice+1)%6;Again();Speak(trialVoice,"start",false);});
    if(tab==2)ActionKey(p,"BANNER   /   "+ThemeNames[trialBanner],1340,566,330,()=>{trialBanner=(trialBanner+1)%12;Again();});
    for(int i=0;i<4;i++)Fader(p,i,669+i*41);
-   ActionKey(p,SummonCaption,219,710,350,()=>{NextSummonPace();Again();});
+   ActionKey(p,EffectPaceCaption,219,710,350,()=>{NextEffectPace();Again();});
    ActionKey(p,AiCaption,560,710,300,()=>{NextAiSpeed();Again();});
    ActionKey(p,new[]{"STATIC","LITE","FULL"}[detail]+" BACKGROUND",219,779,350,()=>{Set("backgroundQuality",(detail+1)%3);Again();});
    ActionKey(p,PresentationLabel,560,779,300,()=>{CyclePresentation();Again();});

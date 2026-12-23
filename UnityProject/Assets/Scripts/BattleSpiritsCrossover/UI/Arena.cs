@@ -207,7 +207,7 @@ public sealed partial class Arena:MonoBehaviour {
   if(changed)RevealPage();
  }
  void Refresh(){
-  ResetModalState();
+  ResetModalState();fieldArt.Clear();
   if(root!=null){root.gameObject.SetActive(false);Destroy(root.gameObject);}
   modal=returnToPause=returnToEffects=null;
   root=views.Mount(page=="Main"?"MainMenu":page,stage);fx.SetAsLastSibling();

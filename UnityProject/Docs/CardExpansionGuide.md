@@ -36,10 +36,9 @@ Each slot derives its filename from the code. No absolute paths or executable sc
 | Clean illustration | Picture/Artwork/CLUB-001.png |
 | Small illustration | Picture/Artwork/Preview/CLUB-001.png |
 | Projection image | Platforms/StandaloneWindows64/MonsterCutin/CLUB-001.png or Picture/Closeup/CLUB-001.png |
-| Summon film | Video/Art/CLUB-001.mp4 |
 | 4K zoom | Assets/StreamingAssets/BSC/Restored4K/CLUB-001.jpg in the Unity project, with a matching imported BSC/Restored asset |
 
-The player supports the existing projection format. A PNG does not create a skinned rig. New authored model assets must follow the existing Spirit pipeline. The official media restore tool checks the original 42 movies only.
+The player supports the existing projection format. A PNG does not create a skinned rig. New authored model assets must follow the existing Spirit pipeline. The summon pulse reuses the layered illustration. No movie is needed.
 
 ## Deck tools and checks
 

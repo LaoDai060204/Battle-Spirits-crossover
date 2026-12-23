@@ -52,8 +52,17 @@ def main():
         check(gap(95+cue[2], 470) and gap(1130, 1156+cue[0]) and gap(cue[3]+5*91, 760), 'Effect preview')
         check(gap(track[2], counter[0]) and gap(counter[2], 1508), 'Counter')
     smoke = (UI / 'WindowsSmoke.cs').read_text()
-    for probe in ('CheckOptionalClip', 'CheckFinishLayers', 'CheckGalleryLayout'):
+    for probe in ('CheckSummonPulse', 'CheckFinishLayers', 'CheckGalleryLayout'):
         check(probe+'();' in smoke, probe)
+    runtime = "\n".join(p.read_text(encoding="utf-8") for p in (ROOT / "Assets/Scripts").rglob("*.cs")
+                        if "Editor" not in p.parts)
+    for old in ("VideoPlayer", "SummonScene(", "PlayFilm(", "CLICK TO SKIP", "SUMMON VIDEO"):
+        check(old not in runtime, old)
+    for token in ("Get(PresentationKey,0)==1", "ArtMask/PrintedFace/Illustration", "fieldArt[u]=flat.Find",
+                  "PulseArrival(u);", "Signature(u.id,at,!mine)", "?.35f:.41f", "Emit(DuelCue.Summon"):
+        check(token in runtime, token)
+    for prefab in (PREFABS / "UI").glob("*.prefab"):
+        check("--- !u!328 " not in prefab.read_text(encoding="utf-8"), prefab)
     labels = re.findall(r'(?:return |\?)"(\w+)"', smoke.split('string ReviewLabel(){')[1].split('default:')[0])
     docs = (ROOT / 'Docs/VisualParity.md').read_text(encoding='utf-8')
     frames = re.findall(r'^\| (\w+)\.png \| [^|]+\.png \|', docs, re.M)

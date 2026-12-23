@@ -101,6 +101,7 @@ namespace BattleSpiritsCrossover {
    bool shield=duel.bot.field.Contains(u)&&duel.flash&&duel.Protected(duel.bot,u);
    if(art==null){
     var flat=Face(root,u.id,U("FieldSpirit/Face",x:x-w/2,y:y-w*.73f,w:w),false,()=>Choose(u));
+    fieldArt[u]=flat.Find(IllustrationPath);
     target=flat;flat.localRotation=Quaternion.Euler(0,0,90*u.exhaustion);
    }else{
     var pad=Node(root,"Spirit "+u.card.code,U("FieldSpirit/Node_Spirit",x:x-width/2,y:y-100,w:width));
@@ -120,6 +121,7 @@ namespace BattleSpiritsCrossover {
     Box(print,U("FieldSpirit/Box__5",w:deckWidth+4,h:floorHeight+4),selected?side:u.tired?Border:tint);
     var baseTile=PlaceUI(Instantiate(cardTemplate,print,false),(int)(deckWidth/2),(int)(floorHeight/2),(int)deckWidth,(int)floorHeight);
     DressTile(baseTile,u.id);
+    fieldArt[u]=baseTile.Find(IllustrationPath);
     Img(pad,glow,U("FieldSpirit/Img_glow__2",w:width),new Color(tint.r,tint.g,tint.b,selected?.30f:.12f));
     var circle=Img(pad,Gate(),U("FieldSpirit/Img_Gate",w:width),new Color(tint.r,tint.g,tint.b,selected?.94f:.56f));
     var shadow=Img(pad,glow,U("FieldSpirit/Img_glow__3",x:center-width*.43f,w:width*.86f),new Color(.01f,.018f,.04f,.83f));
@@ -158,7 +160,6 @@ namespace BattleSpiritsCrossover {
     var pass=EnsureUI<CanvasGroup>(anchor);
     pass.blocksRaycasts=false;pass.interactable=false;pass.alpha=shield?.46f:1;
     rig.SetParent(anchor,false);raisedLayer.Add(anchor);
-    if(u==deferredSummon){landingRig=rig;rig.gameObject.SetActive(false);}
     stand.affinity=u.card.side;
     stand.figure=rig;stand.shadow=shadow.rectTransform;stand.rise=bornAt;
     stand.button=button;stand.phase=x*.013f;stand.selected=selected;stand.spent=u.tired;

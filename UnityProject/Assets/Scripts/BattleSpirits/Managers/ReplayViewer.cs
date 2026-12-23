@@ -94,7 +94,7 @@ namespace BattleSpiritsCrossover {
    var last=side.field.Last();
    if(locations.TryGetValue(last,out var at)){
     Signature(last.id,at,side==duel.bot,.7f);
-    if(replaySpeed<4)StartCoroutine(SummonScene(last.id,at,false,true));
+    if(replaySpeed<4){StampAt(DuelEffectLayer.Stamp.Arrival,at,last.card.side,74);PulseArrival(last);}
    }
   }
   void ExitReplay(){

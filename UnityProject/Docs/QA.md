@@ -1,6 +1,6 @@
 # RC1 Windows Test & Sign-Off Summary
 
-Round 12 on `c535cb9` · 2026-12-23 · **Pending Windows verification**
+Field pulse after `ed8b218` · 2026-12-23 · **Pending Windows verification**
 
 Close the Editor. Use a Windows desktop with a GPU, licensed Unity 6000.0.24f1, Windows Build Support, Python and the repository’s Game Interface references. Run these three commands from UnityProject in PowerShell.
 
@@ -19,7 +19,7 @@ Require exit code 0, `CLUB_SMOKE_PASS` in both Play and Smoke logs and 14 fresh 
 3. [ ] In Deck Desk try Ctrl+F, nested Esc, chips, rails/grid, Test Hand and JSON round trip. A truncated paste shows a coral error and preserves the draft.
 4. [ ] Sweep hands of 1, 2, 4 and 8+ cards. Exit rapidly and cancel mid-drag. Check tilt, padding, order, highlights and paging controls.
 5. [ ] Reopen Reaction Zoom twice, cancel payment, skip choices, then inspect Timeline and replay markers. Verify BP pills, target lines and input clear without losing priority.
-6. [ ] Compare seven playmats, six motifs and grounded/flying shadows at 900p, 1080p, 1440p and UHD. Cycle Static, Lite, Balanced and Full. Skip optional video and try absent media. Verify fallback, restored stands and idle effect pools.
+6. [ ] Compare seven playmats, six motifs and grounded/flying shadows at 900p, 1080p, 1440p and UHD. Cycle Static, Lite, Balanced and Full. Summon 26RCB01-043 in both field modes. Inspect immediately, test a nested summon and confirm no modal, skip hint, center figure or input delay. Check idle effect pools.
 7. [ ] Switch Story AUTO/LOG/SKIP, League and TAG FINAL rapidly. Double-click starts, advance to leg two and rematch. Check portraits, controls and the restored lead deck.
 8. [ ] Exit pack opening early, restart and verify exactly one charge and grant. Check duplicate refund, readable reward totals and clickable Result actions during bursts. Test damaged saves on a disposable copy.
 9. [ ] Switch tracks and pages during Life break, skip and resume. Listen for a smooth recovery to one music track. Check sound test and missing OST fallback.

@@ -48,27 +48,21 @@ public sealed partial class Arena {
   Btn("GUIDE",U("Pause/Btn_GUIDE"),()=>{Close();Guide();returnToPause=modal;},false,p);
   Btn("CONCEDE",U("Pause/Btn_CONCEDE"),()=>{duel.me.life=0;Finish();},false,p);
  }
- GameObject moveHint;
- GameObject SkipHint(Transform parent){
-  var chip=Tile(parent,800,724,186,32,Ink);
-  chip.name="Skip hint";
-  Tile(chip.transform,3,16,2,21,Teal);
-  Label(chip.transform,"CLICK TO SKIP",94,16,174,29,White,14,true);
-  return chip.gameObject;
- }
  void ClearCombatOverlays(){
   HideBattleHover();
-  if(moveHint){moveHint.SetActive(false);Destroy(moveHint);}
-  moveHint=null;
   foreach(var item in combatOverlays)if(item){item.gameObject.SetActive(false);Destroy(item.gameObject);}
   combatOverlays.Clear();
  }
  void CastFX(Piece u){
   focus=null;
-  deferredSummon=u;
+  skipScene=false;
+  // ObserveBoard handles all new field entries, including free and nested summons.
+  // Only spells and attack resolution need the timed cut-in sequence.
+  if(u.card.kind=="Magic"){
+   Refresh();StartCoroutine(ShowMove(u,false,null));return;
+  }
+  next=Time.unscaledTime+(Get("fast")==1?.19f:.41f);
   Refresh();
-  deferredSummon=null;
-  StartCoroutine(ShowMove(u,false,null));
  }
  IEnumerator ShowMove(Piece u,bool strike,Piece block){
   var owner=duel;
@@ -90,7 +84,7 @@ public sealed partial class Arena {
   var strip=Img(pane,plate,U("CutIn/Img_plate"),mine?Teal:Red);
   Img(strip.transform,plate,U("CutIn/Img_plate__2"),Ink);
   Art(strip.transform,u.id,U("CutIn/Art"));
-  Txt(strip.transform,(strike?"ATTACK   /   "+duel.Power+" BP":(u.card.kind=="Magic"?"CAST":"SUMMON")+"   /   "+u.card.kind)+"\n"+u.card.title,U("CutIn/Txt_ATTACK"),Gold);
+  Txt(strip.transform,(strike?"ATTACK   /   "+duel.Power+" BP": "CAST   /   "+u.card.kind)+"\n"+u.card.title,U("CutIn/Txt_ATTACK"),Gold);
   Txt(strip.transform,strike?(block==null?"DIRECT HIT":"BLOCK   /   "+block.card.title):Ability(u.card),U("CutIn/Txt_DIRECT_HIT"));
   int who=mine?avatar:enemy;
   if(strike&&block!=null){
@@ -117,7 +111,6 @@ public sealed partial class Arena {
   float duration=!full?.20f:1.06f;
   float travel=duration*.32f;
   if(!full)strip.gameObject.SetActive(false);
-  else moveHint=SkipHint(fx);
   if(full&&strike&&Raised(u.id)){
    duration=duration-travel+.72f;
    travel=.72f;
@@ -148,16 +141,11 @@ public sealed partial class Arena {
   combatOverlays.Remove(pane);
   if(pane){pane.gameObject.SetActive(false);Destroy(pane.gameObject);}
   var cue=strike?(block!=null?DuelCue.Guard:DuelCue.Hit)
-    :(u.card.kind=="Magic"?DuelCue.Flash:DuelCue.Summon);
+    :DuelCue.Flash;
   if(!skipScene){
    Emit(cue,dst,accent);
    Signature(u.id,dst,!mine,strike?.85f:1f);
   }
-  if(!strike&&locations.ContainsKey(u)&&u.card.model&&full&&!skipScene)yield return SummonScene(u.id,dst);
-  if(!Current())yield break;
-  if(!strike)RevealStand();
-  if(moveHint){moveHint.SetActive(false);Destroy(moveHint);moveHint=null;}
-
   if(strike&&block!=null&&!skipScene&&full&&!effects.light)yield return new WaitForSecondsRealtime(.06f);
   if(!Current())yield break;
   if(!skipScene)yield return Impact(dst,strike,block!=null,accent);

@@ -1,6 +1,6 @@
-# Spirit summons
+# Kho phim lưu trữ
 
-Đóng Unity và game. Trong bản clone ở nhánh `unity/crossover-6000-offline`, chạy từ UnityProject trước khi build.
+Game dùng tranh thẻ trực tiếp trên sân. Editor và bản Windows không đọc hoặc đóng gói các MP4 này. Các lệnh dưới đây chỉ dành cho người muốn lưu trữ bộ phim cũ.
 
 ```powershell
 git pull --ff-only origin unity/crossover-6000-offline
@@ -10,7 +10,6 @@ python Tools/Media/restore_movies.py
 
 Không chuyển sang nhánh media. Script đọc gói tùy chọn từ Git cục bộ trước, rồi thử GitHub Raw nếu thiếu lịch sử. Không cần cài FFmpeg để cập nhật. Script so SHA-256, tự thay đúng bản cũ từ 8a2b8d8, khôi phục tệp thiếu hoặc rỗng và giữ video tùy chỉnh. Nếu thấy `Preserved`, kiểm tra tên được in ra. Muốn dùng bản chuẩn, di chuyển video tùy chỉnh ra thư mục khác rồi chạy lại script. Sau khi cập nhật, build lại để bản Windows nhận video mới.
 
-Chọn SUMMON VIDEO, VFX / FULL và tốc độ thường để xem video khi triệu hồi trực tiếp. Mặc định SPIRIT 3D dùng mô hình. Sau phim, Spirit đứng trên thẻ ở sân.
 
 Mỗi mã có một tệp MP4 H.264 Constrained Baseline, BT.709 limited, yuv420p 480 × 480, 24 fps, 40 khung hình, PTS = DTS từ 0, không B-frame, không có kênh âm thanh. Thay video bằng tệp cùng tên, hình vuông, dưới 4 giây. Phát bằng Unity VideoPlayer. Nếu thiếu video, không chuẩn bị được trong 1,4 giây hoặc phát lỗi, hoạt cảnh dùng mặt thẻ 2D. Trên sân vẫn dùng model nếu model hợp lệ.
 

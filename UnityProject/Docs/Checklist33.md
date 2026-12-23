@@ -8,7 +8,7 @@ Nhánh `unity/crossover-6000-offline` dùng Unity 6000.0.24f1. Đã đối chi�
 | 02 | Viền cyan, gradient vàng cam, font tiêu đề Bahnschrift và nội dung Segoe UI nếu có trên Windows. Kiểm tra chữ dài với font dự phòng. | `UI/MetalButton.cs`, `UI/PrefabViews.cs`, `UI/Arena.cs` |
 | 03 | Bấm phải lên bài trên sân hoặc trên tay để xem 1:1. Thử kéo bài trên tay, click phải hủy, lăn chuột trên kho bài và ảnh 1:1. | `UI/Pulse.cs`, `UI/HandDrag.cs`, `UI/PrintReader.cs` |
 | 04 | Thử bốn kênh Master, Music, SFX, Voice và nhiều âm cùng lúc. CUSTOMIZATION → SOUND TEST có 9 OGG cho 8 nhóm, tách Hover và Click. Thử nhấn CORE nhiều lần rồi tắt SFX. Xem [Sound.md](Sound.md). | `Audio/ClubAudio.cs`, `UI/Music.cs`, `Tools/Media/club_sfx.py` |
-| 05 | Thử bản sao thiếu phim, sculpt, catalog theo QA.md. | `Effect/BattleCinema.cs`, `Effect/SpiritFigure.cs` |
+| 05 | Thử bản sao thiếu sculpt, catalog theo QA.md. | `Effect/BattleCinema.cs`, `Effect/SpiritFigure.cs` |
 | 06 | Import tách nền liền với mép ảnh Actors. Kiểm tra tóc, áo trắng, avatar nhỏ và Toya lớn. PNG gốc giữ nguyên. | `Editor/CardTexturePolicy.cs`, `UI/Pages.cs` |
 | 07 | Kiểm tra dấu phân nhóm số, rê lên biểu tượng B, G, R. | `UI/Arena.cs`, `UI/StudioChrome.cs` |
 | 08 | Logo, sáu nút, hover trượt trái và highlight. | `UI/Pages.cs`, `UI/MetalButton.cs` |
@@ -28,7 +28,7 @@ Nhánh `unity/crossover-6000-offline` dùng Unity 6000.0.24f1. Đã đối chi�
 | 22 | Kiểm tra BP, Lv, Soul Core khi mô hình che nhau. HUD được vẽ sau các Spirit, ảnh mô hình không nhận raycast. | `UI/WideField.cs`, `UI/SpiritStand.cs` |
 | 23 | Xem giá khi hover. Thử CONFIRM, hủy chọn mục tiêu, giữ Soul Core, dùng core dư và cảnh báo RECALL. Không tự rút core cuối. | `UI/CorePayment.cs`, `Battle/Duel.cs` |
 | 24 | Kiểm tra Flash, PASS, khóa Protected, đường cong chọn đích và SKIP khi triệu hồi và tấn công Club+. Chọn chính xác lá đã kiệt sức khi có nhiều mục tiêu. | `UI/ChooseEffect.cs`, `UI/BattleControls.cs` |
-| 25 | Full / Smart / Fast điều khiển độ dài. Smart dành cảnh dài cho lần đầu mỗi mã và X-Rare. Thử đổi tốc độ AI riêng. Chọn SUMMON VIDEO để dùng phim. Click giữa khi đang diễn để bỏ qua. Thời lượng từng hiệu ứng vẫn phụ thuộc cấu hình. | `UI/BattleView.cs`, `Effect/BattleCinema.cs` |
+| 25 | EFFECT PACE đổi giữa NORMAL (0,41 giây) và FAST (0,35 giây). Thử chỉnh tốc độ AI riêng. Kiểm tra triệu hồi tại ô thẻ và thao tác ngay khi ánh sáng còn hiện. | `UI/BattleView.cs`, `Effect/BattleCinema.cs` |
 | 26 | Thưởng bay vào ví. MVP theo Life gây ra rồi BP khi tấn công. Kiểm tra +50 G khi thua, gói thưởng League và sleeve chung kết. | `UI/Training.cs`, `UI/BattleView.cs` |
 | 27 | Rematch hoặc Next Opponent, Edit Deck, Main Menu. | `UI/Training.cs` |
 | 28 | Ba tab. 300 G cho 5 lá. X-Rare theo mã -X hoặc -CX, 5% mỗi lượt rút, bảo đảm chậm nhất ở gói thứ 10. Chỉ số bảo hiểm dùng chung các chủ đề. Bộ cố định 6.000 G hoặc 600 BC. Cosmetic 150 BC. Các giá ngoài booster và hoàn 30 G cho bản dư là mức tạm. | `UI/ClubStudio.cs`, `Battle/PackRules.cs` |
@@ -40,4 +40,4 @@ Nhánh `unity/crossover-6000-offline` dùng Unity 6000.0.24f1. Đã đối chi�
 
 ## Kiểm tra trên Windows
 
-Đóng Unity. Trong PowerShell tại UnityProject chạy `.\CheckCompilation.ps1` để kiểm tra biên dịch riêng hoặc `.\PlayCheck.ps1` để kiểm tra từ biên dịch đến bản Windows. Khôi phục phim bằng `python Tools/Media/restore_movies.py` nếu máy chưa có. Xem [Windows.md](Windows.md) để đọc log và [QA_VALIDATION.json](QA_VALIDATION.json) để phân biệt kết quả cũ với bản hiện tại.
+Đóng Unity. Trong PowerShell tại UnityProject chạy `.\CheckCompilation.ps1` để kiểm tra biên dịch riêng hoặc `.\PlayCheck.ps1` để kiểm tra từ biên dịch đến bản Windows. Xem [Windows.md](Windows.md) để đọc log và [QA_VALIDATION.json](QA_VALIDATION.json) để phân biệt kết quả cũ với bản hiện tại.

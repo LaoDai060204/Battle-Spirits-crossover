@@ -7,7 +7,7 @@ namespace BattleSpiritsCrossover {
   readonly Dictionary<Piece,FieldMark> marks=new Dictionary<Piece,FieldMark>();
   readonly List<Piece> departed=new List<Piece>();
   struct FieldMark {public Vector2 at;public bool mine;public int cores,boost,rotation,bp;}
-  Piece aimed,guarding,highlight,deferredSummon;
+  Piece aimed,guarding,highlight;
   int myLife,theirLife;
   float lastEffectSound;
   int observedDraws=-1;
@@ -38,7 +38,7 @@ namespace BattleSpiritsCrossover {
   }
   void ClearEffects(){
    ResetPerformance();SkipCinematics();observedDraws=-1;marks.Clear();departed.Clear();
-   lastEffectSound=0;aimed=guarding=highlight=deferredSummon=null;myLife=theirLife=5;
+   lastEffectSound=0;aimed=guarding=highlight=null;myLife=theirLife=5;
   }
   void Emit(DuelCue cue,Vector2 at,Color team,Vector2? target=null){
    if(cue==DuelCue.Guard&&page=="Battle"&&!modal&&duel!=null&&duel.pending!=null&&duel.blocker!=null&&
@@ -101,18 +101,15 @@ namespace BattleSpiritsCrossover {
     var u=pair.Key;var at=pair.Value;
     bool mine=duel.me.field.Contains(u);
     if(!marks.TryGetValue(u,out var old)){
-     if(u!=deferredSummon){
-      Emit(DuelCue.Summon,at,tones[u.card.side]);Signature(u.id,at,!mine);
-      bool key=u.id==(mine?Key():keys[Rival]);
-      bool special=key||Rare(u.card);
-      bool first=seen.Add(u.id+(mine?0:db.cards.Length));
-      int pace=Get("pace",1);
-      if(quiz==null&&special){
-       expressionUntil[mine?0:1]=Time.unscaledTime+1.1f;
-       SpeakPack(mine?avatar:enemy,"summon",mine);
-      }
-      if(pace==0||pace==1&&(first||special))StartCoroutine(SummonScene(u.id,at,false,true));
-     }
+     bool special=u.id==(mine?Key():keys[Rival])||Rare(u.card);
+     if(quiz==null&&(special||duel.flash))expressionUntil[mine?0:1]=Time.unscaledTime+1.1f;
+     if(quiz==null&&special)SpeakPack(mine?avatar:enemy,"summon",mine);
+     PlayCue(ClubCue.Place,.56f,screenX:at.x);
+     MatchFanfare(u.id,at.x,special,false);
+     Emit(DuelCue.Summon,at,Hue(u.id));
+     // Signature owns the attribute stamp and spark pattern. Never stamp twice.
+     Signature(u.id,at,!mine);
+     PulseArrival(u);
     }
     else if(old.cores!=u.cores){
      StartCoroutine(CoreTransfer(at,old.cores,u.cores,coreSequence));
@@ -154,7 +151,6 @@ namespace BattleSpiritsCrossover {
      if(cue==DuelCue.Summon){
       StampAt(DuelEffectLayer.Stamp.Arrival,a,previewSuit,145);
       previewSuit=(previewSuit+1)%6;
-      StartCoroutine(SummonScene(id,a,true));
      }
      if(cue==DuelCue.Attack){
       var src=new Vector2(710,654);var dst=new Vector2(913,213);

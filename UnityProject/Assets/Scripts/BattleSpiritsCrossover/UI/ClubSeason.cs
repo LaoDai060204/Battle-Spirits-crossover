@@ -434,7 +434,6 @@ namespace BattleSpiritsCrossover {
    Heading(p,stageName,800,64,646);
    string bark=relayLeg>0?relayBarks[relayLeg-1]:openingBarks[enemy];
    Label(p,bark,800,708,1310,56,White,25,true);
-   Label(p,"CLICK TO SKIP",800,852,378,38,Teal,16,true);
    if(!skipScene&&!smoke){versusAnnounced=true;SpeakPack(enemy,"start",false);}
    for(float t=0;owner==duel&&page=="Battle"&&fade&&leftWing&&rightWing&&t<1;t+=Time.unscaledDeltaTime/1.2f){
     if(skipScene||Time.frameCount!=clickedAt&&LeftPressed()){skipScene=true;break;}
@@ -482,7 +481,7 @@ namespace BattleSpiritsCrossover {
     case "-":return "Remove one copy";
     case "BACK":return "Return to the previous screen";
     default:
-     if(label.StartsWith("SUMMON   /"))return "Cycle full, smart and fast summons";
+     if(label.StartsWith("EFFECT PACE:"))return "Switch between normal and fast effects";
      if(label.StartsWith("BANNER   /"))return "Cycle your deck accent colour";
      if(label.StartsWith("VOICE   /"))return "Preview the next character voice";
      if(label.StartsWith("PLAY   /"))return "Review reductions and choose your cores";

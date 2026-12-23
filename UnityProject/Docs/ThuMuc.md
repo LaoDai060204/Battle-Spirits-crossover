@@ -19,7 +19,7 @@ Mở UnityProject bằng Unity Hub. Trong Editor, thư mục gốc dữ liệu l
 | specials → expansions | Cấu hình hiệu ứng theo mã thẻ, mục hợp lệ nạp sau sẽ ghi đè |
 | replay | Bản ghi v2 có trạng thái bàn đấu, hai deck, nhật ký và kết quả. Mở Replays từ menu chính. Git bỏ qua các bản lưu cá nhân |
 | Tools | Chạy python Tools/RuntimeData/verify.py để kiểm tra nội dung. Tools/Translations/export.py xuất mẫu văn bản |
-| Video/Art | MP4 H.264 cho từng Spirit, xem Video/Art/README.md |
+| Video/Art | Kho MP4 cũ, tách khỏi luồng chơi và build |
 | Sound/Voice | Sáu bộ thoại OGG tiếng Anh và phụ đề |
 | Puzzle/CardEffect, Data/Windbot/Dialogs | Khu vực dự trữ có hướng dẫn, chưa có trình phát hoặc chế độ chơi tương ứng |
 

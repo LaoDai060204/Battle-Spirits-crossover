@@ -90,6 +90,8 @@ public static class DuelChecks {
   Require<UnityEngine.UI.RectMask2D>("Rail","Node_Card_carousel");
   Require<PrintReader>("CardReader","Node_Print_viewport");
   Require<UnityEngine.UI.RectMask2D>("CardReader","Node_Print_viewport");
+  Require<RectTransform>("FieldSpirit","Face");
+  Require<RectTransform>("SetupEffects","Projection");
   Require<SpiritStand>("FieldSpirit","Node_Spirit");
   Require<SpiritRelief>("FieldSpirit","Img_art__3");
   Require<FacetBackdrop>("LiveBackdrop","Node_Facets");
@@ -116,6 +118,8 @@ public static class DuelChecks {
   var card=layouts["CardView"];
   Check(card.transform.Find("Print")&&card.transform.Find("Border")&&card.GetComponentInChildren<Prism>(true),"CardView layers");
   foreach(var asset in layouts.Values){
+   foreach(var component in asset.GetComponentsInChildren<Component>(true))
+    Check(component&&component.GetType().FullName!="UnityEngine.Video.VideoPlayer",asset.name+" missing component or obsolete movie player");
    foreach(var part in asset.GetComponentsInChildren<Transform>(true)){
     Check(GameObjectUtility.GetMonoBehavioursWithMissingScriptCount(part.gameObject)==0,asset.name+"/"+part.name+" missing script");
     if(part.GetComponent<UnityEngine.UI.Graphic>())Check(part.GetComponent<CanvasRenderer>()!=null,asset.name+"/"+part.name+" renderer");

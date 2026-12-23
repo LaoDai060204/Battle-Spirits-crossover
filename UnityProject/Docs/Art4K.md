@@ -14,13 +14,13 @@ Canvas giữ bố cục 16:9 và căn giữa khi màn hình rộng hoặc hẹp 
 
 ## Sàn đấu
 
-SPIRIT 3D là mặc định. Khi triệu hồi, mô hình có xương xuất hiện rồi đứng trên lá bài. Khi REST, lá bài xoay và mô hình vẫn hiện. SUMMON VIDEO phát phim trước khi hiện mô hình. Đổi sang CARD ONLY ở menu chính hoặc trong trận nếu cần giảm tải. Bản cập nhật bỏ lựa chọn ảnh phẳng cũ một lần và ghi nhớ các lựa chọn mới.
+FIELD / CARD 2D là mặc định. Thẻ giữ đủ khung, tranh và chữ khi triệu hồi. Đổi sang FIELD / SPIRIT 3D trong trận nếu muốn thêm mô hình trên sân. Cả hai chế độ đều không mở phim.
 
 Nếu chỉ thấy ảnh nổi, kiểm tra Console với từ khóa BSC Spirit 3D unavailable để biết lỗi shader, dữ liệu xương hoặc bộ nhớ đồ họa.
 
 ## Kiểm tra thủ công
 
-Thử kéo thẻ ở 1920 × 1080 và 3840 × 2160, đổi giữa Fit và 1:1, rồi thử kéo một Spirit xuống sân, chọn, tấn công và đổi sang CARD ONLY. Các thao tác này cần kiểm tra trong Unity trên máy chơi.
+Thử kéo thẻ ở 1920 × 1080 và 3840 × 2160, đổi giữa Fit và 1:1, rồi thử kéo một Spirit xuống sân, chọn, tấn công và đổi sang FIELD / SPIRIT 3D rồi về CARD 2D. Các thao tác này cần kiểm tra trong Unity trên máy chơi.
 
 ## Mẫu 3D theo tranh thẻ
 

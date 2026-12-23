@@ -2,7 +2,7 @@
 
 [Hướng dẫn bản Club và kiểm thử trên Windows](Docs/ClubSeason.md)
 
-[33 mục cần kiểm tra](Docs/Checklist33.md) · [Báo cáo QA](Docs/QA_VALIDATION.json) · [Phim triệu hồi](Video/Art/README.md). Bản nâng cấp cần chạy lại `.\PlayCheck.ps1` trên Windows.
+[33 mục cần kiểm tra](Docs/Checklist33.md) · [Báo cáo QA](Docs/QA_VALIDATION.json) · [Kho phim cũ](Video/Art/README.md). Bản nâng cấp cần chạy lại `.\PlayCheck.ps1` trên Windows.
 
 [Build và kiểm tra Windows](Docs/Windows.md) · [Âm thanh](Docs/Sound.md)
 
@@ -41,7 +41,7 @@ This is a separate project. It does not need MDPro3 or an existing installation 
 ## Wide battlefield
 
 - Select a card in hand, on either field, or on top of a trash pile to inspect it on the left. Zoom Art shows its illustration. Flip shows the sleeve. Glossary explains combat terms. Select again or use Zoom to inspect the print. Close the preview to resume automatic steps.
-- Spirits occupy the front row. Nexus cards sit behind them. SPIRIT 3D is the default. Summoned Spirits remain visible above their cards, including while resting. SUMMON VIDEO plays a clip before landing on the 3D field. Select CARD ONLY to opt into flat cards.
+- Spirits occupy the front row and Nexus cards the back. FIELD / CARD 2D is the default. Summoning lights the layered illustration for 0.41 s (0.35 s on Fast) without taking input. FIELD / SPIRIT 3D adds optional board figures. Neither mode opens a movie.
 - A moving teal or red arrow follows the current attack. Choosing a defender and pressing Confirm Block redirects it. A blue shield marks the block. Take Hit is unavailable when blocking is mandatory.
 - The lower tray lists available blockers or Flash cards. Switch cycles through choices. View Field hides the tray. Options brings it back. Use Flash spends the displayed cost. Pass declines the Flash opportunity.
 
@@ -74,7 +74,7 @@ This build contains no online matchmaking or account backend. It has not been te
 
 ## Spirit miniatures • Unity 6000.0.24f1
 
-With **SPIRIT 3D** selected, open **Menu → Effects → Card Effects** during a duel. A Spirit summons and then idles on a rotating stand. Use Previous and Next to change cards. General FX → Attack or Guard previews the selected Spirit. A non-Spirit has no skeleton.
+With **SPIRIT 3D** selected, open **Menu → Effects → Card Effects** during a duel. The gallery shows the model on a rotating stand. Use Previous and Next to change cards. General FX → Attack or Guard previews the selected Spirit. A non-Spirit has no skeleton.
 
 Each Spirit has a closed mesh with a UV-mapped illustrated front, a rounded back and blended bone weights. The main view faces the illustration. Back colours and volumes are inferred from the visible material. Hidden anatomy and cropped parts cannot be recovered from one image. The original geometric models are retained as fallbacks.
 
@@ -90,7 +90,6 @@ The game loads prebuilt data. Regenerate the base skeletons with python Tools/Fo
 
 - [REPLAYS and demo](replay/README.md)
 - [Character voices and captions](Sound/Voice/README.md)
-- [Spirit summon movies](Video/Art/README.md)
 
 The Win64 publisher includes the demo and default media. Custom voices and personal recordings stay local.
 

@@ -211,6 +211,13 @@ namespace BattleSpiritsCrossover {
   }
   void CheckGuardedZoom(Challenge exercise){
    StartQuiz(exercise);
+   if(busy||modal||projectionLayer||locations.Count==0||fieldArt.Count!=locations.Count)
+    throw new System.InvalidOperationException("Field arrival blocked the reaction");
+   foreach(var unit in locations.Keys){
+    if(!fieldArt.TryGetValue(unit,out var art)||!art||!art.TryGetComponent<RawImage>(out var face)||
+       !face.enabled||!face.texture||face.texture==Texture2D.whiteTexture)
+     throw new System.InvalidOperationException("Missing board print "+unit.card.code);
+   }
    var card=duel.me.hand.Single();
    var opener=root.Find("Reaction Zoom");
    if(!opener||!opener.TryGetComponent<Button>(out var button)||!button.IsInteractable())
@@ -353,31 +360,26 @@ namespace BattleSpiritsCrossover {
       unit.cores!=cores||!owner.field.Contains(unit)||!owner.hand.Contains(card))
     throw new System.InvalidOperationException("Review staged or spent cores before authorization");
   }
-  void CheckOptionalClip(){
-   // Synchronous first step only. Never write to a catalogued movie or change a live card.
-   string code="smoke-"+System.Guid.NewGuid().ToString("N");
-   string path=files.PathOf("Video/Art/"+code+".mp4");
-   var catalog=db;
-   void Probe(){
-    var status=new FilmState();
-    var probe=PlayFilm(root,0,Vector2.zero,status);
-    try{
-     if(probe.MoveNext()||status.complete)throw new System.InvalidOperationException("Invalid movie entered playback");
-    }finally{(probe as System.IDisposable)?.Dispose();}
-   }
+  void CheckSummonPulse(){
+   int id=System.Array.FindIndex(db.cards,c=>c.code=="26RCB01-043");
+   if(id<0)throw new System.InvalidOperationException("Missing Snipe smoke card");
+   var tile=Mini(root,id,800,450,90);
+   var art=tile.Find(IllustrationPath);
+   if(!art||!art.TryGetComponent<RawImage>(out var image)||!image.texture||image.texture==Texture2D.whiteTexture)
+    throw new System.InvalidOperationException("Missing layered field illustration");
+   var original=image.texture;
+   var pulse=PulseIllustration(art,Hue(id),.41f);
    try{
-    db=new Catalog{cards=new[]{new Card{code=code,model=true}}};
-    Probe();
-    if(!System.IO.Directory.Exists(System.IO.Path.GetDirectoryName(path))){
-     Debug.Log("BSC_SMOKE optional pack absent, checked missing file only");
-     return;
-    }
-    System.IO.FileStream placeholder;
-    try{placeholder=System.IO.File.Open(path,System.IO.FileMode.CreateNew,System.IO.FileAccess.Write,System.IO.FileShare.Read);}
-    catch(System.UnauthorizedAccessException){Debug.Log("BSC_SMOKE read-only movie directory, checked missing file only");return;}
-    try{using(placeholder)Probe();}
-    finally{System.IO.File.Delete(path);}
-   }finally{db=catalog;}
+    if(!pulse.MoveNext()||busy||modal||projectionLayer)
+     throw new System.InvalidOperationException("Summon blocked play");
+    var light=art.Find("Arrival light");
+    if(!light||!light.TryGetComponent<RawImage>(out var overlay)||overlay.raycastTarget||
+       !glow||overlay.texture!=glow||image.texture!=original||!image.enabled)
+     throw new System.InvalidOperationException("Summon obscured the print");
+   }finally{
+    (pulse as System.IDisposable)?.Dispose();
+    tile.gameObject.SetActive(false);Destroy(tile.gameObject);
+   }
   }
   // These probes do not advance the visual-review phase and never write player settings.
   void ProbeClick(Transform scope,string label){
@@ -536,7 +538,7 @@ namespace BattleSpiritsCrossover {
     GalleryCard(id);
     yield return null;
     CheckGalleryLayout();ObservePanel();Close();
-    if(modal||movieLayer||activeFilm!=null)throw new System.InvalidOperationException("Collection stuck");
+    if(modal||projectionLayer)throw new System.InvalidOperationException("Collection stuck");
     if(cycle!=5&&cycle!=55)continue;
     yield return new WaitForSecondsRealtime(.5f);
     yield return null;
@@ -581,7 +583,7 @@ namespace BattleSpiritsCrossover {
    if(!sequence.MoveNext()||!busy)throw new System.InvalidOperationException("Gate did not start");
    var veil=fx.Find("Gate sequence");
    SkipAt(Vector2.zero);
-   if(skipScene||!veil||!veil.Find("Skip hint"))throw new System.InvalidOperationException("Invalid gate skip region or hint");
+   if(skipScene||!veil||veil.Find("Skip hint"))throw new System.InvalidOperationException("Invalid gate skip region or hint");
    SkipAt(new Vector2(800,450));
    if(!skipScene||sequence.MoveNext()||busy||skipScene||veil.gameObject.activeSelf||
       root.localScale!=Vector3.one||surface.rectTransform.localScale!=initial)
@@ -602,13 +604,12 @@ namespace BattleSpiritsCrossover {
    BreakLife(true,true);
    if(duckUntil<=Time.unscaledTime)throw new System.InvalidOperationException("Life break did not duck music");
    var projection=Cinema();
-   moveHint=SkipHint(projection);
    Signature(0,new Vector2(800,450),false,.5f);
    Mix();
    if(duckMix<=0)throw new System.InvalidOperationException("Duck never engaged");
    float recovery=duckUntil;
    SkipCinematics();
-   if(activeFilm!=null||movieLayer||projection.gameObject.activeSelf||moveHint||combatOverlays.Count!=0||
+   if(projectionLayer||projection.gameObject.activeSelf||combatOverlays.Count!=0||
       fragmentCount!=0||effects.HasShots||signatures.HasCues||duckUntil!=recovery)
     throw new System.InvalidOperationException("Skip left effects active or disrupted audio recovery");
   }
@@ -640,7 +641,7 @@ namespace BattleSpiritsCrossover {
      if(System.Array.Exists(db.cards,c=>c.model&&!SpiritFigure.Ready(c.code))){
       Debug.LogError("A shipping Spirit failed validation");return;
      }
-     CheckRoundTenData();CheckOptionalClip();CheckFinishLayers();
+     CheckRoundTenData();CheckSummonPulse();CheckFinishLayers();
      ClickTest("DECK BUILDER");break;
     case 1: ClickTest("EDIT DECK");break;
     case 2:
@@ -757,7 +758,7 @@ namespace BattleSpiritsCrossover {
      ClubBot.Act(duel);Refresh();break;
     case 6:
      if(page!="Battle"||duel==previousMatch||duel.over){Debug.LogError("Rematch failed");return;}
-     if(gateVeil||gatePlaying||movieLayer||moveHint||deferredSummon!=null||skipScene||choosing||modal||
+     if(gateVeil||gatePlaying||projectionLayer||skipScene||choosing||modal||
         undoCost!=null||combatOverlays.Count>0||duckUntil>Time.unscaledTime||!heads[0]||!heads[1])
       throw new System.InvalidOperationException("Rematch retained a cinematic, pending action or stale HUD");
      var demo=files.Json<MatchLog>("replay/Demo.json");

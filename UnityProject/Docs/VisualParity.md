@@ -54,9 +54,9 @@ Run these checks manually on the Windows executable without `-clubSmoke`. The sm
 | Inspector | Open Details and View Original Print. Esc returns to Details, then to the same deck. Reopen several times and confirm clicks still reach the deck. Check repeated 4K browsing for increasing texture counts in the Profiler. | [ ] | [ ] |
 | Combat | Check EFFECT X / Y on simultaneous triggers. Pick a source, resolve nested decisions and check progress against remaining eligible triggers. Reopen Reaction Zoom twice without consuming Flash. Skip the turn pulse with a click. | [ ] | [ ] |
 | TAG FINAL | Confirm Deck 1 vs Toya and Deck 2 vs Miyabi before choosing the partner. Win both in order. Retry with a loss. Confirm no previous portrait flash, trail or veil remains in the next match. | [ ] | [ ] |
-| Media | Switch Menu, Story, League and Battle rapidly. Listen for smooth fades and test Pause mute, AI speed and all summon speeds. Skip a movie while loading, then rematch. | [ ] | [ ] |
+| Media | Switch Menu, Story, League and Battle rapidly. Test Pause mute, AI speed and Normal/Fast effect pace. Rematch during a pulse. | [ ] | [ ] |
 
-### Font and movie preflight
+### Font and field preflight
 
 ```powershell
 python -m pip install fonttools
@@ -65,7 +65,7 @@ python Tools/Tests/verify_card_glyphs.py
 
 The check reads both catalogs, the printed families and every locale. Japanese `families` rule keys are reported separately. The display layer uses translated family labels. CardFace lacks U+2605. KEY uses a procedural gold star. Check the icon at all four scales and verify it disappears on reuse. A missing glyph in translated text still fails preflight.
 
-Test movie restoration in a disposable checkout under a path with spaces. Run `python Tools/Media/restore_movies.py` with an empty placeholder in Video/Art. Confirm the pinned checksum passes, a bad download leaves the placeholder untouched, and a nonempty custom file is reported and preserved while the remaining clips are checked. In a read-only deployment or when the optional directory is absent, check the smoke log for the missing-only probe. Test the actual fallback burst in a writable build using Full pace and movie presentation.
+Summon Snipe Hunter Full Dragon (26RCB01-043) with old video preferences and with an empty Video/Art folder. Confirm CARD 2D by default. Inspect during the 0.41 s pulse and repeat on FAST (0.35 s). Watch for a single attribute ring, sparks and sound, legible art and BP, no square, no skip hint and no lost clicks. Enable SPIRIT 3D and check that the model stays on its slot. Repeat with an AI summon, a triggered summon and replay.
 
 ## Round 11 visual craft review
 
@@ -73,7 +73,6 @@ From UnityProject, run the read-only preflight before collecting Windows capture
 
 ```powershell
 python Tools/Tests/verify_card_layers.py
-python Tools/Tests/verify_movie_restore.py
 python Tools/Tests/verify_round11.py
 ```
 
@@ -91,4 +90,4 @@ Inspect the PNGs at native size. Use live mouse input for motion, cancellation a
 | Result celebration · Victory Match Result | Finish a win and a defeat. Verify that the reward totals and next actions remain readable through the burst and after rematch. | [ ] | [ ] |
 | Utilities · Main menu and In-Battle Card Inspection | Complete Bot Lab and inspect all four bars, counters, core curve and longest title. Preview general effects. Switch Collection filters and finishes, replay and return with BACK. Verify the header clears both filters and quantity. | [ ] | [ ] |
 
-Repeat the field at 1600×900 and 2560×1440. Exercise Lite, Balanced, Full and a static backdrop, including a run without optional movies. In the Profiler compare warmed-up idle, hand sweep and attack sequences at 1080p against the 16.67 ms frame budget. Inspect GC Alloc for each Update and compare live materials and textures after repeated gallery and inspector exits. Attach timings and exceptions before marking a pass.
+Repeat the field at 1600×900 and 2560×1440. Exercise Lite, Balanced, Full and a static backdrop, including a run with optional field figures. In the Profiler compare warmed-up idle, hand sweep and attack sequences at 1080p against the 16.67 ms frame budget. Inspect GC Alloc for each Update and compare live materials and textures after repeated gallery and inspector exits. Attach timings and exceptions before marking a pass.

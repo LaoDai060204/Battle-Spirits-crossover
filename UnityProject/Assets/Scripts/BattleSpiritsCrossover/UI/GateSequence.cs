@@ -156,7 +156,6 @@ namespace BattleSpiritsCrossover {
    var veil=Tile(fx,800,450,1600,900,new Color(.01f,.02f,.08f,.45f));
    gateVeil=veil;gateHome=mat.localScale;
    veil.name="Gate sequence";veil.raycastTarget=true;var panel=veil.rectTransform;
-   SkipHint(panel);
    var fade=EnsureUI<CanvasGroup>(veil);
    var faces=new RectTransform[2];
    for(int i=0;i<2;i++){

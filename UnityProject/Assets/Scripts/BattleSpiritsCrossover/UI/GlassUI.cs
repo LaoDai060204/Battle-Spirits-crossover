@@ -87,11 +87,11 @@ namespace BattleSpiritsCrossover {
      foreach(var source in output)if(source)source.volume=0;
     }else Set("mix0",Mathf.Clamp(Get("beforeMute",100),1,100));
    });
-   Toggle(642,()=>SummonCaption,NextSummonPace);
+   Toggle(642,()=>EffectPaceCaption,NextEffectPace);
    Toggle(1254,()=>AiCaption,NextAiSpeed);
   }
-  string SummonCaption=>"SUMMON   /   "+new[]{"FULL","SMART","FAST"}[Mathf.Clamp(Get("pace",1),0,2)];
-  void NextSummonPace()=>Set("pace",(Mathf.Clamp(Get("pace",1),0,2)+1)%3);
+  string EffectPaceCaption=>"EFFECT PACE: "+(Get("pace",1)==2?"FAST":"NORMAL");
+  void NextEffectPace()=>Set("pace",Get("pace",1)==2?1:2);
   string AiCaption=>"AI   /   "+(Get("fast")==1?"FAST":"NORMAL");
   void NextAiSpeed()=>Set("fast",Get("fast")==1?0:1);
   Text Label(Transform parent,string value,int x,int y,int w,int h,Color color,int size=17,bool bold=false){
