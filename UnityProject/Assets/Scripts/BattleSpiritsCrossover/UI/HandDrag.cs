@@ -9,6 +9,7 @@ namespace BattleSpiritsCrossover {
   Vector2 start,origin;
   Quaternion rotation;
   int index;
+  int pendingOrder=-1;
   bool moving;
   // One shared pointer selection per dealt hand. Keep the deal and drag writers exclusive.
   internal sealed class Fan { internal int selected=-1; internal bool dragging; internal HandDrag owner; internal System.Func<bool> canHover; }
@@ -31,18 +32,29 @@ namespace BattleSpiritsCrossover {
   }
   void Raise(){
    if(!isActiveAndEnabled||!source||!hit||!rect||fan.dragging||raised||!fan.canHover())return;
+   RestorePendingOrder();
    if(fan.owner)fan.owner.Lower();
    fan.owner=this;fan.selected=slot;raised=true;
    order=rect.GetSiblingIndex();rect.SetAsLastSibling();
    // Extend the lower hit edge to keep a stationary pointer over the lifted card.
    hit.raycastPadding=padding+new Vector4(0,-27,0,0);
   }
-  void Lower(){
+  // Unity locks sibling order during parent activation. A discarded hand never
+  // needs a reorder. A reused hand restores its seat after it becomes active.
+  void RestorePendingOrder(){
+   if(pendingOrder<0||!rect||!isActiveAndEnabled||!gameObject.activeInHierarchy)return;
+   int seat=pendingOrder;
+   pendingOrder=-1;
+   if(rect.GetSiblingIndex()!=seat)rect.SetSiblingIndex(seat);
+  }
+  void Lower()=>ReleaseHover(true);
+  void ReleaseHover(bool restoreNow){
    if(!raised)return;
    raised=false;
    if(fan.owner==this){fan.selected=-1;fan.owner=null;}
    if(hit)hit.raycastPadding=padding;
-   if(rect)rect.SetSiblingIndex(order);
+   pendingOrder=order;
+   if(restoreNow)RestorePendingOrder();
   }
   void Unbind(){
    CancelDrag();
@@ -50,19 +62,23 @@ namespace BattleSpiritsCrossover {
    source=null;fan=null;
   }
   void OnDestroy()=>Unbind();
-  void OnDisable()=>CancelDrag();
+  void OnDisable()=>ResetDrag(false);
   void OnApplicationFocus(bool active){if(!active)CancelDrag();}
-  internal void CancelDrag(){
-   Lower();
+  internal void CancelDrag()=>ResetDrag(true);
+  void ResetDrag(bool restoreNow){
+   ReleaseHover(false);
    if(moving){
     moving=false;
     if(fan!=null)fan.dragging=false;
-    if(rect){rect.localRotation=rotation;rect.SetSiblingIndex(index);rect.anchoredPosition=origin;}
+    pendingOrder=index;
+    if(rect){rect.localRotation=rotation;rect.anchoredPosition=origin;}
    }
+   if(restoreNow)RestorePendingOrder();
    shift=velocity=Vector2.zero;
    if(rect&&fan!=null)rect.anchoredPosition=home;
   }
   void LateUpdate(){
+   RestorePendingOrder();
    if(moving){if(!zone||allowed==null||!allowed())CancelDrag();return;}
    if(fan==null||!rect)return;
    if(raised&&(!source||!source.hover||!fan.canHover()))Lower();
@@ -81,9 +97,10 @@ namespace BattleSpiritsCrossover {
    rect.anchoredPosition=home+shift;
   }
   public void OnBeginDrag(PointerEventData e){
-   if(moving||!zone||allowed==null||!allowed()||fan!=null&&fan.dragging||e.button!=PointerEventData.InputButton.Left)return;
+   if(!isActiveAndEnabled||moving||!zone||allowed==null||!allowed()||fan!=null&&fan.dragging||e.button!=PointerEventData.InputButton.Left)return;
    if(!RectTransformUtility.ScreenPointToLocalPointInRectangle(zone,e.pressPosition,e.pressEventCamera,out start))return;
    rect=(RectTransform)transform;
+   RestorePendingOrder();
    if(fan!=null){
     var previous=fan.owner;
     if(previous&&previous.source)previous.source.leave?.Invoke();

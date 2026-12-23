@@ -519,6 +519,25 @@ namespace BattleSpiritsCrossover {
          r.localRotation!=Quaternion.Euler(0,0,6)||pulses[i].rim.raycastPadding!=Vector4.zero)
        throw new System.InvalidOperationException("Fan failed to reset "+count+" seat "+i);
      }
+     // Refresh deactivates Battle synchronously inside the card click.
+     // Exercise both the raised and dragging paths, then reuse the same hand.
+     if(count==4)foreach(bool dragInProgress in new[]{false,true}){
+      pulses[0].OnPointerEnter(pointer);
+      if(dragInProgress)cards[0].OnBeginDrag(pointer);
+      var seat=cards[0].transform;
+      if(seat.GetSiblingIndex()!=count-1||fan.dragging!=dragInProgress)
+       throw new System.InvalidOperationException("Hand disable setup failed");
+      holder.SetActive(false);
+      if(fan.dragging||fan.owner||fan.selected!=-1||seat.GetSiblingIndex()!=count-1||
+         pulses[0].rim.raycastPadding!=Vector4.zero)
+       throw new System.InvalidOperationException("Hand disable changed hierarchy or retained input");
+      holder.SetActive(true);
+      yield return null;
+      yield return null;
+      if(seat.GetSiblingIndex()!=0||((RectTransform)seat).anchoredPosition!=Home(0)||
+         seat.localRotation!=Quaternion.Euler(0,0,6))
+       throw new System.InvalidOperationException("Reactivated hand lost original seat");
+     }
     }finally{Destroy(holder);}
    }
    // Same card, same screen. Warm caches and wait for fades and deferred Destroy.
