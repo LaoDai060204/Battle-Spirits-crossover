@@ -1,7 +1,7 @@
 {
   "date": "2026-12-24",
-  "base_commit": "f51eae2cd7f263dd9ed121cd271ee789a1e20761",
-  "scope": "Round 15, unity/crossover-6000-offline",
+  "base_commit": "620748caf5c8c183efb287b954f3fa80b59aac1b",
+  "scope": "Round 16, unity/crossover-6000-offline",
   "target": "Unity 6000.0.24f1 / StandaloneWindows64",
   "release_status": "pending_unity_6000_0_24f1",
   "linux_checks": {
@@ -88,52 +88,108 @@
       "timeouts": 0,
       "failed_priority_or_payment_checks": 0
     },
-    "visual_pairing": "25 mock slots vs 26 references, 29 comparisons. Assembly only, no game captures.",
-    "archived_media": "Optional pack checked separately with verify_media.py --require-movies, 42 MP4 and 36 voice clips, 78 unique decodes. No summon movie enabled.",
+    "visual_pairing": "Round 15 assembly test retained as historical evidence only. Round 16 reference study sampled 24 frames from supplied footage. No Windows screenshots generated.",
+    "archived_media": "Round 15 optional archive test covered 42 movies and 36 voices. Only the 36 voices and restore checks were rerun for Round 16. No summon movie enabled.",
     "allocations": {
       "method": "Temporary .NET 8 harness, GC.GetAllocatedBytesForCurrentThread after warmup, recipe 0 vs 1, seed 82100, one converted trash card. Not Unity frame data.",
       "priority_polls": 1000000,
       "poll_bytes": 0,
       "snapshots": 10000,
-      "before_bytes": 14240000,
+      "before_bytes": 10560000,
       "after_bytes": 10560000,
-      "reduction_percent": 25.84
+      "reduction_percent": 0,
+      "baseline": "Round 15"
     },
     "timing": {
-      "method": "LivePriority instrumented separately in temporary harness. Checks fast < normal and bounded positive TAG and normal delays. Simulated scheduling, not wall time.",
+      "method": "Temporary .NET 8 extension of LivePriority.cs, 96 matches per profile. Measure scheduled DecisionDelay for rival in bot seat, key index 0. No wall clock, render or animation waits. Assert fast < normal, smoke 0.075 times normal and TAG > normal.",
       "profiles": {
         "Aggro": {
           "decisions": 1203,
-          "mean_normal_ms": 238.0,
-          "max_actions": 85
+          "mean_normal_ms": 965.4,
+          "max_actions": 85,
+          "wins_per_96": 47
         },
         "Guard": {
           "decisions": 1217,
-          "mean_normal_ms": 313.5,
-          "max_actions": 76
+          "mean_normal_ms": 1300.6,
+          "max_actions": 76,
+          "wins_per_96": 33
         },
         "Control": {
           "decisions": 1149,
-          "mean_normal_ms": 340.3,
-          "max_actions": 77
+          "mean_normal_ms": 1399.2,
+          "max_actions": 77,
+          "wins_per_96": 43
         },
         "Ramp": {
           "decisions": 1216,
-          "mean_normal_ms": 296.8,
-          "max_actions": 85
+          "mean_normal_ms": 1202.8,
+          "max_actions": 85,
+          "wins_per_96": 46
         },
         "Tempo": {
           "decisions": 1167,
-          "mean_normal_ms": 256.5,
-          "max_actions": 79
+          "mean_normal_ms": 1051.5,
+          "max_actions": 79,
+          "wins_per_96": 49
         },
         "Tactical": {
           "decisions": 1176,
-          "mean_normal_ms": 286.1,
-          "max_actions": 77
+          "mean_normal_ms": 1151.0,
+          "max_actions": 77,
+          "wins_per_96": 50
+        }
+      },
+      "speed_multipliers": {
+        "SLOW": 1.4,
+        "NORMAL": 1,
+        "FAST": 0.45,
+        "SMOKE_FAST": 0.075
+      },
+      "opponent_first": {
+        "matches": 576,
+        "validation": "ChooseOpener(false), duplicate order refused, original four cards unchanged, first draw returned to deck and opponent drew instead. Priority, field bounds, payment, and completion checked.",
+        "profiles": {
+          "Aggro": {
+            "decisions": 1245,
+            "mean_normal_ms": 970.8,
+            "max_actions": 101,
+            "wins_per_96": 46
+          },
+          "Guard": {
+            "decisions": 1273,
+            "mean_normal_ms": 1308.4,
+            "max_actions": 91,
+            "wins_per_96": 35
+          },
+          "Control": {
+            "decisions": 1244,
+            "mean_normal_ms": 1403.3,
+            "max_actions": 98,
+            "wins_per_96": 44
+          },
+          "Ramp": {
+            "decisions": 1214,
+            "mean_normal_ms": 1207.9,
+            "max_actions": 91,
+            "wins_per_96": 49
+          },
+          "Tempo": {
+            "decisions": 1228,
+            "mean_normal_ms": 1060.1,
+            "max_actions": 98,
+            "wins_per_96": 48
+          },
+          "Tactical": {
+            "decisions": 1224,
+            "mean_normal_ms": 1159.8,
+            "max_actions": 98,
+            "wins_per_96": 44
+          }
         }
       }
-    }
+    },
+    "life_drop": "162 isolated transitions across both sides using coordinate and sound capture stubs. No rendered frame or hardware audio."
   },
   "windows": {
     "unity_editor": "not run",
@@ -146,7 +202,17 @@
     "ram_mib": null,
     "checklist": "Docs/QA.md",
     "live_reader_phases_56_57": "not run",
-    "crossfade_and_rematch": "not run"
+    "crossfade_and_rematch": "not run",
+    "rhythm_pass": "not run",
+    "rps": "Manual required. Smoke skips interactive RPS.",
+    "round16_pending": [
+      "RPS including ties, skip and choosing second",
+      "Life sockets, status chips, effects, beam and banner timing",
+      "Manual hover and pinned reader precedence during enemy turns",
+      "Pass confirm, pause speed and preferences",
+      "Single and tag deck selection, 40-card grid and sort cycle",
+      "Results and return routes at 1600x900, 1080p and UHD"
+    ]
   },
   "historical_before_rc1": {
     "date": "2026-12-19",
@@ -344,5 +410,5 @@
       "Unity_6000_0_24f1": "Not run for this revision."
     }
   },
-  "tested_code_commit": "99b2ae097be1f9448bcfbf126a26c213304c3a7d"
+  "tested_code_commit": "b20052c46f1ce429f47bc45f255da0a15c2f90e0"
 }
