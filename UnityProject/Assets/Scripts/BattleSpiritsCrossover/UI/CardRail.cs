@@ -105,7 +105,9 @@ namespace BattleSpiritsCrossover {
    int limit=Mathf.Min(7,first+ids.Length);
    var track=Tile(root,1012,y+248,1050,4,Footer).rectTransform;
    int thumbWidth=Mathf.Clamp(1050*7/ids.Length,64,1050);
-   var thumb=Tile(track,thumbWidth/2,2,thumbWidth,4,Teal).rectTransform;
+   var handle=Tile(track,thumbWidth/2,2,thumbWidth,6,White);
+   DeskShade(handle,upper?Teal:Gold,White);
+   var thumb=handle.rectTransform;
    var faces=new RectTransform[7];var shown=new int[7];
    for(int i=0;i<shown.Length;i++)shown[i]=-1;
    for(int i=0;i<7;i++){

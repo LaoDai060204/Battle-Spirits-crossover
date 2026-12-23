@@ -5,7 +5,20 @@ namespace BattleSpiritsCrossover {
  // Full viewport geometry. The rasterizer resolves the edges at the current output size.
  [RequireComponent(typeof(CanvasRenderer))]
  public sealed class FacetBackdrop:MaskableGraphic {
+  Color key,fill;
+  bool field;
+  public void SetLighting(Color tone,Color reflection,bool battle){
+   key=tone;fill=reflection;field=battle;
+   SetVerticesDirty();
+  }
   Color Shade(Vector2 p,float strength){
+   if(field){
+    Vector2 q=p-new Vector2(0,35);
+    float edge=Mathf.Clamp01(q.x*q.x/640000+q.y*q.y/202500);
+    float wash=Mathf.Clamp01(.5f+(q.x+q.y*.5f)/1500);
+    Color slate=Color.Lerp(new Color32(46,51,59,255),new Color32(10,16,28,255),edge);
+    return color*Color.Lerp(slate,Color.Lerp(key,fill,wash),(.04f+.12f*edge)*strength);
+   }
    float distance=(p-new Vector2(-350,-94)).magnitude;
    float light=Mathf.Clamp01(1-distance/980);
    return color*Color.Lerp(new Color32(11,18,32,255),new Color32(19,30,48,255),strength*(.22f+light*light));

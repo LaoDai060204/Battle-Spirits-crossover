@@ -10,12 +10,17 @@ namespace BattleSpiritsCrossover {
   public int danger;
   int frame=-1;
   float time;
+  float lastSample;
   void Update(){
    if(quality<=0)return;
    int rate=quality==1?15:30;
    int f=Mathf.FloorToInt(Time.unscaledTime*rate);
    if(f==frame)return;
-   frame=f;time=(float)f/rate;SetVerticesDirty();
+   float now=Time.unscaledTime;
+   // Integrate only the extra speed. The normal phase stays in sync with the wake.
+   if(frame<0)time=now;
+   else time+=(now-lastSample)*(danger>=0?1.18f:1);
+   lastSample=now;frame=f;SetVerticesDirty();
   }
   static Vector2 Point(float a,float r)=>new Vector2(Mathf.Cos(a)*r,Mathf.Sin(a)*r*.57f);
   static void Stroke(VertexHelper vh,Vector2 a,Vector2 b,float width,Color c){
@@ -58,6 +63,9 @@ namespace BattleSpiritsCrossover {
    vh.Clear();
    var c=tint;
    Engrave(vh,c);
+   Color light=Arena.MatColor(style);
+   c=Color.Lerp(c,light,.56f);
+   float breath=.5f+.5f*Mathf.Sin(time*1.42f);
    c.a=.008f;
    for(int j=-6;j<=6;j++){
     Stroke(vh,new Vector2(j*82,268),new Vector2(j*104,-268),1.2f,c);
@@ -71,7 +79,7 @@ namespace BattleSpiritsCrossover {
     float offset=time*(layer%2==0?.19f:-.12f);
     for(int i=0;i<80;i++){
      float a=offset+i*Mathf.PI/40;
-     c.a=.014f+.007f*Mathf.Cos(a*3+time*1.3f);
+     c.a=.025f+.016f*breath+.011f*Mathf.Cos(a*3+time*1.3f);
      if(layer!=2&&i%20<18)Stroke(vh,Point(a,r),Point(a+Mathf.PI/40,r),layer==0?3:1.6f,c);
      if(layer==2)Stroke(vh,Point(a,r-6),Point(a,r+(i%5==0?12:1)),i%5==0?3:1,c);
     }
@@ -79,11 +87,12 @@ namespace BattleSpiritsCrossover {
    int sides=5+style%4;
    for(int i=0;i<sides;i++){
     float a=i*2*Mathf.PI/sides-time*.12f;
-    c.a=.025f;Stroke(vh,Point(a,157),Point(a+4*Mathf.PI/sides,157),1.8f,c);
-    c.a=.085f;Stroke(vh,Point(a,157),Point(a,168),4,c);
+    c.a=.032f+.019f*breath;Stroke(vh,Point(a,157),Point(a+4*Mathf.PI/sides,157),1.8f,c);
+    c.a=.085f+.07f*breath;Stroke(vh,Point(a,157),Point(a,168),4,c);
    }
    // Low ribbon stays below the support row, behind the hand.
-   Vector2 Wave(float x,float phase)=>new Vector2(x,-279+29*Mathf.Sin(x*.015f+time*1.6f+phase)+9*Mathf.Cos(x*.027f-time+phase));
+   float wakeTime=quality==0?0:Time.unscaledTime;
+   Vector2 Wave(float x,float phase)=>new Vector2(x,-279+29*Mathf.Sin(x*.015f+wakeTime*1.6f+phase)+9*Mathf.Cos(x*.027f-wakeTime+phase));
    for(int i=0;i<104;i++){
     float x=-520+i*10;
     float opacity=Mathf.Sin(i*Mathf.PI/104);
@@ -91,7 +100,8 @@ namespace BattleSpiritsCrossover {
      float phase=j*.32f;
      Vector2 a=Wave(x,phase),b=Wave(x+10,phase);
      if(j==0){
-      Stroke(vh,a,b,29,new Color(.09f,.44f,1,.045f*opacity));
+      light.a=.064f*opacity;
+      Stroke(vh,a,b,29,light);
       Stroke(vh,a,b,12,new Color(.15f,.7f,1,.115f*opacity));
      }
      Stroke(vh,a,b,1.8f,new Color(.34f,.9f,1,.30f*opacity));

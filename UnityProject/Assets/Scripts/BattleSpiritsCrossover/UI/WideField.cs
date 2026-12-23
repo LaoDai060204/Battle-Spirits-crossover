@@ -29,6 +29,9 @@ namespace BattleSpiritsCrossover {
     if(!battleMath||battleMath.parent!=board){
      battleMath=Tile(board,800,414,435,37,Footer,plate).rectTransform;
      battleMath.name="Combat projection";
+     Tile(battleMath,217,18,427,33,new Color32(7,21,35,255),plate);
+     Tile(battleMath,217,1,394,2,Gold);
+     Tile(battleMath,217,36,394,1,Teal);
      mathCaption=Label(battleMath,"",217,18,424,34,White,16,true);
     }
     int power=choosingAttack?d.PreviewPower(attacker):d.Power;
@@ -36,7 +39,7 @@ namespace BattleSpiritsCrossover {
     int mine=d.active==d.me?power:defense,other=d.active==d.me?defense:power;
     mathCaption.color=mine==other?Gold:mine>other?Teal:Red;
     string outcome=mine==other?"TIE / BOTH DESTROYED":mine>other?"WIN":d.active==d.me?"LOSE / BLOCKED":"LOSE / GUARD FALLS";
-    mathCaption.text="YOUR "+mine+" vs "+other+"    >    "+outcome;
+    mathCaption.text="YOUR BP "+mine+" vs "+other+"    >    "+outcome;
     var center=(a+b)*.5f;
     battleMath.anchoredPosition=new Vector2(Mathf.Clamp(center.x,focus!=null?750:688,timelineOpen?964:1350),-center.y);
     mathOwner=pulse;
@@ -219,6 +222,10 @@ namespace BattleSpiritsCrossover {
    var bg=Tile(root,1390,362,402,504,Footer);
    bg.raycastTarget=true;
    var pane=timelinePanel=bg.rectTransform;pane.name="Action timeline";
+   Tile(pane,201,252,400,502,new Color32(11,23,39,233));
+   Tile(pane,201,24,398,45,new Color32(26,61,76,213));
+   Tile(pane,201,1,402,1,Silver);
+   Tile(pane,201,449,380,1,Silver);
    Tile(pane,2,252,3,504,Teal);
    var history=duel.history;
    const int rows=7;
@@ -238,7 +245,7 @@ namespace BattleSpiritsCrossover {
     string message=history[history.Count-1-timelineOffset-i];
     int id=LoggedPrint(message);
     int y=76+i*58;
-    var row=Tile(pane,202,y,378,55,Ink);
+    var row=Tile(pane,202,y,378,55,i==0&&timelineOffset==0?new Color32(18,57,66,255):i%2==0?new Color32(17,33,50,255):Ink);
     if(id>=0){
      var button=Bind(row.rectTransform,row,()=>{
       if(pane&&pane==timelinePanel&&!modal)ReadPrint(id);
@@ -384,12 +391,13 @@ namespace BattleSpiritsCrossover {
     float d=Mathf.Max(Mathf.Abs(y)*1.13f,Mathf.Abs(x)+.57735f*Mathf.Abs(y));
     float facet=Mathf.Cos(6*Mathf.Atan2(y,x));
     float glint=Mathf.Clamp01(1-5*(Mathf.Abs(x+.32f)+Mathf.Abs(y-.43f)));
+    float seam=Mathf.Pow(Mathf.Abs(facet),10)*Mathf.Clamp01((d-.57f)*12);
     float shine=.46f+.28f*y-.19f*x+.18f*facet;
     var c=Color.Lerp(new Color(.014f,.057f,.24f),new Color(.06f,.78f,1),shine);
     if(d>.91f)c=Color.Lerp(Ink,Border,shine);
     else if(d>.8f)c=Color.Lerp(c,White,shine*.78f);
     else if(d<.62f)c=Color.Lerp(new Color(.02f,.1f,.48f),new Color(.05f,.46f,.86f),.38f-y);
-    c=Color.Lerp(c,White,glint);
+    c=Color.Lerp(c,White,glint+seam*.32f+(d>.77f&&d<.81f?.48f:0));
     c.a=Mathf.Clamp01((1-d)*44);
     return c;
    });
@@ -398,12 +406,14 @@ namespace BattleSpiritsCrossover {
     float x=2*u-1,y=2*v-1;
     float d=Mathf.Abs(x)+Mathf.Abs(y);
     float light=d>.96f?.48f:d>.89f?1:d>.77f?.46f+.2f*(y-x):.13f+.30f*d*d;
+    light+=.36f*Mathf.Clamp01(1-8*Mathf.Abs(x-.4f*y+.39f));
     return new Color(light,light,light,Mathf.Clamp01((1-d)*78));
    });
    reserveWing=Paint(384,88,(u,v)=>{
     float end=(1-u)*192-(1-v)*41;
     float rim=Mathf.Min(Mathf.Min(v,1-v)*44,end*.71f);
     float tone=rim<1.3f?.68f:rim<4?1:end<14?.52f:.14f+.18f*v;
+    tone+=.23f*Mathf.Clamp01(1-11*Mathf.Abs(u-.15f*v-.61f));
     return new Color(tone,tone,tone,Mathf.Clamp01(rim*2));
    });
    decodedPrints.Add(lifeBevel);decodedPrints.Add(reserveWing);
@@ -432,6 +442,10 @@ namespace BattleSpiritsCrossover {
   void SideHud(Player p,bool top){
    int slot=top?1:0,y=top?72:772;
    Color hue=top?new Color(1,.32f,.24f):Teal;
+   if(duel.Actor==p){
+    Tile(root,800,y,213,107,new Color32(32,235,158,255),portraitHex);
+    Tile(root,800,y,206,102,Gold,portraitHex);
+   }
    var edge=Tile(root,800,y,198,98,hue,portraitHex);lowLifeEdge[slot]=edge;
    Tile(root,800,y,188,90,Footer,portraitHex);
    Tile(root,800,y,171,86,new Color(hue.r,hue.g,hue.b,.2f),portraitHex);
@@ -462,6 +476,10 @@ namespace BattleSpiritsCrossover {
    Tile(root,111,reserve,46,46,White,coreFacet);
    Label(root,p.reserve.ToString(),111,reserve,38,32,White,21,true);
    SoulBadge(p,top);
+   if(p.soul||p.soulHost!=null){
+    Tile(root,148,reserve-4,8,2,White).rectTransform.localRotation=Quaternion.Euler(0,0,45);
+    Tile(root,148,reserve-5,16,16,White,glow);
+   }
    int pileY=top?289:462,trashY=top?109:609;
    int gemY=top?340:410;
    Tile(root,1454,gemY,65,65,hue,glow);
@@ -500,6 +518,12 @@ namespace BattleSpiritsCrossover {
     if(i==current)Tile(root,8,y,4,26,Gold);
    }
   }
+  System.Collections.IEnumerator DealIntoFan(RectTransform card,HandDrag drag,HandDrag.Fan fan,int seat,bool interactive){
+   yield return Deal(card,seat*.12f);
+   if(!card||!drag||!interactive||card.parent!=root)yield break;
+   drag.Arrange(fan,seat,card.GetComponent<Pulse>());
+   drag.enabled=true;
+  }
   void HandFan(){
    var d=duel;int n=d.me.hand.Count,limit=Mathf.Min(n,8);
    offset=n>8?CardRail.Index(offset,n):0;
@@ -510,6 +534,7 @@ namespace BattleSpiritsCrossover {
    Txt(root,"HAND   "+n,U("HandFan/Txt_HAND"));
    float span=382;
    float inc=Mathf.Min(106,span/Mathf.Max(1,limit-1));
+   var fan=new HandDrag.Fan{canHover=()=>!busy&&!modal&&!transitioning};
    int haloLayer=root.childCount;
    RectTransform picked=null;
    for(int i=0;i<limit;i++){
@@ -551,17 +576,20 @@ namespace BattleSpiritsCrossover {
      hint.gameObject.SetActive(false);
      pulse.onHover+=()=>{if(!hint||busy)return;hint.gameObject.SetActive(true);hint.transform.SetAsLastSibling();};
      pulse.leave+=()=>{if(hint)hint.gameObject.SetActive(false);};
-     pulse.liftHand=true;
+
      pulse.right=()=>{if(!modal&&!busy&&!transitioning)Inspect(u.id);};
      pulse.wheel=step=>{if(!busy&&!modal&&n>8){offset+=step;Refresh();}};
     }
     if(focus==u)picked=card;
     card.localRotation=Quaternion.Euler(0,0,u==focus?0:-a*4);
     bool dealing=Time.unscaledTime-born<.035f&&!smoke;
-    if(dealing)StartCoroutine(Deal(card,i*.12f));
-    if(viewing!=null)continue;
-    var drag=card.GetComponent<HandDrag>();drag.enabled=true;
-    drag.zone=root;drag.allowed=()=>!busy&&!transitioning&&(!dealing||Time.unscaledTime-born>.58f)&&modal==null&&d.Actor==d.me;
+
+    var drag=card.GetComponent<HandDrag>();
+    if(drag)drag.enabled=viewing==null&&!dealing;
+    if(dealing)StartCoroutine(DealIntoFan(card,drag,fan,i,viewing==null));
+    else if(drag&&viewing==null&&!smoke)drag.Arrange(fan,i,card.GetComponent<Pulse>());
+    if(viewing!=null||!drag)continue;
+    drag.zone=root;drag.allowed=()=>drag.isActiveAndEnabled&&fan.canHover()&&d.Actor==d.me;
     drag.drop=direction=>{
      if(direction!=0){if(n>8){offset+=direction;Refresh();}return;}
      AskEffect(u,d.flash);

@@ -42,6 +42,8 @@ namespace BattleSpiritsCrossover {
     float shine=Mathf.Clamp01(1-Mathf.Abs(v-.82f)*7);
     float value=socket<29?.36f+.25f*v:.68f+.25f*v;
     value+=shine*.23f;
+    if(edge<1.5f)value*=v>.5f?1.18f:.54f;
+    if(Mathf.Abs(socket-29)<1.3f)value=.96f;
     return new Color(value,value,value,1);
    });
    return rankEnamel;
@@ -57,11 +59,15 @@ namespace BattleSpiritsCrossover {
     Color tone;
     if(r>.88f){
      float bevel=Mathf.Clamp01(1-18*Mathf.Abs(r-.94f));
+     float facet=Mathf.Cos(Mathf.Floor(Mathf.Atan2(y,x)*8/Mathf.PI)*Mathf.PI*.25f);
+     light=Mathf.Clamp01(light+.23f*facet);
      tone=Color.Lerp(new Color(.33f,.17f,.05f),new Color(1,.95f,.75f),.52f*bevel+.48f*light);
     }else{
      tone=Color.Lerp(new Color(.032f,.016f,.055f),ink,.12f+.71f*r*r*(1-light));
      float glint=Mathf.Clamp01(1-3*(x+.35f)*(x+.35f)-9*(y-.52f)*(y-.52f));
-     tone=Color.Lerp(tone,Color.white,.61f*glint*glint);
+     float caustic=Mathf.Clamp01(1-21*Mathf.Abs(r-.78f))*Mathf.Clamp01(-y+.3f*x);
+     tone=Color.Lerp(tone,ink,caustic*.84f);
+     tone=Color.Lerp(tone,Color.white,.72f*glint*glint);
     }
     tone.a=Mathf.Clamp01((1-r)*64);
     return tone;
@@ -76,7 +82,7 @@ namespace BattleSpiritsCrossover {
    if(ruleShade)return ruleShade;
    ruleShade=Paint(32,128,(u,v)=>{
     float edge=Mathf.Abs(u-.5f)*2;
-    float shade=Mathf.SmoothStep(.23f,.74f,v*3.8f)+.13f*edge*edge;
+    float shade=Mathf.SmoothStep(.27f,.81f,v*3.8f)+.13f*edge*edge;
     return new Color(.02f,.025f,.065f,shade);
    });
    decodedPrints.Add(ruleShade);
@@ -132,7 +138,7 @@ namespace BattleSpiritsCrossover {
     int x=183-Mathf.RoundToInt((y-100)*(y-100)*.004f);
     var bezel=PrintImage(plate,"Socket"+j,CostOrb(ink),White,x-23,y-23,46,46);
     bezel.gameObject.SetActive(j<c.reduce);
-    var pip=PrintImage(plate,"Reduction"+j,gem,Suit(c),x-18,y-18,36,36);
+    var pip=PrintImage(plate,"Reduction"+j,gem,Color.Lerp(Suit(c),White,.14f),x-19,y-19,38,38);
     pip.gameObject.SetActive(j<c.reduce);
    }
    TypeLine("TypeFlag",c.kind.ToUpperInvariant(),-26,284,170,60,34,White);
@@ -155,11 +161,12 @@ namespace BattleSpiritsCrossover {
     int core=i==0?c.Minimum:i==1?c.level:c.lv3Cores;
     int bp=i==0?c.bp:i==1?c.high:c.lv3BP;
     var enamel=RankEnamel();
-    var bpShadow=PrintImage(row,"PowerShadow",null,new Color(.01f,.012f,.024f,.79f),-2,52,145,65);
+    var bpShadow=PrintImage(row,"PowerShadow",null,new Color(.01f,.012f,.024f,.91f),-2,52,145,65);
     bpShadow.enabled=bp>0;
     bpShadow.transform.SetAsFirstSibling();
     PrintImage(row,"Trim",enamel,metal,-3,-3,147,61);
     PrintImage(row,"Chip",enamel,i==0?new Color(.01f,.42f,.79f):i==1?new Color(.94f,.32f,.02f):suits[1],1,1,139,53);
+    PrintImage(row,"LevelDivider",null,new Color(.96f,.83f,.53f,.83f),56,10,3,35);
     PrintSlot(row,"Cores",7,0,46,55);
     Letter(row,"Cores",core.ToString(),core>=10?28:39,White,true,false,true);
     PrintSlot(row,"Level",57,0,82,55);
@@ -169,7 +176,7 @@ namespace BattleSpiritsCrossover {
    }
    Fill("Symbol",Suit(c),858,1310,100,100,gem);
    TypeLine("SymbolText",c.exSymbol?"EX":"",859,1310,98,100,33,White);
-   var grade=info.rarity=="X"?Gold:info.rarity=="M"?new Color(.87f,.72f,1):
+   var grade=info.rarity=="X"?Gold:info.rarity=="M"?new Color(.73f,.94f,1):
     info.rarity=="R"?Sky:White;
    // Printed colour key sits beside the rarity stamp, independent of the foil finish.
    Fill("SuitTrim",metal,546,1445,144,33);

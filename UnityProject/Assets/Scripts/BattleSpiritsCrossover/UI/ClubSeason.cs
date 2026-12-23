@@ -52,24 +52,33 @@ namespace BattleSpiritsCrossover {
    Tile(parent,x,y,w,h,color,plate);
    Tile(parent,x,y,w-14,h-7,Footer,plate);
   }
+  Color StageLight(int stage){
+   if(stage==0)return new Color(1,.64f,.31f);
+   return stage==1?new Color(.67f,.58f,1):new Color(.21f,.83f,1);
+  }
+  void StagePortrait(RawImage face){
+   face.uvRect=new Rect(.1f,.46f,.8f,.54f);
+   face.gameObject.AddComponent<PortraitBlend>();
+  }
   void StoryPresentation(){
    string[] titles={"Shop Battle","Club Qualifier","Cross Grand Prix"};
    string[] lines={"The club is almost empty. Hime deals your first hand and waits for your move.","Rei commands the tide. Keep a fighter ready to block her counterattack.","Shion has reached the final. Break through his defenses to claim the Grand Prix title."};
    SeasonBand(root,1045,405,1090,575,Teal);
-   Tile(root,1050,411,980,540,new Color(.27f,.19f,.25f));
+   Color lamp=StageLight(chapter);
+   DeskShade(Tile(root,1050,411,980,540,White),Ink,Color.Lerp(Ink,lamp,.28f));
    // Sunlit shop window and display case behind the selected rival.
    for(int i=0;i<5;i++){
-    Tile(root,958+125*i,346,119,400,new Color(.66f,.64f,.83f));
-    Tile(root,958+125*i,413,119,266,new Color(.99f,.72f,.47f));
+    DeskShade(Tile(root,958+125*i,346,119,400,White),lamp,chapter==0?new Color(.51f,.56f,.80f):Ink);
+    DeskShade(Tile(root,958+125*i,413,119,266,White),Color.Lerp(Ink,lamp,.28f),Color.Lerp(lamp,White,.27f));
    }
    Tile(root,1208,341,621,10,Ink);
-   Tile(root,1185,445,840,575,Gold,glow);
+   Tile(root,1185,445,840,575,lamp,glow);
    for(int i=0;i<9;i++){
     int x=618+(i%3)*99,y=233+(i/3)*158;
     SleeveIcon(root,x,y,78,(i+chapter)%12);
     Tile(root,x,y+65,99,8,Ink);
    }
-   Tile(root,1170,414,530,547,White,ExpressionFor(chapter,FaceMood.Confident)).uvRect=new Rect(.1f,.46f,.8f,.54f);
+   StagePortrait(Tile(root,1170,414,530,547,White,ExpressionFor(chapter,FaceMood.Confident)));
    SeasonBand(root,290,171,532,94,Gold);
    Txt(root,"STORY MODE",U("Story/Txt_STORY_MODE"),Gold);
    Heading(root,"CHAPTER SELECT",275,264,445);
@@ -134,14 +143,18 @@ namespace BattleSpiritsCrossover {
     rivalSeals[id]=Paint(160,160,(u,v)=>{
      float a=2*u-1,b=2*v-1;
      float edge=Mathf.Max(Mathf.Abs(b),.8660254f*Mathf.Abs(a)+.5f*Mathf.Abs(b));
-     Color foil=Color.Lerp(tint,Color.white,.34f*Mathf.Abs(b));
+     float shine=Mathf.Clamp01(1-6*Mathf.Abs(b-.34f*a-.32f));
+     Color foil=Color.Lerp(tint,Color.white,.32f*Mathf.Abs(b)+.58f*shine);
      Color fill=Color.Lerp(new Color(.035f,.055f,.09f),foil,Mathf.Clamp01(.5f-64*RivalGlyph(id,a,b)));
      fill=Color.Lerp(fill,foil,Mathf.Clamp01((edge-.72f)*64));
+     if(edge>.75f)fill=Color.Lerp(foil,Ink,Mathf.Clamp01((edge-.77f)*17));
      fill.a=Mathf.Clamp01((.84f-edge)*64);
      return fill;
     });
     decodedPrints.Add(rivalSeals[id]);
    }
+   Color halo=RivalColor(id);halo.a=id==enemy?.87f:.48f;
+   Tile(parent,x,y,size*3/2,size*3/2,halo,glow);
    Tile(parent,x,y,size,size,White,rivalSeals[id]);
   }
   void OpponentPresentation(){
@@ -156,7 +169,7 @@ namespace BattleSpiritsCrossover {
     frame.rival=true;frame.rivalTint=i==4?new Color(.71f,.74f,.8f):RivalColor(i);
     var portrait=Tile(t,140,75,240,142,White,ExpressionFor(i,i==enemy?FaceMood.Confident:FaceMood.Neutral));
     portrait.uvRect=new Rect(.17f,.59f,.66f,.41f);
-    portrait.gameObject.AddComponent<RivalPortraitCut>();
+    portrait.gameObject.AddComponent<PortraitBlend>().slanted=true;
     var nameLabel=Txt(t,names[i],U("FreeBattle/Txt_namesi"),i==enemy?Gold:White);
     Tile(t,174,163,99,23,new Color(.11f,.15f,.22f));
     Label(t,RivalStyles[i],174,163,97,22,RivalColor(i),14,true);
@@ -182,11 +195,14 @@ namespace BattleSpiritsCrossover {
    void Slash(int x,int cy,int w,int h,Color tint){
     Tile(parent,x,cy,w,h,tint).rectTransform.localRotation=Quaternion.Euler(0,0,-angle);
    }
+   Tile(parent,800,y,155,height,new Color(.44f,.86f,1,.46f),glow);
    Slash(800,y,44,height,White);
    Slash(800,y,39,height,Color.black);
    int d=height/4,offset=Mathf.RoundToInt(d*Mathf.Tan(angle*Mathf.Deg2Rad));
    Slash(800+offset,y-d,18,height/2,Teal);
    Slash(800-offset,y+d,18,height/2,Red);
+   Slash(800+offset,y-d,4,height/2,White);
+   Slash(800-offset,y+d,4,height/2,Gold);
    for(int i=0;i<2;i++){
     var letter=Label(parent,i==0?"V":"S",i==0?777:823,y+(i==0?-36:36),102,131,i==0?Teal:Red,98,true);
     var edge=EnsureUI<Outline>(letter);
@@ -203,7 +219,8 @@ namespace BattleSpiritsCrossover {
     SeasonBand(root,x,332,690,357,tint);
     int px=i==0?250:1350,tx=i==0?541:1059;
     Tile(root,px,330,304,312,tint,plate);
-    Tile(root,px,322,303,328,White,ExpressionFor(id,FaceMood.Confident)).uvRect=new Rect(.1f,.46f,.8f,.54f);
+    Tile(root,px,327,370,351,tint,glow);
+    StagePortrait(Tile(root,px,322,303,328,White,ExpressionFor(id,FaceMood.Confident)));
     Label(root,names[id],tx,226,240,48,White,30,true);
     Tile(root,tx,317,221,52,tint,plate);
     Label(root,i==0?"D"+Mathf.Max(1,5-Get("xp")/100):RivalStyles[id],tx,317,197,50,Ink,24,true);
@@ -287,12 +304,16 @@ namespace BattleSpiritsCrossover {
    SeasonBand(p,1178,407,631,506,Red);
    var lead=Img(p,ExpressionFor(player,FaceMood.Neutral),U("Dialogue/Img_actorswho"));
    var other=Tile(p,1178,407,507,486,White,ExpressionFor(arc,FaceMood.Neutral));
-   other.uvRect=new Rect(.1f,.46f,.8f,.54f);
+   StagePortrait(other);
+   lead.gameObject.AddComponent<PortraitBlend>();
    VersusStamp(p,407,506);
    Heading(p,stageNames[arc],286,79,490);
    var progress=Label(p,"",1118,81,356,47,Teal,19,true);
    Glass(p,800,801,1558,158);
-   GlassTab(p,188,722,264);
+   var trim=Tile(p,188,722,286,48,Teal,plate);
+   Tile(p,188,722,275,42,Ink,plate);
+   var accent=Tile(p,341,722,6,43,Teal);
+   accent.rectTransform.localRotation=Quaternion.Euler(0,0,-19);
    var speaker=Label(p,"",188,722,246,40,White,23,true);
    var body=Label(p,"",651,810,1160,102,White,23);
    body.alignment=TextAnchor.MiddleLeft;
@@ -320,7 +341,7 @@ namespace BattleSpiritsCrossover {
    void RenderLine(){
     int who=Actor(line);
     progress.text="CHAPTER "+(arc+1)+"     /     "+(line+1)+" OF "+lines.Length;
-    speaker.text=names[who];speaker.color=who==arc?Gold:Teal;
+    speaker.text=names[who];speaker.color=who==arc?Gold:Teal;trim.color=accent.color=speaker.color;
     Color muted=new Color(.58f,.61f,.72f);
     lead.color=who==player?White:muted;other.color=who==arc?White:muted;
     lead.texture=ExpressionFor(player,who!=player?FaceMood.Neutral:line==1?FaceMood.Pressed:FaceMood.Confident);
@@ -384,9 +405,13 @@ namespace BattleSpiritsCrossover {
     var bed=Tile(w,431,234,856,459,Ink);
     bed.gameObject.AddComponent<RivalPortraitCut>();
     Tile(w,431+dx*84,232,530,433,tone,glow);
+    for(int i=0;i<3;i++){
+     var ray=Tile(w,431-dx*(31+i*9),234,i==0?5:2,451,i==0?tone:new Color(1,1,1,.36f));
+     ray.rectTransform.localRotation=Quaternion.Euler(0,0,-11.31f);
+    }
     var face=Tile(w,431+dx*120,232,478,453,White,ExpressionFor(id,FaceMood.Confident));
     face.uvRect=new Rect(.15f,.54f,.70f,.46f);
-    face.gameObject.AddComponent<RivalPortraitCut>();
+    face.gameObject.AddComponent<PortraitBlend>().slanted=true;
     int at=431-dx*216;
     Label(w,names[id],at,179,248,68,White,39,true);
     Tile(w,at,239,246,40,tone,plate);

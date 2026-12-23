@@ -385,6 +385,33 @@ namespace BattleSpiritsCrossover {
    if(!b||!b.IsInteractable())throw new System.InvalidOperationException("Unavailable probe button "+label);
    b.onClick.Invoke();
   }
+  void CheckFinishLayers(){
+   // Exercise both states on a hidden clone. No collection or deck edits.
+   int id=System.Array.FindIndex(db.cards,c=>!Rare(c));
+   if(id<0||!cardTemplate||!foilBevel)throw new System.InvalidOperationException("Missing foil test assets");
+   var tile=Instantiate(cardTemplate,root,false);
+   tile.gameObject.SetActive(false);
+   try{
+    FinishArt(tile,id,true,true);
+    var rim=tile.Find("ArtMask/FoilRim");
+    var strip=tile.Find("Prism");
+    if(!rim||!rim.gameObject.activeSelf||!rim.TryGetComponent<RawImage>(out var bevel)||
+       bevel.raycastTarget||bevel.texture!=foilBevel||!strip||!strip.gameObject.activeSelf||
+       !strip.TryGetComponent<Prism>(out var sheen)||sheen.raycastTarget)
+     throw new System.InvalidOperationException("Foil layers missing or blocking input");
+    FinishArt(tile,id,false);
+    if(rim.gameObject.activeSelf)throw new System.InvalidOperationException("Reused tile retained foil");
+   }finally{Destroy(tile.gameObject);}
+  }
+  void CheckGalleryLayout(){
+   var light=modal.Find("Img_glow");
+   var title=modal.Find("Txt_CARD_EFFECTS") as RectTransform;
+   var toggle=modal.Find("FOIL");
+   if(!light||!light.TryGetComponent<RawImage>(out var lamp)||lamp.raycastTarget||!lamp.texture||
+      !title||title.anchoredPosition.x-title.sizeDelta.x*.5f<450||
+      !toggle||!toggle.gameObject.activeInHierarchy)
+    throw new System.InvalidOperationException("Collection light, heading or filter unavailable");
+  }
   void CheckRoundTenData(){
    if(!ResolvePrintAsset("26RBS03-022"))throw new System.InvalidOperationException("Missing illustration fallback");
    // The static check covers all prints. Avoid keeping all 61 native textures
@@ -536,7 +563,7 @@ namespace BattleSpiritsCrossover {
      if(System.Array.Exists(db.cards,c=>c.model&&!SpiritFigure.Ready(c.code))){
       Debug.LogError("A shipping Spirit failed validation");return;
      }
-     CheckRoundTenData();CheckOptionalClip();
+     CheckRoundTenData();CheckOptionalClip();CheckFinishLayers();
      ClickTest("DECK BUILDER");break;
     case 1: ClickTest("EDIT DECK");break;
     case 2:
@@ -685,6 +712,7 @@ namespace BattleSpiritsCrossover {
     case 40: ClickTest("NORMAL");break;
     case 41:
      if(!foilGallery||!modal){Debug.LogError("Foil filter failed");return;}
+     CheckGalleryLayout();
      Close();Open("Ranked");phase++;frames=0;break;
     case 42:
      if(profiles==null||profiles.Length!=6){Debug.LogError("League profiles missing");return;}

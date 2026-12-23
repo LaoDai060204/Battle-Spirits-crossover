@@ -74,9 +74,13 @@ namespace BattleSpiritsCrossover {
     PlayCue(ClubCue.Flash,.38f,state==2?1.72f:1.22f);
     Emit(DuelCue.Buff,new Vector2(x,y),amber);
    }
+   light.color=new Color(1,.48f,.08f,charged[i]?.95f:.62f);
    soulState[i]=state;
   }
-  float SoulScale(int i,float now)=>charged[i]?1.18f+.22f*Mathf.Sin(now*6):.88f;
+  float SoulScale(int i,float now){
+   if(detail==0||!effects||effects.light)return charged[i]?1.18f:.88f;
+   return charged[i]?1.18f+.22f*Mathf.Sin(now*6):.90f+.09f*Mathf.Sin(now*3);
+  }
   void PerformanceTick(){
    if(page!="Battle"||duel==null)return;
    float now=Time.unscaledTime;
@@ -162,6 +166,8 @@ namespace BattleSpiritsCrossover {
     var plate=Tile(panel,0,0,635,116,tone).rectTransform;
     faces[i]=plate;plate.localRotation=Quaternion.Euler(0,0,6);
     Tile(plate,318,58,635,110,Ink);
+    Tile(plate,318,5,626,2,new Color(1,1,1,.77f));
+    Tile(plate,318,111,626,2,Gold);
     int sign=i==0?1:-1;
     int face=318-sign*138,caption=318+sign*161;
     var eyes=Tile(plate,face,49,349,151,White,actors[actor]);
@@ -175,7 +181,15 @@ namespace BattleSpiritsCrossover {
     Tile(plate,caption,69,208,2,tone);
     Label(plate,ThemeNames[banner],caption,89,215,32,White,16);
    }
-   MediaLabel(panel,"G A T E    O P E N",800,448,660,65,Gold).resizeTextMaxSize=50;
+   var blade=Tile(panel,800,448,628,76,Gold,plate).rectTransform;
+   Tile(blade,314,38,619,70,Ink,plate);
+   for(int sign=-1;sign<=1;sign+=2){
+    for(int i=0;i<3;i++){
+     var slash=Tile(blade,314+sign*(321+i*12),38,i==0?7:3,73,i==0?White:Gold);
+     slash.rectTransform.localRotation=Quaternion.Euler(0,0,-19);
+    }
+   }
+   MediaLabel(panel,"G A T E    O P E N",800,448,552,65,Gold).resizeTextMaxSize=50;
    EnsureHudGems();
    var gems=new RectTransform[18];
    var targets=new Vector2[gems.Length];
@@ -207,7 +221,7 @@ namespace BattleSpiritsCrossover {
      float progress=Mathf.SmoothStep(0,1,v);
      float arc=4*progress*(1-progress);
      gems[i].localScale=Vector3.one*Mathf.Clamp01(v*7)*(1+.42f*arc);
-     gems[i].anchoredPosition=Vector2.Lerp(new Vector2(800,-450),targets[i],progress)+new Vector2(-55-j*9,92+j*6)*((i%2==0?1:-1)*arc);
+     gems[i].anchoredPosition=Vector2.Lerp(new Vector2(800,i%2==0?-495:-401),targets[i],progress)+new Vector2(-55-j*9,92+j*6)*((i%2==0?1:-1)*arc);
      if(v>=1&&j>played){played=j;PlayCue(ClubCue.Core,.56f,.78f+j*.109f,screenX:targets[i].x);}
     }
     yield return null;

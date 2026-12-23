@@ -3,7 +3,7 @@ using UnityEngine.UI;
 namespace BattleSpiritsCrossover {
  [RequireComponent(typeof(CanvasRenderer))]
  public sealed class ClashLayer:MaskableGraphic {
-  public enum Mode { Gate, Rush, Barrier, Crack }
+  public enum Mode { Gate, Rush, Barrier, Crack, Panel, Flash }
   Mode mode;
   Vector2 point,origin;
   float t;
@@ -70,12 +70,51 @@ namespace BattleSpiritsCrossover {
    }
    for(int i=0;i<6;i++)Glow(point+Polar(i*Mathf.PI/3+t)*radius*5,point+Polar((i+1)*Mathf.PI/3+t)*radius*5,3,fade);
   }
+  int panelTick;
+  void Update(){
+   if(mode!=Mode.Panel)return;
+   int tick=(int)(Time.unscaledTime*(lite?24:48));
+   if(panelTick!=tick){panelTick=tick;SetVerticesDirty();}
+  }
+  void Panel(){
+   // Sloped corner rails leave the centre free for BP and ability copy.
+   float clock=panelTick/(lite?24f:48f);
+   for(int sign=-1;sign<=1;sign+=2){
+    Vector2 edge=new Vector2(-800,202)*sign;
+    var slope=new Vector2(1,-.049f)*sign;
+    Glow(edge,edge+slope*520,2,.93f);
+    for(int i=0;i<(lite?6:16);i++){
+     float phase=Mathf.Repeat(i*.618f+clock*(.8f+.25f*(i%3)),1);
+     Vector2 tail=edge+slope*(phase*1270);
+     tail.y=sign*(196-i%5*3);
+     var tip=tail+slope*(54+i%4*62);
+     Line(tail,tip,i%3==0?4:1.4f,i%3==0?hue:Color.white,.77f*Mathf.Sin(phase*Mathf.PI));
+    }
+   }
+  }
+  void Flash(){
+   float fade=(1-t)*(1-t);
+   int rays=lite?10:24;
+   for(int i=0;i<rays;i++){
+    var axis=Polar(i*6.283185f/rays+.17f);
+    var tip=point+axis*((1-fade)*(90+i%5*19)+21);
+    Glow(tip-axis*(fade*(13+i%3*12)),tip,1.2f+i%3,fade);
+   }
+   int steps=lite?24:56;
+   for(int i=0;i<steps;i++){
+    float a=i*6.283185f/steps;
+    float radius=25+114*(1-fade);
+    if(i%7<6)Glow(point+Polar(a)*radius,point+Polar(a+6.283185f/steps)*radius,1.8f,fade);
+   }
+  }
   void Rush(){
    Vector2 dir=(point-origin).normalized,side=new Vector2(-dir.y,dir.x);
    float fade=Mathf.Sin(Mathf.PI*t);
    for(int i=-6;i<=6;i++){
     var end=point+side*i*9;
-    Line(end-dir*(point-origin).magnitude*(.46f+.33f*Mathf.Cos(i)),end,3,hue,fade*.44f);
+    float reach=(point-origin).magnitude*(.46f+.33f*Mathf.Cos(i));
+    Line(end-dir*reach,end,3,hue,fade*.44f);
+    if(!lite&&i%2==0)Glow(end-dir*reach*.82f,end-dir*reach*.26f,1.35f,fade*.75f);
    }
    Glow(point-dir*135,point+dir*19,9,fade);
    for(int i=0;i<3;i++){
@@ -92,7 +131,7 @@ namespace BattleSpiritsCrossover {
   }
   protected override void OnPopulateMesh(VertexHelper vh){
    vh.Clear();mesh=vh;
-   switch(mode){case Mode.Gate:Gate();break;case Mode.Rush:Rush();break;
+   switch(mode){case Mode.Panel:Panel();break;case Mode.Flash:Flash();break;case Mode.Gate:Gate();break;case Mode.Rush:Rush();break;
     case Mode.Barrier:Shield();break;case Mode.Crack:Crack();break;}
    mesh=null;
   }

@@ -8,21 +8,44 @@ namespace BattleSpiritsCrossover {
    var vertex=UIVertex.simpleVert;
    for(int i=0;i<mesh.currentVertCount;i++){
     mesh.PopulateUIVertex(ref vertex,i);
-    var tint=Color.Lerp(new Color32(160,199,220,255),Color.white,Mathf.Clamp01(.53f+vertex.position.y/57f));
+    float y=Mathf.InverseLerp(graphic.rectTransform.rect.yMin,graphic.rectTransform.rect.yMax,vertex.position.y);
+    var tint=Color.Lerp(new Color32(126,181,208,255),Color.white,Mathf.SmoothStep(0,1,y));
     tint.a=vertex.color.a/255f;vertex.color=tint;
     mesh.SetUIVertex(vertex,i);
    }
   }
  }
  public sealed partial class Arena {
-  Texture2D glassSky;
+  Texture2D glassSky,glassDepth;
+  RawImage GlassPane(Transform parent,int x,int y,int width,int height){
+   if(!glassDepth){
+    glassDepth=Paint(4,128,(u,v)=>{
+     var shade=Color.Lerp(new Color32(6,13,24,238),Ink,v);
+     return Color.Lerp(shade,new Color32(43,65,84,226),Mathf.Pow(v,6)*.73f);
+    });
+    decodedPrints.Add(glassDepth);
+   }
+   return Tile(parent,x,y,width,height,White,glassDepth);
+  }
+  void MenuEmblem(){
+   // Space between the profile and balances, above the first button.
+   Tile(root,955,61,484,112,new Color(.14f,.75f,.8f,.34f),glow);
+   Tile(root,799,36,90,1,Teal);Tile(root,1111,36,90,1,Teal);
+   Label(root,"BATTLE SPIRITS",955,36,207,32,Gold,23,true);
+   var title=Label(root,"CrossOver",955,80,404,74,White,64,true);
+   title.fontStyle=FontStyle.BoldAndItalic;
+   title.gameObject.AddComponent<SilverHeading>();
+   var shadow=title.gameObject.AddComponent<Shadow>();
+   shadow.effectColor=new Color(.01f,.06f,.11f,.92f);
+   shadow.effectDistance=new Vector2(2,-3);
+  }
   void Glass(Transform parent,int x,int y,int width,int height){
-   Tile(parent,x,y,width,height,Ink);
+   GlassPane(parent,x,y,width,height);
    GlassRim(parent,x,y,width,height);
   }
   void GlassRim(Transform parent,int x,int y,int width,int height){
    int l=x-width/2,t=y-height/2;
-   Tile(parent,x,t,width,1,Border);Tile(parent,x,t+1,width,1,new Color(1,1,1,.06f));
+   Tile(parent,x,t,width,1,Border);Tile(parent,x,t+1,width,1,new Color(.78f,.94f,1,.23f));
    Tile(parent,x,t+height,width,1,Border);
    Tile(parent,l,y,1,height,Border);Tile(parent,l+width,y,1,height,Border);
   }
@@ -37,7 +60,7 @@ namespace BattleSpiritsCrossover {
   void PauseGlass(Transform p){
    Glass(p,800,387,1360,732);
    GlassTab(p,800,64,506);
-   Tile(p,800,830,1600,140,Footer);
+   GlassPane(p,800,830,1600,140);
    Tile(p,800,760,1600,1,Border);
    Tile(p,800,898,1600,2,Teal);
    var back=p.Find("BACK");
@@ -123,6 +146,7 @@ namespace BattleSpiritsCrossover {
   }
   void Header(){
    if(page=="Main"){
+    MenuEmblem();
     Node(root,"Profile insignia",U("Chrome/Insignia"));
     Portrait(root,avatar,U("Chrome/Portrait"));
     Label(root,names[avatar],298,51,208,40,White,30,true);
@@ -130,7 +154,7 @@ namespace BattleSpiritsCrossover {
     Balances(Label(root,"",1406,88,242,38,White,29,true),Label(root,"",1406,48,242,40,White,33,true));
     return;
    }
-   Tile(root,800,27,1600,54,Ink);
+   GlassPane(root,800,27,1600,54);
    Tile(root,800,53,1600,1,Border);
    var banner=ThemeColor(Mathf.Clamp(Look("banner",5),0,11));
    Tile(root,10,27,5,50,banner);

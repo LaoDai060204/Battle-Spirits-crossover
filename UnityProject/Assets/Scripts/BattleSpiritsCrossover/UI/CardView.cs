@@ -176,6 +176,7 @@ public sealed partial class Arena {
    int n=Enumerable.Range(0,db.cards.Length).Where(k=>Math.Min(8,db.cards[k].cost)==i).Sum(k=>decks[side][k]);
    float y=320+48*i;Txt(root,i==8?"8+":i.ToString(),U("DeckEditor/Txt_8",y:y));
    Box(root,U("DeckEditor/Box",y:y),Ink);var fill=Box(root,U("DeckEditor/Box__2",y:y,w:Mathf.Min(n*30,479)),Gold);
+   DeskShade(fill,new Color(1,.57f,.07f),new Color(1,.94f,.49f));
    if(n>0)StartCoroutine(GrowBar(fill.rectTransform,i*.051f));Txt(root,n.ToString(),U("DeckEditor/Txt_nToString",y:y));
   }
   SleeveIcon(root,681,233,67,Look("skin"));

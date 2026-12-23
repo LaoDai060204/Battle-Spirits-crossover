@@ -162,6 +162,30 @@ namespace BattleSpiritsCrossover {
     }
     return;
    }
+   // Secondary colours travel from the base through the crest to the loose sparks.
+   Color highlight;
+   float swirl,decay;
+   switch(s.suit){
+    case 0:highlight=new Color(1,.74f,.16f);swirl=3.7f;decay=k;break;
+    case 1:highlight=new Color(1,.24f,.84f);swirl=-2.8f;decay=t*t;break;
+    case 2:highlight=new Color(.78f,1,.16f);swirl=5.4f;decay=t;break;
+    case 3:highlight=new Color(.18f,1,.99f);swirl=-1.7f;decay=k;break;
+    case 4:highlight=new Color(.29f,.71f,1);swirl=.19f;decay=t*t;break;
+    default:highlight=new Color(1,.47f,.06f);swirl=1.32f;decay=t;break;
+   }
+   core=Fade(Color.Lerp(highlight,Color.white,.42f),1-decay);
+   c=Fade(Color.Lerp(s.tint,highlight,k*.68f),1-t*t);
+   int sparks=light?6:12;
+   for(int i=0;i<sparks;i++){
+    float seed=Mathf.Repeat(i*.382f,1);
+    float u=Mathf.Clamp01((t-seed*.19f)*1.24f);
+    var axis=Rad(i*tau/sparks+swirl*(s.suit==1?u*u:1-(1-u)*(1-u)));
+    var spark=p+axis*r*(.35f+.84f*u);
+    if(s.suit==0)spark.y+=r*u*.66f;
+    if(s.suit==3)spark.y=p.y+(spark.y-p.y)*.44f+r*u*(1-u);
+    var tail=new Vector2(-axis.y,axis.x)*(swirl*r*.047f*(1-u));
+    Facet(v,spark-tail,spark+axis*8,1+seed*2,Fade(Color.Lerp(c,core,seed),Mathf.Sin(Mathf.PI*u)));
+   }
    // Refraction is approximated with a moving double rim, never a framebuffer copy.
    float radius=r*(.39f+.61f*k);
    Ring(v,p,radius,.52f,t,2.5f,Fade(c,.72f),32);

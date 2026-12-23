@@ -5,7 +5,33 @@ using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.EventSystems;
 namespace BattleSpiritsCrossover {
+ // A vertex ramp keeps the lattice and foil marks crisp at any Canvas scale.
+ internal sealed class DeskRamp:BaseMeshEffect {
+  internal Color low,high;
+  public override void ModifyMesh(VertexHelper mesh){
+   if(!IsActive())return;
+   var r=graphic.rectTransform.rect;
+   var v=UIVertex.simpleVert;
+   for(int i=0;i<mesh.currentVertCount;i++){
+    mesh.PopulateUIVertex(ref v,i);
+    v.color=(Color)v.color*Color.Lerp(low,high,Mathf.InverseLerp(r.yMin,r.yMax,v.position.y));
+    mesh.SetUIVertex(v,i);
+   }
+  }
+ }
  public sealed partial class Arena {
+  static void DeskShade(RawImage image,Color low,Color high){
+   image.color=Color.white;
+   var ramp=image.gameObject.AddComponent<DeskRamp>();
+   ramp.low=low;ramp.high=high;
+  }
+  void DeskLane(int y,int height,bool pool){
+   var bed=Tile(root,800,y,1600,height,White,deskLattice);
+   DeskShade(bed,pool?new Color32(9,79,84,255):new Color32(25,32,45,255),
+    pool?new Color32(15,171,150,255):new Color32(69,84,97,255));
+   Tile(root,800,y-height/2+4,1600,6,new Color(0,0,0,.21f));
+   Tile(root,800,y+height/2-2,1600,2,pool?Teal:Silver);
+  }
   bool classic,ownedOnly;
   int deskPage,shelfPage,shade=4,mana=-1,word;
   int[] acquired;
@@ -235,7 +261,7 @@ namespace BattleSpiritsCrossover {
     string bracket=cost==8?"8+":cost.ToString();
     Label(root,bracket,x-18,434,27,29,Sky,13,true);
     int h=Math.Min(24,2*n);
-    if(h>0)Tile(root,x-1,446-h/2,8,h,Teal);
+    if(h>0)DeskShade(Tile(root,x-1,446-h/2,8,h,White),new Color(1,.54f,.08f),new Color(1,.96f,.54f));
     Label(root,n.ToString(),x+17,434,26,27,White,14,true);
     var hit=Tile(root,x,434,62,32,Color.clear);
     hit.name="Cost slot "+cost;hit.raycastTarget=true;
@@ -283,8 +309,8 @@ namespace BattleSpiritsCrossover {
    Tile(root,800,3,1600,5,Teal);
    if(classic&&page=="Edit"){
     Tile(root,800,61,1600,80,Footer);
-    Tile(root,800,243,1600,290,new Color32(9,153,137,255),deskLattice);
-    Tile(root,800,556,1600,315,new Color32(54,61,65,255),deskLattice);
+    DeskLane(243,290,true);
+    DeskLane(556,315,false);
     Tile(root,800,750,1600,63,Ink);
     Tile(root,800,841,1600,84,Footer);
    }
@@ -344,7 +370,10 @@ namespace BattleSpiritsCrossover {
    }
    Tile(root,377,800,646,64,Footer);
    Tile(root,920,800,335,64,Footer);
-   Tile(root,922,221,287,41,Footer,DeskStrip());
+   DeskShade(Tile(root,922,221,287,41,White,DeskStrip()),Ink,new Color(.17f,.25f,.29f));
+   EnsureStar();
+   Tile(root,825,221,51,40,new Color(1,.62f,.12f,.58f),glow);
+   DeskShade(Tile(root,825,221,27,27,White,starBadge),Gold,new Color(1,.98f,.78f));
    Tile(root,563,761,1048,2,Teal);
    DeckLeads();
    Tile(root,800,881,1600,38,Footer);
@@ -403,8 +432,8 @@ namespace BattleSpiritsCrossover {
    }
    int[] Pool()=>Matches(shade,mana,typeFilter,word,ownedOnly);
    DeskBackdrop();
-   Tile(root,800,244,1600,328,new Color32(19,174,155,255),deskLattice);
-   Tile(root,800,628,1600,336,new Color32(52,60,64,255),deskLattice);
+   DeskLane(244,328,true);
+   DeskLane(628,336,false);
    Tile(root,800,80,1600,2,White);
    Tile(root,800,460,1600,2,White);
    Tile(root,401,27,862,54,Teal,plate);
@@ -576,6 +605,11 @@ namespace BattleSpiritsCrossover {
      Tile(hit.transform,520,10,1040,8,Footer);
      var travel=Tile(hit.transform,520,10,1040,20,Color.clear);
      var grip=Tile(travel.transform,0,10,90,8,White);
+     // Slider tint multiplies this bevel, retaining hover and disabled states.
+     DeskShade(grip,new Color(.68f,.79f,.85f),White);
+     var glint=Tile(grip.transform,0,0,1,2,new Color(1,1,1,.47f)).rectTransform;
+     glint.anchorMin=new Vector2(0,1);glint.anchorMax=Vector2.one;
+     glint.sizeDelta=new Vector2(-4,2);glint.anchoredPosition=Vector2.down;
      track=hit.gameObject.AddComponent<Slider>();
      track.navigation=new Navigation{mode=Navigation.Mode.None};
      // Tint only this handle. Slider owns the full 20px pointer target and
@@ -584,8 +618,8 @@ namespace BattleSpiritsCrossover {
      track.transition=Selectable.Transition.ColorTint;
      var colors=track.colors;
      colors.normalColor=Teal;
-     colors.highlightedColor=Color.Lerp(Teal,White,.38f);
-     colors.pressedColor=Color.Lerp(Teal,White,.68f);
+     colors.highlightedColor=Color.Lerp(Teal,White,.84f);
+     colors.pressedColor=Gold;
      colors.selectedColor=Teal;
      colors.disabledColor=Border;
      colors.fadeDuration=.08f;

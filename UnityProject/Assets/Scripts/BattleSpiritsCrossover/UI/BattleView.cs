@@ -101,6 +101,7 @@ public sealed partial class Arena {
    strip.color=accent;
    Txt(strip.transform,signature.name.ToUpperInvariant(),U("CutIn/Txt"),accent);
   }
+  if(full)FrameCutIn(strip,accent);
   var trail=Img(pane,glow,U("CutIn/Img_glow"),accent);
   Vector2 src=strike&&locations.TryGetValue(u,out var pos0)?pos0:new Vector2(mine?1280:425,mine?780:40);
   Vector2 dst=strike?TargetPoint(block,mine):locations.TryGetValue(u,out var pos1)?pos1:new Vector2(800,414);
@@ -150,7 +151,7 @@ public sealed partial class Arena {
   if(moveHint){moveHint.SetActive(false);Destroy(moveHint);moveHint=null;}
 
   if(strike&&block!=null&&!skipScene&&full&&!effects.light)yield return new WaitForSecondsRealtime(.06f);
-  if(!skipScene)yield return Impact(dst,strike,block!=null,strike?(mine?Teal:Red):new Color(1,.25f,.95f));
+  if(!skipScene)yield return Impact(dst,strike,block!=null,accent);
   if(skipScene)SkipCinematics();
   if(strike){
    int before=duel.other.life,power=duel.Power;
@@ -239,6 +240,14 @@ public sealed partial class Arena {
   Tile(root,1214,212,658,108,finish,plate);
   Tile(root,1214,212,635,98,Footer,plate);
   Tile(root,1214,212,603,91,won?new Color(.34f,.20f,.015f,.8f):Ink,plate);
+  Tile(root,1214,162,568,2,White);
+  Tile(root,1214,262,568,2,finish);
+  for(int dir=-1;dir<=1;dir+=2){
+   int x=1214+dir*271;
+   Tile(root,x,212,16,91,finish).rectTransform.localRotation=Quaternion.Euler(0,0,-29);
+   Tile(root,x-dir*15,212,3,91,White).rectTransform.localRotation=Quaternion.Euler(0,0,-29);
+   Tile(root,x,212,140,122,finish,glow);
+  }
   Tile(root,1214,369,680,174,White,plate);
   Tile(root,1214,369,664,168,Teal,plate);
   Tile(root,1214,369,655,164,Ink,plate);
@@ -247,6 +256,8 @@ public sealed partial class Arena {
   Label(root,"MATCH REWARDS",1214,484,500,42,White,25,true);
   var title=Txt(root,won?"VICTORY":"DEFEAT",U("Result/Txt_VICTORY"),finish);
   title.fontStyle=FontStyle.BoldAndItalic;
+  var depth=EnsureUI<UnityEngine.UI.Shadow>(title);
+  depth.effectColor=new Color(0,0,0,.88f);depth.effectDistance=new Vector2(2,-3);
   Txt(root,"LOCAL PROGRESS   /   "+Get("xp")+" XP",U("Result/Txt_LOCAL_PROGRESS"));
   Box(root,U("Result/Box"),Ink);Box(root,U("Result/Box__2",w:6.25f*(Get("xp")%100)),Teal);
   RewardTally(Txt(root,won?(league&&enemy==5?"CHAMPION   +18 XP   +800 BC   +3000 GOLD":"+18 XP     +200 BC     +3000 GOLD"):"REGROUP    /    +50 GOLD",U("Result/Txt_CHAMPION_18_XP_800_BC"),Gold));

@@ -61,7 +61,13 @@ namespace BattleSpiritsCrossover {
     var existing=parent.Find(source.name);
     if(existing&&!existing.gameObject.activeSelf)t=(RectTransform)existing;
    }
-   if(!t)t=UnityEngine.Object.Instantiate(source,parent,false);
+   if(!t){
+    t=UnityEngine.Object.Instantiate(source,parent,false);
+    // Modal utility slots keep their authoring names for styling and probes.
+    var screen=source.parent.name;
+    if(screen=="SignatureGallery"||screen=="EffectGallery"||screen=="TrialRoom"||screen=="Benchmark")
+     t.name=source.name;
+   }
    Place(t,size.y);t.SetAsLastSibling();t.gameObject.SetActive(true);
    return t;
   }
@@ -97,7 +103,12 @@ namespace BattleSpiritsCrossover {
    bool heading=t.name=="Txt_STORY_MODE"||t.name=="Txt_FREE_BATTLE_SELECT"||
     t.name=="Txt_VICTORY"||t.name=="Txt_HOW_TO_PLAY";
    if(heading)t.fontStyle=FontStyle.BoldAndItalic;
-   t.lineSpacing=heading?1:1.28f;
+   bool utility=t.name=="Txt_BOT_LAB"||t.name=="Txt_EFFECT_GALLERY"||t.name=="Txt_CARD_EFFECTS";
+   if(utility){
+    t.fontStyle=FontStyle.Bold;
+    EnsureUI<SilverHeading>(t);
+   }
+   t.lineSpacing=heading||utility?1:1.28f;
    return t;
   }
   MetalButton highlighted;

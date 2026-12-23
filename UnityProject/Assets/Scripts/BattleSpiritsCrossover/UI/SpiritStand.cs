@@ -28,13 +28,16 @@ namespace BattleSpiritsCrossover {
    float t=Mathf.Clamp01((time-rise)*2.6f);
    float lift=1-Mathf.Pow(1-t,3);
    emphasis=Mathf.MoveTowards(emphasis,(button&&button.hover)||selected?1:0,Time.unscaledDeltaTime*6);
-   float bob=(spent?1:3)*Mathf.Sin(2.2f*time+phase);
+   bool flying=relief&&relief.figure&&relief.figure.Airborne;
+   float breath=Mathf.Sin((flying?2.38f:1.66f)*time+phase);
+   float bob=spent?.35f*breath:flying?4.3f*breath+4.5f:.65f*breath;
    // Weight only the landing, then resume the normal hover unchanged.
    float settle=Mathf.Sin(t*Mathf.PI)*(1-t);
    float sway=affinity==1?-8:affinity==2?13:affinity==3?6:0;
    float arc=affinity==0?23:affinity==3?15:9;
-   figure.anchoredPosition=home+new Vector2(sway*settle,arc*settle)+new Vector2(Mathf.Sin(time+phase)*1.65f,bob+emphasis*6-32*(1-lift));
+   figure.anchoredPosition=home+new Vector2(sway*settle,arc*settle)+new Vector2(Mathf.Sin(time+phase)*(flying?1.9f:.62f),bob+emphasis*6-32*(1-lift));
    figure.localScale=Vector3.one*(.65f+.35f*lift+.06f*emphasis);
+   figure.localRotation=Quaternion.Euler(0,0,spent?-11f+.45f*breath:flying?1.85f*breath:.42f*breath);
    int frame=(int)(time*20);
    bool sampleLight=lastLight!=frame;
    if(sampleLight)lastLight=frame;
@@ -45,11 +48,12 @@ namespace BattleSpiritsCrossover {
    // The base stays fixed on the card. Its contact shadow contracts as
    // the Spirit floats upward and broadens when it settles into REST.
    float air=Mathf.Clamp01((bob+3+emphasis*6)/12);
-   float spread=(spent?1.04f:1f)-.16f*air;
-   shadow.localScale=new Vector3(spread,spread*(.88f-.15f*air),1);
+   float spread=(spent?1.09f:1f)-.19f*air;
+   if(relief&&relief.figure)spread*=Mathf.Min(1.05f,figure.rect.width*relief.figure.Footprint/Mathf.Max(1,shadow.rect.width));
+   shadow.localScale=new Vector3(spread,(.69f+.24f*spread+.21f*air),1);
    if(contactShadow&&sampleLight){
     var tint=shadowTint;
-    tint.a*=lift*(1-.31f*air);
+    tint.a*=lift*(1-.44f*air);
     contactShadow.color=tint;
    }
   }
@@ -117,7 +121,7 @@ namespace BattleSpiritsCrossover {
     DressTile(baseTile,u.id);
     Img(pad,glow,U("FieldSpirit/Img_glow__2",w:width),new Color(tint.r,tint.g,tint.b,selected?.30f:.12f));
     var circle=Img(pad,Gate(),U("FieldSpirit/Img_Gate",w:width),new Color(tint.r,tint.g,tint.b,selected?.94f:.56f));
-    var shadow=Img(pad,glow,U("FieldSpirit/Img_glow__3",x:center-width*.43f,w:width*.86f),new Color(0,0,0,.54f));
+    var shadow=Img(pad,glow,U("FieldSpirit/Img_glow__3",x:center-width*.43f,w:width*.86f),new Color(.01f,.018f,.04f,.83f));
     float scale=Mathf.Min((width-6)/art.width,152f/art.height);
     float aw=art.width*scale,ah=art.height*scale;
     var rig=Node(pad,"Stand",U("FieldSpirit/Node_Stand",x:center-aw/2,y:-ah,w:aw,h:ah));
@@ -133,6 +137,7 @@ namespace BattleSpiritsCrossover {
     stand.relief=Surface(sculpture,u.id,false,false,true);
     outline.raycastTarget=aura.raycastTarget=sculpture.raycastTarget=false;
     if(stand.relief&&stand.relief.figure){
+     stand.relief.figure.LightStage(tint,u.tired);
      outline.enabled=aura.enabled=false;
      // The pedestal is foreshortened. Compensate so the camera image stays square.
      float height=Mathf.Min(width/pad.localScale.y,174f);

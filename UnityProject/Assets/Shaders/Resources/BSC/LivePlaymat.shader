@@ -51,10 +51,30 @@ Shader "Hidden/Crossover/LivePlaymat"
     float aa=max(.72,fwidth(pos.x)*.56);
     float edge=smoothstep(.46,1.12,max(q.x/632,q.y/285));
     float falloff=band(q.x,530)*band(q.y,250);
-    float weave=hashCell(floor(pos/4));
+    // Keep the grain fixed in board space. Only the broad reflection moves.
+    float weave=hashCell(floor(float2((pos.x+.28*pos.y)/31,pos.y/2.5)));
+    float key=band(pos.x+.58*pos.y-510*sin(t*.117+_Theme),175);
+    float fill=band(pos.x-.72*pos.y+355,297);
+    float3 dye=_Tone.rgb;
+    float3 metal=lerp(float3(.58,.70,.85),_Rim.rgb,.63);
     float3 ink=float3(.024,.024,.025)+(.027*falloff+.004*weave);
     // Keep the selected theme at the perimeter and leave the card rows calm.
-    float3 mat=ink+motif*(.012+.078*edge);
+    float3 mat=ink+motif*(.012+.062*edge);
+    mat+=dye*(.009+edge*(.037+.019*fill));
+    mat+=metal*(.004+.019*edge)*key*(.53+.7*weave);
+    // Recessed outer seal with segmented cuts and a bevel on the lit lip.
+    float2 ellipse=pos*float2(1,1.84);
+    float radius=length(ellipse);
+    float bevel=max(aa,.49*fwidth(radius));
+    float cut=radius-429;
+    float sector=abs(frac(atan2(ellipse.y,ellipse.x+.001)*1.909859+.5)-.5);
+    float slots=smoothstep(.045,.071,sector);
+    float rings=band(cut,bevel)+slots*band(cut+11,1.65*bevel);
+    float grooves=band(cut-2.5,bevel)+slots*band(cut+8,1.65*bevel);
+    float studs=abs(cut+5.5)*.12+sector*22;
+    mat*=1-.19*grooves;
+    mat+=metal*(.013+.018*key)*(rings+.96*(1-smoothstep(.78,1.17,studs)));
+    mat*=1-.35*smoothstep(.54,1.22,length(pos/float2(805,510)));
     float3 silver=float3(.056,.066,.079);
     mat+=silver*(.43*engraving(q,aa)+.27*engraving(float2(600-q.x,q.y-94),aa)*smoothstep(285,323,q.y));
     float jewel=q.x*.42+q.y;
@@ -66,6 +86,9 @@ Shader "Hidden/Crossover/LivePlaymat"
     float veil=wave+19*sin(pos.x*.021-t*.83);
     float wake=.45*band(wave,18)+.76*band(wave,3)+.45*band(veil,6);
     mat+=float3(.048,.42,.71)*(.36+.64*flare)*wake*(1-smoothstep(345,520,q.x));
+    #ifdef UNITY_COLORSPACE_GAMMA
+    mat=LinearToGammaSpace(max(mat,0));
+    #endif
     return mat;
    }
    float4 frag(v2f_img input):SV_Target {

@@ -50,6 +50,7 @@ namespace BattleSpiritsCrossover {
  }
  [RequireComponent(typeof(RawImage))]
  public sealed class PortraitBlend:BaseMeshEffect {
+  internal bool slanted;
   static readonly float[] stops={0,.045f,.105f,.18f,.82f,.895f,.955f,1};
   // Animate the crop rather than stretching the player's HUD slot.
   internal static void Frame(RawImage image,float time,float accent,float pressure){
@@ -63,13 +64,16 @@ namespace BattleSpiritsCrossover {
    if(!IsActive())return;
    vh.Clear();
    var rect=graphic.rectTransform.rect;
-   bool hero=graphic.mainTexture&&graphic.mainTexture.name=="Hero";var crop=((RawImage)graphic).uvRect;
+   bool hero=graphic.mainTexture&&graphic.mainTexture.name=="Hero";
+   var crop=((RawImage)graphic).uvRect;
    for(int y=0;y<stops.Length;y++)for(int x=0;x<stops.Length;x++){
     float u=stops[x],v=stops[y];
     var c=graphic.color;
     c.a*=Mathf.SmoothStep(0,1,Mathf.Min(u,1-u)*6.2f)*Mathf.SmoothStep(0,1,v*7)*Mathf.SmoothStep(0,1,(1-v)*22);
     int k=vh.currentVertCount;
-    vh.AddVert(rect.min+Vector2.Scale(rect.size,new Vector2(u,v)),c,new Vector2(crop.x+crop.width*u,hero?.059f+.934f*v:crop.y+crop.height*v));
+    // Slide both geometry and UV by the same amount to keep eyes upright.
+    float sample=slanted?u+(v-u)*Mathf.Min(.32f,.20f*rect.height/Mathf.Max(1,rect.width)):u;
+    vh.AddVert(rect.min+Vector2.Scale(rect.size,new Vector2(sample,v)),c,new Vector2(crop.x+crop.width*sample,hero?.059f+.934f*v:crop.y+crop.height*v));
     if(x>0&&y>0){int j=k-stops.Length;vh.AddTriangle(j-1,k-1,k);vh.AddTriangle(j-1,k,j);}
    }
   }

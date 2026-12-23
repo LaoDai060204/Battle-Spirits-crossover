@@ -67,13 +67,26 @@ namespace BattleSpiritsCrossover {
    bool hero=trialAvatar==4&&toya;
    var lead=Tile(p,178,410,337,505,Get("style2")==1?new Color(.86f,1,.98f):White,hero?toya:actors[trialAvatar]);
    if(!hero)lead.uvRect=new Rect(.17f,.34f,.66f,.66f);
-   Tile(p,557,389,384,389,ThemeColor(trialBanner));
+   Color dye=ThemeColor(trialBanner);
+   Color light=MatColor(trialMat);
+   Tile(p,557,396,536,609,new Color(light.r,light.g,light.b,.62f),glow);
+   Tile(p,557,389,384,389,dye);
+   GlassRim(p,557,389,388,393);
    Tile(p,557,389,378,383,Footer);
    bool mat=tab==1;
    Tile(p,557,389,374,mat?210:378,backgroundFrame?White:Mat(trialMat),backgroundFrame);
+   // Keep the live 16:9 surface visible on the playmat tab.
+   int floor=mat?479:568;
+   Tile(p,557,floor,368,68,light,glow);
+   Tile(p,557,floor,274,13,White,glow);
+
    var back=Tile(p,557,389,mat?82:240,mat?119:349,Get("style1")==1?Gold:White,skins);
    back.uvRect=trialSkin==0?UV(skins,423,286,326,469):UV(skins,873+189*(trialSkin%4),266+187*(trialSkin/4),147,162);
-   Tile(p,557,618,390,58,Ink);
+   var frame=EnsureUI<Shadow>(back);
+   if(frame){frame.effectDistance=new Vector2(2,-3);frame.effectColor=new Color(0,.02f,.04f,.84f);}
+   if(!smoke&&detail>0)StartCoroutine(PreviewIn(back.rectTransform));
+   GlassPane(p,557,618,390,58);
+   Tile(p,557,590,390,3,dye);
    Label(p,ThemeNames[trialMat]+"   /   "+names[trialAvatar]+"   /   SLEEVE "+(trialSkin+1)+"   /   VOICE "+names[trialVoice],557,618,380,54,White,16,true);
    for(int i=0;i<3;i++){
     int k=i;
@@ -91,7 +104,7 @@ namespace BattleSpiritsCrossover {
     if(tab==0){
      var a=Tile(p,x,y-17,88,98,White,skins);
      a.uvRect=i==0?UV(skins,423,286,326,469):UV(skins,873+189*(i%4),266+187*(i/4),147,162);
-    }else if(tab==1)Tile(p,x,y-17,146,88,ThemeColor(i),glow);
+    }else if(tab==1)Tile(p,x,y-17,146,88,MatColor(i),glow);
     else Tile(p,x,y-17,110,94,White,actors[i]).uvRect=new Rect(.15f,.53f,.7f,.47f);
     string label=tab==1?ThemeNames[i]:tab==2?names[i]:"NO. "+(i+1);
     var option=PlaceUI(Btn(label,U("MainMenu/Btn_HOW_TO_PLAY"),()=>{

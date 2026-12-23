@@ -64,3 +64,29 @@ python Tools/Tests/verify_card_glyphs.py
 The check reads both catalogs, the printed families and every locale. Japanese `families` rule keys are reported separately. The display layer uses translated family labels. U+2605 falls back to an asterisk.
 
 Test movie restoration in a disposable checkout under a path with spaces. Run `python Tools/Media/restore_movies.py` with an empty placeholder in Video/Art. Confirm the pinned checksum passes, a bad download leaves the placeholder untouched, and a nonempty custom file is reported and preserved while the remaining clips are checked. In a read-only deployment or when the optional directory is absent, check the smoke log for the missing-only probe. Test the actual fallback burst in a writable build using Full pace and movie presentation.
+
+## Round 11 visual craft review
+
+From UnityProject, run the read-only preflight before collecting Windows captures.
+
+```powershell
+python Tools/Tests/verify_card_layers.py
+python Tools/Tests/verify_movie_restore.py
+python Tools/Tests/verify_round11.py
+```
+
+The third check inspects Prism bindings, utility control bounds at canvas scales 1, 1.2, 1.6 and 2.4, and the correspondence between smoke labels and the 14 rows above. Windows smoke also switches a hidden card from foil to normal and checks the live Collection header, filter and glow. A sheet built with reference stand-ins checks only the image assembly process. All visual and timing checks below await real player runs.
+
+Inspect the PNGs at native size. Use live mouse input for motion, cancellation and hit testing. For each resolution record the build, graphics device, settings and capture folder.
+
+| Scene and reference | Live check | 1080p | 4K |
+|---|---|---|---|
+| Foil/Hologram · Card Template Framework | Compare normal, M, X and KEY cards. Move the cursor across the print. Check that shine stays off rules and BP. Scroll away and back, then switch finish and confirm no stale rim. | [ ] | [ ] |
+| 3D Spirit contact shadow & idle · Field Battle Spirits | Compare a grounded and a flying figure through idle, attack, exhaustion and recovery. Watch the contact point, shadow width, edge light and legibility of both BP pills. | [ ] | [ ] |
+| HandFan parting · Deck Edit and Field Battle Spirits | Sweep across a full hand in both directions. Check that neighbours make room and release outside the field restores the fan without a stuck highlight. | [ ] | [ ] |
+| LivePlaymat attribute recipes · Field Battle Spirits | Cycle Club teal, Red ember, Purple amethyst, Green emerald, White frost, Yellow gold and Blue sapphire. Cross the two-Life threshold and check gold actions, Life and Soul against each surface. | [ ] | [ ] |
+| Story/VS mood lighting · Story Mode and Free Battle | Compare dialogue and versus portraits, eyes and subtitle contrast. Skip during the transition and check for a lingering veil or light. | [ ] | [ ] |
+| Result celebration · Victory Match Result | Finish a win and a defeat. Verify that the reward totals and next actions remain readable through the burst and after rematch. | [ ] | [ ] |
+| Utilities · Main menu and In-Battle Card Inspection | Complete Bot Lab and inspect all four bars, counters, core curve and longest title. Preview general effects. Switch Collection filters and finishes, replay and return with BACK. Verify the header clears both filters and quantity. | [ ] | [ ] |
+
+Repeat the field at 1600×900 and 2560×1440. Exercise Lite, Balanced, Full and a static backdrop, including a run without optional movies. In the Profiler compare warmed-up idle, hand sweep and attack sequences at 1080p against the 16.67 ms frame budget. Inspect GC Alloc for each Update and compare live materials and textures after repeated gallery and inspector exits. Attach timings and exceptions before marking a pass.

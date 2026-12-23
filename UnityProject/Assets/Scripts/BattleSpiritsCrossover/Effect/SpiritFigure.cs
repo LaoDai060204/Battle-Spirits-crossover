@@ -52,6 +52,7 @@ namespace BattleSpiritsCrossover {
    return finish;
   }
   [NonSerialized] public Bounds[] zones;
+  [NonSerialized] public float baseWidth=.66f;
 
   public SkinnedMeshRenderer Assemble(GameObject obj,Material surface,Mesh shape){
    var joints=new Transform[bones.Length];
@@ -166,6 +167,23 @@ namespace BattleSpiritsCrossover {
   Transform[] joints;
   RenderTexture output;
   bool dirty;
+  SkinnedMeshRenderer skin;
+  public bool Airborne {get;private set;}
+  public float Footprint {get;private set;}
+  public void LightStage(Color hue,bool exhausted){
+   if(!skin)return;
+   var finish=skin.sharedMaterial;
+   if(!finish||!finish.HasProperty("_EdgeColor"))return;
+   var props=new MaterialPropertyBlock();
+   props.SetColor("_EdgeColor",hue);
+   props.SetFloat("_Rest",exhausted?1:0);
+   skin.SetPropertyBlock(props);
+   dirty=true;
+  }
+  static Shader StageShader(){
+   var stage=Resources.Load<Shader>("BSCSpiritStage");
+   return stage&&stage.isSupported?stage:Resources.Load<Shader>("BSC/Enamel");
+  }
   float showAt=-1;
   int lastFrame=-1;
   public void Turntable(float delay){
@@ -220,7 +238,7 @@ namespace BattleSpiritsCrossover {
     }
     if(!recipes.TryGetValue(code,out var r))throw new InvalidDataException("missing recipe");
     if(r.cached)return true;
-    var shader=Resources.Load<Shader>("BSC/Enamel");
+    var shader=StageShader();
     if(!shader||!shader.isSupported||!SystemInfo.SupportsRenderTextureFormat(RenderTextureFormat.ARGB32))
      throw new InvalidOperationException("unsupported 3D rendering");
     if(!Resources.Load<TextAsset>("BSC/Sculpt/"+code)||!Resources.Load<Texture2D>("BSC/Models/"+code))
@@ -236,7 +254,7 @@ namespace BattleSpiritsCrossover {
   static SpiritFigure CreateFigure(RawImage image,string code,bool field,bool lite){
    var r=recipes[code];
    if(!enamel){
-    var shader=Resources.Load<Shader>("BSC/Enamel");
+    var shader=StageShader();
     if(!shader||!shader.isSupported)return Unavailable("BSC/Enamel missing or unsupported");
     enamel=new Material(shader);
    }
@@ -258,7 +276,11 @@ namespace BattleSpiritsCrossover {
    fig.output=target;
    fig.actor=new GameObject(code){layer=30};
    fig.actor.SetActive(false);
-   fig.joints=r.Assemble(fig.actor,r.Painted(enamel),r.cached).bones;
+   fig.skin=r.Assemble(fig.actor,r.Painted(enamel),r.cached);
+   fig.joints=fig.skin.bones;
+   fig.Airborne=r.form=="comet"||r.form=="eye";
+   foreach(var joint in r.bones)if(joint.name=="Wing")fig.Airborne=true;
+   fig.Footprint=r.baseWidth;
    fig.output.filterMode=FilterMode.Bilinear;
    image.texture=fig.output;
    fig.Play(FigureMove.Idle,0);

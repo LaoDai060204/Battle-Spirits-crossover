@@ -36,6 +36,7 @@ namespace BattleSpiritsCrossover {
      var rect=art.rectTransform;
      rect.sizeDelta=new Vector2(rect.sizeDelta.y*face.width/face.height,rect.sizeDelta.y);
     }else{
+     if(!field)mesh.figure.LightStage(Hue(id),false);
      var size=art.rectTransform.sizeDelta;
      float side=Mathf.Max(size.x,size.y);
      if(field)side=Mathf.Min(158,side);

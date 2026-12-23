@@ -45,7 +45,10 @@ namespace BattleSpiritsCrossover {
     float y=down?0:heat*18;var rect=(RectTransform)transform;
     rect.anchoredPosition+=Vector2.up*(y-lifted);lifted=y;
    }
-   if(metal)metal.Paint(heat,travel,Mathf.Clamp01(compression+bounce*.35f));
+   if(metal){
+    float eased=heat*heat*(3-2*heat);
+    metal.Paint(eased,travel*travel*(3-2*travel),Mathf.Clamp(compression-bounce*.32f,-.22f,1));
+   }
    else rim.color=Color.Lerp(Color.Lerp(idle,new Color32(255,212,59,255),heat),Color.white,compression);
    settling=release>0||travel<1||heat!=(hover?1:0)||compression!=(down?1:0);
   }

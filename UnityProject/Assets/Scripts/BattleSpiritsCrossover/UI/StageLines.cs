@@ -18,6 +18,7 @@ namespace BattleSpiritsCrossover {
   void Update(){
    if(frozen)return;
    if(surface!=Surface.Field&&surface!=Surface.Menu)return;
+   if(surface==Surface.Field&&!attacking)return;
    int tick=(int)(Time.unscaledTime*24);
    if(frame!=tick){frame=tick;SetVerticesDirty();}
   }
@@ -117,7 +118,16 @@ namespace BattleSpiritsCrossover {
    Color etch=Fade(steel,.24f);
    for(int i=-1;i<=1;i+=2){
     float a=800+i*610,b=800+i*645;
-    Line(a,130,b,699,1,etch);
+    // Keep the hard edge at canvas resolution even on a reduced background.
+    Line(a+i*2,130,b+i*2,699,2,Fade(dusk,.53f));
+    Line(a,130,b,699,1.25f,etch);
+    for(int j=0;j<3;j++){
+     float y=129+j*285;
+     float x=800+i*(610+17.5f*j);
+     Line(x,y+2,x-i*88,y+2,1,Fade(dusk,.48f));
+     Line(x,y,x-i*88,y,1,Fade(steel,.18f));
+     Flourish(x-i*88,y,19,3,etch);
+    }
     Flourish(a,130,32,5,etch);Flourish(b,699,32,5,etch);
     Flourish(800+i*676,415,121,16,etch);
    }

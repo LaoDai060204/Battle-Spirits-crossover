@@ -70,6 +70,16 @@ namespace BattleSpiritsCrossover {
    c=Color.Lerp(hue,Color.white,.58f+.15f*Mathf.Sin(frame*.19f));
    Bar(vh,b+dir*(12*width),b+(-dir*13+normal*24)*width,8*width,c);
    Bar(vh,b+dir*(12*width),b+(-dir*13-normal*24)*width,8*width,c);
+   for(int sign=-1;sign<=1;sign+=2){
+    var edge=normal*(sign*23*width);
+    Bar(vh,a+edge,b+edge,1.4f*width,Color.Lerp(hue,Color.white,.34f));
+    for(int i=0;i<3;i++){
+     float u=Mathf.Repeat(frame*.028f+i*.33f+sign*.11f,1);
+     var tip=a+dir*(length*u)+normal*(sign*(27+i*4)*width);
+     c.a=.69f*Mathf.Sin(u*Mathf.PI);
+     Bar(vh,tip-dir*Mathf.Min(36,length*u),tip,1.5f*width,c);
+    }
+   }
    if(!guarded)return;
    Vector2 Arc(float t)=>ScreenPoint(destination)+(normal*Mathf.Sin(t)-dir*Mathf.Cos(t))*radius;
    for(int i=-12;i<12;i++){
@@ -82,13 +92,21 @@ namespace BattleSpiritsCrossover {
   }
  }
  public sealed partial class Arena {
+  void FrameCutIn(RawImage strip,Color accent){
+   var lines=Lines(strip.transform);
+   lines.rectTransform.anchoredPosition=new Vector2(800,-207);
+   lines.Frame(ClashLayer.Mode.Panel,Vector2.zero,Vector2.zero,0,accent,effects.light);
+  }
   IEnumerator Impact(Vector2 at,bool strike,bool blocked,Color hue){
    var layer=Node(fx,"Impact",U("Impact/Node_Impact",x:at.x,y:at.y));
+   combatOverlays.Add(layer);
+   var rays=Lines(layer);
+   rays.rectTransform.anchoredPosition=Vector2.zero;
    Color color=blocked?new Color(.32f,.76f,1):hue;
    var ring=Img(layer,Gate(),U("Impact/Img_Gate"),color);
    var orbit=Img(layer,Gate(),U("Impact/Img_Gate__2"),Gold);
    var burst=Img(layer,glow,U("Impact/Img_glow"),White);
-   var energy=blocked?color:strike?new Color(1,.21f,.93f):hue;
+   var energy=color;
    // The strike enters from the top. Align the beam's lower pivot to the hit
    // and extend it slightly past the screen to cover the angled trajectory.
    float span=at.y+16;
@@ -106,7 +124,11 @@ namespace BattleSpiritsCrossover {
    var board=root;
    Vector2 resting=board.anchoredPosition;
    bool recoil=strike&&!effects.light&&Get("backgroundQuality",1)!=0;
-   for(float t=0;t<1&&!skipScene&&layer&&ring&&orbit&&burst&&shaft&&core&&label;t+=Time.unscaledDeltaTime/time){
+   try{
+   for(float progress=0;progress<1&&!skipScene&&layer&&layer.gameObject.activeSelf&&rays&&ring&&orbit&&burst&&shaft&&core&&label;progress+=Time.unscaledDeltaTime/time){
+    // Brief local hold, with no global time-scale change.
+    float t=strike&&!effects.light?Mathf.Clamp01((progress-.12f)/.88f):progress;
+    rays.Frame(ClashLayer.Mode.Flash,Vector2.zero,new Vector2(800,450),t,energy,effects.light);
     if(board&&recoil){
      float amplitude=(blocked?5:9)*Mathf.Exp(-8*t);
      board.anchoredPosition=resting+new Vector2(Mathf.Sin(57*t),Mathf.Sin(44*t))*amplitude;
@@ -120,9 +142,9 @@ namespace BattleSpiritsCrossover {
     orbit.rectTransform.localScale=Vector3.one*(.65f+.52f*scale);
     orbit.rectTransform.localRotation=Quaternion.Euler(40,0,-190*scale);
     burst.rectTransform.localScale=Vector3.one*(1.7f-t);
-    ring.color=Color.Lerp(strike&&!blocked?new Color(.85f,.94f,1):color,Color.clear,t*t);
+    ring.color=Color.Lerp(Color.Lerp(color,White,.34f),Color.clear,t*t);
     orbit.color=Color.Lerp(Gold,Color.clear,t*t);
-    burst.color=Color.Lerp(White,Color.clear,scale);
+    var flare=Color.Lerp(White,energy,scale);flare.a=1-scale;burst.color=flare;
     float fade=Mathf.Clamp01(t*(effects.light?3:1.85f));
     shaft.rectTransform.localScale=new Vector3(1-.75f*fade,1,1);
     shaft.color=Color.Lerp(energy,Color.clear,fade);
@@ -134,8 +156,11 @@ namespace BattleSpiritsCrossover {
     label.color=Color.Lerp(White,Color.clear,t*t*t);
     yield return null;
    }
-   if(board&&recoil)board.anchoredPosition=resting;
-   if(layer)Destroy(layer.gameObject);
+   }finally{
+    if(board&&recoil)board.anchoredPosition=resting;
+    combatOverlays.Remove(layer);
+    if(layer){layer.gameObject.SetActive(false);Destroy(layer.gameObject);}
+   }
   }
  }
 }

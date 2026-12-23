@@ -36,7 +36,12 @@ namespace BattleSpiritsCrossover {
     });
     decodedPrints.Add(clubroomLight);
    }
-   Tile(p,800,450,1600,900,White,clubroomLight);
+   var light=StageLight(chapter);
+   var tint=chapter==0?White:Color.Lerp(new Color(.13f,.29f,.68f),light,.45f);
+   Tile(p,800,450,1600,900,tint,clubroomLight);
+   light.a=.65f;
+   Tile(p,1160,288,880,564,light,glow);
+   Tile(p,392,493,720,442,new Color(.12f,.51f,.81f,.36f),glow);
   }
   void GuideCards(RectTransform p){
    Txt(p,"HOW TO PLAY",U("Guide/Txt_HOW_TO_PLAY"),White);
@@ -51,7 +56,8 @@ namespace BattleSpiritsCrossover {
     int y=210+154*i;
     Tile(p,800,y,1320,132,Teal);
     Img(p,Texture2D.whiteTexture,U("Guide/Img_plate",y:154*i),new Color(.94f,.97f,1));
-    Tile(p,264,y,188,40,Ink,plate);
+    Tile(p,264,y,200,47,Teal,plate);
+    DeskShade(Tile(p,264,y,188,40,White,plate),Ink,new Color(.10f,.28f,.32f));
     Label(p,(i+1)+" / 4",264,y,154,38,White,21,true);
     var heading=Label(p,steps[i],927,y-38,1018,32,new Color(.01f,.37f,.33f),20,true);
     heading.alignment=TextAnchor.MiddleLeft;

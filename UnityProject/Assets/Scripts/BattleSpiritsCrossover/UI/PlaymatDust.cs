@@ -64,8 +64,15 @@ namespace BattleSpiritsCrossover {
     var item=buffer[i];
     Vector2 p=item.position;
     float life=1-item.remainingLifetime/item.startLifetime;
-    float w=item.startSize*(.74f+.26f*Mathf.Sin(life*14));
+    // Stable seed selects depth even as the native particle buffer reorders.
+    // Counteract vertical velocity for large, out-of-focus foreground lights.
+    bool near=(item.randomSeed&3u)==0;
+    float elapsed=item.startLifetime-item.remainingLifetime;
+    if(near)p-=new Vector2(item.totalVelocity.x,item.totalVelocity.y)*(.72f*elapsed);
+    float shimmer=.5f+.5f*Mathf.Sin(life*(near?6:16)+item.randomSeed%19u);
+    float w=near?19+item.startSize*.75f:2+item.startSize*.19f;
     Color c=item.startColor;c.a*=Mathf.Clamp01(6*Mathf.Min(life,1-life));
+    c.a*=near?.12f+.10f*shimmer:.6f+.72f*shimmer;
     if(onField){
      // Keep glints along the rails and soften them under Spirit stat labels.
      float rail=Mathf.Abs(p.y-35);
@@ -74,7 +81,8 @@ namespace BattleSpiritsCrossover {
      w*=.78f;
     }
     Quad(vh,p,w,w,c);
-    if(item.startSize>17){
+    if(!near&&item.startSize>17){
+     Quad(vh,p,w*2.8f,w*2.8f,new Color(c.r,c.g,c.b,c.a*.27f));
      c.a*=.84f;
      Quad(vh,p,w*1.45f,2,c);Quad(vh,p,2,w*1.45f,c);
     }

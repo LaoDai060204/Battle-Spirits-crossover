@@ -16,6 +16,18 @@ namespace BattleSpiritsCrossover {
    int rgb=Palette[id];
    return new Color32((byte)(rgb>>16),(byte)(rgb>>8),(byte)rgb,255);
   }
+  // Existing saved mat slots. RivalMat maps Yellow, Blue, Red, Purple, White, Green
+  // to 8, 1, 4, 2, 11, 7 respectively. Banner dyes remain independent.
+  static readonly int[] MatLights={
+   0x38d6c2,0x327dea,0xa166df,0x37c6a1,0xf35b32,0x8dc8ec,
+   0xc353f6,0x25c478,0xfac34e,0x435deb,0xd15ac6,0xc9ddec
+  };
+  static readonly int[] MatReflections={
+   0x6595d9,0x57d9ff,0xeeaff6,0xb6ee91,0xffb15c,0xcef5ff,
+   0xf582ce,0x94ffdf,0xffeeb6,0x8dafff,0xb0a4ff,0x90ccff
+  };
+  static Color MatRGB(int rgb)=>new Color32((byte)(rgb>>16),(byte)(rgb>>8),(byte)rgb,255);
+  internal static Color MatColor(int id)=>MatRGB(MatLights[Mathf.Clamp(id,0,MatLights.Length-1)]);
   Material backgroundMaterial;
   RenderTexture backgroundFrame;
   RawImage surface,bloom,edgeShade;
@@ -75,12 +87,17 @@ namespace BattleSpiritsCrossover {
    if(theme==id && detail==q && inDuel==battle)return;
    detail=q; theme=id; inDuel=battle;
    Color tone=ThemeColor(id),rim=ThemeColor((id+5)%Palette.Length);
-   motes.Configure(battle?Color.Lerp(rim,new Color32(102,241,233,255),.75f):rim,q,battle);
+   if(battle){
+    tone=MatColor(id);
+    rim=MatRGB(MatReflections[id]);
+   }
+   fallback.SetLighting(tone,rim,battle);
+   motes.Configure(battle?Color.Lerp(rim,new Color32(185,235,251,255),.26f):rim,q,battle);
    if(!battle){tension=0;edgeShade.enabled=false;}
    bloom.rectTransform.anchoredPosition=new Vector2(battle?800:470,-450);
    bloom.color=new Color(tone.r,tone.g,tone.b,battle?.048f:.18f);
    breathing.Stop();
-   surface.color=battle?new Color(.83f,.87f,.91f):White;
+   surface.color=battle?Color.Lerp(new Color(.83f,.87f,.91f),new Color(.73f,.84f,.97f),tension):White;
    fallback.color=surface.color;
    bloom.enabled=q>0;
    if(q>0)breathing.Play(breath.name);
@@ -106,7 +123,7 @@ namespace BattleSpiritsCrossover {
    if(theme<0)return;
    float now=Time.unscaledTime;
    if(inDuel){
-    bool pressed=duel!=null&&(duel.me.life<=2||duel.bot.life<=2);
+    bool pressed=page=="Battle"&&duel!=null&&(duel.me.life<=2||duel.bot.life<=2);
     float nextTension=Mathf.MoveTowards(tension,pressed?1:0,Time.unscaledDeltaTime*3);
     if(tension!=nextTension){
      tension=nextTension;

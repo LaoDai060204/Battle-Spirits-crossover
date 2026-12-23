@@ -16,7 +16,7 @@ namespace BattleSpiritsCrossover {
    curtain.gameObject.SetActive(true);
    float duration=Get("pace",1)==2?.18f:.22f;
    for(float p=0;p<1;p+=Time.unscaledDeltaTime/duration){
-    curtain.progress=1-Mathf.Pow(1-p,2.2f);
+    curtain.progress=1-(1-p)*(1-p)*(1-p);
     curtain.SetVerticesDirty();
     yield return null;
    }
@@ -25,10 +25,10 @@ namespace BattleSpiritsCrossover {
   IEnumerator Slide(RectTransform button,float delay){
    var end=button.anchoredPosition;
    if(!button.TryGetComponent<MetalButton>(out var metal))yield break;
-   float duration=Get("pace",1)==2?.144f:.176f;
+   float duration=Get("pace",1)==2?.18f:.224f;
    for(float p=-delay;enteringPage&&p<1&&button;p+=Time.unscaledDeltaTime/duration){
     float q=1-Mathf.Max(0,p);
-    button.anchoredPosition=end+Vector2.right*(96*q*q*q);
+    button.anchoredPosition=end+Vector2.right*(96*q*q*(1.62f*q-.62f));
     yield return null;
    }
    while(button&&metal&&button.gameObject.activeInHierarchy){
@@ -42,7 +42,7 @@ namespace BattleSpiritsCrossover {
   IEnumerator PreviewIn(RectTransform face){
    var end=face.anchoredPosition;
    for(float p=0;p<1&&face;p+=Time.unscaledDeltaTime*5.8f){
-    float remaining=(1-p)*(1-p);
+    float remaining=(1-p)*(1-p)*(1-p);
     face.anchoredPosition=end+Vector2.left*19*remaining;
     face.localRotation=Quaternion.Euler(0,-22*remaining,0);
     yield return null;

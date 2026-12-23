@@ -28,6 +28,9 @@ public sealed partial class Arena {
    }
    Tile(root,800,450,1600,900,White,menuVignette);
    Tile(root,440,544,910,875,new Color(0,.97f,1,.44f),glow);
+   var dial=Tile(root,442,477,746,746,new Color(.24f,1,.98f,.28f),Gate()).rectTransform;
+   dial.name="Toya gate";
+   if(animate&&!smoke)StartCoroutine(TurnDial(dial));
    Tile(root,440,682,620,530,new Color(.15f,1,.93f,.64f),glow);
   }
   bool useHero=page=="Main"&&id==4&&toya;
@@ -47,12 +50,18 @@ public sealed partial class Arena {
    Txt(root,names[id],U("Hero/Txt_namesid"),Teal);}
   }
   StartCoroutine(Entrance(a));
-  if(animate)for(int i=0;i<18;i++)StartCoroutine(Drift(Img(root,glow,U("Hero/Img_glow__2",w:i%4*6,h:i%4*6),i%2==0?White:Sky),i));
+  if(animate)for(int i=0;i<(detail==1?10:18);i++)StartCoroutine(Drift(Img(root,glow,U("Hero/Img_glow__2",w:i%4*6,h:i%4*6),i%2==0?White:Sky),i));
+ }
+ IEnumerator TurnDial(RectTransform dial){
+  while(dial&&dial.gameObject.activeInHierarchy){
+   dial.localRotation=Quaternion.Euler(0,0,Mathf.Repeat(Time.unscaledTime*3.6f,360));
+   yield return null;
+  }
  }
  IEnumerator Drift(RawImage g,int i){
   while(g!=null&&g.isActiveAndEnabled){
    float t=(Time.unscaledTime*(.14f+.01f*(i%7))+i*.347f)%1;
-   g.rectTransform.anchoredPosition=new Vector2(135+i*34+Mathf.Sin(t*6+i)*64,-860+t*710);
+   g.rectTransform.anchoredPosition=new Vector2(135+(i*7%18)*34+Mathf.Sin(t*6+i)*64,-860+t*710);
    g.transform.localScale=Vector3.one*Mathf.Sin(t*Mathf.PI);yield return null;
   }
  }
@@ -108,7 +117,7 @@ public sealed partial class Arena {
    metal.caption.fontSize=metal.caption.resizeTextMaxSize=46;
    metal.caption.rectTransform.offsetMin=new Vector2(49,5);
    metal.caption.rectTransform.offsetMax=new Vector2(-49,-5);
-   StartCoroutine(Slide(t,row*.05f));
+   StartCoroutine(Slide(t,row*.105f));
   }
   Entry(0,"STORY MODE",U("MainMenu/Btn_STORY_MODE"),()=>Open("Story"),Teal);
   Entry(1,"FREE BATTLE",U("MainMenu/Btn_FREE_BATTLE"),()=>Open("FreeBattle"),Teal);
@@ -116,11 +125,12 @@ public sealed partial class Arena {
   Entry(3,"DECK BUILDER",U("MainMenu/Btn_DECK_BUILDER"),()=>Open("DeckEditor"),Teal);
   Entry(4,"CARD SHOP",U("MainMenu/Btn_CARD_SHOP"),()=>Open("Shop"),new Color32(214,236,66,255));
   Entry(5,"CUSTOMIZATION",U("MainMenu/Btn_CUSTOMIZATION"),()=>Open("Customization"),new Color32(255,122,9,255));
-  Tile(root,800,863,1600,74,new Color32(4,12,23,230));
-  Tile(root,800,826,1600,2,White);
+  GlassPane(root,800,863,1600,74);
+  Tile(root,800,826,1600,1,White);
   Tile(root,1206,863,1,52,Border);
   Tile(root,800,898,1600,2,Teal);
-  Label(root,"BATTLE SPIRITS   /   CROSSOVER",203,845,380,30,White,17,true);
+  Tile(root,800,845,794,1,Border);
+  Tile(root,211,845,366,1,Teal);
   KeyButton(root,"HOW TO PLAY",113,882,188,31,()=>LessonMenu(true));
   MusicButton();MilestoneHome();
   KeyButton(root,"REPLAYS",626,882,150,31,()=>ReplayLibrary());
@@ -135,7 +145,7 @@ public sealed partial class Arena {
  void Story(){
   StoryPresentation();
  }
- Color Mat(int n)=>new[]{new Color(.075f,.087f,.11f),new Color(.017f,.22f,.21f),new Color(.22f,.04f,.11f),new Color(.07f,.09f,.28f)}[n%4];
+ Color Mat(int n)=>Color.Lerp(Ink,MatColor(n),.24f);
  RectTransform Panel(){
   if(modal)Close();
   modal=views.Mount("Modal",root);

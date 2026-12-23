@@ -75,6 +75,13 @@ namespace BattleSpiritsCrossover {
     mesh.vertices=points;mesh.uv=uv;mesh.colors32=colors;mesh.triangles=indices;
     mesh.bindposes=binds;mesh.boneWeights=skin;
     mesh.RecalculateNormals();mesh.RecalculateBounds();
+    // Only measure the bottom fifth. Wings and weapons can span the full portrait.
+    var bounds3D=mesh.bounds;
+    float left=bounds3D.max.x,right=bounds3D.min.x;
+    for(int i=0;i<count;i++)if(points[i].y<=bounds3D.min.y+bounds3D.size.y*.2f){
+     left=Mathf.Min(left,points[i].x);right=Mathf.Max(right,points[i].x);
+    }
+    r.baseWidth=Mathf.Clamp(.32f+(right-left)/Mathf.Max(.01f,Mathf.Max(bounds3D.size.x,bounds3D.size.y)),.4f,1.06f);
     r.bones=joints;r.zones=bounds;
     return mesh;
    }

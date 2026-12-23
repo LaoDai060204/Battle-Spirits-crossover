@@ -26,6 +26,11 @@ namespace BattleSpiritsCrossover {
   }
 
   IEnumerator Load(string url){
+   // Leave the mipmapped preview in place for transient inspectors. Cancellation
+   // during the opening fade must also stop this wait before a request exists.
+   float ready=Time.unscaledTime+.12f;
+   while(Time.unscaledTime<ready)yield return null;
+   if(!image||image.texture!=preview)yield break;
    var pending=UnityWebRequestTexture.GetTexture(url,true);
    request=pending;
    try{
@@ -51,8 +56,8 @@ namespace BattleSpiritsCrossover {
   public void CancelLoad(){
    var pending=request;
    request=null;
+   StopAllCoroutines();
    if(pending!=null){
-    StopAllCoroutines();
     pending.Abort();pending.Dispose();
    }
    if(owned){

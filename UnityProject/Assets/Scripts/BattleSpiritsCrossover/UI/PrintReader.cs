@@ -20,6 +20,10 @@ namespace BattleSpiritsCrossover {
    if(!caption)return;
    caption.raycastTarget=false;
    caption.fontStyle=FontStyle.Normal;
+   var shadow=caption.GetComponent<Shadow>();
+   if(!shadow)shadow=caption.gameObject.AddComponent<Shadow>();
+   shadow.effectDistance=new Vector2(1,-1);
+   shadow.effectColor=new Color(0,0,0,.92f);
    UpdateCaption();
   }
   void UpdateCaption(){
@@ -128,7 +132,8 @@ namespace BattleSpiritsCrossover {
     showingLevels=levels;
     var box=Tile(panel,x,324,430,426,Footer);
     box.raycastTarget=true;glossary=box.rectTransform;glossary.name="Battle glossary";
-    Tile(glossary,215,2,430,3,Teal);
+    Tile(glossary,215,2,430,3,Suit(card)).raycastTarget=false;
+    Tile(glossary,215,71,400,1,new Color(.97f,.84f,.48f,.62f)).raycastTarget=false;
     Label(glossary,card.title,215,38,406,64,Gold,18,true);
     string text=levels?card.Rule:EffectCopy(card)+
      "\n\nFLASH   /   Response window before or after a block."+
@@ -153,6 +158,11 @@ namespace BattleSpiritsCrossover {
     surfaceBox.color=new Color(.03f,.04f,.05f,.85f);
    }
    EnsureUI<RectMask2D>(view);
+   var edge=Color.Lerp(Suit(db.cards[id]),White,.4f);
+   edge.a=.76f;
+   int w=Mathf.RoundToInt(view.rect.width),h=Mathf.RoundToInt(view.rect.height);
+   Tile(view,w/2,1,w,2,edge).raycastTarget=false;
+   Tile(view,w/2,h-1,w,2,edge).raycastTarget=false;
    var reader=EnsureUI<PrintReader>(view);
    var canvas=stage.GetComponentInParent<Canvas>();
    reader.screen=canvas?canvas.rootCanvas:null;
@@ -160,7 +170,7 @@ namespace BattleSpiritsCrossover {
    reader.paper=Img(view,tex,U("CardReader/Img_tex")).rectTransform;
    if(printClarity)reader.paper.GetComponent<RawImage>().material=printClarity;
    reader.paper.anchorMin=reader.paper.anchorMax=new Vector2(.5f,.5f);
-   FaceSheen(reader.paper,id);
+   FaceSheen(reader.paper,id,safeArt:false);
    var label=Txt(panel,"",U("CardReader/Txt"),Teal);
    label.resizeTextForBestFit=false;label.fontSize=16;label.lineSpacing=1;
    reader.SetCaption(label);

@@ -25,7 +25,10 @@ namespace BattleSpiritsCrossover {
    var rect=graphic.rectTransform.rect;float h=rect.height,w=rect.width;
    if(h<=0||w<=0)return;
    float skew=rival?h*.20f:major?h*(header?.42f:.68f):0;
-   Vector2 At(float x,float y)=>new Vector2(rect.x+x+skew*(1-y/h),rect.yMax-y);
+   // Compress only the rendered face, keeping the hit rectangle stationary.
+   float sx=1-.016f*pressure,sy=1-.062f*pressure;
+   Vector2 At(float x,float y)=>new Vector2(rect.center.x+(x+skew*(1-y/h)-w*.5f)*sx,
+    rect.center.y+(h*.5f-y)*sy);
    void Fill(float x,float y,float x2,float y2,Color top,Color bottom){
     var uv=new Vector2(.5f,.5f);int n=v.currentVertCount;
     v.AddVert(At(x,y),top,uv);v.AddVert(At(x2,y),top,uv);
@@ -38,6 +41,23 @@ namespace BattleSpiritsCrossover {
    float b=major&&accent?2.4f:1+focus*1.4f;
    inside=Color.Lerp(inside,Color.white,.13f*pressure);
    float end=w-skew;
+   void Reflection(float inset,float top,float bottom){
+    float span=end-2*inset;
+    if(span<=0||focus<=0||sweep>=1||bottom<=top)return;
+    float width=span*.18f,lean=Mathf.Min((bottom-top)*.29f,span*.09f);
+    float center=inset+width+(span-2*width-lean)*sweep;
+    var shine=new Color(1,.94f,.69f,.19f*focus*Mathf.Sin(Mathf.PI*sweep));
+    var fade=new Color(1,.94f,.69f,0);
+    int n=v.currentVertCount;
+    for(int k=-1;k<=1;k++){
+     float x=center+k*width;
+     v.AddVert(At(x+lean,top),k==0?shine:fade,Vector2.zero);
+     v.AddVert(At(x,bottom),k==0?shine:fade,Vector2.zero);
+    }
+    for(int j=n;j<n+4;j+=2){
+     v.AddTriangle(j,j+2,j+3);v.AddTriangle(j,j+3,j+1);
+    }
+   }
    if(rival){
     // One mesh for the slanted foil rim, faction wash and nameplate.
     var rim=Color.Lerp(new Color32(211,228,236,255),gold,accent?1:focus);
@@ -65,7 +85,7 @@ namespace BattleSpiritsCrossover {
    }
    if(header){
     Fill(0,0,end,h,green,green);
-    Fill(3,0,end-3,h-2,glass,glass);
+    Fill(2,1,end-2,h-2,inside,glass);
     return;
    }
    Color edge=major&&accent?gold:Color.Lerp(trim,gold,focus);
@@ -87,12 +107,18 @@ namespace BattleSpiritsCrossover {
      Fill(24,h-16,end-24,h-5,core,gold);
      Fill(6,3,13,h-3,green,green);
     }
+    Fill(24,5,end-24,6,new Color(1,1,1,.58f),new Color(1,1,1,.58f));
+    Fill(24,6,end-24,h*.46f,new Color(.79f,.92f,1,.16f),new Color(.79f,.92f,1,.018f));
+    Reflection(24,5,h-5);
     return;
    }else{
     // Two concentric octagons keep the glass transparent right up to the bevel.
     void Ring(float inset,Color tint){
      float c=cut+.42f*inset;
-     void Point(float x,float y)=>v.AddVert(At(x,y),tint,new Vector2(.5f,.5f));
+     void Point(float x,float y){
+      Color shade=inset==0?tint:Color.Lerp(new Color(.18f,.26f,.34f,tint.a),tint,.52f+.48f*y/h);
+      v.AddVert(At(x,y),shade,new Vector2(.5f,.5f));
+     }
      Point(c,inset);Point(w-c,inset);Point(w-inset,c);Point(w-inset,h-c);
      Point(w-c,h-inset);Point(c,h-inset);Point(inset,h-c);Point(inset,c);
     }
@@ -105,8 +131,9 @@ namespace BattleSpiritsCrossover {
     if(accent)Fill(cut,h-2.5f,end-cut,h,green,green);
    }
    float margin=cut+b;
-   var sheen=new Color(1,1,1,.06f);
+   var sheen=new Color(.81f,.95f,1,.27f);
    Fill(margin,b,end-margin,b+1,sheen,sheen);
+   Reflection(margin,b+1,h-b);
    if(focus>0){
     var rim=new Color(gold.r,gold.g,gold.b,focus*.19f);
     Fill(margin,b,end-margin,b+5,rim,Color.clear);

@@ -160,8 +160,8 @@ namespace BattleSpiritsCrossover {
     bool complete=(unlocked&bit)!=0,paid=(claimed&bit)!=0;
     Glass(panel,x,y,448,92);
     Tile(panel,x-220,y,4,88,paid?Teal:complete?Gold:Border);
-    Label(panel,badges[i],x-49,y-17,312,38,complete?White:Silver,19,true);
-    Label(panel,paid?"CLAIMED":complete?"READY":"LOCKED",x+161,y-17,107,33,paid?Teal:complete?Gold:Silver,15,true);
+    Label(panel,badges[i],x-49,y-17,312,38,complete?White:Color.Lerp(White,Border,.36f),19,true);
+    Label(panel,paid?"CLAIMED":complete?"READY":"LOCKED",x+161,y-17,107,33,paid?Teal:complete?Gold:Color.Lerp(White,Border,.36f),15,true);
     Label(panel,badgeGoals[i],x,y+19,414,36,White,17);
    }
    int n=MedalCount(PendingMedals);
@@ -169,29 +169,31 @@ namespace BattleSpiritsCrossover {
    if(n>0)KeyButton(panel,"CLAIM   +"+(300*n)+" G    +"+(20*n)+" BC",990,821,445,55,()=>{
     if(panel==modal&&ClaimMedals()>0){Close();Refresh();MedalBoard();}
    },true);
-   else Label(panel,"NO REWARDS PENDING",990,821,443,46,Silver,18,true);
+   else Label(panel,"NO REWARDS PENDING",990,821,443,46,White,18,true);
   }
-  // Match the charcoal play panel, silver lip and emerald header of the battle menu.
+  // Shared glass, rim and vertex lighting. All decorative tiles ignore mouse input.
   void UtilityFrame(Transform parent,string title){
-   bool pause=title=="Txt_MATCH_LOG";
    bool signature=title=="Txt_CARD_EFFECTS";
-   int width=pause?1360:1504;
-   Tile(parent,800,387,width,732,Silver).name="Utility frame";
-   Tile(parent,800,387,width-6,726,new Color32(28,33,38,255));
-   Tile(parent,800,64,width-6,79,new Color32(6,79,76,255));
-   Tile(parent,800,104,width-6,3,Teal);
-   Tile(parent,800,830,1600,140,Footer);
-   Tile(parent,800,760,1600,3,Silver);
-   Tile(parent,800,898,1600,3,Teal);
-   var back=parent.Find("BACK");
-   if(back)back.SetAsLastSibling();
+   Glass(parent,800,387,1504,732);
+   DeskShade(Tile(parent,800,64,1500,78,White),Ink,new Color32(16,87,90,255));
+   Tile(parent,800,64,signature?610:1060,76,new Color(.35f,.84f,1,.25f),glow);
+   Tile(parent,800,104,1500,2,Teal);
+   GlassPane(parent,800,830,1600,140);
+   Tile(parent,800,760,1600,1,Border);
+   Tile(parent,800,898,1600,2,Teal);
    if(signature){
-    Tile(parent,541,424,2,583,Border);
-    Tile(parent,1030,241,879,2,Border);
+    Glass(parent,1030,450,924,415);
+    Tile(parent,541,424,1,583,Border);
+    Tile(parent,333,414,411,587,new Color(.3f,.87f,1,.18f),glow);
+   }else if(title=="Txt_EFFECT_GALLERY"){
+    Glass(parent,800,449,660,532);
+    Tile(parent,800,449,646,490,new Color(.16f,.55f,.79f,.28f),glow).name="Preview light";
+    Tile(parent,800,714,166,2,Teal);
    }
-   if(pause){
-    Tile(parent,800,362,1290,460,Ink);
-    Tile(parent,800,609,1288,1,Border);
+   // Collection creates the two filters before drawing its frame.
+   for(int i=parent.childCount-1;i>=0;i--){
+    var child=parent.GetChild(i);
+    if(child.TryGetComponent<MetalButton>(out _))child.SetAsLastSibling();
    }
   }
   void TrialRoom(){
@@ -206,6 +208,7 @@ namespace BattleSpiritsCrossover {
    var progress=Label(panel,"Starting",800,661,1320,42,White,20,true);
    // Before reductions, include the minimum core that must stay on each Spirit.
    int[] curve=new int[4];
+   string[] ranges={"0–2","3–4","5–6","7+"};
    for(int id=0;id<recipe.Length;id++){
     int cores=db.cards[id].cost+db.cards[id].Minimum;
     curve[Mathf.Clamp((cores-1)/2,0,3)]+=recipe[id];
@@ -213,7 +216,7 @@ namespace BattleSpiritsCrossover {
    Label(panel,"CORE CURVE   /   BEFORE REDUCTION",346,721,466,38,Teal,16,true);
    for(int i=0;i<curve.Length;i++){
     int x=696+221*i;
-    Label(panel,new[]{"0–2","3–4","5–6","7+"}[i]+" CORES",x-38,721,136,35,White,15);
+    Label(panel,ranges[i]+" CORES",x-38,721,136,35,White,15);
     Label(panel,curve[i].ToString(),x+54,721,54,35,Sky,19,true);
    }
    var timer=System.Diagnostics.Stopwatch.StartNew();
@@ -222,10 +225,12 @@ namespace BattleSpiritsCrossover {
     var opponent=db.Recipe(i);
     int row=0,y=232+i*103;
     Glass(panel,800,y+35,1416,86);
-    Tile(panel,103,y+35,8,78,tones[i]);
+    Tile(panel,101,y+35,4,74,tones[i]);
     Label(panel,Title(i),289,y+35,350,48,White,20,true);
-    Box(panel,U("Benchmark/Box",y:y+22),Border);
+    Box(panel,U("Benchmark/Box",y:y+22),Ink);
+    GlassRim(panel,850,y+35,722,30);
     var bar=Box(panel,U("Benchmark/Box__2",y:y+22),Gold);
+    DeskShade(bar,new Color32(220,128,22,255),Gold);
     bar.rectTransform.pivot=new Vector2(0,.5f);
     bar.rectTransform.anchoredPosition=new Vector2(490,-y-35);
     bar.rectTransform.localScale=new Vector3(0,1,1);

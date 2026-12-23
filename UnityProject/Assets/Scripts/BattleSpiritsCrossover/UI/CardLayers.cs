@@ -42,14 +42,14 @@ namespace BattleSpiritsCrossover {
    // shadow stays under the numbers without forming a bar over the print.
    countShade=Paint(96,56,(u,v)=>{
     float x=2*u-1,y=2*v-1;
-    float opacity=1-Mathf.SmoothStep(0,1,(x*x*x*x+y*y*y*y-.1f)/.87f);
+    float opacity=1-Mathf.SmoothStep(0,1,(x*x*x*x+y*y*y*y-.49f)/.49f);
     return new Color(0,0,0,opacity);
    });
    decodedPrints.Add(countShade);
    float Border(float u,float v)=>Mathf.Min(Mathf.Min(u,1-u)*128,Mathf.Min(v,1-v)*188);
    tileHighlight=Paint(256,376,(x,y)=>{
     float d=Border(x+.5f/256,y+.5f/376);
-    return new Color(1,1,1,Mathf.Max(Mathf.Clamp01(3-d),.18f*Mathf.Clamp01((5-d)/2)));
+    return new Color(1,1,1,Mathf.Max(Mathf.Clamp01(3.3f-d),.48f*Mathf.Clamp01((6-d)/3)));
    });
    foilBevel=Paint(256,376,(x,y)=>{
     float d=Border(x+.5f/256,y+.5f/376);
@@ -71,7 +71,7 @@ namespace BattleSpiritsCrossover {
     cardFont=TMP_FontAsset.CreateFontAsset(source,90,6,GlyphRenderMode.SDFAA,2048,2048,AtlasPopulationMode.Dynamic,true);
     if(cardFont){
      var mat=cardFont.material;
-     mat.EnableKeyword("UNDERLAY_ON");mat.SetColor("_UnderlayColor",new Color(0,0,0,.6f));mat.SetFloat("_UnderlayOffsetY",-1);
+     mat.EnableKeyword("UNDERLAY_ON");mat.SetColor("_UnderlayColor",new Color(.012f,.018f,.04f,.84f));mat.SetFloat("_UnderlayOffsetY",-1);
      numerals=new Material(mat);numerals.EnableKeyword("OUTLINE_ON");numerals.SetFloat("_OutlineWidth",.15f);numerals.SetColor("_OutlineColor",Color.black);
     }
    }
@@ -118,23 +118,23 @@ namespace BattleSpiritsCrossover {
    // A foil finish can add a static rim. Only X-Rare and the active KEY move.
    return Rare(db.cards[id])||id==(page=="Edit"?draftKey:Key());
   }
-  void FaceSheen(RectTransform view,int id,bool key=false){
-   bool visible=key||ShowSheen(id);
+  void FaceSheen(RectTransform view,int id,bool key=false,bool safeArt=true){
+   bool holo=key||ShowSheen(id);
+   bool metal=StyleFor(db.cards[id]).rarity=="M";
    var slot=view.Find("Prism") as RectTransform;
-   if(!slot&&!visible)return;
    if(!slot){
     slot=(RectTransform)new GameObject("Prism",typeof(RectTransform),typeof(CanvasRenderer),typeof(Prism)).transform;
     slot.SetParent(view,false);
-    slot.anchorMin=Vector2.zero;slot.anchorMax=Vector2.one;
-    slot.sizeDelta=slot.anchoredPosition=Vector2.zero;
    }
-   if(!visible){slot.gameObject.SetActive(false);return;}
+   slot.anchorMin=Vector2.zero;slot.anchorMax=Vector2.one;
+   slot.sizeDelta=slot.anchoredPosition=Vector2.zero;
    // A recycled foil slot must have its renderer before RectMask2D registers it.
    EnsureUI<CanvasRenderer>(slot);
    var shine=EnsureUI<Prism>(slot);
    slot.gameObject.SetActive(true);
-   shine.raycastTarget=false;
-   shine.strength=Rare(db.cards[id])?.135f:.105f;
+   int quality=Get("backgroundQuality",1);
+   int hz=quality<=0?0:effects&&effects.light?12:quality==1?20:30;
+   shine.Configure(holo,metal,safeArt,holo?.53f:metal?.48f:.14f,hz);
   }
   void FinishArt(RectTransform r,int id,bool foil,bool key=false){
    var c=db.cards[id];
@@ -157,7 +157,7 @@ namespace BattleSpiritsCrossover {
   }
   void DressTile(RectTransform r,int id,int count=-1,bool key=false,bool dim=false,bool? finish=null){
    FinishArt(r,id,finish??Get("foil"+id)>0,key);
-   var ring=Layer(r,"HoverHighlight");BindImage(ring,tileHighlight,Gold);ring.enabled=false;
+   var ring=Layer(r,"HoverHighlight");BindImage(ring,tileHighlight,new Color32(255,212,59,255));ring.enabled=false;
    // The layered face owns the cost, rarity and rules.
    foreach(var part in new[]{"CostBadge","Cost","RarityTag","Rarity","KeyStar"})
     r.Find(part).gameObject.SetActive(false);
@@ -174,14 +174,14 @@ namespace BattleSpiritsCrossover {
     number.anchoredPosition=new Vector2(-inset,inset);
     var badge=Layer(r,"CountBadge");
     badge.gameObject.SetActive(true);
-    BindImage(badge,countShade,new Color(1,1,1,count==0?.81f:.59f));
+    BindImage(badge,countShade,new Color(1,1,1,count==0?.99f:.94f));
     badge.raycastTarget=false;
     var backing=badge.rectTransform;
     backing.anchorMin=backing.anchorMax=backing.pivot=new Vector2(1,0);
-    backing.sizeDelta=number.sizeDelta+new Vector2(2,1);
+    backing.sizeDelta=number.sizeDelta+new Vector2(4,2);
     backing.anchoredPosition=number.anchoredPosition-new Vector2(1,.5f);
     backing.SetAsLastSibling();
-    Letter(r,"Count","×"+count.ToString("00"),size,count==0?Red:White,true,false,true);
+    Letter(r,"Count","×"+count.ToString("00"),size,count==0?new Color(1,.36f,.32f):White,true,false,true);
     // TMP uses the shared outlined material. Only the uGUI fallback needs a mesh outline.
     var legacy=number.GetComponent<Text>();
     if(legacy){
