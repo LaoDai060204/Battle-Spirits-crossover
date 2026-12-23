@@ -15,7 +15,19 @@ def bake(r):
         b,c=int(line[0]),int(line[1]);a,d=line[2:5],line[5:8]
         def add(pos,axes):
             parts.append((b,pos-r['bones'][b]['p'],np.linalg.inv(axes@axes.T),colors[c],np.linalg.norm(axes,axis=0).max()))
-        if line[-1]:
+        if line[-1] == 2:
+            # Forge panels have a third vertex, not the radius/flatness of a rod.
+            # Approximate the triangle with thin, overlapping elliptical slices.
+            e=line[8:11]
+            normal=np.cross(d-a,e-a)
+            length=np.linalg.norm(normal)
+            if length < 1e-8:continue
+            for i in range(10):
+                u=(i+.5)/10
+                mid=(d+e)*.5
+                axes=np.array([(e-d)*(.53*u),(mid-a)*.069,normal*(.008/length)]).T
+                add(a+(mid-a)*u,axes)
+        elif line[-1] == 1:
             delta=d-a;axis=delta/np.linalg.norm(delta)
             x=np.cross(axis,[0,0,1] if abs(axis[2])<.9 else [0,1,0]);x/=np.linalg.norm(x)
             for i in range(7):
@@ -26,7 +38,17 @@ def bake(r):
     keys=np.array([b['keys'][:39] for b in r['bones']]).reshape(-1,13,3)/10
     anchor=np.array([b['p'] for b in r['bones']])
     image=np.empty((W,W,3),'u1')
-    with subprocess.Popen(['ffmpeg','-loglevel','error','-y','-f','rawvideo','-pix_fmt','rgb24','-s',f'{W}x{W}','-r','24','-i','-','-c:v','libx264','-threads','2','-vf','scale=480:480','-preset','fast','-crf','29','-pix_fmt','yuv420p','-movflags','+faststart',str(path)],stdin=subprocess.PIPE) as enc:
+    # Keep decode and presentation in lockstep for Unity's Windows video backend.
+    # Convert RGB with the same matrix we signal in the H.264 VUI and MP4 colr box.
+    command = [
+        'ffmpeg','-loglevel','error','-y','-f','rawvideo','-pix_fmt','rgb24',
+        '-s',f'{W}x{W}','-r','24','-i','-','-an','-c:v','libx264','-threads','2',
+        '-vf','scale=480:480:out_color_matrix=bt709:out_range=tv,setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709:range=tv',
+        '-preset','fast','-crf','28','-pix_fmt','yuv420p',
+        '-profile:v','baseline','-level:v','3.0','-bf','0','-g','24',
+        '-color_primaries','bt709','-color_trc','bt709','-colorspace','bt709','-color_range','tv',
+        '-video_track_timescale','24000','-use_editlist','0','-movflags','+faststart+write_colr',str(path)]
+    with subprocess.Popen(command,stdin=subprocess.PIPE) as enc:
         for i in range(40):
             t=i/39;k=min(11,int(t*12));u=t*12-k
             R=Rotation.from_euler('zxy',(keys[:,k]*(1-u)+keys[:,k+1]*u)[:,[2,0,1]],degrees=True).as_matrix()
