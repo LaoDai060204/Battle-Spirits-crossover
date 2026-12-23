@@ -5,7 +5,7 @@ using UnityEngine.EventSystems;
 namespace BattleSpiritsCrossover {
  public sealed partial class Arena {
   readonly string[] channels={"Master","Music","SFX","Voice"};
-  float Gain(int i)=>Get("mix"+i,100)*.01f;
+  float Gain(int i)=>MixerLevel(i);
   void Fader(Transform p,int i,int y){
    var title=Label(p,channels[i],940,y,200,42,White,17,true);
    var track=Tile(p,1280,y,440,32,Ink);track.raycastTarget=true;

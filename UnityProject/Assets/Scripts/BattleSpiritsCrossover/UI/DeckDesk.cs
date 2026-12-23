@@ -413,6 +413,7 @@ namespace BattleSpiritsCrossover {
   readonly int[] lastPoolStart=new int[4],lastDeckStart=new int[4];
   int[] orderedCards;
   void Desk(){
+   HideFilters();searchExitFrame=-1;
    var d=decks[side];int total=d.Sum();
    if(pick<0||pick>=d.Length)pick=0;
    if(enteringPage&&!smoke){deskPage=lastDeckStart[side];shelfPage=lastPoolStart[side];}
@@ -657,7 +658,7 @@ namespace BattleSpiritsCrossover {
   }
   void TestHand(int[] d){
    var pool=Enumerable.Range(0,d.Length).SelectMany(i=>Enumerable.Repeat(i,d[i])).ToList();
-   if(pool.Count<4){Notice("Add at least four cards");return;}
+   if(pool.Count<4){RecipeError("Add at least four cards");return;}
    Close();var p=Panel();
    MediaLabel(p,"OPENING HAND   /   4 CARDS",800,123,920,59,Teal);
    int[] costs=new int[4];
@@ -669,7 +670,7 @@ namespace BattleSpiritsCrossover {
    Array.Sort(costs);
    Glass(p,800,697,996,49);
    Label(p,"CORE CURVE    "+string.Join("   /   ",costs)+"      ·      AVG COST    "+costs.Average().ToString("0.0")+"      ·      DECK LEFT    "+pool.Count,800,697,965,40,White,17,true);
-   ActionKey(p,"REDRAW",800,773,323,()=>TestHand(d),true);
+   ActionKey(p,"REDRAW",800,773,323,()=>{if(p&&modal==p)TestHand(d);},true);
   }
  }
 }

@@ -1,4 +1,22 @@
-# Round 10 | Offline Windows release checklist
+# Rounds 11–12 | Offline Windows RC1
+
+Round 11 (`c535cb9`) covers layered finishes on 61 prints, 42 Spirit rigs, seven playmat recipes, utility layouts and 14 smoke capture pairs. Round 12 hardens their runtime paths. See the [Windows sign-off summary](QA.md) and [offline evidence](QA_VALIDATION.json).
+
+## RC1 changes by owner
+
+Paths below start in `Assets/Scripts/BattleSpiritsCrossover/UI` unless qualified. Script names include an implicit `.cs`. Roslyn checks all script groups. Runtime and visual checks remain pending.
+
+| Owner | Changed files | Change and verification |
+|---|---|---|
+| 1 · Cards | CardLayers, CardView, PrintFocus, PrintReader, Prism, RestoredZoom | Procedural KEY badge, print spacing, sheen gating and cancellation cleanup. Layer and glyph checks cover content. Inspect 4K lifetimes on Windows. |
+| 2 · Combat | AttackPath, BattleControls, BattleView, ChooseEffect, CorePayment, HandDrag, WideField | Cache decision state, suppress redundant path rebuilds and clear interrupted drag and hover state. Exercise fan and payment smoke plus physical input. |
+| 3 · Effects | LivePlaymat, PlaymatDust, SpiritStand, Effect/BattleCinema, Effect/CardSignatureLayer, Effect/DuelEffectLayer, Effect/SpiritFigure | Release playback on cancellation, reset pools, cache shader property and stagger miniature updates. Verify movie fallback, shadows and GPU cost. |
+| 4 · Screens | ClubSeason, ClubStudio, DeckDesk, DeckQuantity, Training | Reject stale actions and malformed imports, release tally input. Test rapid navigation, grants and early exits. |
+| 5 · Shell | Arena, Music, Pages, Pulse, StudioChrome, StudioSettings | Recover music and preview settings on interruptions, skip idle pulse work. Confirm output and real display rollback in player. |
+| 6 · Rules and data | AI/ClubBot, Battle/Duel, Battle/ReplayFrame, Battle/WindBot, PrefabViews, TrialRoom | Validate catalog and replay state, reuse legal targets, bound reward data and reset prefab text. Run simulation and stress, then try damaged saves in Unity. |
+| 7 · QA | WindowsSmoke, Tools/Tests/verify_card_glyphs.py, Docs/SteamParityRoadmap.md, Docs/VisualParity.md, Docs/QA.md, Docs/QA_VALIDATION.json | Exercise repeated panel closure, fan cancellation, duck recovery, bad import and rollback. Validate badge wiring and capture labels. Windows smoke remains open. |
+
+## Integrated scope
 
 Target Unity 6000.0.24f1. The following contracts are implemented. Windows sign-off is still open.
 
@@ -18,7 +36,7 @@ Target Unity 6000.0.24f1. The following contracts are implemented. Windows sign-
 - The 61 print sources represent about 366 MiB as uncompressed base-level RGBA32. A single 3840 × 2730 image represents about 40 MiB. These estimates exclude mipmaps, GPU copies and decoder transients. They are not measured working-set figures.
 - Each active zoom owns one request and texture. Rebinding or disabling aborts the request and destroys the owned texture. At cache changes and page boundaries, Arena samples visible images and retains up to 12 recently visible smaller standby images. Large inactive decoded art has no warm allowance. Models, live artwork and procedural UI have separate owners. Imported assets are released by reference, with an asynchronous unused-assets sweep after large page exits.
 - PrefabViews releases template references on teardown. The runtime Canvas and its listeners are destroyed together. The dynamic TMP font owns its atlas and material. Arena destroys the separate numeric material and generated resources.
-- Roslyn with Unity reference and package contracts passed with warnings treated as errors. Standalone simulation passed 9,600 matches, 384 profile matches, 128 interactive matches, 320 isolated effects and 1,854 replay frames. Additional standalone probes exercised pools of 62, 200 and 512 with 16 deck round trips and matches per pool. Verify the real Unity JSON loader separately.
+- Historical pre-RC evidence only. Roslyn with Unity reference and package contracts passed with warnings treated as errors. Standalone simulation passed 9,600 matches, 384 profile matches, 128 interactive matches, 320 isolated effects and 1,854 replay frames. Additional standalone probes exercised pools of 62, 200 and 512 with 16 deck round trips and matches per pool. Verify the real Unity JSON loader separately.
 
 ## Windows acceptance
 

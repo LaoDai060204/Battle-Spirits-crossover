@@ -54,9 +54,9 @@ namespace BattleSpiritsCrossover {
    }
    return own?score+3000:-score;
   }
-  internal Piece BestTarget(Piece u,bool quick){
+  internal Piece BestTarget(Piece u,bool quick,List<Piece> legal=null){
    var p=quick?priority:active;var q=p==me?bot:me;
-   var choices=Choices(u,quick);
+   var choices=legal??Choices(u,quick);
    if(u.skill=="shark"||u.skill=="storm")return null;
    int Score(Piece v){
     if(!q.field.Contains(v))return Threat(p,v);

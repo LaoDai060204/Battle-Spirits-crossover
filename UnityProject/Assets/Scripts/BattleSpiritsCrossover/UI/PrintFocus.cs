@@ -51,7 +51,7 @@ namespace BattleSpiritsCrossover {
   // Reuse one optical profile per ink. Keep white reflections independent of the suit.
   readonly System.Collections.Generic.Dictionary<Color32,Texture2D> costOrbs=new System.Collections.Generic.Dictionary<Color32,Texture2D>();
   Texture2D CostOrb(Color ink){
-   if(costOrbs.TryGetValue(ink,out var cached))return cached;
+   if(costOrbs.TryGetValue(ink,out var cached)&&cached)return cached;
    var orb=Paint(192,192,(u,v)=>{
     float x=2*u-1,y=2*v-1,r=Mathf.Sqrt(x*x+y*y);
     if(r>1)return Color.clear;
@@ -153,7 +153,7 @@ namespace BattleSpiritsCrossover {
     }
     if(split>0)title=title.Substring(0,split)+"\n"+title.Substring(split+1);
    }
-   TypeLine("Title",title,65,778,908,84,56,White);
+   TypeLine("Title",title,65,781,908,84,56,White);
    for(int i=0;i<3;i++){
     var row=PrintSlot(plate,"Level"+i,70,887+i*151,146,142);
     bool show=c.kind!="Magic"&&(i<2||c.HasLv3);
@@ -181,7 +181,7 @@ namespace BattleSpiritsCrossover {
    // Printed colour key sits beside the rarity stamp, independent of the foil finish.
    Fill("SuitTrim",metal,546,1445,144,33);
    Fill("SuitSeal",Color.Lerp(ink,Color.black,.62f),548,1447,140,29);
-   TypeLine("SuitName",printSuitNames[Mathf.Clamp(c.side,0,printSuitNames.Length-1)],548,1445,140,33,23,White);
+   TypeLine("SuitName",printSuitNames[Mathf.Clamp(c.side,0,printSuitNames.Length-1)],552,1447,132,29,23,White);
    Fill("GradePlate",grade,702,1445,48,33);
    PrintSlot(plate,"Grade",700,1441,52,40);
    Letter(plate,"Grade",info.rarity,29,Paper,true);
@@ -208,7 +208,7 @@ namespace BattleSpiritsCrossover {
     var scroll=EnsureUI<ScrollRect>(box);
     scroll.viewport=box;scroll.horizontal=false;scroll.movementType=ScrollRect.MovementType.Clamped;
     scroll.scrollSensitivity=85;body.sizeDelta=new Vector2(963-left,Mathf.Max(420,Mathf.Ceil(used)+8));
-    scroll.content=body;
+    scroll.StopMovement();scroll.content=body;scroll.enabled=used>412;
     Fill("More",used>412?Gold:Color.clear,left,1307,963-left,4);
    }
   }

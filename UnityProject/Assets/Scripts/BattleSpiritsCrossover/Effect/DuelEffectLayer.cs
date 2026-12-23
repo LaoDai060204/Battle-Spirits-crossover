@@ -40,6 +40,10 @@ namespace BattleSpiritsCrossover {
    System.Array.Clear(seals,0,seals.Length);nextSeal=0;
    System.Array.Clear(pool,0,pool.Length);activeShots=false;cursor=0;lastTick=-1;SetVerticesDirty();
   }
+  protected override void OnDisable(){
+   ClearAll();
+   base.OnDisable();
+  }
   void Update(){
    if(!activeShots)return;
    int tick=Mathf.FloorToInt(Time.unscaledTime*(light?30:60));

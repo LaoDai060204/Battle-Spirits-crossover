@@ -16,6 +16,10 @@ namespace BattleSpiritsCrossover {
   RectTransform battleMath;
   Text mathCaption;
   Pulse mathOwner;
+  void HideBattleHover(){
+   if(battleMath)battleMath.gameObject.SetActive(false);
+   mathOwner=null;
+  }
   void BindMath(Pulse pulse,Piece defender){
    var d=duel;
    if(!pulse||viewing!=null||(!d.Ready(defender)&&d.blocker!=defender)||!d.other.field.Contains(defender))return;
@@ -45,7 +49,7 @@ namespace BattleSpiritsCrossover {
     mathOwner=pulse;
     battleMath.SetAsLastSibling();battleMath.gameObject.SetActive(true);
    };
-   pulse.leave+=()=>{if(mathOwner==pulse&&battleMath)battleMath.gameObject.SetActive(false);};
+   pulse.leave+=()=>{if(mathOwner==pulse)HideBattleHover();};
   }
   void BindFieldHint(Pulse pulse,Piece unit,float x,float y){
    if(!pulse||unit.card.bp<=0||viewing!=null)return;
@@ -354,12 +358,15 @@ namespace BattleSpiritsCrossover {
     Tile(root,bannerX,131,746,35,Ink);
     Label(root,action,bannerX,131,725,33,Gold,17,true);
    }
-   if(prompt&&!hideTray)Reactions(blocking);
+   // Board rebuilds on every decision. Share one snapshot with the tray, commands and idle tick.
+   var responses=prompt?Options(blocking):null;
+   hasResponse=responses!=null&&responses.Length>0;
+   if(prompt&&!hideTray)Reactions(blocking,responses);
    else HandFan();
    if(focus!=null)InPlayPrint(focus);
    else if(d.pending!=null)EffectPanel();
    else PhaseRail(d);
-   Commands(control,blocking,prompt);
+   Commands(control,blocking,responses);
    if(timelineDuel!=d){timelineDuel=d;timelineOpen=false;timelineOffset=0;}
    KeyButton(root,"ACTION LOG",1284,23,195,35,ToggleTimeline);
    if(timelineOpen)DrawTimeline(false);
@@ -521,8 +528,8 @@ namespace BattleSpiritsCrossover {
   System.Collections.IEnumerator DealIntoFan(RectTransform card,HandDrag drag,HandDrag.Fan fan,int seat,bool interactive){
    yield return Deal(card,seat*.12f);
    if(!card||!drag||!interactive||card.parent!=root)yield break;
-   drag.Arrange(fan,seat,card.GetComponent<Pulse>());
    drag.enabled=true;
+   if(card.TryGetComponent<Pulse>(out var pulse))drag.Arrange(fan,seat,pulse);
   }
   void HandFan(){
    var d=duel;int n=d.me.hand.Count,limit=Mathf.Min(n,8);
@@ -551,6 +558,7 @@ namespace BattleSpiritsCrossover {
      halo.transform.SetSiblingIndex(haloLayer++);
     }
     var card=Face(root,u.id,U("HandFan/Face",x:x,y:y),false,()=>Choose(u));
+    card.TryGetComponent<Pulse>(out var pulse);
     if(playable&&!highlighted){
      // The left shoulder stays visible even in a tightly overlapped eight-card hand.
      Tile(card,18,1,36,3,Teal);
@@ -558,11 +566,10 @@ namespace BattleSpiritsCrossover {
     }
     if(highlighted){
      var edge=Layer(card,"FrameBorder");edge.color=Gold;
-     card.GetComponent<Pulse>().idle=Gold;
+     if(pulse)pulse.idle=Gold;
      Tile(card,card.rect.width>0?(int)card.rect.width/2:50,3,(int)card.rect.width,5,Gold);
     }
-    if(viewing==null&&!smoke){
-     var pulse=card.GetComponent<Pulse>();
+    if(viewing==null&&!smoke&&pulse){
      var quote=d.me.Quote(u,d.flash);
      int fee=quote.fee;
      string cost="COST "+u.card.cost+"  >  "+fee+(u.card.Minimum>0?"   + "+u.card.Minimum+" CORE":"");
@@ -574,7 +581,7 @@ namespace BattleSpiritsCrossover {
      Tile(hint.transform,115,32,184,1,Teal);
      Label(hint.transform,cost,115,16,224,31,White,16,true);
      hint.gameObject.SetActive(false);
-     pulse.onHover+=()=>{if(!hint||busy)return;hint.gameObject.SetActive(true);hint.transform.SetAsLastSibling();};
+     pulse.onHover+=()=>{if(!hint||fan.dragging||!fan.canHover())return;hint.gameObject.SetActive(true);hint.transform.SetAsLastSibling();};
      pulse.leave+=()=>{if(hint)hint.gameObject.SetActive(false);};
 
      pulse.right=()=>{if(!modal&&!busy&&!transitioning)Inspect(u.id);};
@@ -584,10 +591,10 @@ namespace BattleSpiritsCrossover {
     card.localRotation=Quaternion.Euler(0,0,u==focus?0:-a*4);
     bool dealing=Time.unscaledTime-born<.035f&&!smoke;
 
-    var drag=card.GetComponent<HandDrag>();
+    card.TryGetComponent<HandDrag>(out var drag);
     if(drag)drag.enabled=viewing==null&&!dealing;
     if(dealing)StartCoroutine(DealIntoFan(card,drag,fan,i,viewing==null));
-    else if(drag&&viewing==null&&!smoke)drag.Arrange(fan,i,card.GetComponent<Pulse>());
+    else if(drag&&viewing==null)drag.Arrange(fan,i,pulse);
     if(viewing!=null||!drag)continue;
     drag.zone=root;drag.allowed=()=>drag.isActiveAndEnabled&&fan.canHover()&&d.Actor==d.me;
     drag.drop=direction=>{

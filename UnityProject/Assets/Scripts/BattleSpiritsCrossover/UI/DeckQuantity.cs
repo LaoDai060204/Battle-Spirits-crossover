@@ -22,9 +22,22 @@ namespace BattleSpiritsCrossover {
     if(text.Length!=deck.Length&&text.Length!=61)return "Wrong legacy code length";
     for(int i=0;i<text.Length;i++)deck[i]=text[i]-'0';
    }else{
+    // Keep truncated, embedded-NUL and deeply nested payloads out of the native reader.
+    if(text[0]!='{'||text[text.Length-1]!='}'||text.IndexOf('\0')>=0)return "Malformed deck JSON";
+    int depth=0;bool quoted=false;
+    for(int i=0;i<text.Length;i++){
+     char ch=text[i];
+     if(quoted&&ch=='\\'){i++;continue;}
+     if(ch=='"')quoted=!quoted;
+     if(quoted)continue;
+     if(ch=='{'||ch=='[')depth++;
+     if(ch=='}'||ch==']')depth--;
+     if(depth>2||depth<0||(depth==0&&i!=text.Length-1))return "Malformed deck JSON";
+    }
+    if(quoted||depth!=0)return "Malformed deck JSON";
     DeckExchange data;
     try{data=JsonUtility.FromJson<DeckExchange>(text);}
-    catch(System.ArgumentException){return "Malformed deck JSON";}
+    catch(System.Exception){return "Malformed deck JSON";}
     if(data==null||data.version!=1||data.cards==null)return "Expected version 1 and a cards array";
     if(data.cards.Length<40||data.cards.Length>60)return "Use 40 to 60 cards";
     foreach(var code in data.cards){
@@ -42,15 +55,25 @@ namespace BattleSpiritsCrossover {
    return "";
   }
   void ExportRecipe(){
-   GUIUtility.systemCopyBuffer=EncodeExchange();
+   if(Key()<0){RecipeError("Add cards before exporting");return;}
+   try{GUIUtility.systemCopyBuffer=EncodeExchange();}
+   catch(System.Exception){RecipeError("Could not copy deck JSON");return;}
    StartCoroutine(DeckNotice("JSON COPIED",null));
   }
   void ImportRecipe(){
-   string error=DecodeExchange(GUIUtility.systemCopyBuffer,out int[] deck,out int key);
-   if(error!=""){Notice(error);return;}
+   string text;
+   try{text=GUIUtility.systemCopyBuffer;}
+   catch(System.Exception){RecipeError("Could not read clipboard");return;}
+   ApplyRecipe(text);
+  }
+  void RecipeError(string message)=>StartCoroutine(DeckNotice(message,null,true));
+  bool ApplyRecipe(string text){
+   string error=DecodeExchange(text,out int[] deck,out int key);
+   if(error!=""){RecipeError(error);return false;}
    decks[side]=deck;BeginEdit();
    if(key>=0&&key!=draftKey){pick=draftKey=key;Refresh();}
    StartCoroutine(DeckNotice("JSON OR CODE LOADED    /    SAVE TO KEEP",null));
+   return true;
   }
   void BindDeckLibrary(){
    DeckAnalysis(decks[side],Key(),528,879,993);
@@ -81,8 +104,8 @@ namespace BattleSpiritsCrossover {
     int slot=i;
     KeyButton(p,DeckLabel(i),471+329*n++,427,310,57,()=>ConfirmRecipe(slot,false));
    }
-   KeyButton(p,"COPY JSON",471,536,310,50,()=>{Close();ExportRecipe();});
-   KeyButton(p,"IMPORT",800,536,310,50,()=>{Close();ImportRecipe();});
+   KeyButton(p,"COPY JSON",471,536,310,50,()=>{if(!p||modal!=p)return;Close();ExportRecipe();});
+   KeyButton(p,"IMPORT",800,536,310,50,()=>{if(!p||modal!=p)return;Close();ImportRecipe();});
    KeyButton(p,"DELETE",1129,536,310,50,()=>ConfirmRecipe(side,true));
   }
   void ConfirmRecipe(int slot,bool reset){
@@ -147,12 +170,12 @@ namespace BattleSpiritsCrossover {
    Checkpoint();decks[side]=draft;nextDeckAdd=Time.unscaledTime+.18f;
    Refresh();StartCoroutine(DeckNotice("AUTO   /   40 CARDS",null));
   }
-  System.Collections.IEnumerator DeckNotice(string text,RectTransform face){
-   bool editing=page=="Edit";
+  System.Collections.IEnumerator DeckNotice(string text,RectTransform face,bool error=false){
+   bool editing=error||page=="Edit";
    int width=editing?676:304;
    var notice=Tile(root,editing?1018:1344,828,width,36,Footer).rectTransform;
    notice.name="Deck notice";
-   Label(notice,text,width/2,18,width-20,34,Teal,16,true);
+   Label(notice,text,width/2,18,width-20,34,error?new Color32(255,133,120,255):Teal,16,true).supportRichText=false;
    var fade=EnsureUI<CanvasGroup>(notice);fade.blocksRaycasts=false;
    RawImage highlight=null;
    if(face)highlight=Tile(face,(int)(face.rect.width/2),(int)(face.rect.height/2),(int)face.rect.width,(int)face.rect.height,Teal);

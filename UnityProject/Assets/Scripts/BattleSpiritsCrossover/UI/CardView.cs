@@ -16,8 +16,12 @@ public sealed partial class Arena {
   if(smoke)return db.Recipe(i);
   var saved=files.Deck(db,i,"Deck");
   if(saved!=null)return saved;
-  var s=PlayerPrefs.GetString("club1.deck"+i,"").Select(c=>c-'0').ToArray();
-  return db.Legal(s)?s:(files.Deck(db,i,"Deck/Starter")??db.Recipe(i));
+  var legacy=PlayerPrefs.GetString("club1.deck"+i,"");
+  if(legacy.Length==db.cards.Length){
+   var counts=legacy.Select(c=>c-'0').ToArray();
+   if(db.Legal(counts))return counts;
+  }
+  return files.Deck(db,i,"Deck/Starter")??db.Recipe(i);
  }
  void Swap(){side=(side+1)%4;Set("side",side);Refresh();}
  // Keep user-replaced PNGs independent of the Editor's Library texture cache.
@@ -49,7 +53,7 @@ public sealed partial class Arena {
  }
  // Editor missing-component proxies can survive C# null coalescing.
  static T EnsureUI<T>(Component owner) where T:Component{
-  return owner.TryGetComponent<T>(out var found)?found:owner.gameObject.AddComponent<T>();
+  return owner.TryGetComponent<T>(out var found)&&found?found:owner.gameObject.AddComponent<T>();
  }
  RectTransform detailView,retiringDetail;
  IEnumerator DetailMotion(RectTransform panel,CanvasGroup group,bool opening){

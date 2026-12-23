@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using System.Collections.Generic;
 namespace BattleSpiritsCrossover {
  // Plans from visible pieces, own hand and public counts. No deck-order queries.
  [Serializable] public sealed class BotProfile {
@@ -148,9 +149,12 @@ namespace BattleSpiritsCrossover {
     Piece choice=null,target=null;int best=0;
     foreach(var u in p.hand.ToArray()){
      if(u.card.kind!="Magic"||!Prepare(p,q,u,out var rollback))continue;
-     var choices=d.Choices(u,true);
-     var preferred=d.BestTarget(u,true);
-     rollback();
+     List<Piece> choices;
+     Piece preferred;
+     try{
+      choices=d.Choices(u,true);
+      preferred=d.BestTarget(u,true,choices);
+     }finally{rollback();}
      if(choices.Count==0)continue;
      var threat=p==d.active?d.blocker:d.pending;
      var own=p==d.active?d.pending:d.blocker;

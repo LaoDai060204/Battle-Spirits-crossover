@@ -8,7 +8,7 @@ namespace BattleSpiritsCrossover {
   ParticleSystem systemFx;
   Texture halo;
   int count;
-  bool onField;
+  bool onField,configured;
   public override Texture mainTexture=>halo?halo:Texture2D.whiteTexture;
   public void Init(Texture sprite){
    raycastTarget=false;
@@ -34,6 +34,7 @@ namespace BattleSpiritsCrossover {
    drift.z=new ParticleSystem.MinMaxCurve(0,0);
   }
   public void ResetCloud(){
+   configured=false;
    if(systemFx)systemFx.Stop(true,ParticleSystemStopBehavior.StopEmittingAndClear);
    count=0;SetVerticesDirty();
   }
@@ -48,10 +49,18 @@ namespace BattleSpiritsCrossover {
    main.startColor=tint;
    var emission=systemFx.emission;
    emission.rateOverTime=main.maxParticles/6f;
-   systemFx.Play();systemFx.Emit(main.maxParticles/2);
+   configured=true;
+   if(isActiveAndEnabled)StartCloud();
+  }
+  void StartCloud(){
+   systemFx.Play();systemFx.Emit(systemFx.main.maxParticles/2);
+  }
+  protected override void OnEnable(){
+   base.OnEnable();
+   if(configured&&systemFx)StartCloud();
   }
   public void Sample(float tension){
-   if(!systemFx)return;
+   if(!configured||!isActiveAndEnabled||!systemFx)return;
    var main=systemFx.main;
    float speed=1+.18f*tension;
    if(!Mathf.Approximately(main.simulationSpeed,speed))main.simulationSpeed=speed;
@@ -97,6 +106,7 @@ namespace BattleSpiritsCrossover {
    v.AddTriangle(i,i+1,i+2);v.AddTriangle(i,i+2,i+3);
   }
   protected override void OnDisable(){
+   if(systemFx)systemFx.Stop(true,ParticleSystemStopBehavior.StopEmittingAndClear);
    count=0;base.OnDisable();
   }
  }

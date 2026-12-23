@@ -166,6 +166,7 @@ namespace BattleSpiritsCrossover {
   GameObject actor;
   Transform[] joints;
   RenderTexture output;
+  RawImage display;
   bool dirty;
   SkinnedMeshRenderer skin;
   public bool Airborne {get;private set;}
@@ -188,7 +189,8 @@ namespace BattleSpiritsCrossover {
   int lastFrame=-1;
   public void Turntable(float delay){
    showAt=Time.unscaledTime+delay;
-   if(TryGetComponent<RawImage>(out var image))image.enabled=false;
+   lastFrame=-1;
+   if(display)display.enabled=false;
   }
   void Update(){
    if(showAt<0||Time.unscaledTime<showAt)return;
@@ -196,8 +198,8 @@ namespace BattleSpiritsCrossover {
    int frame=(int)(elapsed*30);
    if(lastFrame==frame)return;
    lastFrame=frame;
-   if(!actor||!TryGetComponent<RawImage>(out var image))return;
-   image.enabled=true;
+   if(!actor||!display)return;
+   display.enabled=true;
    Play(FigureMove.Idle,Mathf.Repeat(elapsed/Period,1));
    actor.transform.rotation=Quaternion.Euler(-4,elapsed*36,0);
   }
@@ -208,7 +210,7 @@ namespace BattleSpiritsCrossover {
    if(lens)Destroy(lens.gameObject);
    if(enamel)Destroy(enamel);
    if(recipes!=null)foreach(var r in recipes.Values){if(r.cached)Destroy(r.cached);if(r.finish)Destroy(r.finish);}
-   recipes=null;warnings.Clear();failed.Clear();
+   lens=null;enamel=null;recipes=null;warnings.Clear();failed.Clear();
   }
   static readonly HashSet<string> warnings=new HashSet<string>();
   static SpiritFigure Unavailable(string reason){
@@ -219,8 +221,7 @@ namespace BattleSpiritsCrossover {
    if(!Ready(code))return null;
    try{return CreateFigure(image,code,field,lite);}
    catch(Exception e){
-    var broken=image.GetComponent<SpiritFigure>();
-    if(broken){broken.enabled=false;Destroy(broken);}
+    if(image.TryGetComponent<SpiritFigure>(out var broken)){broken.enabled=false;broken.ReleaseInstance();Destroy(broken);}
     failed.Add(code);
     return Unavailable(code+" "+e.Message);
    }
@@ -266,14 +267,13 @@ namespace BattleSpiritsCrossover {
     lens.transform.position=new Vector3(0,-100,0);
    }
    int size=field?(lite?192:384):(lite?384:1024);
-   var target=new RenderTexture(size,size,24,RenderTextureFormat.ARGB32);
-   if(!target.Create()){
-    Destroy(target);failed.Add(code);
-    return Unavailable("render target allocation failed");
-   }
    var fig=image.gameObject.AddComponent<SpiritFigure>();
+   fig.display=image;
+   var target=fig.output=new RenderTexture(size,size,24,RenderTextureFormat.ARGB32);
+   if(!target.Create()){
+    throw new InvalidOperationException("render target allocation failed");
+   }
    fig.recipe=r;
-   fig.output=target;
    fig.actor=new GameObject(code){layer=30};
    fig.actor.SetActive(false);
    fig.skin=r.Assemble(fig.actor,r.Painted(enamel),r.cached);
@@ -297,7 +297,10 @@ namespace BattleSpiritsCrossover {
    dirty=true;
   }
   void LateUpdate(){
-   if(!lens||!actor||(!dirty&&output.IsCreated()))return;
+   if(!lens||!actor||!display||!display.enabled||!output)return;
+   if(!output.IsCreated()){
+    if(!output.Create())return;
+   }else if(!dirty)return;
    // Fit the actual articulated bounds, including rotated wing tips.
    actor.transform.position=Vector3.zero;
    Bounds bounds=new Bounds(joints[0].position,Vector3.zero);
@@ -317,9 +320,13 @@ namespace BattleSpiritsCrossover {
    try{lens.Render();dirty=false;}
    finally{lens.targetTexture=null;actor.SetActive(false);}
   }
-  void OnDestroy(){
+  void OnDestroy()=>ReleaseInstance();
+  void ReleaseInstance(){
    if(actor)Destroy(actor);
+   actor=null;
+   if(display&&display.texture==output)display.texture=null;
    if(output){output.Release();Destroy(output);}
+   output=null;
   }
  }
 }

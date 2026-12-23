@@ -1,4 +1,6 @@
-# Round 9 · Windows visual review
+# RC1 · Windows visual review
+
+Start with the [Windows sign-off summary](QA.md). All player checkboxes remain open for Round 12 on `c535cb9`.
 
 Close Unity 6000.0.24f1. From UnityProject run the following in PowerShell.
 
@@ -61,7 +63,7 @@ python -m pip install fonttools
 python Tools/Tests/verify_card_glyphs.py
 ```
 
-The check reads both catalogs, the printed families and every locale. Japanese `families` rule keys are reported separately. The display layer uses translated family labels. U+2605 falls back to an asterisk.
+The check reads both catalogs, the printed families and every locale. Japanese `families` rule keys are reported separately. The display layer uses translated family labels. CardFace lacks U+2605. KEY uses a procedural gold star. Check the icon at all four scales and verify it disappears on reuse. A missing glyph in translated text still fails preflight.
 
 Test movie restoration in a disposable checkout under a path with spaces. Run `python Tools/Media/restore_movies.py` with an empty placeholder in Video/Art. Confirm the pinned checksum passes, a bad download leaves the placeholder untouched, and a nonempty custom file is reported and preserved while the remaining clips are checked. In a read-only deployment or when the optional directory is absent, check the smoke log for the missing-only probe. Test the actual fallback burst in a writable build using Full pace and movie presentation.
 

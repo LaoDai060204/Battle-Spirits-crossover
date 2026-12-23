@@ -39,6 +39,7 @@ namespace BattleSpiritsCrossover {
  internal readonly struct UiPart {
   readonly RectTransform source;
   readonly Vector2 offset,size;
+  public Color TextColor=>source.TryGetComponent<Text>(out var text)?text.color:Color.white;
   public float Width=>size.x;
   public float Height=>size.y;
   public UiPart(RectTransform template,float x,float y,float w,float h){
@@ -84,7 +85,7 @@ namespace BattleSpiritsCrossover {
   // zoom reader and the Spirit render target. Atlas callers crop afterwards.
   static void BindImage(RawImage target,Texture texture,Color? tint=null){
    target.material=null;
-   target.color=tint??White;
+   target.color=tint.GetValueOrDefault(White);
    target.canvasRenderer.SetColor(Color.white);
    target.uvRect=new Rect(0,0,1,1);
    target.texture=texture;
@@ -99,10 +100,12 @@ namespace BattleSpiritsCrossover {
    // A text template can also serve MediaLabel. Only screen owners create panel backgrounds.
    var t=slot.Take(p).GetComponent<Text>();
    if(!t.font||t.font.name=="LegacyRuntime"||t.font.name=="Arial")t.font=font;
-   t.text=s;if(c.HasValue)t.color=c.Value;
+   t.text=s;t.color=c.GetValueOrDefault(slot.TextColor);
+   t.canvasRenderer.SetColor(Color.white);
    bool heading=t.name=="Txt_STORY_MODE"||t.name=="Txt_FREE_BATTLE_SELECT"||
     t.name=="Txt_VICTORY"||t.name=="Txt_HOW_TO_PLAY";
    if(heading)t.fontStyle=FontStyle.BoldAndItalic;
+   else if(t.fontStyle==FontStyle.BoldAndItalic)t.fontStyle=FontStyle.Normal;
    bool utility=t.name=="Txt_BOT_LAB"||t.name=="Txt_EFFECT_GALLERY"||t.name=="Txt_CARD_EFFECTS";
    if(utility){
     t.fontStyle=FontStyle.Bold;
@@ -114,7 +117,7 @@ namespace BattleSpiritsCrossover {
   MetalButton highlighted;
   RectTransform Btn(string label,UiPart slot,Action act,bool accent=false,Transform parent=null){
    var t=slot.Take(parent?parent:root);t.name=label;
-   var rim=t.GetComponent<RawImage>();rim.texture=Texture2D.whiteTexture;rim.color=White;
+   var rim=t.GetComponent<RawImage>();BindImage(rim,Texture2D.whiteTexture);
    var metal=t.GetComponent<MetalButton>();
    metal.accent=accent;
    rim.SetVerticesDirty();
@@ -124,7 +127,7 @@ namespace BattleSpiritsCrossover {
     title.rectTransform.offsetMax=new Vector2(-16,title.rectTransform.offsetMax.y);
    }
    if(!title.font||title.font.name=="LegacyRuntime"||title.font.name=="Arial")title.font=font;
-   title.text=label;
+   title.canvasRenderer.SetColor(Color.white);title.text=label;
    title.resizeTextMaxSize=Mathf.Max(title.fontSize,metal.major?20:17);
    title.resizeTextForBestFit=true;title.resizeTextMinSize=10;
    title.lineSpacing=1;metal.caption=title;metal.Mark(accent);

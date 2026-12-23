@@ -95,6 +95,8 @@ namespace BattleSpiritsCrossover {
   }
   int shopTab;
   void Market(){
+   var screen=root;
+   bool Current()=>screen&&root==screen&&!modal;
    Tile(root,800,453,1600,794,new Color32(92,97,106,242));
    for(int i=-4;i<=4;i++)
     Tile(root,800+i*205,448,2,836,new Color(1,1,1,.1f)).rectTransform.localRotation=Quaternion.Euler(0,0,-31);
@@ -122,9 +124,9 @@ namespace BattleSpiritsCrossover {
     Txt(root,Title(pack),U("Shop/Txt_BOOSTER_PACK"),Ink).fontStyle=FontStyle.Bold;
     MediaLabel(root,"5 CARDS   /   5% X-RARE PER DRAW   /   GUARANTEED BY PACK 10   /   "+Get("pity")+" OF 10",800,630,1130,42,White);
     Tile(root,800,672,800,6,Ink);int widthBar=Get("pity")*80;if(widthBar>0)Tile(root,400+widthBar/2,672,widthBar,6,Teal);
-    ActionKey(root,"x1   /   300 G",595,741,365,()=>BuyPacks(1),true);
-    ActionKey(root,"x5   /   1,500 G",1005,741,365,()=>BuyPacks(5));
-    if(Get("bonusPacks")>0)ActionKey(root,"FREE PACK  x"+Get("bonusPacks"),288,741,217,()=>BuyPacks(1,true));
+    ActionKey(root,"x1   /   300 G",595,741,365,()=>{if(Current())BuyPacks(1);},true);
+    ActionKey(root,"x5   /   1,500 G",1005,741,365,()=>{if(Current())BuyPacks(5);});
+    if(Get("bonusPacks")>0)ActionKey(root,"FREE PACK  x"+Get("bonusPacks"),288,741,217,()=>{if(Current())BuyPacks(1,true);});
     ActionKey(root,"COLLECTION",1322,741,226,()=>GalleryCard(keys[pack]));
     Label(root,"EXTRA COPIES AFTER x3    +30 G EACH",800,800,768,45,White,17,true);
    }else if(shopTab==1){
@@ -135,6 +137,7 @@ namespace BattleSpiritsCrossover {
      Label(root,Title(i)+"    /    "+Pool(i).Length+" TYPES",537,y-20,520,44,White,19,true);
      Label(root,missing>0?"TOP UP TO x3    /    "+missing+" COPIES MISSING":"COMPLETE",537,y+22,520,38,Teal,16);
      void Bundle(bool coins){
+      if(!Current())return;
       if(Pool(k).All(id=>Owned(id)>=3)){Notice("Set complete");return;}
       if(coins?gold<6000:bc<600){Notice("Insufficient funds");return;}
       if(coins)Set("gold",gold-6000);else Set("bc",bc-600);
@@ -164,6 +167,7 @@ namespace BattleSpiritsCrossover {
       ActionKey(root,names[Get("voicePack")%6]+"  >",758,y,195,()=>{Set("voicePack",(Get("voicePack")+1)%6);Refresh();SpeakPack(Get("voicePack"),"start");});
 
      ActionKey(root,active?"UNEQUIP":paid?"EQUIP":"UNLOCK",1110,y+10,454,()=>{
+      if(!Current())return;
       if(!paid){if(bc<150){Notice("Insufficient BC");return;}Set("bc",bc-150);Set("prism"+k,1);}
       Set("style"+k,1-Get("style"+k));Refresh();if(k==3)SpeakPack(avatar,"start");
      },paid);
@@ -180,6 +184,7 @@ namespace BattleSpiritsCrossover {
    return past>0?badge:badge=="NEW"?"NEW FOIL":"NEW FOIL   /   "+badge;
   }
   void BuyPacks(int count,bool reward=false){
+   if(reward&&Get("bonusPacks")<=0)return;
    if(!reward&&gold<PackRules.Price*count){Notice("Insufficient gold");return;}
    int pity=Get("pity");
    var cards=PackRules.Draw(db.cards,pack,count,ref pity,n=>UnityEngine.Random.Range(0,n));
@@ -202,7 +207,7 @@ namespace BattleSpiritsCrossover {
      RectTransform cap=null;
      bool tearing=false;
      void Tear(){
-      if(tearing||!cap)return;
+      if(!p||modal!=p||tearing||!cap)return;
       tearing=true;
       PlayCue(ClubCue.Draw,.65f,.82f);
       StartCoroutine(TearSeal(p,cap,()=>Show(index,true)));
@@ -254,7 +259,7 @@ namespace BattleSpiritsCrossover {
       StartCoroutine(RareEdge(p,back,edge,i));
      }back.uvRect=UV(skins,423,286,326,469);
      void Flip(){
-      if(!back||!back.enabled)return;
+      if(!p||modal!=p||!back||!back.enabled)return;
       back.enabled=false;
       PlayCue(ClubCue.Place,.36f,1.05f+delta*.055f,screenX:x);
       if(rareCard){
@@ -302,7 +307,7 @@ namespace BattleSpiritsCrossover {
      }
     }
     ActionKey(p,"REVEAL ALL",698,852,343,()=>{if(!revealing)StartCoroutine(Cascade());},true);
-    ActionKey(p,index+1<count?"NEXT PACK":"DONE",1085,852,343,()=>{if(index+1<count)Show(index+1,false);else Close();});
+    ActionKey(p,index+1<count?"NEXT PACK":"DONE",1085,852,343,()=>{if(!p||modal!=p)return;if(index+1<count)Show(index+1,false);else Close();});
    }
    Show(0,false);
   }

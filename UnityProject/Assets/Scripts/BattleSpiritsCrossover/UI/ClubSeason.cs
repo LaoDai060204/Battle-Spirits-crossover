@@ -38,6 +38,7 @@ namespace BattleSpiritsCrossover {
     Tile(p,x,291,386,5,tones[i]);
     SleeveIcon(p,x,417,126,Get("look."+partner+".skin",Get("skin")));
     ActionKey(p,Title(i),x,590,378,()=>{
+     if(!p||modal!=p)return;
      relayLead=side;relayPartner=partner;enemy=4;Close();Launch(false,true,false,1);
     });
    }
@@ -158,6 +159,7 @@ namespace BattleSpiritsCrossover {
    Tile(parent,x,y,size,size,White,rivalSeals[id]);
   }
   void OpponentPresentation(){
+   var screen=root;
    Hero(enemy);
    SeasonBand(root,1106,115,535,83,Teal);
    Txt(root,"FREE BATTLE",U("FreeBattle/Txt_FREE_BATTLE_SELECT"),White);
@@ -183,7 +185,7 @@ namespace BattleSpiritsCrossover {
    Stars(457,699,Profile(enemy).stars,24);
    Label(root,Profile(enemy).name.ToUpperInvariant()+"   /   "+Title(Rival),318,766,486,52,White,22,true);
    Btn(Title(side)+"  >",U("FreeBattle/Btn__2"),Swap);
-   Btn("START BATTLE",U("FreeBattle/Btn_START_BATTLE"),()=>Launch(false),true);
+   Btn("START BATTLE",U("FreeBattle/Btn_START_BATTLE"),()=>{if(screen&&screen==root&&!modal)Launch(false);},true);
    Tile(root,800,861,1600,69,Footer);Tile(root,800,827,1600,2,Silver);
    Btn(Get("clubPlus")==1?"RULES   /   CLUB+":"RULES   /   STANDARD",U("FreeBattle/Btn_clubPlus"),()=>{Set("clubPlus",1-Get("clubPlus"));Refresh();},Get("clubPlus")==1);
    Btn(Get("expert",1)==1?"CPU   /   TACTICAL":"CPU   /   STANDARD",U("FreeBattle/Btn_expert"),()=>{Set("expert",1-Get("expert",1));Refresh();});
@@ -210,6 +212,8 @@ namespace BattleSpiritsCrossover {
    }
   }
   void LeaguePresentation(){
+   var screen=root;
+   bool Current()=>screen&&screen==root&&!modal;
    int round=Mathf.Clamp(Get("stage"),0,5);
    Heading(root,"LOCAL LEAGUE   /   SEASON "+(1+Get("cups")),376,113,641);
    Label(root,"WIN   +3,000 G   +200 BC   +1 PACK      /      FINAL   +600 BC   +SLEEVE",1116,112,798,44,White);
@@ -240,12 +244,12 @@ namespace BattleSpiritsCrossover {
     Stars(x+24,604,Profile(i).stars,17);
     if(i<round||Get("cups")>0){
      Label(root,"CLEARED",x-78,642,79,24,Teal,14,true);
-     KeyButton(root,"REPLAY +G",x+37,642,144,35,()=>{enemy=k;Launch(false,false,true);});
+     KeyButton(root,"REPLAY +G",x+37,642,144,35,()=>{if(!Current())return;enemy=k;Launch(false,false,true);});
     }else Label(root,i==round?"UP NEXT":"ROUND "+(i+1),x+24,642,176,34,i==round?Gold:Silver,16,true);
    }
    Btn(Title(side)+"  >",U("Ranked/Btn"),Swap);
-   Btn("PLAY ROUND "+(round+1),U("Ranked/Btn_PLAY_ROUND"),()=>{enemy=round;Launch(false,true);},true);
-   if(round==5)ActionKey(root,"TAG FINAL",1397,722,264,TagMenu);
+   Btn("PLAY ROUND "+(round+1),U("Ranked/Btn_PLAY_ROUND"),()=>{if(!Current())return;enemy=round;Launch(false,true);},true);
+   if(round==5)ActionKey(root,"TAG FINAL",1397,722,264,()=>{if(Current())TagMenu();});
    Txt(root,"TROPHIES  "+Get("cups")+"     /     WINS  "+Get("wins")+"     /     LOSSES  "+Get("losses"),U("Ranked/Txt_TROPHIES"),Teal);
   }
   static readonly string[] stageNames={"SHOP BATTLE","CLUB QUALIFIER","CROSS GRAND PRIX"};
@@ -293,9 +297,13 @@ namespace BattleSpiritsCrossover {
    // The entry point is Dialogue(0). All changes of line reuse this same modal.
    int arc=Mathf.Clamp(chapter,0,2);
    var lines=scriptLines[arc];
-   void StartDuel(){Close();enemy=chapter=arc;Launch(true);}
-   if(index>=lines.Length){StartDuel();return;}
+   if(page!="Story"||modal)return;
    var p=Panel();
+   void StartDuel(){
+    if(!p||modal!=p)return;
+    storyLog=null;Close();enemy=chapter=arc;Launch(true);
+   }
+   if(index>=lines.Length){StartDuel();return;}
    var back=p.Find("BACK");if(back)back.gameObject.SetActive(false);
    DrawClubroom(p);
    int player=avatar==arc?4:avatar;
@@ -351,9 +359,9 @@ namespace BattleSpiritsCrossover {
     if(caption&&caption.TryGetComponent<Text>(out var text))text.text=line+1==lines.Length?"DUEL":"NEXT";
    }
    var state=Label(p,"",1176,723,124,29,Teal,15,true);
-   KeyButton(p,"AUTO",1304,723,116,39,()=>{auto=!auto;state.text=auto?"AUTO ON":"";});
+   KeyButton(p,"AUTO",1304,723,116,39,()=>{if(!p||p!=modal||!state)return;auto=!auto;state.text=auto?"AUTO ON":"";});
    KeyButton(p,"LOG",1440,723,116,39,()=>{
-    if(CloseStoryLog())return;
+    if(!p||p!=modal||!history||!log||CloseStoryLog())return;
     var transcript=new System.Text.StringBuilder();
     for(int i=0;i<=line;i++){
      transcript.Append(names[Actor(i)]).Append("    /    ");

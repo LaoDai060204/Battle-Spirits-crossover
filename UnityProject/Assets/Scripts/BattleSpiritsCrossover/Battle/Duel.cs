@@ -33,9 +33,13 @@ namespace BattleSpiritsCrossover {
   if(data?.cards==null||data.cards.Length!=61)return false;
   foreach(var c in data.cards)
    if(c==null||string.IsNullOrWhiteSpace(c.code)||!c.code.All(x=>char.IsLetterOrDigit(x)||x=='-')||
-      string.IsNullOrWhiteSpace(c.title)||string.IsNullOrEmpty(c.kind)||c.side<0||c.side>3||
+      string.IsNullOrWhiteSpace(c.title)||string.IsNullOrWhiteSpace(c.skill)||c.side<0||c.side>3||
+      c.cost>30||c.reduce<0||c.reduce>c.cost||c.changeCost<0||c.changeCost>30||
+      c.level>60||c.bp>1000000||c.high>1000000||
+      (c.kind=="Spirit"?c.bp<=0||c.high<=0||c.level<2:
+       c.bp!=0||c.high!=0||(c.kind=="Magic"?c.level!=0:c.kind!="Nexus"||c.level<1))||
       ((c.lv3Cores!=0||c.lv3BP!=0)&&(!c.HasLv3||c.lv3Cores>60||c.lv3BP>1000000))||c.cost<0||c.copies<0||c.copies>3)return false;
-  return data.cards.Select(c=>c.code).Distinct().Count()==data.cards.Length&&
+  return data.cards.Select(c=>c.code).Distinct(StringComparer.OrdinalIgnoreCase).Count()==data.cards.Length&&
    Enumerable.Range(0,4).All(i=>data.Legal(data.Recipe(i)));
  }
 

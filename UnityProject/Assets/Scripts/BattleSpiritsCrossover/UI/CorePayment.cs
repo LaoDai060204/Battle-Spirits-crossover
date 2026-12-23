@@ -6,7 +6,8 @@ namespace BattleSpiritsCrossover {
   bool skipClub,choosing;
   // Only the pure duel action can be retried. Never replay animation or bot UI callbacks.
   void ResolveInput(System.Action operation,System.Action finished){
-   var command=duel.Interactive(operation);
+   var owner=duel;
+   var command=owner.Interactive(operation);
    // Only the live options in this timing frame count. Preserve parent frames
    // across nested decisions, never count redraws, pages or target selections.
    var frames=new List<(Duel.Decision prompt,int step)>();
@@ -26,7 +27,7 @@ namespace BattleSpiritsCrossover {
     }
     var selection=new List<Piece>();
     void Submit(){
-     if(command.Done||command.Prompt!=request)return;
+     if(owner!=duel||page!="Battle"||command.Done||command.Prompt!=request)return;
      Close();
      if(!command.Answer(selection.ToArray()))throw new System.InvalidOperationException("Invalid effect choice");
      Show();
@@ -130,7 +131,8 @@ namespace BattleSpiritsCrossover {
    void Draw(int offset){
     Close();var p=Panel();
     int fee=me.Price(u,mode);
-    int remaining=fee+place-take.Sum()-(mode==SoulUse.Keep?0:1);
+    int taken=take.Sum();
+    int remaining=fee+place-taken-(mode==SoulUse.Keep?0:1);
     int regular=me.reserve-(me.soul?1:0);
     bool legal=remaining>=0&&remaining<=regular&&(mode!=SoulUse.Pay||fee>0)&&(mode!=SoulUse.Place||place>0);
     MediaLabel(p,u.card.title,800,94,1260,64,Gold);
@@ -138,12 +140,12 @@ namespace BattleSpiritsCrossover {
     if(u.skill=="ritenia")bonus+="   /   MAX "+me.RiteniaLimit(u)+" BP";
     MediaLabel(p,"COST "+u.card.cost+" > "+fee+"    PLACE "+place+bonus,800,159,1240,48,White);
     Glass(p,800,213,1032,46);
-    bool safe=legal&&take.Sum()==0&&mode==SoulUse.Keep;
+    bool safe=legal&&taken==0&&mode==SoulUse.Keep;
     Tile(p,291,213,4,40,safe?Teal:legal?Border:Red);
     Tile(p,704,213,1,26,Border);
     Tile(p,895,213,1,26,Border);
     Label(p,"RESERVE   "+Mathf.Clamp(remaining,0,regular)+" / "+regular+"   NORMAL",496,213,397,39,safe?Teal:White,18,true).name="Core budget";
-    Label(p,"FIELD   "+take.Sum(),798,213,170,39,White,17,true);
+    Label(p,"FIELD   "+taken,798,213,170,39,White,17,true);
     string advice=remaining<0?"RETURN "+(-remaining)+" EXCESS":remaining>regular?"NEED "+(remaining-regular)+" MORE":!legal?"ADJUST SOUL":safe?"RESERVE ONLY":acknowledgeSoul?"REVIEW SOUL CORE":mode!=SoulUse.Keep?"SOUL SELECTED":"FIELD PAYMENT";
     Label(p,advice,1095,213,372,39,!legal?Red:safe?Teal:mode==SoulUse.Keep?Sky:Gold,17,true);
     if(me.soul||me.soulHost!=null){
@@ -204,7 +206,9 @@ namespace BattleSpiritsCrossover {
     },true);
     else ActionKey(p,"RESET",800,777,390,()=>ConfirmCost(u,quick));
     void Commit(){
-     if(!me.StageCost(u,take,place,mode,out undoCost))return;
+     if(page!="Battle"||duel.me!=me||choosing||undoCost!=null)return;
+     if(!me.StageCost(u,take,place,mode,out var rollback))return;
+     undoCost=rollback;
      Close();skipClub=false;SelectEffect(u,quick);
     }
    }

@@ -70,8 +70,9 @@ namespace BattleSpiritsCrossover {
    Txt(p,d.flash?"FLASH    /    "+(d.priority==d.me?"YOUR MOVE":"CPU"):d.window==2?"DEFENSE":"RESOLVING",U("EffectPanel/Txt_FLASH"),hue);
   }
   Piece[] Options(bool blocking)=>blocking?duel.me.field.Where(duel.Ready).ToArray():duel.me.hand.Where(FlashPayable).Concat(duel.me.field.Where(duel.CanNest)).ToArray();
-  void Reactions(bool blocking){
-   var list=Options(blocking);if(list.Length==0)return;
+  bool hasResponse;
+  void Reactions(bool blocking,Piece[] list){
+   if(list.Length==0)return;
    candidate=CardRail.Index(candidate,list.Length);
    int at=System.Array.IndexOf(list,focus);
    if(at>=0)candidate=at;
@@ -107,6 +108,7 @@ namespace BattleSpiritsCrossover {
      var tray=root;
      button.onClick.AddListener(()=>{
       if(!tray||tray!=root||busy||modal||choosing||transitioning)return;
+      HideBattleHover();
       ReadPrint(u.id);
      });
      Label(root,"+  Zoom",center,763,95,30,White,18,true).raycastTarget=false;
@@ -159,7 +161,7 @@ namespace BattleSpiritsCrossover {
    }
    ActionKey(p,"SKIP",800,767,282,()=>Commit(null,true));
   }
-  void Commands(bool control,bool blocking,bool prompt){
+  void Commands(bool control,bool blocking,Piece[] list){
    var d=duel;var u=focus;
    Box(root,U("Commands/Box"),new Color(.026f,.03f,.036f,.99f)).raycastTarget=true;
    Box(root,U("Commands/Box__2"),White);
@@ -169,8 +171,7 @@ namespace BattleSpiritsCrossover {
     Btn("ZOOM",U("Commands/Btn_ZOOM"),()=>ReadPrint(u.id));
     Btn("CLOSE",U("Commands/Btn_CLOSE"),ClearPick);
    }else Btn("SHOW SYMBOLS",U("Commands/Btn_SHOW_SYMBOLS"),()=>{symbols=!symbols;Refresh();},symbols);
-   if(prompt){
-    var list=Options(blocking);
+   if(list!=null){
     Btn(hideTray?"OPTIONS":"VIEW FIELD",U("Commands/Btn_OPTIONS"),()=>{hideTray=!hideTray;ClearPick();});
     if(list.Length>0){
      var choice=u??list[CardRail.Index(candidate,list.Length)];

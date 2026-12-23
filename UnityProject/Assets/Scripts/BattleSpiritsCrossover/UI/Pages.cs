@@ -154,6 +154,17 @@ public sealed partial class Arena {
   if(!choosing)GlassBack(modal,Back);
   return modal;
  }
- void Close(){returnToPause=returnToEffects=null;if(modal){StopCinema();modal.gameObject.SetActive(false);Destroy(modal.gameObject);modal=null;if(page=="Edit")SetPlaymat(5,false);}}
+ void ResetModalState(){
+  RevertDisplay();
+  displayPanel=resolutionList=null;secondsLeft=null;revertAt=0;
+  if(soundRoomOpen)ExitSoundRoom();
+ }
+ void Close(){
+  ResetModalState();
+  returnToPause=returnToEffects=null;
+  if(!modal)return;
+  StopCinema();modal.gameObject.SetActive(false);Destroy(modal.gameObject);modal=null;
+  if(page=="Edit")SetPlaymat(5,false);
+ }
 }
 }

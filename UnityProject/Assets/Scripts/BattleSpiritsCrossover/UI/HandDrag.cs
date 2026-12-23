@@ -11,7 +11,7 @@ namespace BattleSpiritsCrossover {
   int index;
   bool moving;
   // One shared pointer selection per dealt hand. Keep the deal and drag writers exclusive.
-  internal sealed class Fan { internal int selected=-1; internal bool dragging; internal System.Func<bool> canHover; }
+  internal sealed class Fan { internal int selected=-1; internal bool dragging; internal HandDrag owner; internal System.Func<bool> canHover; }
   Fan fan;
   int slot,order;
   bool raised;
@@ -21,6 +21,7 @@ namespace BattleSpiritsCrossover {
   Vector4 padding;
   internal void Arrange(Fan group,int seat,Pulse pulse){
    if(!pulse||!pulse.rim)return;
+   Unbind();
    source=pulse;
    fan=group;slot=seat;rect=(RectTransform)transform;home=rect.anchoredPosition;
    hit=pulse.rim;padding=hit.raycastPadding;
@@ -29,8 +30,9 @@ namespace BattleSpiritsCrossover {
    if(pulse.hover)Raise();
   }
   void Raise(){
-   if(!source||!hit||!rect||fan.dragging||raised||!fan.canHover())return;
-   fan.selected=slot;raised=true;
+   if(!isActiveAndEnabled||!source||!hit||!rect||fan.dragging||raised||!fan.canHover())return;
+   if(fan.owner)fan.owner.Lower();
+   fan.owner=this;fan.selected=slot;raised=true;
    order=rect.GetSiblingIndex();rect.SetAsLastSibling();
    // Extend the lower hit edge to keep a stationary pointer over the lifted card.
    hit.raycastPadding=padding+new Vector4(0,-27,0,0);
@@ -38,17 +40,37 @@ namespace BattleSpiritsCrossover {
   void Lower(){
    if(!raised)return;
    raised=false;
-   if(fan.selected==slot)fan.selected=-1;
+   if(fan.owner==this){fan.selected=-1;fan.owner=null;}
    if(hit)hit.raycastPadding=padding;
    if(rect)rect.SetSiblingIndex(order);
   }
+  void Unbind(){
+   CancelDrag();
+   if(source){source.onHover-=Raise;source.leave-=Lower;}
+   source=null;fan=null;
+  }
+  void OnDestroy()=>Unbind();
+  void OnDisable()=>CancelDrag();
+  void OnApplicationFocus(bool active){if(!active)CancelDrag();}
+  internal void CancelDrag(){
+   Lower();
+   if(moving){
+    moving=false;
+    if(fan!=null)fan.dragging=false;
+    if(rect){rect.localRotation=rotation;rect.SetSiblingIndex(index);rect.anchoredPosition=origin;}
+   }
+   shift=velocity=Vector2.zero;
+   if(rect&&fan!=null)rect.anchoredPosition=home;
+  }
   void LateUpdate(){
-   if(fan==null||moving)return;
+   if(moving){if(!zone||allowed==null||!allowed())CancelDrag();return;}
+   if(fan==null||!rect)return;
+   if(raised&&(!source||!source.hover||!fan.canHover()))Lower();
    int distance=slot-fan.selected;
    Vector2 goal=fan.selected<0?Vector2.zero:distance==0?new Vector2(0,24):
     new Vector2(Mathf.Sign(distance)*(Mathf.Abs(distance)==1?21:Mathf.Abs(distance)==2?11:4),0);
    // Reserve both paging controls, including the rotated outer corners.
-   goal.x=Mathf.Clamp(goal.x,1054-home.x,1452-home.x);
+   if(fan.selected>=0)goal.x=Mathf.Clamp(goal.x,1054-home.x,1452-home.x);
    if(shift.Equals(goal)&&velocity.sqrMagnitude==0)return;
    // Exact damped spring with a small overshoot, stable across variable frame rates.
    float dt=Time.unscaledDeltaTime,decay=Mathf.Exp(-20*dt),c=Mathf.Cos(16*dt),s=Mathf.Sin(16*dt);
@@ -59,24 +81,27 @@ namespace BattleSpiritsCrossover {
    rect.anchoredPosition=home+shift;
   }
   public void OnBeginDrag(PointerEventData e){
-   if(!allowed()||e.button!=PointerEventData.InputButton.Left)return;
+   if(moving||!zone||allowed==null||!allowed()||fan!=null&&fan.dragging||e.button!=PointerEventData.InputButton.Left)return;
    if(!RectTransformUtility.ScreenPointToLocalPointInRectangle(zone,e.pressPosition,e.pressEventCamera,out start))return;
    rect=(RectTransform)transform;
-   if(fan!=null){Lower();fan.dragging=true;}
+   if(fan!=null){
+    var previous=fan.owner;
+    if(previous&&previous.source)previous.source.leave?.Invoke();
+    if(previous)previous.Lower();
+    fan.dragging=true;
+   }
    index=rect.GetSiblingIndex();rect.SetAsLastSibling();rotation=rect.localRotation;
    rect.localRotation=Quaternion.identity;origin=rect.anchoredPosition;
    moving=true;e.eligibleForClick=false;
   }
   public void OnDrag(PointerEventData e){
-   if(!moving)return;
+   if(!moving||!zone||!rect)return;
    if(RectTransformUtility.ScreenPointToLocalPointInRectangle(zone,e.position,e.pressEventCamera,out var point))rect.anchoredPosition=origin+point-start;
   }
   public void OnEndDrag(PointerEventData e){
    if(!moving)return;
-   moving=false;
-   if(fan!=null)fan.dragging=false;
-   rect.anchoredPosition=origin;rect.localRotation=rotation;rect.SetSiblingIndex(index);
-   if(!allowed()||!RectTransformUtility.ScreenPointToLocalPointInRectangle(zone,e.position,e.pressEventCamera,out var local))return;
+   CancelDrag();
+   if(!zone||allowed==null||drop==null||!allowed()||!RectTransformUtility.ScreenPointToLocalPointInRectangle(zone,e.position,e.pressEventCamera,out var local))return;
    if(Mathf.Abs(local.x)<610&&local.y>=-185&&local.y<=72)drop(0);
    else if(Mathf.Abs(local.x-start.x)>65)drop(local.x<start.x?1:-1);
   }

@@ -8,7 +8,13 @@ namespace BattleSpiritsCrossover {
   public Color hue;
   public bool guarded,tracking;
   int frame=-1;
+  Vector2 drawnTarget;
   void Update(){
+   // Target previews have no animated chevrons. Rebuild only as the cursor moves.
+   if(tracking){
+    if((drawnTarget-destination).sqrMagnitude>.01f){drawnTarget=destination;SetVerticesDirty();}
+    return;
+   }
    int f=Mathf.FloorToInt(Time.unscaledTime*40);
    if(frame!=f){frame=f;SetVerticesDirty();}
   }

@@ -19,11 +19,11 @@ namespace BattleSpiritsCrossover {
   void Start(){
    if(!figure||!shadow)return;
    home=figure.anchoredPosition;
-   contactShadow=shadow.GetComponent<Graphic>();
+   shadow.TryGetComponent(out contactShadow);
    if(contactShadow)shadowTint=contactShadow.color;
   }
   void LateUpdate(){
-   if(!figure||!shadow)return;
+   if(!figure||!shadow||!figure.gameObject.activeInHierarchy)return;
    float time=Time.unscaledTime;
    float t=Mathf.Clamp01((time-rise)*2.6f);
    float lift=1-Mathf.Pow(1-t,3);
@@ -38,7 +38,8 @@ namespace BattleSpiritsCrossover {
    figure.anchoredPosition=home+new Vector2(sway*settle,arc*settle)+new Vector2(Mathf.Sin(time+phase)*(flying?1.9f:.62f),bob+emphasis*6-32*(1-lift));
    figure.localScale=Vector3.one*(.65f+.35f*lift+.06f*emphasis);
    figure.localRotation=Quaternion.Euler(0,0,spent?-11f+.45f*breath:flying?1.85f*breath:.42f*breath);
-   int frame=(int)(time*20);
+   // Offset the expensive miniature camera ticks across the field.
+   int frame=(int)(time*20+Mathf.Repeat(phase,1));
    bool sampleLight=lastLight!=frame;
    if(sampleLight)lastLight=frame;
    if(relief&&sampleLight){
@@ -72,7 +73,7 @@ namespace BattleSpiritsCrossover {
   }
   Texture2D gate;
   Texture2D Gate(){
-   if(gate!=null)return gate;
+   if(gate)return gate;
    gate=Paint(768,768,(u,v)=>{
     float x=u*2-1,y=v*2-1,r=Mathf.Sqrt(x*x+y*y);
     float angle=Mathf.Atan2(y,x);

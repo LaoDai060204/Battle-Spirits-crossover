@@ -8,13 +8,21 @@ namespace BattleSpiritsCrossover {
   float strength,center,tilt;
   bool rainbow,metal,art;
   Rect bounds;
-  public void Configure(bool holo,bool silver,bool showArt,float intensity,int hz){
-   rainbow=holo;metal=silver;art=showArt;strength=intensity;rate=holo?hz:0;
-   frame=-1;tilt=0;center=holo?.32f:.24f;
+  DuelEffectLayer effects;
+  public void Configure(bool holo,bool silver,bool showArt,float intensity,int hz,DuelEffectLayer settings=null){
+   effects=settings;
+   rainbow=holo&&hz>0&&!(effects&&effects.light);metal=silver;art=showArt;strength=intensity;rate=holo?hz:0;
+   frame=-1;tilt=0;center=rainbow?.32f:.24f;
    raycastTarget=false;SetVerticesDirty();
   }
   void Update(){
-   if(rate==0||canvasRenderer.cull)return;
+   if(rate==0||canvasRenderer.cull||canvasRenderer.GetInheritedAlpha()<=0)return;
+   // The effect gallery can toggle Lite while existing tiles remain bound.
+   if(effects&&effects.light){
+    if(rainbow){rainbow=false;center=.24f;tilt=0;frame=-1;SetVerticesDirty();}
+    return;
+   }
+   rainbow=true;
    int tick=(int)(Time.unscaledTime*rate);
    if(frame==tick)return;
    frame=tick;

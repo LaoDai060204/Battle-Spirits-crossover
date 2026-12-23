@@ -79,10 +79,10 @@ namespace BattleSpiritsCrossover {
    }
    return options.Length==0&&w<=Screen.currentResolution.width&&h<=Screen.currentResolution.height;
   }
-  static void ApplyScreen(DisplayProfile value){
+  static void ApplyScreen(DisplayProfile value,bool forceResolution=false){
    QualitySettings.vSyncCount=value.sync;
    Application.targetFrameRate=value.cap;
-   if(!Application.isEditor&&(Screen.width!=value.width||Screen.height!=value.height||Screen.fullScreenMode!=value.mode))
+   if(!Application.isEditor&&(forceResolution||Screen.width!=value.width||Screen.height!=value.height||Screen.fullScreenMode!=value.mode))
     Screen.SetResolution(value.width,value.height,value.mode);
   }
   void RestoreDisplay(){
@@ -103,7 +103,7 @@ namespace BattleSpiritsCrossover {
   void TickDisplay(){
    if(!displayPending)return;
    int remaining=Mathf.CeilToInt(revertAt-Time.realtimeSinceStartup);
-   if(remaining<=0||!displayPanel||displayPanel!=modal){
+   if(remaining<=0||!displayPanel||displayPanel!=modal||!displayPanel.gameObject.activeInHierarchy){
     RevertDisplay();
     if(displayPanel&&displayPanel==modal)Back();
     return;
@@ -113,8 +113,10 @@ namespace BattleSpiritsCrossover {
   }
   void RevertDisplay(){
    if(!displayPending)return;
-   displayPending=false;
-   if(!smoke)ApplyScreen(baseline);
+   displayPending=false;revertAt=0;
+   // Resolution changes are deferred until frame end. Supersede a same-frame preview.
+   bool resized=baseline.width!=trialDisplay.width||baseline.height!=trialDisplay.height||baseline.mode!=trialDisplay.mode;
+   if(!smoke)ApplyScreen(baseline,resized);
    trialDisplay=baseline;
   }
   bool CloseDisplayLayer(){
@@ -186,7 +188,7 @@ namespace BattleSpiritsCrossover {
    Row(4,"VFX QUALITY",()=>trialDisplay.quality=(trialDisplay.quality+1)%3);
    UpdateLabels();
    void Preview(){
-    if(displayPending||modal!=p)return;
+    if(displayPending||!p||modal!=p)return;
     displayPending=true;revertAt=Time.realtimeSinceStartup+12;lastSecond=-1;
     if(!smoke)ApplyScreen(trialDisplay);
     var shade=Tile(p,800,450,1600,900,new Color(.01f,.03f,.06f,.97f));
@@ -195,7 +197,8 @@ namespace BattleSpiritsCrossover {
     secondsLeft=Label(p,"",800,415,735,55,White,22);
     KeyButton(p,"REVERT",624,530,310,54,Back);
     KeyButton(p,"KEEP",976,530,310,54,()=>{
-     if(!displayPending||modal!=p)return;
+     if(!displayPending||!p||modal!=p)return;
+     if(Time.realtimeSinceStartup>=revertAt){Back();return;}
      displayPending=false;
      if(!smoke){
       Set("display.width",trialDisplay.width);Set("display.mode",ModeIndex(trialDisplay.mode));

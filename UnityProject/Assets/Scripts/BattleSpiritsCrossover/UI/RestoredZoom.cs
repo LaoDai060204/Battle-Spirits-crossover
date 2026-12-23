@@ -25,6 +25,10 @@ namespace BattleSpiritsCrossover {
    StartCoroutine(Load(new Uri(path).AbsoluteUri));
   }
 
+  static Texture2D TakeTexture(UnityWebRequest pending){
+   try{return DownloadHandlerTexture.GetContent(pending);}
+   catch(Exception ex){Debug.LogWarning("Keeping preview art. "+ex.Message);return null;}
+  }
   IEnumerator Load(string url){
    // Leave the mipmapped preview in place for transient inspectors. Cancellation
    // during the opening fade must also stop this wait before a request exists.
@@ -37,9 +41,7 @@ namespace BattleSpiritsCrossover {
     yield return pending.SendWebRequest();
     if(request!=pending||pending.result!=UnityWebRequest.Result.Success)yield break;
     // Consume successful downloads even when rebound, so stale native textures are released.
-    Texture2D result=null;
-    try{result=DownloadHandlerTexture.GetContent(pending);}
-    catch(Exception ex){Debug.LogWarning("Keeping preview art. "+ex.Message);}
+    var result=TakeTexture(pending);
     if(!result)yield break;
     if(!image||image.texture!=preview||result.width!=3840||result.height!=2730){
      Destroy(result);yield break;
@@ -58,7 +60,14 @@ namespace BattleSpiritsCrossover {
    request=null;
    StopAllCoroutines();
    if(pending!=null){
-    pending.Abort();pending.Dispose();
+    try{
+     // A decode can finish between the last coroutine tick and the close click.
+     if(!pending.isDone)pending.Abort();
+     else if(pending.result==UnityWebRequest.Result.Success){
+      var stale=TakeTexture(pending);
+      if(stale&&stale!=owned)Destroy(stale);
+     }
+    }finally{pending.Dispose();}
    }
    if(owned){
     if(image&&image.texture==owned)image.texture=preview;

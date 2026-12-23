@@ -82,8 +82,9 @@ namespace BattleSpiritsCrossover {
   };
   const string badgeUnlock="medals.unlocked",badgeClaim="medals.claimed";
   int testUnlocked,testClaimed,testCredits;
-  int Unlocked=>smoke?testUnlocked:Get(badgeUnlock);
-  int Claimed=>smoke?testClaimed:Get(badgeClaim);
+  static int MedalBits(int value)=>value<0?0:value&((1<<badges.Length)-1);
+  int Unlocked=>MedalBits(smoke?testUnlocked:Get(badgeUnlock));
+  int Claimed=>MedalBits(smoke?testClaimed:Get(badgeClaim));
   int PendingMedals=>Unlocked&~Claimed&((1<<badges.Length)-1);
   static int MedalCount(int mask){
    int n=0;for(int i=0;i<badges.Length;i++)if((mask&(1<<i))!=0)n++;
@@ -105,7 +106,7 @@ namespace BattleSpiritsCrossover {
    if(milestoneBook==null)milestoneBook=files.Json<Challenges>("Puzzle/CardEffect/Challenges.json");
    bool AllClear(Challenge[] items,int count){
     if(items==null||items.Length!=count)return false;
-    foreach(var item in items)if(item==null||Get("clear."+item.key)==0)return false;
+    foreach(var item in items)if(item==null||!item.Valid(db)||Get("clear."+item.key)!=1)return false;
     return true;
    }
    if(AllClear(milestoneBook?.challenges,12))UnlockMilestone(4);
@@ -123,8 +124,8 @@ namespace BattleSpiritsCrossover {
    if(smoke){testClaimed|=mask;testCredits+=n*20;return n;}
    // Stage balances and receipt together before a single save.
    PlayerPrefs.SetInt("club1."+badgeClaim,Claimed|mask);
-   PlayerPrefs.SetInt("club1.gold",gold+n*300);
-   PlayerPrefs.SetInt("club1.bc",bc+n*20);
+   PlayerPrefs.SetInt("club1.gold",(int)System.Math.Min(int.MaxValue,System.Math.Max(0,gold)+n*300L));
+   PlayerPrefs.SetInt("club1.bc",(int)System.Math.Min(int.MaxValue,System.Math.Max(0,bc)+n*20L));
    PlayerPrefs.Save();
    return n;
   }
@@ -242,7 +243,7 @@ namespace BattleSpiritsCrossover {
       ClubBot.Act(d);
       if(timer.ElapsedMilliseconds>=4){
        yield return null;
-       if(panel==null||panel!=modal)yield break;
+       if(!panel||panel!=modal)yield break;
        timer.Restart();
       }
      }

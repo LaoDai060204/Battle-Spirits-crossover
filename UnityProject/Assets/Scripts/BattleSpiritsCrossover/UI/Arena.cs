@@ -43,7 +43,7 @@ public sealed partial class Arena:MonoBehaviour {
   b.navigation=new Navigation{mode=Navigation.Mode.None};
   var pulse=EnsureUI<Pulse>(t);pulse.enabled=true;pulse.rim=g;pulse.idle=g.color;pulse.card=card;
   pulse.onHover=()=>PlayCue(ClubCue.Hover,.16f);
-  b.onClick.AddListener(()=>{if(busy||transitioning||Time.unscaledTime<freezeUntil)return;PlayCue(ClubCue.Click,.43f);Burst(t.position,false);action();});return pulse;
+  b.onClick.AddListener(()=>{if(!b||!b.isActiveAndEnabled||busy||transitioning||Time.unscaledTime<freezeUntil)return;PlayCue(ClubCue.Click,.43f);Burst(t.position,false);action();});return pulse;
  }
  Texture2D Paint(int w,int h,Func<float,float,Color> fn){
   var t=new Texture2D(w,h,TextureFormat.RGBA32,false);t.wrapMode=TextureWrapMode.Clamp;
@@ -115,13 +115,15 @@ public sealed partial class Arena:MonoBehaviour {
  void OnDestroy(){
   if(smoke)Application.logMessageReceived-=WatchErrors;
   RevertDisplay();views.Release();
+  StopCinema();
   StopAllCoroutines();
+  ReleaseAudio();
   if(runtimeCanvas){
    // The screen-space Canvas is a scene root, not a child of the Arena.
    runtimeCanvas.gameObject.SetActive(false);
    Destroy(runtimeCanvas.gameObject);
   }
-  ReleasePresentation();Silence();ReleasePlaymat();SpiritFigure.Release();
+  ReleasePresentation();ReleasePlaymat();SpiritFigure.Release();
   foreach(var sound in looseSounds)if(sound)Destroy(sound);
   foreach(var texture in decodedPrints)if(texture)Destroy(texture);
   foreach(var clip in cinemaClips)if(clip)Destroy(clip);
@@ -205,6 +207,7 @@ public sealed partial class Arena:MonoBehaviour {
   if(changed)RevealPage();
  }
  void Refresh(){
+  ResetModalState();
   if(root!=null){root.gameObject.SetActive(false);Destroy(root.gameObject);}
   modal=returnToPause=returnToEffects=null;
   root=views.Mount(page=="Main"?"MainMenu":page,stage);fx.SetAsLastSibling();

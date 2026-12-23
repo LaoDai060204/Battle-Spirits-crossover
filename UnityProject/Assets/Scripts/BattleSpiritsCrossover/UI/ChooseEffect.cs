@@ -3,6 +3,7 @@ using System.Collections.Generic;
 namespace BattleSpiritsCrossover {
  public sealed partial class Arena {
   void ApplyEffect(Piece source,bool quick,Piece target,Piece[] group=null){
+   if(page!="Battle"||choosing||undoCost==null)return;
    if(duel.Actor!=duel.me){CancelPayment();Close();Refresh();return;}
    bool ok=false;
    ResolveInput(()=>ok=quick?duel.Flash(source,target):duel.Play(source,target,skipClub,group),()=>{
@@ -25,7 +26,7 @@ namespace BattleSpiritsCrossover {
    Close();var p=Panel();
    TargetBanner(p,"CHOOSE TARGET    /    "+source.card.title);
    Label(p,Ability(source.card),800,181,1160,96,White,17);
-   var ray=Node(p,"Choose path",U("Battle/Node_Attack_path")).GetComponent<AttackPath>();
+   Node(p,"Choose path",U("Battle/Node_Attack_path")).TryGetComponent<AttackPath>(out var ray);
    var origin=Mini(p,source.id,124,151,104);
    var group=EnsureUI<CanvasGroup>(origin);
    if(group)group.blocksRaycasts=false;
@@ -34,7 +35,7 @@ namespace BattleSpiritsCrossover {
     StartCoroutine(TrackTarget(ray,p));
    }
    if(!quick&&(source.skill=="revive"||source.skill=="rush"||duel.clubPlus&&!string.IsNullOrEmpty(source.card.clubSkill)))
-    ActionKey(p,"SKIP",621,835,226,()=>{skipClub=true;ApplyEffect(source,false,null);});
+    ActionKey(p,"SKIP",621,835,226,()=>{if(!p||modal!=p)return;skipClub=true;ApplyEffect(source,false,null);});
    int total=Mathf.Min(5,targets.Count-offset);
    for(int i=0;i<total;i++){
     Piece unit=targets[offset+i];
@@ -44,7 +45,7 @@ namespace BattleSpiritsCrossover {
     string zone=trash?"TRASH":owner==duel.me?"ALLY":"ENEMY";
     Txt(p,zone+"   #"+(1+(trash?owner.trash:owner.field).IndexOf(unit)),U("TargetPicker/Txt",x:x),Teal);
     Tile(p,(int)x+116,451,238,345,Gold);
-    Face(p,unit.id,U("TargetPicker/Face",x:x),false,()=>ApplyEffect(source,quick,unit));
+    Face(p,unit.id,U("TargetPicker/Face",x:x),false,()=>{if(p&&modal==p)ApplyEffect(source,quick,unit);});
     Txt(p,unit.card.title,U("TargetPicker/Txt_unitcardtitle",x:x-12));
     string stats=trash?"COST "+unit.card.cost:unit.cores+" CORE   /   "+owner.BP(unit)+" BP";
     Txt(p,stats,U("TargetPicker/Txt_stats",x:x-12),Gold);

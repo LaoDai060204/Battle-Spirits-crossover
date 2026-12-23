@@ -75,7 +75,12 @@ namespace BattleSpiritsCrossover {
      numerals=new Material(mat);numerals.EnableKeyword("OUTLINE_ON");numerals.SetFloat("_OutlineWidth",.15f);numerals.SetColor("_OutlineColor",Color.black);
     }
    }
-   }catch(Exception ex){cardFont=null;reason=ex.Message;}
+   }catch(Exception ex){
+    // TMP_FontAsset.OnDestroy owns its dynamic atlases and base material.
+    if(numerals)Destroy(numerals);
+    if(cardFont)Destroy(cardFont);
+    numerals=null;cardFont=null;reason=ex.Message;
+   }
    if(!cardFont)Debug.LogWarning("Card SDF unavailable. Using live UI text. "+reason);
   }
   PrintStyle StyleFor(Card c)=>styles.TryGetValue(c.code,out var v)?v:new PrintStyle{rarity=Rare(c)?"X":"?",family=c.code};
@@ -83,11 +88,11 @@ namespace BattleSpiritsCrossover {
   static Color Suit(Card c)=>suits[Mathf.Clamp(c.side,0,suits.Length-1)];
   float Letter(Transform rootView,string path,string label,float size,Color tint,bool bold=false,bool body=false,bool number=false){
    // The shipped CardFace cmap covers the printed punctuation and math signs.
-   // Only the optional black star lacks a glyph. Family rule keys never reach Letter.
-   if(label!=null&&label.IndexOf('★')>=0)label=label.Replace('★','*');
+   // The KEY star is a procedural badge in DressTile. Never send it to TMP or legacy text.
+   if(label!=null&&label.IndexOf('★')>=0)label=label.Replace("★",string.Empty);
    var slot=(RectTransform)rootView.Find(path);
    bool title=path=="Name"||path=="PrintTitle"||path=="Title"||path=="Lineage";
-   bool fit=title||path=="Serial"||path=="Power"||path=="CostValue"||path=="TypeFlag"||path=="Cores"||path=="Level"||path=="Count";
+   bool fit=title||path=="SuitName"||path=="Serial"||path=="Power"||path=="CostValue"||path=="TypeFlag"||path=="Cores"||path=="Level"||path=="Count";
    int minimum=path=="Lineage"?10:title?15:Mathf.RoundToInt(size*.72f);
    if(cardFont){
     var t=EnsureUI<TextMeshProUGUI>(slot);
@@ -133,8 +138,8 @@ namespace BattleSpiritsCrossover {
    var shine=EnsureUI<Prism>(slot);
    slot.gameObject.SetActive(true);
    int quality=Get("backgroundQuality",1);
-   int hz=quality<=0?0:effects&&effects.light?12:quality==1?20:30;
-   shine.Configure(holo,metal,safeArt,holo?.53f:metal?.48f:.14f,hz);
+   int hz=quality<=0?0:quality==1?20:30;
+   shine.Configure(holo,metal,safeArt,holo?.53f:metal?.48f:.14f,hz,effects);
   }
   void FinishArt(RectTransform r,int id,bool foil,bool key=false){
    var c=db.cards[id];

@@ -1,196 +1,282 @@
 {
-  "date": "2026-12-19",
-  "base_commit": "3a4bddb291b6f8341aa28764fcac067f52ecae63",
-  "scope": "Source review of 33 checklist items. Each row in Checklist33.md maps to implementation files. Unity runtime validation pending.",
+  "date": "2026-12-23",
+  "base_commit": "c535cb9",
+  "scope": "Round 12 RC1 on Round 11, unity/crossover-6000-offline",
   "target": "Unity 6000.0.24f1 / StandaloneWindows64",
   "release_status": "pending_unity_6000_0_24f1",
   "linux_checks": {
-    "roslyn": "Passed C# 9 runtime (both input paths) and editor checks using Unity 2021 reference DLLs, local uGUI and API stand-ins for Editor, Input and Addressables. Not a Unity build.",
-    "runtime_scripts": 57,
-    "editor_scripts": 7,
+    "static_passed": [
+      "verify_artwork.py",
+      "verify_assemblies.py",
+      "verify_card_glyphs.py",
+      "verify_card_layers.py",
+      "verify_card_prints.py",
+      "verify_figures.py",
+      "verify_media.py",
+      "verify_movie_restore.py",
+      "verify_restored.py",
+      "verify_round10.py",
+      "verify_round11.py",
+      "verify_sculpt.py"
+    ],
+    "card_layers": {
+      "prints": 61,
+      "templates": 2,
+      "C": 30,
+      "R": 14,
+      "M": 4,
+      "X": 13
+    },
+    "glyphs": "CardFace lacks U+2605. Procedural KEY badge wiring checked. No missing visible card strings in supplied data.",
+    "restored_4k": 61,
+    "spirit_rigs": 42,
+    "sculpts": 42,
+    "decoded_media": 78,
+    "optional_movies": 42,
+    "round11": "Prism, utility bounds at four scales and 14 capture labels checked statically",
+    "roslyn": "Passed C# 9 with warnings as errors, legacy and Input System runtime plus editor scripts. Unity 2021 reference assemblies, local uGUI and API stand-ins including Editor, TMP and Input. No Unity build.",
+    "runtime_scripts": 70,
+    "editor_scripts": 8,
     "dotnet8": {
       "catalog_guards": "passed",
       "matches_completed": 9600,
-      "card_effect_checks": 34,
-      "deck_checks": 8,
-      "replay_frames": 1890,
-      "replay_guards": 18,
+      "wins": [
+        2326,
+        2499,
+        2288,
+        2487
+      ],
+      "mean_turns": 6.084479166666667,
+      "second_windows": 1967,
+      "flash_plays": 4155,
+      "deckouts": 0,
       "profile_matches": 384,
-      "quiz_wins": 3,
+      "quizzes": 12,
+      "lessons": 4,
       "pack_pools": 4,
       "soul_core": "passed",
-      "flash_plays": 4798,
-      "second_windows": 2481,
-      "optional_level_3": "tested with synthetic card only",
-      "club_attack": "target selection, invalid target and skip passed"
+      "interactive_matches": 128,
+      "answered_prompts": 155,
+      "isolated_card_effects": 320,
+      "replay_frames": 1854,
+      "replay_guards": 29,
+      "deck_checks": 8
     },
-    "prefabs_static": 42,
-    "layout_bindings_static": 329,
-    "rig_checks": 42,
-    "sculpt_checks": 42,
-    "card_prints": 61,
-    "club_audio": {
-      "groups": 8,
-      "distinct_vorbis_clips": 9,
-      "sample_rate": 48000,
-      "channels": 1,
-      "peak_range": [
-        0.637,
-        0.679
-      ],
-      "decoded_voice_clips": 36,
-      "unity_playback": "pending"
-    },
-    "optional_movies": {
-      "matched_manifest_and_decoded": 42,
-      "source": "separate local movie pack"
+    "extra_stress": {
+      "harness": "Temporary .NET 8 harness outside project. Four daily-style variants, then synthetic 20-unit fields on both sides with zero reserve. Checked termination within 3000 actions, nonnegative reserve and field bounds.",
+      "daily_variants": 512,
+      "synthetic_full_board": 64,
+      "completed": 576,
+      "max_actions": 224,
+      "invalid_replays_rejected": 5,
+      "missing_skill_rejected": true
     }
   },
-  "distribution": {
-    "baseline_project_bytes": 500507971,
-    "duplicate_checkout_pngs_removed": 104,
-    "duplicate_checkout_bytes_removed": 237752895,
-    "optional_movie_bytes": 4986905,
-    "git_history_rewritten": false
-  },
   "windows": {
-    "command": ".\\PlayCheck.ps1",
-    "unity_compilation": "pending",
-    "play_mode": "pending",
-    "win64_build": "pending",
-    "exe_smoke": "pending",
+    "unity_editor": "not run",
+    "player_build": "not run",
+    "smoke": "not run",
+    "visual_signoff": "pending",
     "fps": null,
-    "reason": "No Unity Editor or PowerShell on Linux. Earlier laptop report predates the new code."
+    "frame_time_ms": null,
+    "gc_bytes_per_frame": null,
+    "ram_mib": null,
+    "checklist": "Docs/QA.md"
   },
-  "manual_checks_pending": [
-    "DX11 shader rendering, actual card pixels in deck edit and battle, Prism clipping, fonts and pointer hit areas at 1080p and 4K",
-    "Addressables and Spine in player, voice and optional video playback",
-    "Missing or corrupt sculpt, unsupported video, corrupt catalog and fallback paths in Unity",
-    "Measure frame rates and memory on the target laptop. Smoke logs give whole-run average only.",
-    "Customization > Sound Test, master and SFX mute, overlap of Core, Flash, Clash, SpiritBreak and LifeBreak. See Docs/Sound.md.",
-    "Verify four field layers, hand and pedestal right click, hover cost vs payment with reserve, and Club+ skip or specific target.",
-    "Check full, smart and fast with both CPU speeds. Check season replay, character edges, star icons and wallet animations."
-  ],
-  "historical_windows_before_checklist": {
-    "command": ".\\PlayCheck.ps1",
-    "unity_compilation": "passed",
-    "play_mode": "passed",
-    "win64_build": "passed",
-    "exe_smoke": "passed",
-    "fps": null,
-    "peak_ram_mb": null,
-    "source": "User-provided PlayCheck.ps1 console output. Raw logs and local Git revision not supplied.",
-    "tested_commit": null,
-    "editor": "6000.0.24f1",
-    "executable": "Builds/Windows-20261219-120359/Crossover.exe",
-    "logs": [
-      "Compilation-20261219-190239-895.log",
-      "Play-20261219-190255.log",
-      "Build-20261219-190353.log",
-      "Smoke-20261219-190353.log"
-    ]
-  },
-  "historical_media_checks": {
-    "ffmpeg_voice_clips": 36,
-    "ffmpeg_movies": 42,
-    "movie_installer_local_fixture": "42 restores and 42 overwrite refusals passed. GitHub Raw download untested."
-  },
-  "card_audit": {
-    "base_commit": "f99b507398305f74ae31e73f831dafa6bac02f69",
+  "historical_before_rc1": {
     "date": "2026-12-19",
-    "sources": "CardAudit.json",
-    "prints": 61,
-    "levels": {
-      "two": 45,
-      "none": 16,
-      "three": 0
+    "base_commit": "3a4bddb291b6f8341aa28764fcac067f52ecae63",
+    "scope": "Source review of 33 checklist items. Each row in Checklist33.md maps to implementation files. Unity runtime validation pending.",
+    "target": "Unity 6000.0.24f1 / StandaloneWindows64",
+    "release_status": "pending_unity_6000_0_24f1",
+    "linux_checks": {
+      "roslyn": "Passed C# 9 runtime (both input paths) and editor checks using Unity 2021 reference DLLs, local uGUI and API stand-ins for Editor, Input and Addressables. Not a Unity build.",
+      "runtime_scripts": 57,
+      "editor_scripts": 7,
+      "dotnet8": {
+        "catalog_guards": "passed",
+        "matches_completed": 9600,
+        "card_effect_checks": 34,
+        "deck_checks": 8,
+        "replay_frames": 1890,
+        "replay_guards": 18,
+        "profile_matches": 384,
+        "quiz_wins": 3,
+        "pack_pools": 4,
+        "soul_core": "passed",
+        "flash_plays": 4798,
+        "second_windows": 2481,
+        "optional_level_3": "tested with synthetic card only",
+        "club_attack": "target selection, invalid target and skip passed"
+      },
+      "prefabs_static": 42,
+      "layout_bindings_static": 329,
+      "rig_checks": 42,
+      "sculpt_checks": 42,
+      "card_prints": 61,
+      "club_audio": {
+        "groups": 8,
+        "distinct_vorbis_clips": 9,
+        "sample_rate": 48000,
+        "channels": 1,
+        "peak_range": [
+          0.637,
+          0.679
+        ],
+        "decoded_voice_clips": 36,
+        "unity_playback": "pending"
+      },
+      "optional_movies": {
+        "matched_manifest_and_decoded": 42,
+        "source": "separate local movie pack"
+      }
     },
-    "standalone_checks": {
-      "card_effect_checks": 55,
-      "matches": 9600,
-      "profile_matches": 384,
-      "replay_frames": 1871,
-      "replay_guards": 18,
-      "second_windows": 2517,
-      "flash_plays": 4814,
-      "verify_card_prints": "passed",
-      "roslyn_with_stubs": "passed"
+    "distribution": {
+      "baseline_project_bytes": 500507971,
+      "duplicate_checkout_pngs_removed": 104,
+      "duplicate_checkout_bytes_removed": 237752895,
+      "optional_movie_bytes": 4986905,
+      "git_history_rewritten": false
     },
-    "Unity_6000_0_24f1": "not run for this revision",
-    "limitations": "CardRules.md"
-  },
-  "succession_audit": {
-    "base_commit": "7d35d0ed068db353a92710980831845fa50ce631",
-    "date": "2026-12-19",
-    "prints": 61,
-    "ex_symbol": 23,
-    "succession": 14,
-    "soul_magic": 10,
-    "standalone_checks": {
-      "card_checks": 147,
-      "including_print_payment_cases": 61,
-      "matches": 9600,
-      "profile_matches": 384,
-      "flash_plays": 6124,
-      "replay_frames": 1887,
-      "second_windows": 1339,
-      "roslyn_with_stubs": "passed",
-      "verify_card_prints": "passed"
+    "windows": {
+      "command": ".\\PlayCheck.ps1",
+      "unity_compilation": "pending",
+      "play_mode": "pending",
+      "win64_build": "pending",
+      "exe_smoke": "pending",
+      "fps": null,
+      "reason": "No Unity Editor or PowerShell on Linux. Earlier laptop report predates the new code."
     },
-    "unity": "6000.0.24f1 not run on this revision",
-    "limitations": "CardRules.md"
-  },
-  "manual_decisions": {
-    "base_commit": "389901455a91c941acbfeadf2f8261a9c03c533f",
-    "date": "2026-12-19",
-    "card_checks": 230,
-    "interactive_payment_prints": 61,
-    "standalone_interactive_matches": 128,
-    "scripted_prompt_responses": 193,
-    "matches": 9600,
-    "profile_matches": 384,
-    "replay_frames": 1887,
-    "flash_plays": 6046,
-    "second_windows": 1375,
-    "static_prefabs": 42,
-    "static_bindings": 329,
-    "roslyn_with_reference_stubs": "passed, 58 runtime and 7 editor scripts",
-    "Unity_6000_0_24f1": "not run. Verify mouse selection, card order, Flash payment and effect prompts during combat on device."
-  },
-  "effect_order": {
-    "base_commit": "53162ef534c66f46077adc5a66ba40f247eca161",
-    "date": "2026-12-19",
-    "rules": [
-      "Standard 9-4-1 through 9-4-1-3",
-      "Standard 10-2-2"
+    "manual_checks_pending": [
+      "DX11 shader rendering, actual card pixels in deck edit and battle, Prism clipping, fonts and pointer hit areas at 1080p and 4K",
+      "Addressables and Spine in player, voice and optional video playback",
+      "Missing or corrupt sculpt, unsupported video, corrupt catalog and fallback paths in Unity",
+      "Measure frame rates and memory on the target laptop. Smoke logs give whole-run average only.",
+      "Customization > Sound Test, master and SFX mute, overlap of Core, Flash, Clash, SpiritBreak and LifeBreak. See Docs/Sound.md.",
+      "Verify four field layers, hand and pedestal right click, hover cost vs payment with reserve, and Club+ skip or specific target.",
+      "Check full, smart and fast with both CPU speeds. Check season replay, character edges, star icons and wallet animations."
     ],
-    "catalog_prints": 61,
-    "isolated_checks": 247,
-    "new_order_checks": 17,
-    "simulated_matches": 9600,
-    "profile_matches": 384,
-    "interactive_matches": 128,
-    "interactive_answers": 190,
-    "replay_frames": 1887,
-    "prefabs": 42,
-    "bindings": 329,
-    "roslyn": "59 runtime and 7 editor scripts, stand-in API references, warnings as errors",
-    "Unity_6000_0_24f1": "Not run on this revision. Check the order picker and nested choices on device."
-  },
-  "windbot_decisions": {
-    "base_commit": "3f2e9aab993002aa41ee4ef10507d5e80895d735",
-    "date": "2026-12-19",
-    "isolated_checks": 320,
-    "new_tactical_checks": 12,
-    "new_planned_play_checks": 61,
-    "simulated_matches": 9600,
-    "profile_matches": 384,
-    "interactive_matches": 128,
-    "interactive_answers": 151,
-    "replay_frames": 1854,
-    "prefabs": 42,
-    "bindings": 329,
-    "roslyn": "60 runtime and 7 editor scripts, stand-in API references, warnings as errors",
-    "Unity_6000_0_24f1": "Not run for this revision."
+    "historical_windows_before_checklist": {
+      "command": ".\\PlayCheck.ps1",
+      "unity_compilation": "passed",
+      "play_mode": "passed",
+      "win64_build": "passed",
+      "exe_smoke": "passed",
+      "fps": null,
+      "peak_ram_mb": null,
+      "source": "User-provided PlayCheck.ps1 console output. Raw logs and local Git revision not supplied.",
+      "tested_commit": null,
+      "editor": "6000.0.24f1",
+      "executable": "Builds/Windows-20261219-120359/Crossover.exe",
+      "logs": [
+        "Compilation-20261219-190239-895.log",
+        "Play-20261219-190255.log",
+        "Build-20261219-190353.log",
+        "Smoke-20261219-190353.log"
+      ]
+    },
+    "historical_media_checks": {
+      "ffmpeg_voice_clips": 36,
+      "ffmpeg_movies": 42,
+      "movie_installer_local_fixture": "42 restores and 42 overwrite refusals passed. GitHub Raw download untested."
+    },
+    "card_audit": {
+      "base_commit": "f99b507398305f74ae31e73f831dafa6bac02f69",
+      "date": "2026-12-19",
+      "sources": "CardAudit.json",
+      "prints": 61,
+      "levels": {
+        "two": 45,
+        "none": 16,
+        "three": 0
+      },
+      "standalone_checks": {
+        "card_effect_checks": 55,
+        "matches": 9600,
+        "profile_matches": 384,
+        "replay_frames": 1871,
+        "replay_guards": 18,
+        "second_windows": 2517,
+        "flash_plays": 4814,
+        "verify_card_prints": "passed",
+        "roslyn_with_stubs": "passed"
+      },
+      "Unity_6000_0_24f1": "not run for this revision",
+      "limitations": "CardRules.md"
+    },
+    "succession_audit": {
+      "base_commit": "7d35d0ed068db353a92710980831845fa50ce631",
+      "date": "2026-12-19",
+      "prints": 61,
+      "ex_symbol": 23,
+      "succession": 14,
+      "soul_magic": 10,
+      "standalone_checks": {
+        "card_checks": 147,
+        "including_print_payment_cases": 61,
+        "matches": 9600,
+        "profile_matches": 384,
+        "flash_plays": 6124,
+        "replay_frames": 1887,
+        "second_windows": 1339,
+        "roslyn_with_stubs": "passed",
+        "verify_card_prints": "passed"
+      },
+      "unity": "6000.0.24f1 not run on this revision",
+      "limitations": "CardRules.md"
+    },
+    "manual_decisions": {
+      "base_commit": "389901455a91c941acbfeadf2f8261a9c03c533f",
+      "date": "2026-12-19",
+      "card_checks": 230,
+      "interactive_payment_prints": 61,
+      "standalone_interactive_matches": 128,
+      "scripted_prompt_responses": 193,
+      "matches": 9600,
+      "profile_matches": 384,
+      "replay_frames": 1887,
+      "flash_plays": 6046,
+      "second_windows": 1375,
+      "static_prefabs": 42,
+      "static_bindings": 329,
+      "roslyn_with_reference_stubs": "passed, 58 runtime and 7 editor scripts",
+      "Unity_6000_0_24f1": "not run. Verify mouse selection, card order, Flash payment and effect prompts during combat on device."
+    },
+    "effect_order": {
+      "base_commit": "53162ef534c66f46077adc5a66ba40f247eca161",
+      "date": "2026-12-19",
+      "rules": [
+        "Standard 9-4-1 through 9-4-1-3",
+        "Standard 10-2-2"
+      ],
+      "catalog_prints": 61,
+      "isolated_checks": 247,
+      "new_order_checks": 17,
+      "simulated_matches": 9600,
+      "profile_matches": 384,
+      "interactive_matches": 128,
+      "interactive_answers": 190,
+      "replay_frames": 1887,
+      "prefabs": 42,
+      "bindings": 329,
+      "roslyn": "59 runtime and 7 editor scripts, stand-in API references, warnings as errors",
+      "Unity_6000_0_24f1": "Not run on this revision. Check the order picker and nested choices on device."
+    },
+    "windbot_decisions": {
+      "base_commit": "3f2e9aab993002aa41ee4ef10507d5e80895d735",
+      "date": "2026-12-19",
+      "isolated_checks": 320,
+      "new_tactical_checks": 12,
+      "new_planned_play_checks": 61,
+      "simulated_matches": 9600,
+      "profile_matches": 384,
+      "interactive_matches": 128,
+      "interactive_answers": 151,
+      "replay_frames": 1854,
+      "prefabs": 42,
+      "bindings": 329,
+      "roslyn": "60 runtime and 7 editor scripts, stand-in API references, warnings as errors",
+      "Unity_6000_0_24f1": "Not run for this revision."
+    }
   }
 }

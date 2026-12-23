@@ -27,7 +27,7 @@ namespace BattleSpiritsCrossover {
    UpdateCaption();
   }
   void UpdateCaption(){
-   if(!caption)return;
+   if(!caption||(!layered&&!source))return;
    int percent=Mathf.RoundToInt((!layered&&zoom==0?Fit*Scale:zoom)*100);
    if(percent==displayed)return;
    displayed=percent;
@@ -39,8 +39,8 @@ namespace BattleSpiritsCrossover {
     SetZoom(layered?1:0);
   }
   public static void Attach(RectTransform view,RectTransform content){
-   if(!view.GetComponent<RectMask2D>())view.gameObject.AddComponent<RectMask2D>();
-   if(!view.TryGetComponent<PrintReader>(out var reader))reader=view.gameObject.AddComponent<PrintReader>();
+   if(!view.TryGetComponent<RectMask2D>(out var mask)||!mask)view.gameObject.AddComponent<RectMask2D>();
+   if(!view.TryGetComponent<PrintReader>(out var reader)||!reader)reader=view.gameObject.AddComponent<PrintReader>();
    reader.layered=true;reader.paper=content;
    content.anchorMin=content.anchorMax=content.pivot=new Vector2(.5f,.5f);
    content.anchoredPosition=Vector2.zero;

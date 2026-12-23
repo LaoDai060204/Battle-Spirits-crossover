@@ -1,41 +1,35 @@
-# Stability gate · 2026-12-19
+# RC1 Windows Test & Sign-Off Summary
 
-[Checklist33.md](Checklist33.md) records the new scope. The previous laptop run predates these changes. Repeat [Windows.md](Windows.md) before declaring the updated player verified.
+Round 12 on `c535cb9` · 2026-12-23 · **Pending Windows verification**
 
-## Fault checks on a disposable copy
+Close the Editor. Use a Windows desktop with a GPU, licensed Unity 6000.0.24f1, Windows Build Support, Python and the repository’s Game Interface references. Run these three commands from UnityProject in PowerShell.
 
-- Move a sculpt and its meta out of Assets before Play Mode. The affected Spirit must show a playable 2D card. Restore both files before building.
-- In SUMMON VIDEO mode with full effects at normal speed, test an absent and a damaged movie. Check that the summon continues and the stand reappears. Restore the originals.
-- Break only the packaged Catalog.json in a test project. Check startup via Data/pack/Catalog.json. With both invalid, expect a visible startup error and no duel.
-- These tests are separate from the full-content smoke check, which intentionally fails on missing rigs or a broken backup.
+```powershell
+python -m pip install "Pillow>=9.1"
+.\PlayCheck.ps1 -VisualReview
+python Tools/Tests/visual_parity.py
+```
 
-## Historical checks
+Require exit code 0, `CLUB_SMOKE_PASS` in both Play and Smoke logs and 14 fresh PNGs from that run. Check actual dimensions in `BSC_VISUAL`. Review VisualParity.jpg and original pixels. Repeat at UHD using [VisualParity](VisualParity.md). Launch the same player normally with a disposable profile for real input, audio, persistence and display changes.
 
+## Ten live checks
 
+1. [ ] Read all 61 prints at native size. Long titles, SuitName, rules, levels and BP fit. The gold KEY star is intact. C/R/M/X finishes clear on reuse and Lite/Static stop animated sheen.
+2. [ ] Alternate Inspector, original print and Collection 50+ times at 4K. Zoom, close during load and reopen. Compare warmed texture, material and native memory snapshots after deferred cleanup.
+3. [ ] In Deck Desk try Ctrl+F, nested Esc, chips, rails/grid, Test Hand and JSON round trip. A truncated paste shows a coral error and preserves the draft.
+4. [ ] Sweep hands of 1, 2, 4 and 8+ cards. Exit rapidly and cancel mid-drag. Check tilt, padding, order, highlights and paging controls.
+5. [ ] Reopen Reaction Zoom twice, cancel payment, skip choices, then inspect Timeline and replay markers. Verify BP pills, target lines and input clear without losing priority.
+6. [ ] Compare seven playmats, six motifs and grounded/flying shadows at 900p, 1080p, 1440p and UHD. Cycle Static, Lite, Balanced and Full. Skip optional video and try absent media. Verify fallback, restored stands and idle effect pools.
+7. [ ] Switch Story AUTO/LOG/SKIP, League and TAG FINAL rapidly. Double-click starts, advance to leg two and rematch. Check portraits, controls and the restored lead deck.
+8. [ ] Exit pack opening early, restart and verify exactly one charge and grant. Check duplicate refund, readable reward totals and clickable Result actions during bursts. Test damaged saves on a disposable copy.
+9. [ ] Switch tracks and pages during Life break, skip and resume. Listen for a smooth recovery to one music track. Check sound test and missing OST fallback.
+10. [ ] Exercise supported window modes, VSync and frame caps. Let DISPLAY expire after 12 seconds, then repeat with Esc, tab change and Pause closure. Verify rollback and KEEP persistence after restart.
 
-## Checked outside Unity
+Record build, hardware, resolution, settings, exceptions and logs. Profile warmed gameplay separately from smoke and capture. Check CPU/GPU frame times against 16.67 ms at 1080p and inspect GC Alloc in idle, sweep and combat. Smoke FPS includes loading and instrumentation. Only mark sign-off after attaching player evidence.
 
-* Source revision 15920e5b39e47b421f39b795745543342a80e2d1. Compared each of 140 original file hashes with the Git tree. The runtime copies selected assets without changing their bytes.
-* Compiled runtime C# with Roslyn C# 9 against Unity 2021.3 reference assemblies and a locally adapted uGUI reference build. This exercised the legacy input path. It does not verify the Input System path, Unity Editor scripts, import, layout, audio or rendering in Unity 6000.0.24f1.
-* Executed Tests/Simulation.cs on .NET 8. All 3,200 seeded games ended. Each of 16 ordered starter-deck pairings played 200 games. Wins by deck were 747 Crimson Wings, 831 Dark Purple, 762 Green Abyss and 860 EX-AID. The bots used Flash 1,723 times. These counts test termination and state integrity, not competitive balance.
-* Explicit checks cover opening resources, deck exhaustion at Start, 39/60/61 cards, copy limits, defender priority and equal BP. During simulations the tests check card conservation, core bounds and Soul Core location.
-* Fixed the previous build's draw-time deck loss, hand cap, fixed opening Life overrides, five-card board limit and two-deck assumptions.
+## What automation covers
 
-## Implementation scope
+Smoke tests malformed import without touching the clipboard, scripted fan events, skip during ducking, mix recovery and synthetic DISPLAY close/expiry. Phase 55 logs `BSC_SMOKE_TEXTURES` after 5 and 55 same-card cycles. It compares surviving textures observed on panel RawImages. Global counts are diagnostic. Check actual 4K decoding, GPU memory, playback, physical input and window changes separately.
 
-The supplied PDF is broader than this offline ruleset. Selected skills now offer a first target picker. Other targets and timing remain simplified. See CardRules.md. Printed card text is preserved in the images. The simulator does not reproduce every printed condition, optional choice, cost substitution, protection, ordering or once-per-turn interaction. Soul payment, EX/Succession, summoning from Trash, level conditions and family checks are simplified. Some advanced effects including F Change and several optional activated effects are not implemented. Burst, Mirage, Brave fusion, Contract, Kourin, Tensei, Ultimate and ranked restrictions are not implemented. There is no network competition, paid shop or fully rigged character animation.
+See [QA_VALIDATION.json](QA_VALIDATION.json) for offline evidence and [CardRules.md](CardRules.md) for rules limitations. Historical laptop results predate this candidate.
 
-## Unity acceptance checklist
-
-1. Open Boot, confirm all menu buttons respond and try both 16:9 and ultrawide Game views.
-2. Cycle all six portraits. Open all four starter decks. Inspect a Spirit and a Magic, view their art, then flip the sleeve.
-3. Edit a deck, save, reload, import and verify the cost curve. Check that Back discards the draft.
-4. Play a match. Check first-turn skip, core depletion confirmation, Flash passes, blocking, equal BP, concede and result rewards.
-5. Buy a pack and verify the BC balance falls by 300 once. Check foil highlights and persistence after restarting.
-6. Validate the project and build Windows x64 using the Crossover menu. Record the Editor log and any failing interaction.
-
-## Checklist follow-up
-
-See [Checklist33.md](Checklist33.md) for each interaction and [QA_VALIDATION.json](QA_VALIDATION.json) for current results. Earlier Windows logs predate this patch. The updated smoke path exercises deck style, signature replay, all sound-test buttons, collection finish and league profiles. It cannot judge rendered quality, volume or timing.
-
-Run `python Tools/Tests/verify_media.py --require-movies` after restoring movies, or pass `--movie-dir PATH` for a separate folder containing the 42 MP4 files. The verifier uses the project's manifest. Run `python Tools/Media/club_sfx.py` for the nine SFX. The simulation includes a synthetic three-level Spirit. The supplied two-level cards are unchanged.

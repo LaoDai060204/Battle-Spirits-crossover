@@ -477,6 +477,76 @@ namespace BattleSpiritsCrossover {
    }
    CheckMarker(lifeFrames,"LIFE BREAK");CheckMarker(rareFrames,"X-RARE");
   }
+  System.Collections.IEnumerator CheckRcCycles(){
+   var pointer=new UnityEngine.EventSystems.PointerEventData(UnityEngine.EventSystems.EventSystem.current){
+    pressPosition=new Vector2(120,120),position=new Vector2(350,360)
+   };
+   foreach(int count in new[]{1,2,4,8,10}){
+    var holder=new GameObject("Smoke fan",typeof(RectTransform));
+    holder.transform.SetParent(root,false);
+    var fan=new HandDrag.Fan{canHover=()=>true};
+    var pulses=new Pulse[count];
+    var cards=new HandDrag[count];
+    Vector2 Home(int i)=>new Vector2(1062+382f*i/Mathf.Max(1,count-1),0);
+    try{
+     for(int i=0;i<count;i++){
+      var r=(RectTransform)new GameObject("Seat",typeof(RectTransform)).transform;
+      r.SetParent(holder.transform,false);r.anchoredPosition=Home(i);r.localRotation=Quaternion.Euler(0,0,6);
+      var rim=r.gameObject.AddComponent<Image>();rim.raycastTarget=false;
+      var pulse=pulses[i]=r.gameObject.AddComponent<Pulse>();pulse.rim=rim;
+      var drag=cards[i]=r.gameObject.AddComponent<HandDrag>();drag.zone=root;drag.allowed=()=>true;
+      drag.Arrange(fan,i,pulse);
+     }
+     for(int i=0;i<count;i++){
+      pulses[i].OnPointerEnter(pointer);
+      if(i>0)pulses[i-1].OnPointerExit(pointer);
+      if(fan.selected!=i)throw new System.InvalidOperationException("Hand sweep lost seat "+i);
+      yield return null;
+     }
+     pulses[count-1].OnPointerExit(pointer);
+     if(fan.selected!=-1||fan.owner)throw new System.InvalidOperationException("Hand exit retained selection");
+     pulses[0].OnPointerEnter(pointer);
+     yield return null;
+     cards[0].OnBeginDrag(pointer);cards[0].OnDrag(pointer);
+     if(!fan.dragging)throw new System.InvalidOperationException("Drag did not start");
+     cards[0].CancelDrag();pulses[0].OnPointerExit(pointer);
+     yield return new WaitForSecondsRealtime(.7f);
+     for(int i=0;i<count;i++){
+      var r=(RectTransform)cards[i].transform;
+      if(fan.dragging||fan.owner||fan.selected!=-1||r.GetSiblingIndex()!=i||r.anchoredPosition!=Home(i)||
+         r.localRotation!=Quaternion.Euler(0,0,6)||pulses[i].rim.raycastPadding!=Vector4.zero)
+       throw new System.InvalidOperationException("Fan failed to reset "+count+" seat "+i);
+     }
+    }finally{Destroy(holder);}
+   }
+   // Same card, same screen. Warm caches and wait for fades and deferred Destroy.
+   int id=galleryIndex,warm=0;
+   var observed=new System.Collections.Generic.List<Texture2D>();
+   void ObservePanel(){
+    foreach(var view in modal.GetComponentsInChildren<RawImage>())
+     if(view.texture is Texture2D texture&&texture&&!observed.Contains(texture))observed.Add(texture);
+   }
+   for(int cycle=1;cycle<=55;cycle++){
+    Inspect(id);
+    if(!modal||modal!=detailView)throw new System.InvalidOperationException("Missing inspector");
+    if(cycle%5==0)yield return new WaitForSecondsRealtime(.45f);
+    else yield return null;
+    ObservePanel();Back();
+    if(detailView||modal)throw new System.InvalidOperationException("Inspector stuck");
+    GalleryCard(id);
+    yield return null;
+    CheckGalleryLayout();ObservePanel();Close();
+    if(modal||movieLayer||activeFilm!=null)throw new System.InvalidOperationException("Collection stuck");
+    if(cycle!=5&&cycle!=55)continue;
+    yield return new WaitForSecondsRealtime(.5f);
+    yield return null;
+    int live=observed.Count(texture=>texture);
+    Debug.Log("BSC_SMOKE_TEXTURES cycle="+cycle+" panel="+live+" global="+Resources.FindObjectsOfTypeAll<Texture2D>().Length);
+    if(cycle==5)warm=live;
+    else if(live>warm)throw new System.InvalidOperationException("Texture count grew "+warm+" to "+live);
+   }
+   Open("Ranked");phase=42;frames=0;
+  }
   void CheckDisplayGuard(){
    ProbeClick(root,"DISPLAY");
    ProbeClick(modal,"RESOLUTION");
@@ -485,8 +555,13 @@ namespace BattleSpiritsCrossover {
    ProbeClick(modal,"VSYNC");
    ProbeClick(modal,"APPLY");
    if(!displayPending||trialDisplay.sync==baseline.sync)throw new System.InvalidOperationException("Display preview failed");
+   Close();
+   if(displayPending||revertAt!=0||displayPanel||trialDisplay.sync!=baseline.sync)
+    throw new System.InvalidOperationException("Closed display retained preview timer");
+   ProbeClick(root,"DISPLAY");ProbeClick(modal,"VSYNC");ProbeClick(modal,"APPLY");
+   if(!displayPending||revertAt<=Time.realtimeSinceStartup)throw new System.InvalidOperationException("Preview did not rearm");
    revertAt=Time.realtimeSinceStartup-1;TickDisplay();
-   if(displayPending||modal||trialDisplay.sync!=baseline.sync)throw new System.InvalidOperationException("Display rollback failed");
+   if(displayPending||revertAt!=0||modal||trialDisplay.sync!=baseline.sync)throw new System.InvalidOperationException("Display rollback failed");
   }
   void CheckPauseLayers(){
    Pause();
@@ -529,9 +604,11 @@ namespace BattleSpiritsCrossover {
    var projection=Cinema();
    moveHint=SkipHint(projection);
    Signature(0,new Vector2(800,450),false,.5f);
+   Mix();
+   if(duckMix<=0)throw new System.InvalidOperationException("Duck never engaged");
    float recovery=duckUntil;
    SkipCinematics();
-   if(movieLayer||projection.gameObject.activeSelf||moveHint||combatOverlays.Count!=0||
+   if(activeFilm!=null||movieLayer||projection.gameObject.activeSelf||moveHint||combatOverlays.Count!=0||
       fragmentCount!=0||effects.HasShots||signatures.HasCues||duckUntil!=recovery)
     throw new System.InvalidOperationException("Skip left effects active or disrupted audio recovery");
   }
@@ -567,6 +644,10 @@ namespace BattleSpiritsCrossover {
      ClickTest("DECK BUILDER");break;
     case 1: ClickTest("EDIT DECK");break;
     case 2:
+     int savedKey=draftKey;
+     var savedDeck=decks[side].ToArray();
+     if(ApplyRecipe("{")||draftKey!=savedKey||!savedDeck.SequenceEqual(decks[side]))
+      throw new System.InvalidOperationException("Malformed recipe changed draft");
      CheckDeckSearch();
      CheckDeckPreview();
      if(page!="Edit"||!CardImage(pick)||CardImage(pick)==Texture2D.whiteTexture){
@@ -708,12 +789,13 @@ namespace BattleSpiritsCrossover {
      if(!root.GetComponentsInChildren<Button>().Any(b=>b.name=="REVEAL ALL"))return;
      ClickTest("REVEAL ALL");break;
     case 15: ClickTest("DONE");break;
-    case 16: ClickTest("COLLECTION");phase=40;break;
+    case 16: foilGallery=false;galleryMode=0;ClickTest("COLLECTION");phase=40;break;
     case 40: ClickTest("NORMAL");break;
     case 41:
      if(!foilGallery||!modal){Debug.LogError("Foil filter failed");return;}
      CheckGalleryLayout();
-     Close();Open("Ranked");phase++;frames=0;break;
+     Close();phase=55;StartCoroutine(CheckRcCycles());break;
+    case 55:return;
     case 42:
      if(profiles==null||profiles.Length!=6){Debug.LogError("League profiles missing");return;}
      // Replay released the active duel. Reuse the completed match for the partner result UI.

@@ -16,7 +16,8 @@ namespace BattleSpiritsCrossover {
     stats=p.field.SelectMany(x=>new[]{x.cores,x.boost,x.exhaustion}).ToArray()};
   }
   public Player Restore(Catalog db){
-   if(life>60||life< -60||field.Length>20||hand.Length+deck.Length+field.Length+trash.Length+(removed?.Length??0)>60||
+   if(field==null||hand==null||deck==null||trash==null||stats==null||reserve<0||stock<0||
+     life>60||life< -60||field.Length>20||hand.Length+deck.Length+field.Length+trash.Length+(removed?.Length??0)>60||
      stats.Length!=field.Length*3||host< -1||host>=field.Length)throw new InvalidDataException("Invalid board");
    List<Piece> Decode(string[] list)=>list.Select(code=>{
     int id=Array.FindIndex(db.cards,c=>c.code==code);
@@ -50,13 +51,17 @@ namespace BattleSpiritsCrossover {
    int index=p.field.IndexOf(u);
    return index>=0?index:-2-p.trash.IndexOf(u);
   }
-  static Piece Locate(Player p,int index)=>index>=0?p.field[index]:index==-1?null:p.trash[-2-index];
+  static Piece Locate(Player p,int index){
+   if(index>=p.field.Count||index< -1-p.trash.Count)throw new InvalidDataException("Invalid combat slot");
+   return index>=0?p.field[index]:index==-1?null:p.trash[-2-index];
+  }
   public ReplayFrame Snapshot()=>new ReplayFrame{mine=ReplaySide.Capture(me),rival=ReplaySide.Capture(bot),
    turn=turn,window=window,myTurn=active==me,myPriority=priority==me,attack=attack,clubPlus=clubPlus,
    attacker=Slot(active,pending),guard=Slot(other,blocker),message=log,
    firstAttack=firstAttack,firstBlock=firstBlock,deckOut=deckOut};
   // A presentation snapshot is never resumed as a playable duel.
   public static Duel View(Catalog catalog,ReplayFrame f){
+   if(f?.mine==null||f.rival==null||f.window<0||f.window>4)throw new InvalidDataException("Invalid replay frame");
    var d=new Duel{me=f.mine.Restore(catalog),bot=f.rival.Restore(catalog),turn=f.turn,window=f.window,
     firstAttack=f.firstAttack,firstBlock=f.firstBlock,attack=f.attack,log=f.message,clubPlus=f.clubPlus,deckOut=f.deckOut};
    d.active=f.myTurn?d.me:d.bot;d.other=f.myTurn?d.bot:d.me;d.priority=f.myPriority?d.me:d.bot;

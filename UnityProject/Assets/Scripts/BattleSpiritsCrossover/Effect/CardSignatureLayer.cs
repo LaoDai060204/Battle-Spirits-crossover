@@ -30,6 +30,10 @@ namespace BattleSpiritsCrossover {
   }
   internal bool HasCues=>animating;
   public void ResetLayer(){Array.Clear(cues,0,cues.Length);animating=false;cursor=0;frame=-1;SetVerticesDirty();}
+  protected override void OnDisable(){
+   ResetLayer();
+   base.OnDisable();
+  }
   void Update(){
    if(!animating)return;
    int f=Mathf.FloorToInt(Time.unscaledTime*(lite?30:60));

@@ -11,7 +11,7 @@ public sealed partial class Arena {
  partial void MatchSplash(ref bool handled);
  partial void MatchFanfare(int cardId,float screenX,bool special,bool strike);
  void Launch(bool campaign,bool ladder=false,bool practice=false,int leg=0){
-  undoCost=null;skipClub=choosing=false;
+  CancelPayment();choosing=busy=false;
   relayLeg=leg;
   practiceRound=practice;
   ClearEffects();arrivals.Clear();candidate=0;hideTray=flipped=showTerms=false;
@@ -57,6 +57,7 @@ public sealed partial class Arena {
   return chip.gameObject;
  }
  void ClearCombatOverlays(){
+  HideBattleHover();
   if(moveHint){moveHint.SetActive(false);Destroy(moveHint);}
   moveHint=null;
   foreach(var item in combatOverlays)if(item){item.gameObject.SetActive(false);Destroy(item.gameObject);}
@@ -70,6 +71,8 @@ public sealed partial class Arena {
   StartCoroutine(ShowMove(u,false,null));
  }
  IEnumerator ShowMove(Piece u,bool strike,Piece block){
+  var owner=duel;
+  bool Current()=>owner==duel&&page=="Battle"&&viewing==null;
   skipScene=false;
   int pace=Get("pace",1);
 
@@ -83,6 +86,7 @@ public sealed partial class Arena {
   if(special||!strike&&duel.flash)expressionUntil[mine?0:1]=Time.unscaledTime+1.1f;
   if(special)SpeakPack(mine?avatar:enemy,"summon",mine);
   var pane=Node(fx,"Cut-in",U("CutIn/Node_Cutin"));
+  combatOverlays.Add(pane);
   var strip=Img(pane,plate,U("CutIn/Img_plate"),mine?Teal:Red);
   Img(strip.transform,plate,U("CutIn/Img_plate__2"),Ink);
   Art(strip.transform,u.id,U("CutIn/Art"));
@@ -119,7 +123,8 @@ public sealed partial class Arena {
    travel=.72f;
   }
   for(float t=0;t<1&&!skipScene;t+=Time.unscaledDeltaTime/duration){
-   if(!pane||!strip||!line||!trail){skipScene=true;break;}
+   if(!Current())yield break;
+   if(!pane||!pane.gameObject.activeSelf||!strip||!line||!trail){skipScene=true;break;}
    float intro=t*duration/(duration-travel)*.68f;
    float off=intro<.18f?-1+Mathf.SmoothStep(0,1,intro/.18f):Mathf.SmoothStep(0,1,(intro-.54f)/.23f);
    strip.rectTransform.anchoredPosition=new Vector2(800+off*1750,-413);
@@ -139,6 +144,8 @@ public sealed partial class Arena {
    line.rectTransform.anchoredPosition=new Vector2((src.x+pos.x)/2,-(src.y+pos.y)/2);
    yield return null;
   }
+  if(!Current())yield break;
+  combatOverlays.Remove(pane);
   if(pane){pane.gameObject.SetActive(false);Destroy(pane.gameObject);}
   var cue=strike?(block!=null?DuelCue.Guard:DuelCue.Hit)
     :(u.card.kind=="Magic"?DuelCue.Flash:DuelCue.Summon);
@@ -147,19 +154,24 @@ public sealed partial class Arena {
    Signature(u.id,dst,!mine,strike?.85f:1f);
   }
   if(!strike&&locations.ContainsKey(u)&&u.card.model&&full&&!skipScene)yield return SummonScene(u.id,dst);
+  if(!Current())yield break;
   if(!strike)RevealStand();
   if(moveHint){moveHint.SetActive(false);Destroy(moveHint);moveHint=null;}
 
   if(strike&&block!=null&&!skipScene&&full&&!effects.light)yield return new WaitForSecondsRealtime(.06f);
+  if(!Current())yield break;
   if(!skipScene)yield return Impact(dst,strike,block!=null,accent);
+  if(!Current())yield break;
   if(skipScene)SkipCinematics();
   if(strike){
    int before=duel.other.life,power=duel.Power;
    bool finished=false;
    busy=false;
    ResolveInput(duel.Resolve,()=>{finished=true;busy=true;});
-   while(!finished)yield return null;
+   while(!finished&&Current())yield return null;
+   if(!Current())yield break;
    if(before>duel.other.life&&!skipScene&&!smoke)yield return new WaitForSecondsRealtime(.06f);
+   if(!Current())yield break;
    if(mine){
     int hit=before-duel.other.life;peakDamage=Mathf.Max(peakDamage,hit);
     int score=power+hit*100000;if(score>bestPower){bestPower=score;mvp=u.id;}
@@ -168,7 +180,9 @@ public sealed partial class Arena {
   next=Time.unscaledTime+(Get("fast")==1 ? 0.19f:.59f);
   focus=null;busy=false;skipScene=false;
   if(duel.over){
-   Refresh();busy=true;yield return new WaitForSecondsRealtime(.50f);busy=false;
+   Refresh();busy=true;yield return new WaitForSecondsRealtime(.50f);
+   if(!Current())yield break;
+   busy=false;
    Finish();
   }else Refresh();
  }
@@ -184,10 +198,13 @@ public sealed partial class Arena {
    StartCoroutine(ShowMove(d.pending,true,d.blocker));return;
   }
   if(d.Actor==d.me){
-   if(d.flash&&!d.me.hand.Any(FlashPayable)&&!d.me.field.Any(d.CanNest)){d.Pass();Refresh();}
-   else if(d.window==2&&!d.me.field.Any(d.Ready)){d.Defend(null);Refresh();}
+   if(d.flash&&!hasResponse){d.Pass();Refresh();}
+   else if(d.window==2&&!hasResponse){d.Defend(null);Refresh();}
    return;
   }
+  TakeBotAction(d);
+ }
+ void TakeBotAction(Duel d){
   var before=d.bot.hand.ToArray();
   bool expert=practiceRound||league||Get("expert",1)==1;
   var style=expert?Profile(enemy):null;

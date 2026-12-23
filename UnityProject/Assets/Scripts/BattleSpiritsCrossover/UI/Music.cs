@@ -20,7 +20,7 @@ namespace BattleSpiritsCrossover {
   void MusicInit(){
    volume=Mathf.Clamp(Get("volume",2),0,3);
    for(int i=0;i<2;i++){
-    output[i]=gameObject.AddComponent<AudioSource>();output[i].loop=true;output[i].volume=0;
+    output[i]=gameObject.AddComponent<AudioSource>();output[i].playOnAwake=false;output[i].loop=true;output[i].volume=0;
    }
    StartCoroutine(Compose());StartCoroutine(LoadExtraCues());
   }
@@ -32,6 +32,7 @@ namespace BattleSpiritsCrossover {
     catch(System.UnauthorizedAccessException){return false;}
   }
   // Ownership transfers only after successful decoding. Short sounds are retained by looseSounds.
+  readonly System.Collections.Generic.HashSet<UnityWebRequest> audioRequests=new System.Collections.Generic.HashSet<UnityWebRequest>();
   IEnumerator ReadTrack(string stem,bool music,float maxSeconds,System.Action<AudioClip> receive){
    for(int i=0;i<2;i++){
     string path=files.PathOf(stem+(i==0?".wav":".ogg"));
@@ -39,7 +40,8 @@ namespace BattleSpiritsCrossover {
     UnityWebRequest request;
     try{request=UnityWebRequestMultimedia.GetAudioClip(new System.Uri(path).AbsoluteUri,i==0?AudioType.WAV:AudioType.OGGVORBIS);}
     catch(System.Exception e){Debug.LogWarning(e.Message);continue;}
-    using(request){
+    audioRequests.Add(request);
+    try{
      request.timeout=8;
      if(music)((DownloadHandlerAudioClip)request.downloadHandler).streamAudio=true;
      yield return request.SendWebRequest();
@@ -52,8 +54,18 @@ namespace BattleSpiritsCrossover {
       Destroy(clip);continue;
      }
      receive(clip);yield break;
+    }finally{
+     if(audioRequests.Remove(request))request.Dispose();
     }
    }
+  }
+  void ReleaseAudio(){
+   Silence();
+   foreach(var request in audioRequests){request.Abort();request.Dispose();}
+   audioRequests.Clear();
+   if(audioOut)audioOut.Stop();
+   foreach(var voice in voices)if(voice)voice.Stop();
+   foreach(var src in output)if(src){src.Stop();src.clip=null;}
   }
   IEnumerator Compose(){
    for(int i=0;i<tracks.Length;i++){
@@ -151,7 +163,7 @@ namespace BattleSpiritsCrossover {
    incoming.pitch=Mathf.MoveTowards(incoming.pitch,pitch,.14f*dt);
    incoming.volume=level*weight;
    outgoing.volume=level*(1-weight);
-   if(fadePosition>=1&&outgoing.isPlaying)outgoing.Stop();
+   if(fadePosition>=1&&outgoing.clip){outgoing.Stop();outgoing.clip=null;}
   }
   float VoiceGain(int slot)=>audioOut.volume*(slot==2?1:1-.65f*duckMix);
   static readonly string[] mixerKeys={"club1.mix0","club1.mix1","club1.mix2","club1.mix3"};
@@ -162,7 +174,9 @@ namespace BattleSpiritsCrossover {
    float normal=MixerLevel(0)*MixerLevel(2);
    if(Mathf.Abs(audioOut.volume-normal)>.001f)return false;
    foreach(var voice in voices)if(voice&&Mathf.Abs(voice.volume-normal)>.001f)return false;
-   return current<0||(fadePosition>=1&&!output[1-channel].isPlaying&&Mathf.Abs(output[channel].volume-MusicGain())<.001f);
+   if(suspended||output[1-channel].clip||output[1-channel].isPlaying)return false;
+   if(current<0)return !tracks[ScoreForPage()]&&!tracks[defaults[ScoreForPage()]];
+   return output[channel].clip==tracks[current]&&fadePosition>=1&&Mathf.Abs(output[channel].volume-MusicGain())<.001f;
   }
   void Mix(){
    bool duck=Time.unscaledTime<duckUntil;
@@ -170,15 +184,16 @@ namespace BattleSpiritsCrossover {
    audioOut.volume=MixerLevel(0)*MixerLevel(2);
    for(int v=0;v<voices.Length;v++)if(voices[v])
     voices[v].volume=VoiceGain(v);
-   if(speaker){speaker.volume=.87f*MixerLevel(0)*MixerLevel(3);speaker.pitch=Get("style3")==1?1.08f:1;}
+   if(speaker){speaker.volume=.87f*MixerLevel(0)*MixerLevel(3);speaker.pitch=!smoke&&PlayerPrefs.GetInt("club1.style3",0)==1?1.08f:1;}
 
-   if(!InRoom&&soundRoomOpen){
-    soundRoomOpen=false;soundRoom=null;Silence();
-    if(suspended)PauseAlbum(false);
-   }
+   if(!InRoom&&soundRoomOpen)ExitSoundRoom();
    if(!suspended)Crossfade(ScoreForPage(),Mathf.Min(Time.unscaledDeltaTime,.05f));
   }
   bool soundRoomOpen;
+  void ExitSoundRoom(){
+   soundRoomOpen=false;soundRoom=null;Silence();
+   if(suspended)PauseAlbum(false);
+  }
   void PauseAlbum(bool pause){
    suspended=pause;
    foreach(var src in output){

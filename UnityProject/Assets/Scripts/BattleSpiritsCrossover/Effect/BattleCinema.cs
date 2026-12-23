@@ -7,13 +7,21 @@ namespace BattleSpiritsCrossover {
   Dictionary<string,byte[]> reliefs;
   RectTransform movieLayer,landingRig;
   int fragmentCount;
+  System.IDisposable activeFilm;
   void InitCinema(){
    var file=Resources.Load<TextAsset>("BSC/Reliefs");
    reliefs=new Dictionary<string,byte[]>();
    try{if(file)reliefs=JsonUtility.FromJson<ReliefBook>(file.text).Decode()??reliefs;}
    catch(System.Exception e){Debug.LogWarning("Optional relief data ignored: "+e.Message);}
   }
+  void StopFilm(){
+   var film=activeFilm;
+   activeFilm=null;
+   film?.Dispose();
+  }
   void StopCinema(){
+   // Release the decoder and its target even when the owning coroutine never resumes.
+   StopFilm();
    if(movieLayer){movieLayer.gameObject.SetActive(false);Destroy(movieLayer.gameObject);}
    movieLayer=null;RevealStand();fragmentCount=0;
   }
@@ -85,11 +93,14 @@ namespace BattleSpiritsCrossover {
     var state=new FilmState();
     // Advance only while this projection owns the screen. Disposing Film also
     // disposes PlayFilm, which stops the decoder and releases its render target.
+    StopFilm();
     var playback=Film(layer,id,new Vector2(800,417),state);
+    activeFilm=(System.IDisposable)playback;
     try{
-     while(layer&&layer==movieLayer&&!skipScene&&playback.MoveNext())
+     while(layer&&layer==movieLayer&&!skipScene&&ReferenceEquals(activeFilm,playback)&&playback.MoveNext())
       yield return playback.Current;
-    }finally{(playback as System.IDisposable)?.Dispose();}
+     if(!ReferenceEquals(activeFilm,playback))yield break;
+    }finally{if(ReferenceEquals(activeFilm,playback))StopFilm();}
     if(!layer||layer!=movieLayer)yield break;
     if(skipScene){RevealStand();yield break;}
     if(state.complete){
@@ -150,7 +161,7 @@ namespace BattleSpiritsCrossover {
    float contact=figure?figure.Contact:1f;
    var dir=(dst-src).normalized;var side=new Vector2(-dir.y,dir.x);
    Color tint=Hue(id);
-   for(float t=0;t<1&&!skipScene&&slash;t+=Time.unscaledDeltaTime/duration){
+   for(float t=0;t<1&&!skipScene&&layer&&layer==movieLayer&&slash;t+=Time.unscaledDeltaTime/duration){
     float k=Mathf.Clamp01((t-.2f)/.8f);
     float lunge=k*k;
     var spot=Vector2.Lerp(src,dst-dir*(guarded?55:0),lunge)
@@ -166,7 +177,7 @@ namespace BattleSpiritsCrossover {
    // Hit exactly at the end of travel. Finish the recovery over the impact flash.
    if(figure&&mesh&&contact<1){
     float recovery=duration*(1-contact);
-    for(float t=0;t<1&&!skipScene&&mesh;t+=Time.unscaledDeltaTime/recovery){
+    for(float t=0;t<1&&!skipScene&&layer&&layer==movieLayer&&mesh;t+=Time.unscaledDeltaTime/recovery){
      Put(mesh,dst-dir*(guarded?55:0),.54f*(1-t*t));
      mesh.Pose(0,0,0,Mathf.Lerp(contact,1,t));
      yield return null;
@@ -181,7 +192,7 @@ namespace BattleSpiritsCrossover {
    if(mesh)mesh.move=FigureMove.Guard;
    var shield=Lines(layer);
    Accent(ClashLayer.Mode.Barrier,.32f);
-   for(float t=0;t<1&&!skipScene&&shield;t+=Time.unscaledDeltaTime/duration){
+   for(float t=0;t<1&&!skipScene&&layer&&layer==movieLayer&&shield;t+=Time.unscaledDeltaTime/duration){
     float push=Mathf.Sin(Mathf.Clamp01((t-.38f)*3)*Mathf.PI);
     var pos=at+Vector2.up*(at.y<414?-1:1)*(push*13);
     if(mesh){
@@ -203,7 +214,7 @@ namespace BattleSpiritsCrossover {
    var sparks=Lines(layer);
    float duration=Get("pace",1)==2?.38f:.76f;
    Put(mesh,at,1,rotation);
-   for(float t=0;t<1&&!skipScene&&mesh&&sparks;t+=Time.unscaledDeltaTime/duration){
+   for(float t=0;t<1&&!skipScene&&layer&&layer==movieLayer&&mesh&&sparks;t+=Time.unscaledDeltaTime/duration){
     mesh.Pose(0,0,0,t);
     sparks.Frame(ClashLayer.Mode.Crack,at,at,t,Hue(id),effects.light);
     yield return null;

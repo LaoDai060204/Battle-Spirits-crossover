@@ -54,10 +54,15 @@ for path in [root / 'Data/pack/Catalog.json', resources / 'Catalog.json',
 probes = set('×—–•→≤≥★±“”‘’')
 print('Missing in UI probes', points(probes - supported))
 layer = (root / 'Assets/Scripts/BattleSpiritsCrossover/UI/CardLayers.cs').read_text(encoding='utf-8')
-fallback = {'★'} if "Replace('★','*')" in layer and '*' in supported else set()
+for hook in ('Replace("★",string.Empty)', 'EnsureStar()', 'BindImage(star,starBadge,Gold)'):
+    if hook not in layer:
+        raise SystemExit('KEY star path missing ' + hook)
+if "Replace('★','*')" in layer:
+    raise SystemExit('Obsolete ASCII star substitution')
+# The procedural badge covers the UI probe only. Never strip actual translated text.
 for char, locations in sorted(missing.items()):
     print(points(char), *locations)
-unhandled = (probes | set(missing)) - supported - fallback
+unhandled = (probes - {'★'} - supported) | set(missing)
 if unhandled:
     raise SystemExit('Missing display glyphs without fallback ' + points(unhandled))
-print('All visible card strings covered. Star uses ASCII fallback if absent.')
+print('All visible card strings covered. KEY star uses a procedural badge.')

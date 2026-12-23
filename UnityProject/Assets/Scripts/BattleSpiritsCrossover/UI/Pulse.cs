@@ -16,7 +16,16 @@ namespace BattleSpiritsCrossover {
   Button button;
   float heat,compression,release,travel=1;
   bool settling;
-  void OnEnable(){metal=GetComponent<MetalButton>();button=GetComponent<Button>();}
+  void OnEnable(){TryGetComponent(out metal);TryGetComponent(out button);}
+  void OnDisable(){
+   if(!hover&&!down&&!settling&&lifted==0)return;
+   hover=down=settling=false;
+   if(lifted!=0)((RectTransform)transform).anchoredPosition-=Vector2.up*lifted;
+   if(card)transform.localScale=Vector3.one;
+   lifted=heat=compression=release=0;travel=1;
+   if(metal)metal.Paint(0,1,0);
+   else if(rim)rim.color=idle;
+  }
   bool Disabled=>button&&!button.IsInteractable();
   public void OnPointerEnter(PointerEventData e){
    if(Disabled)return;

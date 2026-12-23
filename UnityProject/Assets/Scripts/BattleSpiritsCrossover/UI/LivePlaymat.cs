@@ -28,6 +28,7 @@ namespace BattleSpiritsCrossover {
   };
   static Color MatRGB(int rgb)=>new Color32((byte)(rgb>>16),(byte)(rgb>>8),(byte)rgb,255);
   internal static Color MatColor(int id)=>MatRGB(MatLights[Mathf.Clamp(id,0,MatLights.Length-1)]);
+  static readonly int MatClock=Shader.PropertyToID("_Clock");
   Material backgroundMaterial;
   RenderTexture backgroundFrame;
   RawImage surface,bloom,edgeShade;
@@ -137,12 +138,12 @@ namespace BattleSpiritsCrossover {
    if(!lost && now<nextDraw)return;
    nextDraw=detail==0?float.PositiveInfinity:now+1f/(detail==1?20:30)-.0001f;
    if(detail!=0)motes.Sample(tension);
-   if(!backgroundFrame)return;
+   if(!backgroundFrame||!backgroundMaterial)return;
    if(lost && !backgroundFrame.Create()){
     DropFrame();
     return;
    }
-   backgroundMaterial.SetFloat("_Clock",detail==0?0:now);
+   backgroundMaterial.SetFloat(MatClock,detail==0?0:now);
    var previous=RenderTexture.active;
    try { Graphics.Blit(Texture2D.whiteTexture,backgroundFrame,backgroundMaterial,0); }
    finally { RenderTexture.active=previous; }
@@ -162,6 +163,9 @@ namespace BattleSpiritsCrossover {
    backgroundFrame=null;
   }
   void ReleasePlaymat(){
+   theme=-1;
+   if(motes)motes.ResetCloud();
+   if(breathing){breathing.Stop();if(breath)breathing.RemoveClip(breath);}
    DropFrame();
    if(backgroundMaterial)Destroy(backgroundMaterial);
    if(breath)Destroy(breath);

@@ -93,6 +93,7 @@ namespace BattleSpiritsCrossover {
     Label(p,(done?"CLEARED":"GOAL")+"   "+(n+1).ToString("00"),x,y-41,width,24,done?Teal:Sky,14,true);
     int step=n+1;
     KeyButton(p,item.goal,x,y,width,54,()=>{
+     if(!p||p!=modal)return;
      StartQuiz(item);
      if(!tutorial)return;
      var intro=Panel();
@@ -175,7 +176,7 @@ namespace BattleSpiritsCrossover {
    if(win)CheckMilestones();
    Heading(p,win?(first?"SOLVED    +300 G":"SOLVED    /    ALREADY CLEARED"):"TRY AGAIN",800,327,718);
    ActionKey(p,"LESSON LIST",800,646,355,()=>LessonMenu(new[]{"pay","level","soul","window"}.Contains(quiz.key)));
-   ActionKey(p,"RESET",588,530,300,()=>StartQuiz(quiz));
+   ActionKey(p,"RESET",588,530,300,()=>{if(p&&modal==p&&quiz!=null)StartQuiz(quiz);});
    ActionKey(p,"CHAPTERS",1012,530,300,()=>Open("Story"));
   }
   readonly System.Collections.Generic.HashSet<int> seen=new System.Collections.Generic.HashSet<int>();
@@ -183,6 +184,7 @@ namespace BattleSpiritsCrossover {
   string bonus;
   void RewardTally(UnityEngine.UI.Text label){
    if(!label)return;
+   label.raycastTarget=false;
    BannerInk(label);
    label.fontStyle=FontStyle.Bold;
    if(!smoke)StartCoroutine(CountRewards(label,won,league&&enemy==5));
@@ -190,7 +192,7 @@ namespace BattleSpiritsCrossover {
   System.Collections.IEnumerator CountRewards(UnityEngine.UI.Text label,bool victory,bool champion){
    // Presentation only. Finish already committed the winnings.
    string final=label.text;
-   for(float t=0;label&&t<1;t+=Time.unscaledDeltaTime/.74f){
+   for(float t=0;label&&label.isActiveAndEnabled&&t<1;t+=Time.unscaledDeltaTime/.74f){
     float progress=1-(1-t)*(1-t)*(1-t);
     int xp=Mathf.FloorToInt(18*progress);
     int credits=Mathf.FloorToInt((champion?800:200)*progress);
@@ -198,9 +200,11 @@ namespace BattleSpiritsCrossover {
     label.text=(victory?(champion?"CHAMPION   ":"")+"+"+xp+" XP   +"+credits+" BC   ":"REGROUP    /    ")+"+"+coins+" GOLD";
     yield return null;
    }
-   if(label)label.text=final;
+   if(label&&label.isActiveAndEnabled)label.text=final;
   }
   void Recap(){
+   var screen=root;
+   bool Current()=>screen&&root==screen&&!modal;
    Glass(root,1214,651,661,131);
    Tile(root,885,651,4,130,Teal);
    Label(root,"TURN "+duel.turn+"     /     DAMAGE "+TotalDamage+"     /     FLASH "+PlayerFlashCount+"     /     BEST HIT "+peakDamage,1214,605,624,31,White,18,true);
@@ -215,6 +219,7 @@ namespace BattleSpiritsCrossover {
     Label(root,"FIRST CLEAR",1214,282,326,30,Footer,18,true);
    }
    ActionKey(root,"REMATCH",787,762,210,()=>{
+    if(!Current())return;
     if(dailyMatch){StartDaily();return;}
     if(relayLeg!=0){side=relayLead;enemy=4;Launch(false,true,false,1);return;}
     // Replaying a completed round must not advance or reset League standings.
@@ -222,6 +227,7 @@ namespace BattleSpiritsCrossover {
     Launch(story,league,practiceRound);
    },!won);
    ActionKey(root,"NEXT",1007,762,206,()=>{
+    if(!Current())return;
     if(story){
      if(won&&chapter<2)chapter++;
      Open("Story");
@@ -229,14 +235,16 @@ namespace BattleSpiritsCrossover {
     else Open(dailyMatch?"Main":"FreeBattle");
    },won);
    ActionKey(root,"EDIT DECK",1232,762,218,()=>{
+    if(!Current())return;
     if(relayLeg!=0)side=relayLead;
     BeginEdit();
    });
-   ActionKey(root,"MAIN MENU",1456,762,205,()=>Open("Main"));
+   ActionKey(root,"MAIN MENU",1456,762,205,()=>{if(Current())Open("Main");});
    if(smoke)return;
    int count=0;
    void Award(string text,Color color){
     var label=MediaLabel(root,text,1050,530,245,48,color);
+    label.raycastTarget=false;
     label.alignment=TextAnchor.MiddleCenter;
     StartCoroutine(FlyReward(label.rectTransform,count++));
    }
@@ -249,9 +257,9 @@ namespace BattleSpiritsCrossover {
   System.Collections.IEnumerator FlyReward(RectTransform token,int i){
    token.gameObject.SetActive(false);
    yield return new WaitForSecondsRealtime(.12f+i*.27f);
-   if(!token)yield break;
+   if(!token||token.parent!=root)yield break;
    token.gameObject.SetActive(true);
-   for(float t=0;token&&t<1;t+=Time.unscaledDeltaTime*1.18f){
+   for(float t=0;token&&token.gameObject.activeInHierarchy&&t<1;t+=Time.unscaledDeltaTime*1.18f){
     token.localScale=Vector3.one*(1.16f-.54f*t);
     token.anchoredPosition=Vector2.Lerp(new Vector2(1050+i*17,-530),new Vector2(1350,-58),Mathf.Clamp01(t))+Vector2.left*90*Mathf.Sin(Mathf.Clamp01(t)*Mathf.PI);
     yield return null;
