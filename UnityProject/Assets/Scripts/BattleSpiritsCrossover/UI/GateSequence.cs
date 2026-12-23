@@ -26,6 +26,10 @@ namespace BattleSpiritsCrossover {
   }
   void ResetPerformance(){
    gateEpoch++;ClearGate();
+   if(versusLayer){
+    versusLayer.gameObject.SetActive(false);Destroy(versusLayer.gameObject);
+    versusLayer=null;busy=skipScene=false;
+   }
    if(gatePlaying)gatePlaying=busy=skipScene=false;
    // Invalidate even identical mat/quality IDs on back-to-back matches.
    if(inDuel){
@@ -152,44 +156,21 @@ namespace BattleSpiritsCrossover {
     if(skipScene)SkipCinematics();
     gatePlaying=busy=skipScene=false;yield break;
    }
-   if(league||practiceRound)SetPlaymat(RivalMat,true);
    var board=root;var mat=surface.rectTransform;
-   var veil=Tile(fx,800,450,1600,900,new Color(.01f,.02f,.08f,.45f));
+   var veil=Tile(fx,800,450,1600,900,new Color(.01f,.15f,.15f,.22f));
    gateVeil=veil;gateHome=mat.localScale;
    veil.name="Gate sequence";veil.raycastTarget=true;var panel=veil.rectTransform;
    var fade=EnsureUI<CanvasGroup>(veil);
-   var faces=new RectTransform[2];
-   for(int i=0;i<2;i++){
-    int actor=i==0?avatar:enemy;
-    int banner=i==0?Mathf.Clamp(Look("banner",5),0,11):RivalMat;
-    var tone=ThemeColor(banner);
-    var plate=Tile(panel,0,0,635,116,tone).rectTransform;
-    faces[i]=plate;plate.localRotation=Quaternion.Euler(0,0,6);
-    Tile(plate,318,58,635,110,Ink);
-    Tile(plate,318,5,626,2,new Color(1,1,1,.77f));
-    Tile(plate,318,111,626,2,Gold);
-    int sign=i==0?1:-1;
-    int face=318-sign*138,caption=318+sign*161;
-    var eyes=Tile(plate,face,49,349,151,White,ExpressionFor(actor,FaceMood.Confident));
-    eyes.uvRect=new Rect(.17f,.62f,.66f,.38f);
-    eyes.gameObject.AddComponent<PortraitBlend>();
-    for(int k=0;k<3;k++){
-     var slash=Tile(plate,318+sign*(15+k*10),58,k==0?6:3,131,k==0?White:tone);
-     slash.rectTransform.localRotation=Quaternion.Euler(0,0,-19);
-    }
-    Label(plate,names[actor],caption,39,235,53,White,32,true);
-    Tile(plate,caption,69,208,2,tone);
-    Label(plate,ThemeNames[banner],caption,89,215,32,White,16);
-   }
-   var blade=Tile(panel,800,448,628,76,Gold,plate).rectTransform;
-   Tile(blade,314,38,619,70,Ink,plate);
-   for(int sign=-1;sign<=1;sign+=2){
-    for(int i=0;i<3;i++){
-     var slash=Tile(blade,314+sign*(321+i*12),38,i==0?7:3,73,i==0?White:Gold);
-     slash.rectTransform.localRotation=Quaternion.Euler(0,0,-19);
-    }
-   }
-   MediaLabel(panel,"G A T E    O P E N",800,448,552,65,Gold).resizeTextMaxSize=50;
+   var crest=Tile(panel,800,450,96,96,Gold).rectTransform;
+   Tile(crest,48,48,91,91,Ink);
+   Tile(crest,48,48,68,68,Teal);
+   Tile(crest,48,48,54,54,Ink);
+   Tile(crest,48,48,24,24,White);
+   var ring=Tile(panel,800,450,900,900,Teal,Gate()).rectTransform;
+   var inner=Tile(panel,800,450,684,684,White,Gate()).rectTransform;
+   var blade=Tile(panel,800,450,622,86,Gold,plate).rectTransform;
+   Tile(blade,311,43,618,81,new Color(.01f,.19f,.18f),plate);
+   Label(blade,"GATE OPEN",311,43,556,74,White,51,true);
    EnsureHudGems();
    var gems=new RectTransform[18];
    var targets=new Vector2[gems.Length];
@@ -206,18 +187,21 @@ namespace BattleSpiritsCrossover {
    if(!smoke&&!skipScene&&!versusAnnounced)SpeakPack(enemy,"start",false);
    int played=-1;
    var initial=mat.localScale;
-   for(float t=0;t<1.62f&&!skipScene&&epoch==gateEpoch&&board&&mat&&veil&&fade;t+=Time.unscaledDeltaTime){
-    float zoom=Mathf.SmoothStep(0,1,t/.8f);
-    mat.localScale=initial*(1.19f-.19f*zoom);
-    board.localScale=Vector3.one*(.83f+.17f*zoom);
-    float enter=Mathf.SmoothStep(0,1,t/.45f);
-    float exit=Mathf.Clamp01((t-1.03f)/.42f);
-    fade.alpha=1-Mathf.SmoothStep(0,1,(t-1.38f)/.24f);
-    var hold=new Vector2(378,131);
-    var offset=Vector2.Lerp(new Vector2(1340,386),hold,enter)+new Vector2(936,306)*(exit*exit);
-    for(int i=0;i<2;i++)faces[i].anchoredPosition=new Vector2(800,-450)+offset*(i==0?-1:1);
+   for(float t=0;t<1.04f&&!skipScene&&epoch==gateEpoch&&board&&mat&&veil&&fade;t+=Time.unscaledDeltaTime){
+    float zoom=Mathf.SmoothStep(0,1,t/.72f);
+    mat.localScale=initial*(1.07f-.07f*zoom);
+    board.localScale=Vector3.one*(.96f+.04f*zoom);
+    fade.alpha=1-Mathf.SmoothStep(0,1,(t-.81f)/.23f);
+    crest.localRotation=Quaternion.Euler(0,0,45+360*t);
+    crest.localScale=Vector3.one*(1-Mathf.SmoothStep(0,1,(t-.19f)/.11f));
+    float progressRing=Mathf.Clamp01((t-.17f)/.86f);
+    ring.localScale=Vector3.one*(progressRing*(2.65f-progressRing));
+    inner.localScale=ring.localScale;
+    ring.localRotation=Quaternion.Euler(0,0,65*t);
+    inner.localRotation=Quaternion.Euler(0,0,-90*t);
+    blade.localScale=Vector3.one*Mathf.SmoothStep(0,1,(t-.21f)/.14f);
     for(int i=0;i<18;i++){
-     int j=i/2;float v=Mathf.Clamp01((t-.34f-j*.079f)/.47f);
+     int j=i/2;float v=Mathf.Clamp01((t-.22f-j*.043f)/.34f);
      float progress=Mathf.SmoothStep(0,1,v);
      float arc=4*progress*(1-progress);
      gems[i].localScale=Vector3.one*Mathf.Clamp01(v*7)*(1+.42f*arc);
@@ -227,11 +211,11 @@ namespace BattleSpiritsCrossover {
     yield return null;
    }
    if(epoch!=gateEpoch)yield break;
-   if(league||practiceRound)SetPlaymat(Look("mat"),true);
+
    if(board)board.localScale=Vector3.one;
    ClearGate();
    if(skipScene)SkipCinematics();
-   gatePlaying=busy=skipScene=false;next=Time.unscaledTime+.2f;
+   gatePlaying=busy=skipScene=false;PaceNext(.75f);
   }
  }
 }

@@ -7,10 +7,23 @@ namespace BattleSpiritsCrossover {
   public Vector2 source,destination;
   public Color hue;
   public bool guarded,tracking;
-  internal bool speedFrame;
+  internal bool speedFrame,ribbon;
+  internal static Color BeamColor(bool player)=>player?new Color(1,.135f,.07f):new Color(.01f,.86f,1);
+  // Horizontal vertex gradient without a generated texture or per-frame material.
+  void Ribbon(VertexHelper mesh){
+   for(int i=-2;i<=2;i++){
+    Color c=hue;c.a=i==0?.97f:Mathf.Abs(i)==1?.83f:.08f;
+    int n=mesh.currentVertCount;
+    mesh.AddVert(new Vector2(i*420,-44),c,Vector2.zero);
+    mesh.AddVert(new Vector2(i*420,44),c,Vector2.zero);
+    if(i== -2)continue;
+    mesh.AddTriangle(n-2,n-1,n+1);mesh.AddTriangle(n-2,n+1,n);
+   }
+  }
   int frame=-1;
   Vector2 drawnTarget;
   void Update(){
+   if(ribbon)return;
    // Target previews have no animated chevrons. Rebuild only as the cursor moves.
    if(tracking){
     if((drawnTarget-destination).sqrMagnitude>.01f){drawnTarget=destination;SetVerticesDirty();}
@@ -54,6 +67,7 @@ namespace BattleSpiritsCrossover {
   }
   protected override void OnPopulateMesh(VertexHelper vh){
    vh.Clear();
+   if(ribbon){Ribbon(vh);return;}
    if(speedFrame){SpeedLines(vh);return;}
    Vector2 a=ScreenPoint(source),b=ScreenPoint(destination),dir=(b-a).normalized;
    var normal=new Vector2(-dir.y,dir.x);
@@ -73,10 +87,10 @@ namespace BattleSpiritsCrossover {
     return;
    }
    float reachToTarget=Vector2.Distance(a,b);
-   float inset=Mathf.Min(30,reachToTarget*.24f);
+   float inset=Mathf.Min(12,reachToTarget*.12f);
    // Stop the leading chevron at the shield, before the defender's portrait.
    float radius=Mathf.Min(62,reachToTarget*.38f);
-   a+=dir*inset;b-=dir*(guarded?radius+Mathf.Min(12,reachToTarget*.1f):inset);
+   b-=dir*inset;
    float length=(b-a).magnitude;
    // Adjacent gradient strips avoid stacking multiple translucent full-width quads.
    float width=Mathf.Min(1,length/64);
@@ -84,27 +98,32 @@ namespace BattleSpiritsCrossover {
     int k=vh.currentVertCount;
     var x=normal*(start*width);var y=normal*(end*width);
     var tint=hue;
-    tint.a=inner*.54f;vh.AddVert(a+x,tint,Vector2.zero);
-    tint.a=outer*.54f;vh.AddVert(a+y,tint,Vector2.zero);
+    tint.a=inner*.54f;vh.AddVert(a+x*.16f,tint,Vector2.zero);
+    tint.a=outer*.54f;vh.AddVert(a+y*.16f,tint,Vector2.zero);
     tint.a=outer;vh.AddVert(b+y,tint,Vector2.zero);
     tint.a=inner;vh.AddVert(b+x,tint,Vector2.zero);
     vh.AddTriangle(k,k+1,k+2);vh.AddTriangle(k,k+2,k+3);
    }
    Strip(-43,-23,0,.22f);Strip(-23,0,.64f,.83f);
    Strip(0,23,.83f,.64f);Strip(23,43,.22f,0);
-   var c=Color.Lerp(hue,Color.white,.32f);
-   for(float s=Mathf.Repeat(frame*3.5f,24);s<length-9;s+=24){
+   var fire=hue.r>.9f?new Color(1,.61f,.12f):new Color(.39f,1,.9f);
+   Bar(vh,a,b,7*width,new Color(fire.r,fire.g,fire.b,.48f));
+   Bar(vh,a,b,2*width,Color.Lerp(fire,Color.white,.74f));
+   var c=Color.Lerp(fire,Color.white,.32f);
+   for(float s=Mathf.Repeat(frame*2.3f,42);s<length-9;s+=42){
+    if(s<11)continue;
+    float wing=20*(.16f+.84f*(s-11)/length);
     var p=a+dir*s;
     c.a=Mathf.Clamp01(s/20)*(.46f+.43f*s/length);
-    Bar(vh,p,p+(-dir*11+normal*20)*width,9*width,c);
-    Bar(vh,p,p+(-dir*11-normal*20)*width,9*width,c);
+    Bar(vh,p,p+(-dir*11+normal*wing)*width,4*width,c);
+    Bar(vh,p,p+(-dir*11-normal*wing)*width,4*width,c);
    }
    c=Color.Lerp(hue,Color.white,.58f+.15f*Mathf.Sin(frame*.19f));
    Bar(vh,b+dir*(12*width),b+(-dir*13+normal*24)*width,8*width,c);
    Bar(vh,b+dir*(12*width),b+(-dir*13-normal*24)*width,8*width,c);
    for(int sign=-1;sign<=1;sign+=2){
     var edge=normal*(sign*23*width);
-    Bar(vh,a+edge,b+edge,1.4f*width,Color.Lerp(hue,Color.white,.34f));
+    Bar(vh,a+edge*.16f,b+edge,1.4f*width,Color.Lerp(hue,Color.white,.34f));
     for(int i=0;i<3;i++){
      float u=Mathf.Repeat(frame*.028f+i*.33f+sign*.11f,1);
      var tip=a+dir*(length*u)+normal*(sign*(27+i*4)*width);
@@ -196,7 +215,8 @@ namespace BattleSpiritsCrossover {
     impactHome=impactMat.anchoredPosition;
    }
    int serial=impactSerial;
-   if(blocked)effects.Mark(DuelEffectLayer.Stamp.Clash,at,4,color,84*force,effects.light||time<.2f,premium);
+   if(blocked)effects.Mark(DuelEffectLayer.Stamp.Clash,at,4,color,84*force,(effects.light||time<.2f?.62f:1f)*AIScale,premium);
+   time*=AIScale;
    try{
    for(float progress=0;progress<1&&page=="Battle"&&duel==owner&&!skipScene&&layer&&pass&&layer.gameObject.activeSelf&&rays&&ring&&orbit&&burst&&shaft&&core&&label;progress+=Time.unscaledDeltaTime/time){
     // Brief local hold, with no global time-scale change.

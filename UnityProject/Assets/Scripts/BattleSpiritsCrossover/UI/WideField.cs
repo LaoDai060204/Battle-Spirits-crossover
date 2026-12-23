@@ -54,6 +54,7 @@ namespace BattleSpiritsCrossover {
    pulse.leave+=()=>{if(mathOwner==pulse)HideBattleHover();};
   }
   void BindFieldHint(Pulse pulse,Piece unit,float x,float y){
+   if(pulse)TrackPreviewHover(pulse);
    if(!pulse||unit.card.bp<=0||viewing!=null)return;
    BindMath(pulse,unit);
    bool attack=duel.Actor==duel.me&&duel.CanAttack(unit);
@@ -66,7 +67,7 @@ namespace BattleSpiritsCrossover {
    AttackPath preview=null;
    if(attack){
     preview=Node(root,"Attack preview",U("Battle/Node_Attack_path")).GetComponent<AttackPath>();
-    preview.raycastTarget=false;preview.tracking=true;preview.hue=Teal;
+    preview.raycastTarget=false;preview.tracking=true;preview.hue=AttackPath.BeamColor(true);
     preview.source=new Vector2(x,y);preview.destination=TargetPoint(null,true);
     preview.gameObject.SetActive(false);
    }
@@ -84,8 +85,8 @@ namespace BattleSpiritsCrossover {
   }
   System.Collections.IEnumerator DriftDelta(RectTransform item,CanvasGroup group){
    Vector2 origin=item.anchoredPosition;
-   for(float t=0;item&&group&&item.gameObject.activeSelf&&t<1;t+=Time.unscaledDeltaTime/.65f){
-    item.anchoredPosition=origin+Vector2.up*(34*t*(2-t));
+   for(float t=0;item&&group&&item.gameObject.activeSelf&&t<1;t+=Time.unscaledDeltaTime/(.9f*AIScale)){
+    item.anchoredPosition=origin+Vector2.up*(12*t*(2-t));
     group.alpha=Mathf.Clamp01((1-t)*3);
     yield return null;
    }
@@ -94,23 +95,32 @@ namespace BattleSpiritsCrossover {
   }
   void CombatDelta(int x,int y,string text,Color tint,int width=136){
    if(smoke||viewing!=null||skipScene)return;
-   var tag=Tile(fx,x,y,width,29,Ink).rectTransform;
+   var tag=Tile(fx,x,y,width,24,new Color(.014f,.046f,.079f,.96f),plate).rectTransform;
    tag.name="Combat delta";
    var group=tag.gameObject.AddComponent<CanvasGroup>();
    group.interactable=group.blocksRaycasts=false;
-   Label(tag,text,width/2,14,width-5,27,tint,16,true);
+   Tile(tag,width/2,23,width-12,1,tint);
+   Label(tag,text,width/2,12,width-6,24,tint,15,true);
    combatOverlays.Add(tag);
    StartCoroutine(DriftDelta(tag,group));
   }
   // Compare against the same immutable snapshot that ObserveBoard updates once per draw.
   void FieldDelta(Piece u,int bp,float x,float y,float gap){
-   if(!marks.TryGetValue(u,out var old)||u.card.bp<=0)return;
-   int delta=bp-old.bp;
-   bool changed=(old.rotation!=0)!=u.tired;
-   int width=Mathf.Min(140,(int)gap-3);
-   int top=(int)y-48;
-   if(delta!=0)CombatDelta((int)x,top,(delta>0?"+":"")+delta+" BP",delta>0?Teal:Red,width);
-   if(changed)CombatDelta((int)x,top-(delta==0?0:30),u.tired?"EXHAUSTED":"REFRESHED",u.tired?White:Sky,width);
+   if(smoke||viewing!=null)return;
+   int width=Mathf.Min(150,(int)gap-4);
+   int top=(int)y-26;
+   if(fieldTriggers.Contains(u)){
+    CombatDelta((int)x,top,"EFFECT ACTIVE",Teal,width);
+    top-=25;
+   }
+   if(!marks.TryGetValue(u,out var old))return;
+   int cores=u.cores-old.cores,delta=bp-old.bp;
+   if(cores!=0){
+    CombatDelta((int)x,top,"CORE "+(cores>0?"+":"")+cores,cores>0?Gold:Sky,width);
+    top-=25;
+   }
+   if(delta!=0&&u.card.bp>0)CombatDelta((int)x,top,"BP "+(delta>0?"+":"")+delta,delta>0?Teal:Red,width);
+   else if((old.rotation!=0)!=u.tired)CombatDelta((int)x,top,u.tired?"EXHAUSTED":"REFRESHED",u.tired?White:Sky,width);
   }
   // Follow the player who can respond, even when Flash passes across the table.
   void PriorityRim(int y,bool owns){
@@ -123,31 +133,112 @@ namespace BattleSpiritsCrossover {
    }
   }
   Duel pulseDuel;
-  int pulseTurn,pulseWindow;
-  void AnnouncePriority(Duel d,bool mine){
-   bool turn=pulseDuel!=d||pulseTurn!=d.turn;
-   bool flash=d.flash&&(turn||pulseWindow!=d.window);
-   pulseDuel=d;pulseTurn=d.turn;pulseWindow=d.window;
-   if(smoke||d.over||(!turn&&!flash))return;
-   StartCoroutine(PriorityPulse(root,flash?"FLASH":mine?"YOUR TURN":"OPPONENT TURN",flash?Gold:mine?Teal:Red));
+  int pulseTurn,pulseWindow,pulseLog,beatSerial,ribbonIndex;
+  bool pulseAttack;
+  Player pulsePriority;
+  float FieldBeatRemaining {get;set;}
+  readonly HashSet<Piece> fieldTriggers=new HashSet<Piece>(),fieldVictims=new HashSet<Piece>();
+  readonly List<RectTransform> pendingTags=new List<RectTransform>();
+  void ResetFieldEvents(){
+   foreach(var tag in pendingTags)if(tag){tag.gameObject.SetActive(false);Destroy(tag.gameObject);}
+   pendingTags.Clear();fieldTriggers.Clear();fieldVictims.Clear();
   }
-  System.Collections.IEnumerator PriorityPulse(RectTransform board,string text,Color tint){
-   // Let Gate Open and page transitions finish. A redraw invalidates the old board.
+  // An interrupted command restores the field until its choices commit.
+  void PendingStamps(){
+   if(smoke||viewing!=null)return;
+   foreach(var unit in fieldVictims){
+    if(!locations.TryGetValue(unit,out var at))continue;
+    int x=(int)at.x,y=(int)at.y,w=156;
+    foreach(var pt in locations.Values)if(pt.y==at.y&&pt.x!=at.x)w=Mathf.Min(w,(int)Mathf.Abs(pt.x-at.x)-4);
+    pendingTags.Add(Tile(root,x,y-20,Mathf.Min(w,84),50,new Color(.17f,.02f,.04f,.57f)).rectTransform);
+    var tag=Tile(root,x,y-32,w,32,new Color(.55f,.035f,.08f,.95f),plate);
+    pendingTags.Add(tag.rectTransform);
+    Label(tag.transform,w<138?"PENDING\nDESTROY":"PENDING DESTROY",w/2,16,w-6,32,White,13,true);
+   }
+  }
+  void FieldFeedback(){
+   var d=duel;
+   if(viewing!=null||smoke||d==null)return;
+   bool fresh=d!=pulseDuel;
+   if(fresh){
+    ResetFieldEvents();
+    d.onTrigger=u=>fieldTriggers.Add(u);
+    d.onDestroying=u=>fieldVictims.Add(u);
+   }
+   if(fieldTriggers.Count!=0)RhythmCue(true);
+   ResetFieldEvents();
+   bool turn=fresh||pulseTurn!=d.turn;
+   bool flash=d.flash&&(turn||pulseWindow!=d.window||pulsePriority!=d.priority);
+   bool attack=d.attack&&(turn||!pulseAttack);
+   bool declaration=flash&&d.window==1&&pulseWindow!=1;
+   bool changed=turn||pulseWindow!=d.window||pulseAttack!=d.attack||pulseLog!=d.history.Count||flash;
+   pulseDuel=d;pulseWindow=d.window;pulsePriority=d.priority;
+   pulseAttack=d.attack;pulseTurn=d.turn;pulseLog=d.history.Count;
+   if(!changed&&!d.over)return;
+   beatSerial++;FieldBeatRemaining=0;
+   if(d.over||quiz!=null||(!turn&&!flash&&!attack))return;
+   var titles=new List<string>(7);
+   bool player=(flash?d.priority:d.active)==d.me;
+   if(flash)titles.Add(player?"PLAYER FLASH TIMING":"ENEMY FLASH TIMING");
+   else if(attack)titles.Add("ATTACK STEP");
+   else{
+    if(!fresh)titles.Add("END STEP");
+    titles.Add(player?"PLAYER TURN":"ENEMY TURN");
+    titles.Add("START STEP");
+    if(d.turn>1)titles.Add("CORE STEP");
+    titles.Add("DRAW STEP");titles.Add("REFRESH STEP");titles.Add("MAIN STEP");
+   }
+   StartCoroutine(StepSequence(d,titles,player,flash,declaration,beatSerial));
+  }
+  System.Collections.IEnumerator StepSequence(Duel owner,List<string> titles,bool player,bool flash,bool declaration,int serial){
+   bool Live()=>serial==beatSerial&&page=="Battle"&&duel==owner&&viewing==null&&!owner.over;
+   const float duration=1.04f;
+   float delay=declaration?.82f:0;
+   FieldBeatRemaining=(titles.Count*duration+delay)*AIScale;
    yield return null;
-   while(board&&board==root&&(busy||transitioning))yield return null;
-   if(!board||board!=root||modal||page!="Battle"||viewing!=null)yield break;
-   var band=Tile(board,800,414,662,62,new Color(.02f,.055f,.11f,.94f),plate);
-   band.name="Priority pulse";
-   band.raycastTarget=true;
-   var fade=EnsureUI<CanvasGroup>(band);
-   Tile(band.transform,331,1,585,2,tint);
-   Tile(band.transform,331,61,585,2,tint);
-   Label(band.transform,text,331,31,561,56,tint,31,true).raycastTarget=false;
-   for(float t=0;band&&fade&&board==root&&!busy&&!modal&&t<1&&!LeftPressed();t+=Time.unscaledDeltaTime/.45f){
-    fade.alpha=Mathf.Clamp01(Mathf.Min(.30f+9*t,4*(1-t)));
+   while(Live()&&(gatePlaying||busy||transitioning))yield return null;
+   while(Live()&&delay>0){
+    delay-=Time.unscaledDeltaTime/AIScale;
+    FieldBeatRemaining=(titles.Count*duration+delay)*AIScale;
     yield return null;
    }
-   if(band){band.gameObject.SetActive(false);Destroy(band.gameObject);}
+   for(int i=0;i<titles.Count&&Live();i++){
+    string title=titles[i];
+    bool ally=title=="END STEP"?!player:player;
+    Color accent=ally?Teal:Red,trim=flash&&!ally?Sky:Gold;
+    RectTransform band=null;
+    CanvasGroup fade=null;
+    RhythmCue(flash);
+    for(float t=0;Live()&&t<duration;t+=Time.unscaledDeltaTime/AIScale){
+     FieldBeatRemaining=((titles.Count-i)*duration-t)*AIScale;
+     if(!band||band.parent!=root){
+      band=Tile(root,800,414,1600,88,Color.clear).rectTransform;
+      band.name=title;
+      band.SetSiblingIndex(ribbonIndex);
+      fade=EnsureUI<CanvasGroup>(band);
+      fade.blocksRaycasts=fade.interactable=false;
+      var mesh=Node(band,"Step gradient",U("Battle/Node_Attack_path")).GetComponent<AttackPath>();
+      mesh.rectTransform.anchoredPosition=new Vector2(800,-44);
+      mesh.raycastTarget=false;mesh.ribbon=true;mesh.hue=new Color(.015f,.041f,.073f);
+      Tile(band,800,44,756,86,ally?new Color(.01f,.32f,.27f,.87f):new Color(.46f,.045f,.105f,.87f),plate);
+      Tile(band,800,44,672,82,new Color(.025f,.055f,.10f,.68f),plate);
+      Tile(band,800,1,1600,2,accent);
+      Tile(band,800,87,1600,2,trim);
+      for(int side=-1;side<=1;side+=2){
+       Tile(band,800+side*369,44,6,83,trim).rectTransform.localRotation=Quaternion.Euler(0,0,-19);
+       Tile(band,800+side*303,44,10,10,accent).rectTransform.localRotation=Quaternion.Euler(0,0,45);
+      }
+      var caption=Label(band,title,800,44,574,77,ally?new Color(1,.98f,.86f):new Color(.94f,.97f,1),40,true);
+      caption.fontStyle=FontStyle.BoldAndItalic;
+     }
+     float entry=Mathf.SmoothStep(0,1,t/.16f),exit=Mathf.SmoothStep(0,1,(t-.86f)/.18f);
+     fade.alpha=entry*(1-exit);
+     band.anchoredPosition=new Vector2(800+(ally?1:-1)*265*(entry-1+exit),-414);
+     yield return null;
+    }
+    if(band){band.gameObject.SetActive(false);Destroy(band.gameObject);}
+   }
+   if(serial==beatSerial)FieldBeatRemaining=0;
   }
   // Index recorded events once per recording. Duplicate prints are counted
   // separately, so a second copy arriving on the board is still a marker.
@@ -346,7 +437,7 @@ namespace BattleSpiritsCrossover {
    if(d.pending!=null&&locations.TryGetValue(d.pending,out var from)&&(d.blocker==null||locations.ContainsKey(d.blocker))){
     var target=TargetPoint(d.blocker,mine);
     var ray=Node(root,"Attack path",U("Battle/Node_Attack_path")).gameObject.GetComponent<AttackPath>();
-    ray.raycastTarget=false;ray.source=from;ray.destination=target;ray.hue=mine?Teal:Red;ray.guarded=d.blocker!=null;
+    ray.raycastTarget=false;ray.source=from;ray.destination=target;ray.hue=AttackPath.BeamColor(mine);ray.guarded=d.blocker!=null;
    }
    // Field input remains below presentation. Restore stat labels last.
    foreach(var model in raisedLayer){
@@ -372,6 +463,7 @@ namespace BattleSpiritsCrossover {
     Tile(root,bannerX,131,746,35,Ink);
     Label(root,action,bannerX,131,725,33,Gold,17,true);
    }
+   ribbonIndex=root.childCount;
    // Board rebuilds on every decision. Share one snapshot with the tray, commands and idle tick.
    var responses=prompt?Options(blocking):null;
    hasResponse=responses!=null&&responses.Length>0;
@@ -384,7 +476,7 @@ namespace BattleSpiritsCrossover {
    if(timelineDuel!=d){timelineDuel=d;timelineOpen=false;timelineOffset=0;}
    KeyButton(root,"ACTION LOG",1284,23,195,35,ToggleTimeline);
    if(timelineOpen)DrawTimeline(false);
-   AnnouncePriority(d,mine);
+
    if(quiz!=null){
     MediaLabel(root,LessonHint(),inspecting?905:800,d.flash?175:141,inspecting?718:860,42,Gold);
     ActionKey(root,"RESET",1377,140,200,()=>StartQuiz(quiz));
@@ -392,7 +484,7 @@ namespace BattleSpiritsCrossover {
   }
   Vector2 TargetPoint(Piece block,bool mine){
    if(block!=null&&locations.TryGetValue(block,out var pt))return pt;
-   return new Vector2(800,mine?72:772);
+   return new Vector2(800,mine?80:772);
   }
   readonly RawImage[] lowLifeEdge=new RawImage[2];
   static Vector2 Crystal(bool top,int j){
@@ -461,19 +553,19 @@ namespace BattleSpiritsCrossover {
    decodedPrints.Add(portraitHex);decodedPrints.Add(coreFacet);decodedPrints.Add(lifeSocket);
   }
   void SideHud(Player p,bool top){
-   int slot=top?1:0,y=top?72:772;
+   int slot=top?1:0,y=top?80:772;
    Color hue=top?new Color(1,.32f,.24f):Teal;
    if(duel.Actor==p){
-    Tile(root,800,y,213,107,new Color32(32,235,158,255),portraitHex);
-    Tile(root,800,y,206,102,Gold,portraitHex);
+    Tile(root,800,y,213,top?94:107,new Color32(32,235,158,255),portraitHex);
+    Tile(root,800,y,206,top?92:102,Gold,portraitHex);
    }
-   var edge=Tile(root,800,y,198,98,hue,portraitHex);lowLifeEdge[slot]=edge;
-   Tile(root,800,y,188,90,Footer,portraitHex);
+   var edge=Tile(root,800,y,198,top?90:98,hue,portraitHex);lowLifeEdge[slot]=edge;
+   Tile(root,800,y,188,top?86:90,Footer,portraitHex);
    Tile(root,800,y,171,86,new Color(hue.r,hue.g,hue.b,.2f),portraitHex);
    Tile(root,800,y-46,103,1,Silver);
    for(int sign=-1;sign<=1;sign+=2)
     Tile(root,800+sign*96,y+sign*8,5,42,hue).rectTransform.localRotation=Quaternion.Euler(0,0,-33);
-   heads[slot]=Tile(root,800,y,120,88,White,actors[top?enemy:(viewing?.hero??avatar)]);
+   heads[slot]=Tile(root,800,y,120,top?84:88,White,actors[top?enemy:(viewing?.hero??avatar)]);
    heads[slot].uvRect=new Rect(.285f,.67f,.43f,.29f);
    int life=top?157:728,reserve=top?70:810;
    var socket=Tile(root,84,top?120:762,126,60,White,lifeSocket);

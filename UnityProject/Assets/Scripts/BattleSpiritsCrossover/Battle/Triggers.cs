@@ -57,6 +57,8 @@ namespace BattleSpiritsCrossover {
      var next=entries[slot];
      entries.RemoveAt(slot);
      d.Report(phase+"   "+(next.owner==d.me?"ALLY":"FOE")+" #"+(1+next.owner.field.IndexOf(next.source))+"   "+next.name+"   "+next.source.card.title);
+     d.triggeredCard?.Invoke(next.owner,next.source);
+     d.onTrigger?.Invoke(next.source);
      next.run();
     }
    }
@@ -74,6 +76,7 @@ namespace BattleSpiritsCrossover {
     foreach(var (p,u) in victims){
      if(u==null||!p.field.Contains(u)||!destroying.Add(u))continue;
      waiting.Add((p,u));
+     onDestroying?.Invoke(u);
      var q=p==me?bot:me;
      Report("Destroyed   "+u.card.title);
      switch(u.skill){

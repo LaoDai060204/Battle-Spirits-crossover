@@ -55,6 +55,8 @@ namespace BattleSpiritsCrossover {
   void BeginSmoke(){
    smoke=System.Environment.GetCommandLineArgs().Contains("-clubSmoke");
    if(!smoke)return;
+   SetAISpeed(AISpeedMode.SMOKE_FAST);
+   if(GetAISpeed()!=AISpeedMode.SMOKE_FAST)throw new System.InvalidOperationException("Smoke speed override missing");
    var args=System.Environment.GetCommandLineArgs();
    int capture=System.Array.IndexOf(args,"-clubVisuals");
    if(!Application.isEditor&&capture>0&&capture+1<args.Length&&System.IO.Directory.Exists(args[capture+1]))
@@ -745,18 +747,49 @@ namespace BattleSpiritsCrossover {
     if(star.gameObject.activeSelf)throw new System.InvalidOperationException("Recycled KEY retained its star");
    }finally{tile.gameObject.SetActive(false);Destroy(tile.gameObject);}
   }
+  void CheckOrderAndRhythm(){
+   if(GetAISpeed()!=AISpeedMode.SMOKE_FAST||default(AISpeedMode)!=AISpeedMode.NORMAL)
+    throw new System.InvalidOperationException("Player and smoke speed defaults");
+   for(int i=0;i<6;i++){
+    var style=Profile(i);
+    int count=0;
+    double total=0;
+    for(int j=0;j<16;j++){
+     var test=new Duel(db,db.Recipe(j%4),db.Recipe(j/4),82100+j);
+     var fifth=test.me.hand[4];
+     if(!test.ChooseOpener(false)||test.ChooseOpener(true)||!test.AwaitingBot||
+        test.me.hand.Count!=4||test.me.deck[0]!=fifth||test.bot.hand.Count!=5)
+      throw new System.InvalidOperationException("Rival opening draw");
+     for(int step=0;!test.over&&step<3000;step++){
+      if(test.AwaitingBot){
+       float normal=ClubBot.DecisionDelay(test,style,AISpeedMode.NORMAL,0);
+       if(Mathf.Abs(ClubBot.DecisionDelay(test,style,GetAISpeed(),0)-normal*AIScale)>.0001f)
+        throw new System.InvalidOperationException("Smoke pace multiplier");
+       count++;total+=normal;
+      }
+      ClubBot.Act(test,test.Actor==test.bot?style:null);
+     }
+     if(!test.over)throw new System.InvalidOperationException("Rival opening timed out");
+    }
+    if(count==0||total/count<.90||total/count>1.50)
+     throw new System.InvalidOperationException("Normal cadence out of bounds "+style.name);
+   }
+   Debug.Log("BSC_SMOKE_RHYTHM_PASS");
+  }
   void CheckResultStyle(bool win){
-   var titles=root.GetComponentsInChildren<Text>().Where(t=>t.text=="VICTORY"||t.text=="DEFEAT").ToArray();
-   if(titles.Length!=1||titles[0].text!=(win?"VICTORY":"DEFEAT"))
+   var titles=root.GetComponentsInChildren<Text>().Where(t=>t.text=="VICTORY"||t.text=="LOSE").ToArray();
+   if(titles.Length!=1||titles[0].text!=(win?"VICTORY":"LOSE"))
     throw new System.InvalidOperationException("Stale or missing result title");
    var caption=root.Find("REMATCH/Caption");
-   if(!caption||!caption.TryGetComponent<Text>(out var label)||label.text!=(win?"REMATCH":"RETRY")||
+   if(!caption||!caption.TryGetComponent<Text>(out var label)||label.text!="REMATCH"||
       !root.Find("EDIT DECK")||(win?root.Find("Defeat crest")!=null:!root.Find("Defeat crest")))
     throw new System.InvalidOperationException("Result actions or crest inconsistent with outcome");
   }
   System.Collections.IEnumerator ReviewMore(){
    // Only render fixtures after the live reader test. Never call Finish or modify a save.
    if(reviewFolder!=null){
+    // Capture real-time accents rather than sampling after the accelerated effect has ended.
+    SetAISpeed(AISpeedMode.NORMAL);
     int rare=System.Array.FindIndex(db.cards,c=>c.kind=="Spirit"&&Rare(c));
     var guest=new Piece{id=rare,card=db.cards[rare],cores=db.cards[rare].Minimum};
     StartCoroutine(ShowMove(guest,true,duel.blocker));
@@ -770,7 +803,7 @@ namespace BattleSpiritsCrossover {
     yield return RecordFrame("ShopBattle");
     skipScene=true;
     while(busy)yield return null;
-    skipScene=false;story=false;
+    skipScene=false;story=false;SetAISpeed(AISpeedMode.SMOKE_FAST);
    }
    duel=previousMatch;
    won=true;Open("Result");CheckResultStyle(true);
@@ -844,9 +877,17 @@ namespace BattleSpiritsCrossover {
      if(System.Array.Exists(db.cards,c=>c.model&&!SpiritFigure.Ready(c.code))){
       Debug.LogError("A shipping Spirit failed validation");return;
      }
-     CheckRoundTenData();CheckSummonPulse();CheckFinishLayers();CheckKeyMesh();
+     CheckOrderAndRhythm();CheckRoundTenData();CheckSummonPulse();CheckFinishLayers();CheckKeyMesh();
      ClickTest("DECK BUILDER");break;
-    case 1: TrialRoom();phase=60;break;
+    case 1:
+     ProbeClick(root,"TAG");
+     ProbeClick(root,"SINGLE");
+     ProbeClick(root,"VIEW DECK");
+     foreach(string sort in new[]{"COST","RARITY","COLOR"}){
+      if(!modal||!modal.Find("InspectorCardView"))throw new System.InvalidOperationException("Deck preview missing");
+      ProbeClick(modal,"SORT    /    "+sort+"    >");
+     }
+     Close();TrialRoom();phase=60;break;
     case 60:
      if(!modal)throw new System.InvalidOperationException("Bot Lab closed early");
      var lab=modal.GetComponentsInChildren<Text>();

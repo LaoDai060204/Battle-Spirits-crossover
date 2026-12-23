@@ -8,13 +8,25 @@ namespace BattleSpiritsCrossover {
   void ResolveInput(System.Action operation,System.Action finished){
    var owner=duel;
    if(owner==null||owner.PendingChoice||choosing)return;
+   CaptureEnemyBefore();ResetFieldEvents();
    var command=owner.Interactive(operation);
+   // Only the unattended CPU match has no operator to answer nested prompts.
+   if(smoke&&phase==5){
+    for(int answers=0;!command.Done;answers++){
+     if(answers>=256)throw new System.InvalidOperationException("Smoke match exceeded 256 nested decisions");
+     var request=command.Prompt;
+     CaptureEnemyBefore();ResetFieldEvents();
+     if(!command.Answer(request.cards.Take(request.max).ToArray()))
+      throw new System.InvalidOperationException("Invalid smoke match choice: "+request.title);
+    }
+   }
    // Only the live options in this timing frame count. Preserve parent frames
    // across nested decisions, never count redraws, pages or target selections.
    var frames=new List<(Duel.Decision prompt,int step)>();
    void Show(){
     if(owner!=duel||page!="Battle")return;
-    if(command.Done){choosing=false;finished();return;}
+    if(command.Done){choosing=false;ShowEnemyAfter();finished();return;}
+    PendingStamps();
     // The transaction owns priority while the reader is up. Resume this exact
     // prompt once, before counting its trigger frame or creating any controls.
     if(DeferForReader(Show))return;
@@ -34,6 +46,7 @@ namespace BattleSpiritsCrossover {
     void Submit(){
      if(owner!=duel||page!="Battle"||command.Done||command.Prompt!=request)return;
      Close();
+     CaptureEnemyBefore();ResetFieldEvents();
      if(!command.Answer(selection.ToArray()))throw new System.InvalidOperationException("Invalid effect choice");
      Show();
     }
@@ -41,6 +54,7 @@ namespace BattleSpiritsCrossover {
      Close();var p=Panel();var unit=request.cards[0];
      MediaLabel(p,request.title,800,142,1300,78,Gold);
      Mini(p,unit.id,800,390,224);
+     PendingChoiceTag(p,unit,800,248);
      MediaLabel(p,unit.card.title+"   /   "+request.labels[0],800,601,1240,62,White);
      ActionKey(p,request.yes,570,712,410,()=>{selection.Add(unit);Submit();},true);
      ActionKey(p,request.no,1030,712,410,Submit);
@@ -62,6 +76,11 @@ namespace BattleSpiritsCrossover {
      if(duel.me.SelectEx(source,chosen))ConfirmCost(source,quick);
     });
    }else ConfirmCost(source,quick);
+  }
+  void PendingChoiceTag(RectTransform panel,Piece unit,int x,int y){
+   if(!fieldVictims.Contains(unit))return;
+   Tile(panel,x,y,193,29,new Color(.58f,.032f,.06f,.95f),plate);
+   Label(panel,"PENDING DESTROY",x,y,177,27,White,16,true);
   }
   // Keep physical copies separate even when two cards have the same code.
   void SelectCards(string title,List<Piece> pool,List<Piece> chosen,int max,int min,int offset,System.Action done,Duel.Decision request=null,int step=0){
@@ -97,6 +116,7 @@ namespace BattleSpiritsCrossover {
      locked.alpha=.38f;locked.blocksRaycasts=locked.interactable=false;
     }
     PlaceUI(face,x,391,196,282);
+    if(request!=null)PendingChoiceTag(p,unit,x,261);
     string side=duel.bot.field.Contains(unit)?"FOE":duel.me.field.Contains(unit)?"ALLY":duel.me.hand.Contains(unit)?"HAND":"TRASH";
     if(request!=null)side=request.labels[i];
     else if(side=="ALLY"||side=="FOE"){

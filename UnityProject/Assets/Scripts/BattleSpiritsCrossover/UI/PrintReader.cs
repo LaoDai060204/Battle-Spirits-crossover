@@ -246,3 +246,214 @@ namespace BattleSpiritsCrossover {
   }
  }
 }
+
+namespace BattleSpiritsCrossover {
+ using System.Collections.Generic;
+ public sealed partial class Arena {
+  // Physical copies stay distinct. Only publicly revealed Pieces can enter the
+  // strip from an opponent's deck. Hidden draws have no presentation path.
+  readonly List<Piece> previousTrash=new List<Piece>(80),previousHand=new List<Piece>(40),
+   previousField=new List<Piece>(20),hiddenHand=new List<Piece>(40),previousUsed=new List<Piece>(20),
+   publicReveals=new List<Piece>(6),enemyTriggers=new List<Piece>(6);
+  Duel previewDuel;
+  Piece previousAttacker,enemyReveal;
+  Pulse manualHover;
+  bool wasFlash,manualAtCommit;
+  RectTransform previousBoard,enemyRail,transferStrip;
+  CanvasGroup railGroup;
+  const string EnemyPlay="ENEMY PLAY",EnemyEffect="EFFECT ACTIVE",EnemyFlash="FLASH",EnemyReveal="REVEALED";
+  readonly Queue<(int id,string tag)> notices=new Queue<(int,string)>();
+  readonly Queue<(string heading,int[] ids)> transfers=new Queue<(string,int[])>();
+  readonly List<int> handChanges=new List<int>(6),trashChanges=new List<int>(6);
+  int railCard=-1;
+  string railTag;
+  bool compactRail;
+  float railStart,railEnd,stripEnd,previewScale;
+  int[] stripCards;
+  string stripHeading;
+
+  void TrackPreviewHover(Pulse pulse){
+   if(pulse)pulse.onHover+=()=>manualHover=pulse;
+  }
+  bool ManualInspection=>ReadingCard||focus!=null||HandDrag.DragActive||
+   (manualHover&&manualHover.isActiveAndEnabled&&(manualHover.hover||manualHover.down));
+
+  void SnapshotPreviewZones(){
+   previousTrash.Clear();previousTrash.AddRange(duel.bot.trash);previousTrash.AddRange(duel.me.trash);
+   previousHand.Clear();previousHand.AddRange(duel.me.hand);
+   previousField.Clear();previousField.AddRange(duel.bot.field);
+   hiddenHand.Clear();hiddenHand.AddRange(duel.bot.hand);
+   previousUsed.Clear();
+   foreach(var unit in previousField)if(unit.used)previousUsed.Add(unit);
+   previousAttacker=duel.pending;wasFlash=duel.flash;
+   previousBoard=root;
+  }
+  void StartPreviewSession(){
+   previewDuel=duel;previewScale=AIScale;
+   notices.Clear();transfers.Clear();railCard=-1;stripCards=null;
+   RetirePreview(ref enemyRail);RetirePreview(ref transferStrip);
+   SnapshotPreviewZones();
+  }
+  void RecordReveal(Player owner,Piece unit){
+   publicReveals.Add(unit);
+   if(owner==previewDuel.bot&&enemyReveal==null)enemyReveal=unit;
+  }
+  void RecordTrigger(Player owner,Piece unit){
+   if(owner==previewDuel.bot&&!enemyTriggers.Contains(unit))enemyTriggers.Add(unit);
+  }
+  // Each Answer replays from the beginning. Replace the provisional events on
+  // every attempt and render only from the committed command's callback.
+  void CaptureEnemyBefore(){
+   if(previewDuel!=duel)StartPreviewSession();
+   SnapshotPreviewZones();
+   publicReveals.Clear();enemyTriggers.Clear();enemyReveal=null;
+   duel.revealedCard=RecordReveal;duel.triggeredCard=RecordTrigger;
+  }
+  void ReadTransfers(){
+   handChanges.Clear();trashChanges.Clear();
+   foreach(var card in duel.me.trash)if(!previousTrash.Contains(card))trashChanges.Add(card.id);
+   foreach(var card in duel.bot.trash)if(!previousTrash.Contains(card))trashChanges.Add(card.id);
+   foreach(var card in duel.me.hand)if(!previousHand.Contains(card))handChanges.Add(card.id);
+   foreach(var card in duel.bot.hand)
+    if(previousTrash.Contains(card)||previousField.Contains(card)||publicReveals.Contains(card))handChanges.Add(card.id);
+   if(publicReveals.Count>0){
+    var ids=new int[publicReveals.Count];
+    for(int i=0;i<ids.Length;i++)ids[i]=publicReveals[i].id;
+    transfers.Enqueue(("REVEALED CARDS",ids));
+   }
+   if(trashChanges.Count>0)transfers.Enqueue(("SENT TO TRASH",trashChanges.ToArray()));
+   if(handChanges.Count>0)transfers.Enqueue(("ADDED TO HAND",handChanges.ToArray()));
+  }
+  void ShowEnemyAfter(){
+   duel.revealedCard=null;duel.triggeredCard=null;
+   ReadTransfers();
+   var bot=duel.bot;
+   bool first=true;
+   void Notice(Piece card,string tag){
+    if(first){
+     notices.Clear();railCard=-1;RetirePreview(ref enemyRail);
+     manualAtCommit=ManualInspection;
+     first=false;
+    }
+    notices.Enqueue((card.id,tag));
+   }
+   if(duel.active==bot&&duel.pending!=null&&previousAttacker!=duel.pending)
+    Notice(duel.pending,EnemyPlay);
+   foreach(var card in bot.field){
+    if(!previousField.Contains(card))Notice(card,EnemyPlay);
+    else if(wasFlash&&card.skill=="nest"&&card.used&&!previousUsed.Contains(card))Notice(card,EnemyFlash);
+   }
+   foreach(var card in bot.trash)
+    if(hiddenHand.Contains(card)&&card.card.kind=="Magic")
+     Notice(card,wasFlash?EnemyFlash:EnemyPlay);
+   foreach(var source in enemyTriggers)Notice(source,EnemyEffect);
+   if(enemyReveal!=null)Notice(enemyReveal,EnemyReveal);
+   publicReveals.Clear();enemyTriggers.Clear();enemyReveal=null;
+   SnapshotPreviewZones();
+  }
+  void RetirePreview(ref RectTransform item){
+   if(item){item.gameObject.SetActive(false);Destroy(item.gameObject);}
+   item=null;
+  }
+  void InspectNotice(){
+   if(railCard<0||page!="Battle"||previewDuel!=duel||busy||choosing||modal&&!ReadingCard)return;
+   int id=railCard;
+   railCard=-1;RetirePreview(ref enemyRail);
+   Inspect(id);
+  }
+  void RenderNotice(RectTransform parent){
+   RetirePreview(ref enemyRail);
+   var edge=railTag==EnemyFlash?Red:railTag==EnemyEffect?Gold:railTag==EnemyReveal?new Color32(196,219,234,255):Teal;
+   var tone=railTag==EnemyFlash?new Color32(149,23,51,255):railTag==EnemyEffect?new Color32(6,85,67,255):
+    railTag==EnemyReveal?new Color32(63,82,103,255):new Color32(21,65,78,255);
+   if(compactRail){
+    // Leave the reader's wheel target, caption, glossary and command row intact.
+    var chip=Tile(parent,ReadingCard?782:265,790,438,54,Footer,plate);
+    enemyRail=chip.rectTransform;enemyRail.name="Enemy card shortcut";
+    chip.raycastTarget=true;
+    EnsureUI<Button>(chip).onClick.AddListener(InspectNotice);
+    Tile(enemyRail,12,27,4,30,edge);
+    string prefix=railTag==EnemyEffect?"Enemy effect":railTag==EnemyReveal?"Enemy revealed":"Enemy played";
+    Label(enemyRail,prefix+": "+db.cards[railCard].title,219,17,400,28,White,16,true);
+    Label(enemyRail,"Click to view",219,40,394,22,edge,15,true);
+    return;
+   }
+   enemyRail=Tile(parent,328,410,398,620,Footer,plate).rectTransform;
+   enemyRail.name="Enemy card preview";
+   railGroup=EnsureUI<CanvasGroup>(enemyRail);
+   railGroup.blocksRaycasts=railGroup.interactable=false;
+   Tile(enemyRail,199,23,388,38,tone,plate);
+   Tile(enemyRail,199,43,366,2,edge);
+   Label(enemyRail,railTag,199,22,366,34,White,21,true);
+   Inspector(enemyRail,railCard,199,331,386,564);
+  }
+  void HideTransfers(){
+   stripCards=null;transfers.Clear();RetirePreview(ref transferStrip);
+  }
+  void RenderTransfers(RectTransform parent){
+   RetirePreview(ref transferStrip);
+   int n=Mathf.Min(6,stripCards.Length),extra=stripCards.Length-n;
+   int w=Mathf.Max(230,68*n+28+(extra>0?52:0));
+   int y=duel.AwaitingPlayer&&(duel.flash||duel.window==2)&&!hideTray?551:614;
+   var tray=Tile(parent,800,y,w,126,new Color32(6,16,28,244),plate);
+   transferStrip=tray.rectTransform;transferStrip.name="Card transfers";
+   var edge=stripHeading=="SENT TO TRASH"?Red:stripHeading=="ADDED TO HAND"?Teal:Sky;
+   Tile(transferStrip,w/2,1,w-24,2,edge);
+   Label(transferStrip,stripHeading,w/2,17,w-24,26,White,16,true);
+   int x=(w-68*n-(extra>0?52:0))/2+34;
+   for(int i=0;i<n;i++)Mini(transferStrip,stripCards[i],x+i*68,74,58);
+   if(extra>0)Label(transferStrip,"+"+extra,w-38,74,56,44,Gold,22,true);
+   // A single receiver covers thumbnail masks, margins and heading.
+   var hit=Tile(transferStrip,w/2,63,w,126,Color.clear);
+   hit.raycastTarget=true;EnsureUI<Button>(hit).onClick.AddListener(HideTransfers);
+  }
+  void TickEnemyPreview(){
+   if(duel==null||viewing!=null||page!="Battle"||busy||!root)return;
+   if(previewDuel!=duel)StartPreviewSession();
+   if(choosing||duel.PendingChoice||modal&&!ReadingCard)return;
+   if(previousBoard!=root){
+    // Core recall and recycling can finish without an interactive command.
+    ReadTransfers();SnapshotPreviewZones();
+   }
+   float now=Time.unscaledTime;
+   if(previewScale!=AIScale){
+    float ratio=AIScale/previewScale;
+    railStart=now+(railStart-now)*ratio;
+    railEnd=now+(railEnd-now)*ratio;
+    stripEnd=now+(stripEnd-now)*ratio;
+    previewScale=AIScale;
+   }
+   if(railCard>=0&&now>=railEnd){railCard=-1;RetirePreview(ref enemyRail);}
+   if(railCard<0&&notices.Count>0){
+    (railCard,railTag)=notices.Dequeue();
+    compactRail=manualAtCommit||ManualInspection;
+    railStart=now;railEnd=now+1.24f*AIScale;
+    EnemyCardCue(railTag==EnemyFlash||railTag==EnemyEffect);
+   }
+   var parent=ReadingCard?detailView:root;
+   if(railCard>=0){
+    bool shrink=!compactRail&&ManualInspection;
+    if(shrink)compactRail=true;
+    if(shrink||!enemyRail||enemyRail.parent!=parent)RenderNotice(parent);
+    if(!compactRail){
+     float slide=Mathf.Min(.18f,(railEnd-railStart)*.32f);
+     float u=1-Mathf.Clamp01((now-railStart)/slide);
+     enemyRail.anchoredPosition=new Vector2(328-530*u*u*u,-410);
+     railGroup.alpha=Mathf.Min(1-u*u,Mathf.Clamp01((railEnd-now)/slide));
+    }
+   }
+   if(stripCards!=null&&now>=stripEnd){stripCards=null;RetirePreview(ref transferStrip);}
+   if(stripCards==null&&transfers.Count>0){
+    (stripHeading,stripCards)=transfers.Dequeue();
+    stripEnd=now+1.6f*AIScale;
+   }
+   if(stripCards!=null){
+    if(!transferStrip||transferStrip.parent!=parent)RenderTransfers(parent);
+    // A glossary can be toggled without rebuilding the surrounding reader.
+    var terms=ReadingCard?detailView.Find("Battle glossary"):null;
+    bool hide=terms&&terms.gameObject.activeSelf;
+    if(transferStrip.gameObject.activeSelf==hide)transferStrip.gameObject.SetActive(!hide);
+   }
+  }
+ }
+}

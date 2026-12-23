@@ -55,6 +55,16 @@ namespace BattleSpiritsCrossover {
    return source;
   }
 
+  float nextRibbonSound;
+  void RhythmCue(bool chime){
+   if(Time.unscaledTime<nextRibbonSound)return;
+   nextRibbonSound=Time.unscaledTime+.16f;
+   PlayCue(chime?ClubCue.Flash:ClubCue.Click,chime?.20f:.15f,chime?1.12f:.90f);
+  }
+  void EnemyCardCue(bool special){
+   PlayCue(ClubCue.Place,.42f,1.02f,false,350);
+   if(special)RhythmCue(true);
+  }
   void LoadBank(){
    for(int i=0;i<voices.Length;i++){
     voices[i]=gameObject.AddComponent<AudioSource>();

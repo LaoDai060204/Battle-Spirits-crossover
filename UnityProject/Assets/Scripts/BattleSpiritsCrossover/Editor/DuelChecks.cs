@@ -28,6 +28,7 @@ public static class DuelChecks {
   EditorApplication.isPlaying=true;
  }
  const string Boot="Assets/Scenes/Boot.unity";
+ [Serializable] sealed class PaceProfiles { public BotProfile[] profiles=null; }
  static void Check(bool ok,string msg){if(!ok)throw new InvalidOperationException(msg);}
  static readonly string[] SourceRoots={"Assets/Scripts/BattleSpiritsCrossover","Assets/Scripts/BattleSpirits"};
  static string[] Sources()=>SourceRoots.SelectMany(dir=>Directory.GetFiles(dir,"*.cs",SearchOption.AllDirectories))
@@ -244,10 +245,23 @@ public static class DuelChecks {
     card.code+" expected mipmaps and Trilinear, got mipmapCount="+printed.mipmapCount+" filter="+printed.filterMode);
    if(card.model)Check(File.Exists("Assets/Texture/Resources/BSC/Models/"+card.code+".png"),card.code+" model");
   }
+  var styles=JsonUtility.FromJson<PaceProfiles>(File.ReadAllText("Data/Windbot/Profiles.json")).profiles;
+  Check(styles!=null&&styles.Length==6,"Six pace profiles required");
+  var seconds=new double[styles.Length];
+  int polls=0;
   stage("320 CPU matches");
   for(int i=0;i<320;i++){
    var d=new Duel(db,db.Recipe(i%4),db.Recipe(i/4%4),i);
    for(int j=0;j<3000&&!d.over;j++){
+    if(d.AwaitingBot){
+     polls++;
+     for(int k=0;k<styles.Length;k++){
+      float normal=ClubBot.DecisionDelay(d,styles[k],AISpeedMode.NORMAL,0);
+      float test=ClubBot.DecisionDelay(d,styles[k],AISpeedMode.SMOKE_FAST,0);
+      Check(test>=normal*.05f&&test<=normal*.10f&&test>0,"Smoke delay");
+      seconds[k]+=normal;
+     }
+    }
     if(i%2==0)ClubBot.Act(d);else d.Step();
     foreach(var s in new[]{d.me,d.bot}){
      Check(s.field.Count<=20&&s.Spent>=0&&s.reserve>=0,"State "+i);
@@ -255,6 +269,12 @@ public static class DuelChecks {
     }
    }
    Check(d.over,"Stalled match "+i);
+  }
+  Check(polls>0,"Missing bot decisions");
+  for(int k=0;k<styles.Length;k++){
+   double mean=1000*seconds[k]/polls;
+   Check(mean>=900&&mean<=1500,styles[k].name+" AI delay "+mean);
+   Debug.Log("BSC_AI_NORMAL "+styles[k].name+" "+mean+" ms");
   }
   Debug.Log("Crossover validated 61 cards, six actors and 320 CPU matches.");
  }

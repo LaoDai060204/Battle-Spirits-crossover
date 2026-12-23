@@ -93,8 +93,11 @@ namespace BattleSpiritsCrossover {
   }
   string EffectPaceCaption=>"EFFECT PACE: "+(Get("pace",1)==2?"FAST":"NORMAL");
   void NextEffectPace()=>Set("pace",Get("pace",1)==2?1:2);
-  string AiCaption=>"AI   /   "+(Get("fast")==1?"FAST":"NORMAL");
-  void NextAiSpeed()=>Set("fast",Get("fast")==1?0:1);
+  string AiCaption=>"AI SPEED   /   "+(smoke?AISpeedMode.NORMAL:GetAISpeed());
+  void NextAiSpeed(){
+   var speed=GetAISpeed();
+   SetAISpeed(speed==AISpeedMode.SLOW?AISpeedMode.NORMAL:speed==AISpeedMode.NORMAL?AISpeedMode.FAST:AISpeedMode.SLOW);
+  }
   Text Label(Transform parent,string value,int x,int y,int w,int h,Color color,int size=17,bool bold=false){
    var label=MediaLabel(parent,value,x,y,w,h,color);
    label.fontStyle=bold?FontStyle.Bold:FontStyle.Normal;

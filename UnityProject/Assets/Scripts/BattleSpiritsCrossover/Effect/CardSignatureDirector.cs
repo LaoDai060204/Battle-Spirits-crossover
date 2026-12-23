@@ -59,7 +59,7 @@ namespace BattleSpiritsCrossover {
     audioOut.PlayOneShot(Stinger(id,spec),.42f);
    }
    signatures.lite=effects.light;
-   signatures.Play(spec,at,top,Get("pace",1)==2,scale);
+   signatures.Play(spec,at,top,EffectScale,scale);
   }
   int galleryMode;
   bool foilGallery;

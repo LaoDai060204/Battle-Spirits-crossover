@@ -83,9 +83,12 @@ namespace BattleSpiritsCrossover {
   }
   void PulseArrival(Piece unit){
    if(skipScene||!fieldArt.TryGetValue(unit,out var art)||!art||!glow)return;
-   StartCoroutine(PulseIllustration(art,Hue(unit.id),Get("pace",1)==2?.35f:.41f));
+   // Peak when the reader finishes sliding in, then let the original
+   // short illustration fade finish beneath the longer outer aura.
+   float fade=effects.light?.35f:.41f;
+   StartCoroutine(PulseIllustration(art,Hue(unit.id),(.18f+fade)*EffectScale,.18f/(.18f+fade)));
   }
-  IEnumerator PulseIllustration(Transform art,Color hue,float duration){
+  IEnumerator PulseIllustration(Transform art,Color hue,float duration,float peak=.32f){
    int generation=coreSequence;
    var shine=Tile(art,0,0,1,1,Color.clear,glow);
    shine.name="Arrival light";shine.raycastTarget=false;arrivalLights.Add(shine);
@@ -96,8 +99,8 @@ namespace BattleSpiritsCrossover {
    float strength=effects&&effects.light?.13f:.24f;
    try{
     for(float t=0;t<1&&generation==coreSequence&&shine&&shine.isActiveAndEnabled&&!skipScene;t+=Time.unscaledDeltaTime/duration){
-     float decay=1-Mathf.Clamp01((t-.16f)/.84f);
-     tint.a=strength*Mathf.SmoothStep(0,1,t/.16f)*decay*decay;
+     float decay=1-Mathf.Clamp01((t-peak)/(1-peak));
+     tint.a=strength*Mathf.SmoothStep(0,1,t/peak)*decay*decay;
      shine.color=tint;
      yield return null;
     }
@@ -169,7 +172,7 @@ namespace BattleSpiritsCrossover {
    Accent(ClashLayer.Mode.Crack,.4f);
    var mesh=Project(layer,id,CardImage(id),110,160,true);
    var sparks=Lines(layer);
-   float duration=Get("pace",1)==2?.38f:.76f;
+   float duration=.76f*EffectScale;
    Put(mesh,at,1,rotation);
    for(float t=0;t<1&&!skipScene&&layer&&layer==projectionLayer&&mesh&&sparks;t+=Time.unscaledDeltaTime/duration){
     mesh.Pose(0,0,0,t);

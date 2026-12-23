@@ -14,10 +14,13 @@ namespace BattleSpiritsCrossover {
   AudioClip drawSample,placement,summonSample,impactSample,lifeSample;
   // Side indices mirror CardLayers. White and yellow also identify
   // defensive frost and Soul Core radiance on the four starter decks.
+  // Capture speed at launch, just like the matching attack cut-in.
+  // Gallery previews and menu interaction keep their authored tempo.
+  float EffectScale=>page=="Battle"&&(!modal||ReadingCard)?AIScale:1f;
   void StampAt(DuelEffectLayer.Stamp kind,Vector2 at,int suit,float size,bool gold=false){
    if(!effects||skipScene)return;
    suit=Mathf.Clamp(suit,0,suits.Length-1);
-   effects.Mark(kind,at,suit,suits[suit],size*(effects.light?.76f:1),effects.light||Get("pace",1)==2,gold);
+   effects.Mark(kind,at,suit,suits[suit],size*(effects.light?.76f:1),EffectScale,gold);
   }
   int previewSuit;
   void SetupEffects(){
@@ -48,7 +51,11 @@ namespace BattleSpiritsCrossover {
    }
    var style=effects.Profile(cue);
    if(!style)return;
-   if(!skipScene||modal)effects.Play(cue,at,target??at,team,Get("pace",1)==2);
+   if(!skipScene||modal){
+    if(cue==DuelCue.Life&&page=="Battle"&&at.x<150)
+     target=new Vector2(41,at.y<450?157:728);
+    effects.Play(cue,at,target??at,team,cue==DuelCue.Tap?1f:EffectScale);
+   }
    if(style.volume<=0)return;
    float level=Mathf.Clamp01(style.volume);
    switch(cue){
@@ -73,20 +80,32 @@ namespace BattleSpiritsCrossover {
    int delta=after-before;
    int amount=Mathf.Min(8,Mathf.Abs(delta));
    int turn=duel.turn;
-   float interval=Get("pace",1)==2?.045f:.08f;
+   float interval=.08f*EffectScale;
    for(int i=0;i<amount;i++){
     // Discard missed beats after a slow frame. Never play a buffered burst
     // on a different unit that has since occupied the same seat.
     if(sequence!=coreSequence||page!="Battle"||duel==null||duel.turn!=turn||
        unit.cores!=after||!locations.TryGetValue(unit,out var at))yield break;
     PlayCue(ClubCue.Core,.53f,delta>0?1+.12f*(before+i):.92f-.04f*i,screenX:at.x);
-    effects.Play(DuelCue.Buff,at,at,delta>0?Teal:Red,Get("pace",1)==2);
+    effects.Play(DuelCue.Buff,at,at,delta>0?Teal:Red,EffectScale);
     if(i+1<amount){
      float due=Time.unscaledTime+interval;
      do{yield return null;}while(sequence==coreSequence&&Time.unscaledTime<due);
      i+=Mathf.Min(amount,Mathf.FloorToInt((Time.unscaledTime-due)/interval));
     }
    }
+  }
+  void LifeDrop(bool mine,int before,int after){
+   if(after>=before)return;
+   // BreakLife handles the lowest lost socket, SFX and portrait reaction.
+   // Only the visible five sockets can shatter, even after excess healing.
+   if(after>=5){
+    Emit(DuelCue.Life,Crystal(!mine,4),Red);
+    return;
+   }
+   BreakLife(mine);
+   for(int j=Mathf.Max(0,after)+1;j<Mathf.Min(5,before);j++)
+    StampAt(DuelEffectLayer.Stamp.Crystal,Crystal(!mine,j),mine?3:0,95);
   }
   void ObserveBoard(){
    // Capture values, not the mutable pieces' old stats. UI-only rebuilds must not replay summons.
@@ -131,16 +150,16 @@ namespace BattleSpiritsCrossover {
      bp=u==duel.pending?duel.Power:u==duel.blocker?duel.Defense:(mine?duel.me:duel.bot).BP(u)
     };
    }
-   if(myLife>duel.me.life)BreakLife(true);
-   if(theirLife>duel.bot.life)BreakLife(false);
+   LifeDrop(true,myLife,duel.me.life);
+   LifeDrop(false,theirLife,duel.bot.life);
    myLife=duel.me.life;theirLife=duel.bot.life;
    if(aimed!=duel.pending&&duel.pending!=null&&locations.TryGetValue(duel.pending,out var origin)){
     bool mine=duel.active==duel.me;
 
-    Emit(DuelCue.Attack,origin,mine?Teal:Red,TargetPoint(duel.blocker,mine));
+    Emit(DuelCue.Attack,origin,mine?new Color(1,.29f,.09f):new Color(.04f,1,.89f),TargetPoint(duel.blocker,mine));
    }
    if(guarding!=duel.blocker&&duel.blocker!=null&&locations.TryGetValue(duel.blocker,out var block))
-    {StampAt(DuelEffectLayer.Stamp.Arrival,block,4,65);StartCoroutine(Deflect(duel.blocker.id,block,Get("pace",1)==2?.32f:.62f));Emit(DuelCue.Guard,block,Teal);Signature(duel.blocker.id,block,duel.other==duel.bot,.7f);}
+    {StampAt(DuelEffectLayer.Stamp.Arrival,block,4,65);StartCoroutine(Deflect(duel.blocker.id,block,.62f*EffectScale));Emit(DuelCue.Guard,block,Teal);Signature(duel.blocker.id,block,duel.other==duel.bot,.7f);}
    if(highlight!=focus&&focus!=null&&locations.TryGetValue(focus,out var selected))
     Emit(DuelCue.Highlight,selected,Gold);
    aimed=duel.pending;guarding=duel.blocker;highlight=focus;

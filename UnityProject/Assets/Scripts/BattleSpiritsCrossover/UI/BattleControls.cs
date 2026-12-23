@@ -175,6 +175,21 @@ namespace BattleSpiritsCrossover {
    }
    ActionKey(p,"SKIP",800,767,282,()=>Commit(null,true));
   }
+  void ConfirmPass(bool flash,bool alternatives,System.Action commit){
+   if(!alternatives||smoke||Get("confirmFlash",1)!=1){commit();return;}
+   var panel=Panel();
+   modalShade.color=new Color(.01f,.025f,.045f,.58f);
+   Glass(panel,800,450,560,218);
+   Tile(panel,800,342,558,2,Gold);
+   Label(panel,flash?"PASS FLASH?":"END ATTACK STEP?",800,385,520,48,White,28,true);
+   Label(panel,flash?"You still have a playable response.":"You still have a Spirit that can attack.",800,433,520,38,Teal,19);
+   // Standard modal Back handles Esc and right-click without invoking the command.
+   KeyButton(panel,"NO",677,506,208,52,()=>{if(panel&&panel==modal)Close();},true);
+   KeyButton(panel,"YES",923,506,208,52,()=>{
+    if(!panel||panel!=modal)return;
+    Close();commit();
+   });
+  }
   void Commands(bool control,bool blocking,Piece[] list){
    var d=duel;var u=focus;
    Box(root,U("Commands/Box"),new Color(.026f,.03f,.036f,.99f)).raycastTarget=true;
@@ -204,10 +219,13 @@ namespace BattleSpiritsCrossover {
      }
      if(!hideTray)Btn("SWITCH",U("Commands/Btn_SWITCH"),()=>Cycle(list,1));
     }
-    if(!blocking||!d.Forced)Btn(blocking?"TAKE HIT":"PASS",U("Commands/Btn_TAKE_HIT"),()=>{
+    if(!blocking||!d.Forced)Btn(blocking?"TAKE HIT":"PASS FLASH",U("Commands/Btn_TAKE_HIT"),()=>{
      if(!Current())return;
-     if(blocking)d.Defend(null);else d.Pass();
-     PaceNext(.32f);ClearPick();
+     ConfirmPass(true,!blocking&&list.Length>0,()=>{
+      if(!Current())return;
+      if(blocking)d.Defend(null);else d.Pass();
+      PaceNext(.32f);ClearPick();
+     });
     });
     return;
    }
@@ -224,7 +242,12 @@ namespace BattleSpiritsCrossover {
      Txt(root,d.attack?"Main Step only":d.me.field.Count>=20&&u.card.kind!="Magic"?"Field full":"Need "+(d.me.Quote(u,false).fee+u.card.Minimum)+" cores",U("Commands/Txt_Main_Step_only"),Gold);
     }else if(u==null)Txt(root,d.attack?"Choose a ready Spirit":"Select a card or drag it to your field",U("Commands/Txt_Choose_a_ready_Spirit"));
     Btn(d.turn==1?"END TURN":d.attack?"END ATTACK":"END MAIN",U("Commands/Btn_END_TURN"),()=>{
-     ResolveInput(()=>{if(d.turn==1||d.attack)d.End();else d.attack=true;},()=>{PaceNext(.48f);ClearPick();});
+     int turn=d.turn;
+     bool attack=d.attack;
+     ConfirmPass(false,attack&&d.me.field.Any(d.CanAttack),()=>{
+      if(page!="Battle"||d!=duel||turn!=d.turn||attack!=d.attack||d.window!=0||!d.AwaitingPlayer||d.PendingChoice)return;
+      ResolveInput(()=>{if(d.turn==1||d.attack)d.End();else d.attack=true;},()=>{PaceNext(.48f);ClearPick();});
+     });
     },true);
    }else Txt(root,d.AwaitingBot?"CPU PLAYING":"RESOLVING",U("Commands/Txt_RESOLVING"),Teal);
   }

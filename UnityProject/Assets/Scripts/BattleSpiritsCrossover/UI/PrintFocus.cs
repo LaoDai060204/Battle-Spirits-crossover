@@ -196,7 +196,8 @@ namespace BattleSpiritsCrossover {
    var rules=PrintedRules(EffectCopy(c));
    float used=0;
    // The static DeckPrint cannot scroll, so fit its body just like the rail cards.
-   bool reader=large&&art.transform.parent.name!="DeckPrint";
+   bool reader=large&&art.transform.parent.name!="DeckPrint"&&
+    (!art.transform.parent.parent||art.transform.parent.parent.name!="Enemy card preview");
    int minFont=reader?34:16;
    for(int font=large?40:34;font>=minFont;font-=2){
     used=Letter(box,"Body",rules,font,White,true,true,true);

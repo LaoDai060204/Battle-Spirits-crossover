@@ -211,7 +211,7 @@ namespace BattleSpiritsCrossover {
    Slash(800+offset,y-d,4,height/2,White);
    Slash(800-offset,y+d,4,height/2,Gold);
    for(int i=0;i<2;i++){
-    var letter=Label(parent,i==0?"V":"S",i==0?777:823,y+(i==0?-36:36),102,131,i==0?Teal:Red,98,true);
+    var letter=Label(parent,i==0?"V":"S",i==0?777:823,y+(i==0?-36:36),102,131,height==500?new Color(.9f,.98f,1,.94f):i==0?Teal:Red,98,true);
     var edge=EnsureUI<Outline>(letter);
     edge.effectColor=Color.black;edge.effectDistance=new Vector2(4,-4);
    }
@@ -497,7 +497,7 @@ namespace BattleSpiritsCrossover {
   partial void MatchSplash(ref bool handled){
    versusAnnounced=false;
    firstStage=story?Get("chapter")<=chapter:league&&(relayLeg==2?Get("relayCleared")==0:Get("cups")==0&&Get("stage")<=enemy);
-   if(!story&&!league&&!practiceRound)return;
+
    handled=true;
    StartCoroutine(VersusIntro());
   }
@@ -505,15 +505,17 @@ namespace BattleSpiritsCrossover {
    var owner=duel;
    busy=true;
    int clickedAt=Time.frameCount;
-   while(transitioning&&!skipScene&&page=="Battle"&&owner==duel)yield return null;
-   if(owner!=duel||page!="Battle")yield break;
-   Color backdrop=story&&chapter==0?new Color(.16f,.07f,.035f,.95f):
-    relayLeg>0?new Color(.055f,.038f,.14f,.97f):new Color(.016f,.04f,.10f,.94f);
-   var shade=Tile(fx,800,450,1600,900,backdrop);
+   var shade=Tile(fx,800,450,1600,900,new Color(.03f,.07f,.12f));
    shade.name="Versus intro";shade.raycastTarget=true;versusLayer=shade;
    var p=shade.rectTransform;
-   var fade=EnsureUI<CanvasGroup>(shade);
-   Color rival=RivalColor(enemy);
+   bool Live()=>owner==duel&&page=="Battle"&&shade&&versusLayer==shade;
+   while(transitioning&&!skipScene&&Live())yield return null;
+   if(!Live())yield break;
+   Color rival=new Color(1,.29f,.36f);
+   for(int sideIndex=0;sideIndex<2;sideIndex++){
+    var wash=Tile(p,sideIndex==0?300:1300,450,1000,1250,sideIndex==0?new Color(.02f,.21f,.22f):new Color(.28f,.065f,.13f));
+    wash.rectTransform.localRotation=Quaternion.Euler(0,0,-11.31f);
+   }
    RectTransform Wing(int id,bool left,Color tone){
     int dx=left?1:-1;
     var wing=Tile(p,left?400:1200,425,862,467,tone);
@@ -532,14 +534,23 @@ namespace BattleSpiritsCrossover {
     int at=431-dx*216;
     Label(w,names[id],at,179,248,68,White,39,true);
     Tile(w,at,239,246,40,tone,plate);
-    Label(w,left?"RANK   D"+Mathf.Max(1,5-Get("xp")/100):RivalStyles[id],at,239,225,38,Ink,21,true);
-    RivalSeal(w,id,at,322,78);
+    Label(w,left?ThemeNames[Mathf.Clamp(Look("banner",5),0,11)]:RivalStyles[id],at,239,225,38,Ink,20,true);
+    var crest=Tile(w,at,339,78,78,Gold).rectTransform;
+    crest.localRotation=Quaternion.Euler(0,0,45);
+    Tile(crest,39,39,73,73,Ink);
+    Tile(crest,39,39,63,63,tone);
+    Tile(crest,39,39,60,60,Ink);
+    Label(w,left?"D"+Mathf.Max(1,5-Get("xp")/100):new[]{"D3","D2","C3","C1","B3","B1"}[id],at,339,74,46,White,29,true);
     return w;
    }
    var leftWing=Wing(avatar,true,Teal);
    var rightWing=Wing(enemy,false,rival);
    VersusStamp(p,425,500);
-   string stageName=relayLeg>0?"TAG FINAL    /    "+relayLeg+" OF 2":story?stageNames[chapter]:dailyMatch?"DAILY CHALLENGE":"LOCAL LEAGUE   R"+(1+enemy);
+   var ready=Tile(p,800,803,350,65,Gold,plate).rectTransform;
+   Tile(ready,175,33,342,59,Ink,plate);
+   Label(ready,"READY!",175,33,316,56,White,40,true);
+   ready.localRotation=Quaternion.Euler(0,0,4);
+   string stageName=relayLeg>0?"TAG FINAL    /    "+relayLeg+" OF 2":story?stageNames[chapter]:dailyMatch?"DAILY CHALLENGE":league?"LOCAL LEAGUE   R"+(1+enemy):"FREE BATTLE";
    Heading(p,stageName,800,64,646);
    if(relayLeg>0){
     for(int leg=1;leg<=2;leg++){
@@ -550,21 +561,137 @@ namespace BattleSpiritsCrossover {
    string bark=relayLeg>0?relayBarks[relayLeg-1]:openingBarks[enemy];
    Label(p,bark,800,708,1310,56,White,25,true);
    if(!skipScene&&!smoke){versusAnnounced=true;SpeakPack(enemy,"start",false);}
-   for(float t=0;owner==duel&&page=="Battle"&&fade&&leftWing&&rightWing&&t<1;t+=Time.unscaledDeltaTime/(relayLeg>0?1.52f:1.2f)){
-    if(skipScene||Time.frameCount!=clickedAt&&LeftPressed()){skipScene=true;break;}
-    float slide=610*(1-Mathf.SmoothStep(0,1,t/.25f));
+   for(float t=0;Live()&&t<1.4f;t+=Time.unscaledDeltaTime){
+    if(skipScene||Time.frameCount!=clickedAt&&LeftPressed())break;
+    float slide=610*(1-Mathf.SmoothStep(0,1,t/.34f));
     leftWing.anchoredPosition=new Vector2(400-slide,-425+slide*.14f);
     rightWing.anchoredPosition=new Vector2(1200+slide,-425-slide*.14f);
-    fade.alpha=Mathf.Clamp01((1-t)*7);
+    ready.localScale=Vector3.one*(t<.85f?0:Mathf.SmoothStep(1.38f,1,(t-.85f)/.16f));
     yield return null;
    }
    if(shade){shade.gameObject.SetActive(false);Destroy(shade.gameObject);}
    if(versusLayer==shade)versusLayer=null;
    if(owner!=duel||page!="Battle")yield break;
-   bool skip=skipScene;
-   skipScene=busy=false;
-   if(!skip&&Get("pace",1)!=2&&!effects.light)StartCoroutine(GateOpen());
-   else{if(skip)Silence();next=Time.unscaledTime+.2f;}
+   skipScene=false;
+   if(smoke){busy=false;yield break;}
+   yield return OpeningOrder();
+   if(owner!=duel||page!="Battle")yield break;
+   skipScene=false;
+   if(Get("pace",1)!=2&&!effects.light)yield return GateOpen();
+   else{busy=false;PaceNext(.75f);}
+  }
+
+  // Battle buttons normally reject input during busy. Only this overlay accepts clicks.
+  void OpeningClick(RawImage image,System.Action choose){
+   image.raycastTarget=true;
+   var button=image.gameObject.AddComponent<Button>();
+   button.targetGraphic=image;button.navigation=new Navigation{mode=Navigation.Mode.None};
+   var colors=button.colors;colors.highlightedColor=new Color(1.5f,1.5f,1.5f);
+   button.colors=colors;
+   button.onClick.AddListener(()=>{PlayCue(ClubCue.Click,.48f);choose();});
+  }
+  void OpeningButton(Transform parent,string title,int x,int y,int w,System.Action click){
+   var edge=Tile(parent,x,y,w,64,Gold,plate);
+   var cell=Tile(edge.rectTransform,w/2,32,w-6,58,new Color(.02f,.39f,.34f),plate);
+   Label(cell.rectTransform,title,(w-6)/2,29,w-18,48,White,23,true);
+   OpeningClick(cell,click);
+  }
+  RawImage Gesture(Transform parent,int pick,int x,int y,bool rival){
+   var edge=Tile(parent,x,y,170,170,Gold);
+   edge.rectTransform.localRotation=Quaternion.Euler(0,0,45);
+   var cell=Tile(edge.rectTransform,85,85,162,162,rival?new Color(.54f,.08f,.17f):new Color(.02f,.39f,.34f));
+   var icon=Tile(cell.rectTransform,81,81,200,200,Color.clear).rectTransform;
+   icon.localRotation=Quaternion.Euler(0,0,-45);
+   if(pick==0){
+    Tile(icon,100,84,53,53,White).rectTransform.localRotation=Quaternion.Euler(0,0,45);
+    Tile(icon,100,84,43,43,Ink).rectTransform.localRotation=Quaternion.Euler(0,0,45);
+    Tile(icon,100,84,29,29,Gold).rectTransform.localRotation=Quaternion.Euler(0,0,45);
+   }else if(pick==1){
+    Tile(icon,100,83,48,59,White);
+    for(int i=0;i<3;i++)Tile(icon,100,72+i*11,32,4,Ink);
+   }else{
+    for(int sign=-1;sign<=1;sign+=2){
+     Tile(icon,100,78,7,58,White).rectTransform.localRotation=Quaternion.Euler(0,0,sign*32);
+     Tile(icon,100+sign*16,104,19,19,Gold);
+     Tile(icon,100+sign*16,104,10,10,Ink);
+    }
+   }
+   Label(icon,new[]{"ROCK","PAPER","SCISSORS"}[pick],100,139,138,34,White,20,true);
+   return cell;
+  }
+  System.Collections.IEnumerator OpeningOrder(){
+   var owner=duel;
+   var random=new System.Random(matchLog.seed);
+   bool first=random.Next(2)==0;
+   if(Get("skipRps")==0){
+    var shade=Tile(fx,800,450,1600,900,new Color(.035f,.073f,.12f));
+    shade.name="Turn order";shade.raycastTarget=true;versusLayer=shade;
+    bool Live()=>owner==duel&&page=="Battle"&&shade&&versusLayer==shade;
+    var p=shade.rectTransform;
+    Tile(p,800,450,1430,1430,new Color(.05f,.43f,.38f,.24f),Gate());
+    Label(p,"TURN ORDER",800,62,580,70,White,42,true);
+    Label(p,"RIVAL KEY CARD",1390,162,310,46,Gold,21,true);
+    int key=keys[Rival];
+    if(!owner.bot.hand.Exists(u=>u.id==key)&&!owner.bot.deck.Exists(u=>u.id==key)){
+     var cards=new System.Collections.Generic.List<Piece>(owner.bot.hand);
+     cards.AddRange(owner.bot.deck);
+     cards.Sort((a,b)=>a.id.CompareTo(b.id));
+     if(cards.Count>0)key=(cards.Find(u=>Rare(u.card))??cards[0]).id;
+    }
+    Mini(p,key,1390,353,212);
+    Label(p,"OPENING HAND",800,543,500,44,Teal,23,true);
+    for(int i=0;i<4&&i<owner.me.hand.Count;i++)Mini(p,owner.me.hand[i].id,497+i*202,720,184);
+    int pick=-1;
+    bool skip=false;
+    OpeningButton(p,"SKIP",1480,57,162,()=>skip=true);
+    while(Live()&&!skip){
+     var round=Tile(p,800,450,1600,900,Color.clear).rectTransform;
+     var prompt=Label(round,"Choose your sign",800,146,780,54,Gold,30,true);
+     var choices=Tile(round,800,450,1600,900,Color.clear).rectTransform;
+     pick=-1;
+     for(int i=0;i<3;i++){
+      int sign=i;
+      OpeningClick(Gesture(choices,i,526+i*274,333,false),()=>pick=sign);
+     }
+     while(Live()&&!skip&&pick<0)yield return null;
+     if(!Live()||skip)break;
+     choices.gameObject.SetActive(false);
+     int other=random.Next(3);
+     bool wonRound=(pick-other+3)%3==1;
+     prompt.text=pick==other?"Tie   /   Choose again":wonRound?"You choose the turn order":"Rival chooses the turn order";
+     Gesture(round,pick,620,333,false);
+     var rival=Gesture(round,other,980,333,true).transform.parent;
+     Label(round,"VS",800,333,106,65,White,38,true);
+     for(float t=0;t<.85f&&Live()&&!skip;t+=Time.unscaledDeltaTime){
+      rival.localScale=Vector3.one*Mathf.SmoothStep(0,1,t/.2f);
+      yield return null;
+     }
+     if(!Live()||skip)break;
+     round.gameObject.SetActive(false);Destroy(round.gameObject);
+     if(pick==other)continue;
+     if(wonRound){
+      int order=-1;
+      Label(p,"You won!   Choose turn order",800,216,780,64,Gold,32,true);
+      OpeningButton(p,"GO FIRST",622,336,310,()=>order=0);
+      OpeningButton(p,"GO SECOND",978,336,310,()=>order=1);
+      while(Live()&&!skip&&order<0)yield return null;
+      if(!skip)first=order==0;
+     }else{
+      first=random.Next(2)==0;
+      Label(p,first?"Rival chose second   /   You go first":"Rival chose first   /   You go second",800,314,850,74,Gold,32,true);
+      for(float t=0;t<1.1f&&Live()&&!skip;t+=Time.unscaledDeltaTime)yield return null;
+     }
+     break;
+    }
+    if(skip)first=random.Next(2)==0;
+    if(shade){shade.gameObject.SetActive(false);Destroy(shade.gameObject);}
+    if(versusLayer==shade)versusLayer=null;
+   }
+   if(owner!=duel||page!="Battle")yield break;
+   skipScene=false;
+   if(owner.ChooseOpener(first)){
+    matchLog.frames.Clear();lastFrame=null;pulseDuel=null;Refresh();
+   }
   }
   static string HelpFor(string label){
    switch(label){

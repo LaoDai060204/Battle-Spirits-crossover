@@ -76,8 +76,7 @@ namespace BattleSpiritsCrossover {
    return true;
   }
   void BindDeckLibrary(){
-   DeckAnalysis(decks[side],Key(),528,879,993);
-   KeyButton(root,"MANAGE",1343,792,361,54,ManageRecipes);
+   DeckAnalysis(decks[side],Key(),800,667,1480);
   }
   void ManageRecipes(){
    var p=Panel();

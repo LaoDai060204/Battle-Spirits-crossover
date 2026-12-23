@@ -35,7 +35,9 @@ namespace BattleSpiritsCrossover {
     default:return 0;
    }
   }
-  public void Play(DuelCue cue,Vector2 start,Vector2 end,Color team,bool fast){
+  public void Play(DuelCue cue,Vector2 start,Vector2 end,Color team,bool fast)=>
+   Play(cue,start,end,team,fast?.55f:1f);
+  public void Play(DuelCue cue,Vector2 start,Vector2 end,Color team,float timingScale){
    var p=Profile(cue);if(!p)return;
    float now=Time.unscaledTime;
    var a=ToLocal(start);var b=ToLocal(end);
@@ -54,8 +56,11 @@ namespace BattleSpiritsCrossover {
    }
    if(free>=0)index=free;
    if(index<0)return;
+   // The declaration ends on the same beat as the attacking beam. Other
+   // cues follow the authored profile, including the full summon tail.
+   float duration=cue==DuelCue.Attack?.87f:Mathf.Clamp(p.duration,.1f,2f);
    pool[index]=new Shot{style=p,start=a,end=b,tint=Color.Lerp(p.tint,team,p.teamBlend),
-    born=now,length=cue==DuelCue.Summon?(fast?.35f:.41f):Mathf.Clamp(p.duration,.1f,2f)*(fast?.55f:1f)};
+    born=now,length=duration*timingScale};
    cursor=(index+1)%Capacity;activeShots=true;SetVerticesDirty();
   }
   public void ClearAll(){
@@ -136,9 +141,10 @@ namespace BattleSpiritsCrossover {
   }
   readonly Seal[] seals=new Seal[12];
   int nextSeal;
-  public void Mark(Stamp stamp,Vector2 at,int suit,Color tint,float strength,bool fast,bool gold=false){
-   float life=stamp==Stamp.Arrival?(fast?.35f:.41f):
-    (stamp==Stamp.Clash?.32f:stamp==Stamp.Crystal?.42f:.56f)*(fast?.62f:1);
+  public void Mark(Stamp stamp,Vector2 at,int suit,Color tint,float strength,bool fast,bool gold=false)=>
+   Mark(stamp,at,suit,tint,strength,fast?.62f:1f,gold);
+  public void Mark(Stamp stamp,Vector2 at,int suit,Color tint,float strength,float timingScale,bool gold=false){
+   float life=(stamp==Stamp.Arrival?.79f:stamp==Stamp.Clash?.35f:stamp==Stamp.Crystal?.54f:.76f)*timingScale;
    var point=ToLocal(at);
    float now=Time.unscaledTime;
    for(int i=0;i<seals.Length;i++){
@@ -178,6 +184,29 @@ namespace BattleSpiritsCrossover {
   void SealMesh(VertexHelper v,Seal s,float t){
    const float tau=6.2831853f;
    // Two to four frames of contraction, then a single hot edge on release.
+   if(s.stamp==Stamp.Crystal){
+    // Each HUD socket is 19 px across. Keep the initial rim inside it
+    // and send the facets out to the right, away from the Life numeral.
+    Color mint=new Color(.23f,1,.76f);
+    float rim=Mathf.Clamp01(1-t*3.6f);
+    if(rim>0){
+     Ring(v,s.point,10,1,0,5,Fade(mint,.76f*rim),8);
+     Ring(v,s.point,9,1,0,2,Fade(Color.white,rim),8);
+    }
+    int pieces=light?5:9;
+    float spread=1-(1-t)*(1-t);
+    for(int j=0;j<pieces;j++){
+     float a=tau*j/pieces+s.point.x*.05f;
+     float seed=Mathf.Repeat(.618f*j+.24f,1);
+     Vector2 axis=Rad(a);
+     Vector2 center=s.point+axis*(4+spread*(13+seed*17))
+      +Vector2.right*(spread*23)+Vector2.up*(12*t-21*t*t);
+     Vector2 half=Rad(a+t*(seed*8-4))*(4+3*seed)*(1-t*t);
+     Color shard=Color.Lerp(mint,Color.white,seed);
+     Facet(v,center-half,center+half,3*(1-t),Fade(shard,1-t*t));
+    }
+    return;
+   }
    if(s.stamp!=Stamp.Shatter){
     if(t<.16f){
      float u=t/.16f;
@@ -201,21 +230,12 @@ namespace BattleSpiritsCrossover {
     }
     Ring(v,p,r*k,.63f,t,3*f,core,28);return;
    }
-   bool crystal=s.stamp==Stamp.Crystal;
-   if(crystal||s.stamp==Stamp.Shatter){
+   if(s.stamp==Stamp.Shatter){
     int n=light?6:13;
-    if(crystal){
-     Ring(v,p,r*k,1,0,14*f,Fade(c,.23f));
-     Ring(v,p,r*k,1,0,2,core);
-    }
     for(int i=0;i<n;i++){
      float a=tau*i/n,seed=Mathf.Repeat(.67f*i+.32f,1);
      var dir=Rad(a);
      var q=p+dir*(r*k*(.42f+.57f*seed))-Vector2.up*(t*t*r*.56f);
-     if(crystal&&t<.43f){
-      var elbow=p+Rad(a+.19f)*r*.21f;
-      Line(v,p,elbow,2,core);Line(v,elbow,p+dir*r*.44f,1.4f,core);
-     }
      Facet(v,q,q+Rad(a+t*5)*(r*.36f*f),r*.079f*f,i%3==0?core:c);
     }
     return;
@@ -348,6 +368,16 @@ namespace BattleSpiritsCrossover {
     }
     Ring(v,p,r*f*.42f,1,t*6,3,white,grave?4:10);return;
    }
+   if(kind==DuelCue.Life){
+    // Highlight the updated counter once per damage event, even on a
+    // multi-symbol hit. Gallery previews remain at the selected point.
+    p=s.end;
+    Color mint=new Color(.23f,1,.76f,f*f);
+    Ring(v,p,48,1,0,6,Fade(mint,.48f),4);
+    Ring(v,p,48,1,0,2,Color.Lerp(white,mint,travel),4);
+    Ring(v,p,48+travel*12,1,0,1.5f,mint,4);
+    return;
+   }
    if(kind==DuelCue.Guard){
     float radius=r*(.63f+.37f*travel);
     Ring(v,p,radius,1,.5236f,10,Fade(c,.35f),6);
@@ -397,7 +427,6 @@ namespace BattleSpiritsCrossover {
      dir=Vector2.up;
     }
     if(kind==DuelCue.Break){a.y-=r*t*t*1.24f;dir=Rad(phase+7*t);}
-    if(kind==DuelCue.Life)a.y-=r*.5f*t*t;
     float width=kind==DuelCue.Break?11:3;
     Line(v,a,a+dir*(r*.31f*f),width*f,i%4==0?white:c);
    }

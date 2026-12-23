@@ -191,35 +191,7 @@ public sealed partial class Arena {
   int id=Get("key"+side,keys[side]);
   return id>=0&&id<db.cards.Length&&decks[side][id]>0?id:Array.FindIndex(decks[side],i=>i>0);
  }
- void Decks(){
-  DeckListSurface();
-  Btn(DeckLabel(side)+"  >",U("DeckEditor/Btn"),Swap,true);
-  Txt(root,"COST CURVE      /      "+decks[side].Sum()+" CARDS",U("DeckEditor/Txt_COST_CURVE"));
-  for(int i=0;i<=8;i++){
-   int n=Enumerable.Range(0,db.cards.Length).Where(k=>Math.Min(8,db.cards[k].cost)==i).Sum(k=>decks[side][k]);
-   float y=320+48*i;Txt(root,i==8?"8+":i.ToString(),U("DeckEditor/Txt_8",y:y));
-   Box(root,U("DeckEditor/Box",y:y),Ink);var fill=Box(root,U("DeckEditor/Box__2",y:y,w:Mathf.Min(n*30,479)),Gold);
-   DeskShade(fill,new Color(1,.57f,.07f),new Color(1,.94f,.49f));
-   if(n>0)StartCoroutine(GrowBar(fill.rectTransform,i*.051f));Txt(root,n.ToString(),U("DeckEditor/Txt_nToString",y:y));
-  }
-  SleeveIcon(root,681,233,67,Look("skin"));
-  int id=Key();
-  Txt(root,"KEY CARD",U("DeckEditor/KeyLabel"),Gold);
-  Txt(root,db.cards[id].title,U("DeckEditor/KeyName"));
-  int units=0,spells=0;
-  for(int k=0;k<db.cards.Length;k++){
-   if(db.cards[k].bp>0)units+=decks[side][k];
-   else if(db.cards[k].kind=="Magic")spells+=decks[side][k];
-  }
-  Txt(root,"SPIRIT   "+units+"      /      MAGIC   "+spells+"      /      NEXUS   "+(decks[side].Sum()-units-spells),U("DeckEditor/Balance"),Teal);
-  Face(root,id,U("DeckEditor/Face"),true,()=>Inspect(id));
-  Btn("BOT LAB   /   100",U("DeckEditor/Btn_BOT_LAB_100"),TrialRoom);
-  Btn("EDIT DECK",U("DeckEditor/Btn_EDIT_DECK"),()=>{decks[side]=Read(side);BeginEdit();},true);
-  Btn("FREE BATTLE",U("DeckEditor/Btn_FREE_BATTLE"),()=>{Set("side",side);Open("FreeBattle");});
-  Btn("COPY RECIPE",U("DeckEditor/Btn_COPY_RECIPE"),ExportRecipe);
-  Btn("IMPORT",U("DeckEditor/Btn_IMPORT"),ImportRecipe);
-  BindDeckLibrary();
- }
+ void Decks()=>DeckListSurface();
  int typeFilter;
  readonly string[] kinds={"ALL","Spirit","Nexus","Magic"};
  void BeginEdit(){query="";quantityShelf=false;quantityId=-1;shade=4;mana=-1;word=deskPage=shelfPage=0;ownedOnly=false;typeFilter=0;pick=Key();draftKey=sourcePos=deckPos=pick;filter=db.cards[pick].side;undo.Clear();Open("Edit");}

@@ -44,9 +44,9 @@ namespace BattleSpiritsCrossover {
    onField=battle;
    if(!systemFx||quality==0)return;
    var main=systemFx.main;
-   main.simulationSpeed=1;
-   main.maxParticles=battle?(quality==1?14:42):(quality==1?24:72);
-   tint.a=battle?.21f:.62f;
+   main.simulationSpeed=battle?.55f:1;
+   main.maxParticles=battle?(quality==1?10:26):(quality==1?24:72);
+   tint.a=battle?.15f:.62f;
    main.startColor=tint;
    var emission=systemFx.emission;
    emission.rateOverTime=main.maxParticles/6f;
@@ -64,7 +64,7 @@ namespace BattleSpiritsCrossover {
    if(!configured||!isActiveAndEnabled||!systemFx)return;
    var main=systemFx.main;
    pressureGain=Mathf.SmoothStep(0,1,tension);
-   float speed=1+.21f*pressureGain;
+   float speed=onField?.55f+.05f*pressureGain:1;
    if(!Mathf.Approximately(main.simulationSpeed,speed))main.simulationSpeed=speed;
    count=systemFx.GetParticles(buffer);
    SetVerticesDirty();

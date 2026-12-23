@@ -15,6 +15,46 @@ namespace BattleSpiritsCrossover {
    var r=Face(p,id,U("SignatureGallery/Face"),false,click,tileWidth:w);
    return PlaceUI(r,x,y,w,Mathf.RoundToInt(w*1.46f));
   }
+  void ResultScreen(){
+   Color mint=new Color32(220,255,244,255);
+   Color emerald=new Color32(0,130,109,255);
+   Color accent=won?Gold:(Color)new Color32(241,96,121,255);
+   Color slate=new Color32(51,68,100,255);
+   Tile(root,800,477,1600,846,mint,DeskPattern());
+   Hero(avatar);
+   // Keep the right side bright even when the loss portrait uses its slate wash.
+   DeskShade(Tile(root,1214,477,1080,846,White,DeskStrip()),mint,White);
+   Tile(root,1214,477,1040,846,new Color(0,.68f,.53f,.12f),DeskStrip());
+   Tile(root,1210,477,830,846,new Color(1,1,1,.48f),DeskPattern());
+   Tile(root,1214,212,738,112,accent,DeskStrip());
+   DeskShade(Tile(root,1214,212,724,104,White,DeskStrip()),Footer,won?emerald:slate);
+   var title=Txt(root,won?"VICTORY":"LOSE",U("Result/Txt_VICTORY"),won?Gold:White);
+   title.fontStyle=FontStyle.BoldAndItalic;
+   var depth=EnsureUI<Shadow>(title);
+   depth.effectColor=won?Ink:accent;depth.effectDistance=new Vector2(2,-3);
+   int xp=Mathf.Max(0,Get("xp")),division=Mathf.Max(1,5-xp/100);
+   Tile(root,1214,376,662,136,Footer);
+   int progress=division==1?100:xp%100;
+   void Diamond(int size,Color color){
+    Tile(root,968,376,size,size,color).rectTransform.localRotation=Quaternion.Euler(0,0,45);
+   }
+   Diamond(88,accent);Diamond(82,Ink);Diamond(72,won?emerald:slate);
+   Label(root,"D"+division,968,376,69,49,White,30,true);
+   Txt(root,xp+" XP    /    "+(division==1?"TOP DIVISION":(100-progress)+" XP TO D"+(division-1)),U("Result/Txt_LOCAL_PROGRESS"),White);
+   Box(root,U("Result/Box"),Border);
+   var fill=Box(root,U("Result/Box__2",w:4.6f*progress),Teal);
+   if(progress>0&&!smoke)StartCoroutine(GrowBar(fill.rectTransform,.12f));
+   Tile(root,1214,517,662,112,Ink);
+   Tile(root,1214,462,662,3,accent);
+   Label(root,"MATCH REWARDS",1214,489,500,38,White,21,true);
+   string reward=won?(league&&enemy==5?"CHAMPION   +18 XP   +800 BC   +3000 GOLD":"+18 XP     +200 BC     +3000 GOLD"):"REGROUP    /    +50 GOLD";
+   RewardTally(Txt(root,reward,U("Result/Txt_CHAMPION_18_XP_800_BC"),Gold));
+   if(story){
+    Tile(root,1112,836,930,64,Footer,plate);
+    MediaLabel(root,names[chapter]+"    /    "+(won?new[]{"Keep that card. You earned your place at the club.","The final table is yours. Make every core count.","Take the cup. Next time, I want a rematch."}[chapter]:"Play me again. Watch what I keep in reserve."),1112,836,868,52,White);
+   }
+   Recap();
+  }
   static bool Rare(Card c)=>PackRules.Rare(c);
   int Owned(int id){
    return Mathf.Clamp(acquired[id],0,3);

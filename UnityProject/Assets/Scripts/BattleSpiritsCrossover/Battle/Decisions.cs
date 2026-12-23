@@ -100,6 +100,7 @@ namespace BattleSpiritsCrossover {
    return command.Ask(new Decision{title=title,cards=all,min=min,max=max,ordered=ordered,labels=all.Select(Location).ToArray()});
   }
   Piece RevealPick(Player p,string title,List<Piece> shown,IEnumerable<Piece> eligible){
+   if(revealedCard!=null)foreach(var shownCard in shown)revealedCard(p,shownCard);
    var legal=eligible.ToArray();
    if(!Manual(p)||shown.Count==0)return legal.FirstOrDefault();
    int count=Math.Min(1,legal.Length);

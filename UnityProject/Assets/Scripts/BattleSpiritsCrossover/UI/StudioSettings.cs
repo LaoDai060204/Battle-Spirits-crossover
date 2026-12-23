@@ -126,10 +126,17 @@ namespace BattleSpiritsCrossover {
    if(tab==2)ActionKey(p,"VOICE   /   "+names[trialVoice],989,566,320,()=>{trialVoice=(trialVoice+1)%6;Again();Speak(trialVoice,"start",false);});
    if(tab==2)ActionKey(p,"BANNER   /   "+ThemeNames[trialBanner],1340,566,330,()=>{trialBanner=(trialBanner+1)%12;Again();});
    for(int i=0;i<4;i++)Fader(p,i,669+i*41);
-   ActionKey(p,EffectPaceCaption,219,710,350,()=>{NextEffectPace();Again();});
-   ActionKey(p,AiCaption,560,710,300,()=>{NextAiSpeed();Again();});
-   ActionKey(p,new[]{"STATIC","LITE","FULL"}[detail]+" BACKGROUND",219,779,350,()=>{Set("backgroundQuality",(detail+1)%3);Again();});
-   ActionKey(p,PresentationLabel,560,779,300,()=>{CyclePresentation();Again();});
+   KeyButton(p,EffectPaceCaption,203,678,346,42,()=>{NextEffectPace();Again();});
+   KeyButton(p,AiCaption,573,678,346,42,()=>{NextAiSpeed();Again();});
+   KeyButton(p,new[]{"STATIC","LITE","FULL"}[detail]+" BACKGROUND",203,726,346,42,()=>{Set("backgroundQuality",(detail+1)%3);Again();});
+   KeyButton(p,PresentationLabel,573,726,346,42,()=>{CyclePresentation();Again();});
+   int confirm=Get("confirmFlash",1),skip=Get("skipRps");
+   KeyButton(p,"CONFIRM PASS FLASH   /   "+(confirm==1?"ON":"OFF"),203,774,346,42,()=>{
+    Set("confirmFlash",1-confirm);Again();
+   },confirm==1);
+   KeyButton(p,"SKIP RPS MINI-GAME   /   "+(skip==1?"ON":"OFF"),573,774,346,42,()=>{
+    Set("skipRps",1-skip);Again();
+   },skip==1);
    void Save(bool global){
     void Assign(string key,int value){
      if(global){Set(key,value);if(!smoke)PlayerPrefs.DeleteKey("club1."+DeckKey(key));}

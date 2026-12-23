@@ -250,6 +250,7 @@ namespace BattleSpiritsCrossover {
    Layer(r,"DimOverlay").color=new Color(0,0,0,dim?.45f:0);
   }
   void TileHover(RectTransform r,Pulse pulse){
+   if(page=="Battle"&&viewing==null)TrackPreviewHover(pulse);
    var rim=Layer(r,"HoverHighlight");
    pulse.onHover+=()=>rim.enabled=true;pulse.leave+=()=>rim.enabled=false;
   }

@@ -151,6 +151,10 @@ public partial class Player {
   for(int i=0;i<4;i++)Draw();
  }
  public int drawCount {get;private set;}
+ // Move only the first turn draw back. Daily bonus draws retain their order.
+ internal void UndoOpeningDraw(){
+  deck.Insert(0,hand[4]);hand.RemoveAt(4);drawCount--;
+ }
  public void Draw(){if(deck.Count>0){drawCount++;hand.Add(deck[0]);deck.RemoveAt(0);}}
  public int BP(Piece u)=>Math.Max(0,u.BaseBP+u.boost);
  // Quote the same default payment in the hand, reaction tray and confirmation.
@@ -548,6 +552,22 @@ public partial class Duel {
   window=0;pending=blocker=null;priority=null;
  }
 
+ // Presentation observers buffer identities only. They never decide an effect.
+ internal Action<Player,Piece> revealedCard=null,triggeredCard=null;
+ internal Action<Piece> onDestroying=null,onTrigger=null;
+ bool orderChosen;
+ public bool ChooseOpener(bool playerFirst){
+  if(orderChosen||turn!=1||active!=me||attack||window!=0||PendingChoice||
+     me.hand.Count<5||me.drawCount!=me.hand.Count||bot.drawCount!=bot.hand.Count||
+     me.field.Count!=0||bot.field.Count!=0||me.trash.Count!=0||bot.trash.Count!=0)return false;
+  orderChosen=true;
+  if(!playerFirst){
+   me.UndoOpeningDraw();
+   bot.Draw();
+   active=bot;other=me;
+  }
+  return true;
+ }
  public void End(){
   if(over||pending!=null)return;
   if(turn>0){

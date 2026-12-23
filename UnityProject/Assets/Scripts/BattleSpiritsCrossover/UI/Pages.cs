@@ -71,6 +71,9 @@ public sealed partial class Arena {
  // Recap has installed all four actions. Keep their identities, callbacks
  // and match routing intact, including daily challenges and both relay legs.
  partial void FinishResultChrome(){
+  // Keep callback identities stable for replays, league and daily rematches.
+  var route=root.Find("NEXT");
+  if(route&&route.TryGetComponent<MetalButton>(out var nav)&&nav.caption)nav.caption.text="RETURN";
   if(won)return;
   var slate=new Color32(140,164,195,255);
   var crimson=new Color32(205,62,92,255);
@@ -83,7 +86,7 @@ public sealed partial class Arena {
   Label(root,"Try a new opening or tune your deck.",417,729,399,34,White,18);
   var retry=root.Find("REMATCH");
   if(retry&&retry.TryGetComponent<MetalButton>(out var frame)&&frame.caption){
-   frame.caption.text="RETRY";
+   frame.caption.text="REMATCH";
    frame.trim=crimson;
    frame.Mark(false);
   }

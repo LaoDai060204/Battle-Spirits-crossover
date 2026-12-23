@@ -316,76 +316,126 @@ namespace BattleSpiritsCrossover {
     Tile(root,800,841,1600,84,Footer);
    }
   }
-  // Keep these noninteractive leads behind the sleeve, key print and buttons.
-  void DeckLeads(){
-   Color lit=Color.Lerp(Teal,White,.64f);
-   void Line(int x,int y,int w,int h,Color color){
-    Tile(root,x,y,w+4,h+4,new Color(.01f,.08f,.12f,.48f));
-    Tile(root,x,y,w,h,color);
+  bool tagLibrary;
+  int libraryPartner=-1;
+  void DeckListSurface(){
+   if(enteringPage)tagLibrary=false;
+   if(libraryPartner<0||libraryPartner==side)libraryPartner=(side+1)%decks.Length;
+   Color lemon=new Color32(255,237,28,255);
+   Tile(root,800,477,1600,846,new Color32(42,50,62,255),DeskPattern());
+   Heading(root,"DECK LIST",211,114,327);
+   void Tab(bool pair){
+    int x=pair?958:642;
+    KeyButton(root,pair?"TAG":"SINGLE",x,114,302,54,()=>{tagLibrary=pair;Refresh();},pair==tagLibrary);
+    if(pair==tagLibrary)Tile(root,x,144,290,4,lemon);
    }
-   void Pin(int x,int y,Color color){
-    Tile(root,x,y,12,12,Ink).rectTransform.localRotation=Quaternion.Euler(0,0,45);
-    Tile(root,x,y,8,8,color).rectTransform.localRotation=Quaternion.Euler(0,0,45);
+   Tab(false);Tab(true);
+   Label(root,tagLibrary?"Select a partner for your lead deck. Switch to SINGLE to change the lead.":"Select a deck to play, inspect or edit.",800,177,1456,44,White,20);
+   for(int i=0;i<decks.Length;i++){
+    int slot=i,x=420+760*(i%2),y=313+219*(i/2);
+    var d=decks[i];
+    int key=Get("key"+i,keys[i]);
+    if(key<0||key>=d.Length||d[key]==0)key=Array.FindIndex(d,n=>n>0);
+    var colors=new int[tones.Length];
+    for(int j=0;j<d.Length;j++)colors[db.cards[j].side]+=d[j];
+    Color hue=tones[Array.IndexOf(colors,colors.Max())];
+    bool lead=i==side,partner=tagLibrary&&i==libraryPartner,active=lead||partner;
+    if(active)Tile(root,x,y,790,254,new Color(1,.89f,0,.6f),glow);
+    Tile(root,x,y+5,726,192,Ink);
+    var rim=Tile(root,x,y,726,192,active?lemon:Border);
+    rim.name="Deck slot "+slot;
+    DeskShade(Tile(root,x,y,714,180,White),Ink,Color.Lerp(Ink,hue,.27f));
+    Tile(root,x-232,y,242,180,hue,DeskStrip());
+    Tile(root,x-170,y,168,180,Ink,DeskStrip());
+    Tile(root,x-125,y,28,180,hue,DeskStrip());
+    if(key>=0)Mini(root,key,x-241,y,112);
+    string status=lead?(tagLibrary?"LEAD":"ACTIVE"):partner?"PARTNER":"SLOT "+(slot+1);
+    Label(root,status,x-40,y-55,174,32,active?lemon:Silver,17,true);
+    Label(root,d.Sum()+" CARDS",x+255,y-55,158,32,White,18,true);
+    Label(root,DeckLabel(slot),x+104,y-5,454,57,White,29,true);
+    Tile(root,x+104,y+31,445,2,hue);
+    Label(root,key>=0?"KEY    /    "+db.cards[key].title:"EMPTY",x+104,y+56,447,40,White,16);
+    var hit=Tile(root,x,y,726,192,Color.clear);
+    Bind(hit.rectTransform,hit,()=>{
+     if(tagLibrary){
+      if(slot==side)return;
+      libraryPartner=slot;
+     }else{side=slot;Set("side",slot);}
+     Refresh();
+    }).rim=rim;
+    hit.GetComponent<Pulse>().idle=rim.color;
    }
-   // Selector ends at 605. The 67 x 96 sleeve and its trim occupy 644..718.
-   // Keep the stem in the gutter between the chart (700) and the key print.
-   Line(623,188,26,2,lit);
-   Line(635,211,2,46,lit);
-   Line(639,233,8,2,lit);
-   Line(725,233,12,2,lit);
-   Line(731,510,2,580,lit);
-   Line(751,221,40,2,lit);
-   Line(739,800,16,2,lit);
-   Pin(616,188,lit);
-   Pin(731,233,lit);
-   Pin(731,800,lit);
-   // Each endpoint stops before the action's hit box, even on the short Manage row.
-   Line(1088,223,46,2,Gold);
-   Line(1111,508,2,570,lit);
-   foreach(int y in new[]{223,335,451,567,683,792}){
-    Color color=y==223?Gold:lit;
-    int end=y==792?1150:1121;
-    Line((1111+end)/2,y,end-1111,2,color);
-    Pin(end,y,color);
+   BindDeckLibrary();
+   KeyButton(root,"VIEW DECK",210,738,316,62,()=>FullDeck(side),true);
+   Btn("EDIT DECK",U("DeckEditor/Btn_EDIT_DECK"),()=>{decks[side]=Read(side);BeginEdit();},true);
+   if(tagLibrary){
+    KeyButton(root,"VIEW PARTNER",965,738,312,62,()=>FullDeck(libraryPartner));
+    bool ready=Get("stage")>=5;
+    KeyButton(root,ready?"TAG FINAL":"LOCAL LEAGUE",1352,738,374,62,()=>{
+     if(!ready){Open("Ranked");return;}
+     relayLead=side;relayPartner=libraryPartner;enemy=4;Launch(false,true,false,1);
+    },true);
+    Label(root,ready?"Win both matches in order.":"Reach round 6 of the local league to play the tag final.",800,820,1280,48,White,20);
+   }else{
+    Btn("BOT LAB   /   100",U("DeckEditor/Btn_BOT_LAB_100"),TrialRoom);
+    Btn("FREE BATTLE",U("DeckEditor/Btn_FREE_BATTLE"),()=>{Set("side",side);Open("FreeBattle");});
+    Btn("COPY RECIPE",U("DeckEditor/Btn_COPY_RECIPE"),ExportRecipe);
+    Btn("IMPORT",U("DeckEditor/Btn_IMPORT"),ImportRecipe);
+    KeyButton(root,"MANAGE",965,821,312,54,ManageRecipes);
+    KeyButton(root,"COST CURVE",1352,821,374,54,DeckCurve);
    }
   }
-  void DeckListSurface(){
-   // Leave the shared player header and Back action exposed.
-   Tile(root,800,488,1600,824,new Color32(207,232,232,255),DeskPattern());
-   Tile(root,552,488,1104,824,new Color32(50,54,62,255),deskLattice);
-   Tile(root,568,488,1056,730,new Color(0,0,0,.28f));
-   Tile(root,563,482,1052,726,White);
-   Tile(root,563,482,1048,722,new Color32(45,51,58,255));
-   DeskShade(Tile(root,563,180,1048,116,White),new Color32(9,110,104,255),new Color32(10,167,139,255));
-   // Frame and name the active deck sleeve without displacing the cost rows.
-   Tile(root,681,233,74,103,White);
-   Tile(root,681,233,71,100,Ink);
-   Tile(root,681,160,103,28,Footer,DeskStrip());
-   Label(root,"SLEEVE",681,160,90,26,White,15,true);
-   Label(root,"DECK LIST",169,136,218,26,White,17,true);
-   bool valid=db.Legal(decks[side]);
-   Tile(root,939,159,265,43,Footer,DeskStrip());
-   Label(root,valid?"READY":"INVALID",939,159,226,39,valid?Teal:Red,19,true);
-   // The sleeve sits at (681,233), outside the switch button and cost title.
-   Tile(root,315,271,528,48,Footer,DeskStrip());
-   Tile(root,377,526,646,445,Teal);
-   Tile(root,377,526,642,441,new Color32(79,89,98,255));
-   for(int i=0;i<9;i++){
-    int row=337+48*i;
-    Tile(root,377,row,627,35,i%2==0?Footer:Ink);
-    Tile(root,69,row,6,35,Teal);
+  void DeckCurve(){
+   var p=Panel();
+   Heading(p,DeckLabel(side)+"    /    COST CURVE",800,117,908);
+   Glass(p,800,450,1050,552);
+   int[] counts=new int[9];
+   for(int i=0;i<db.cards.Length;i++)counts[Math.Min(db.cards[i].cost,8)]+=decks[side][i];
+   for(int i=0;i<counts.Length;i++){
+    int y=218+58*i,w=764*counts[i]/Math.Max(1,counts.Max());
+    Label(p,i==8?"8+":i.ToString(),350,y,78,44,White,23,true);
+    Tile(p,800,y,764,26,Ink);
+    if(w>0){
+     var bar=Tile(p,418+w/2,y,w,26,Gold);
+     DeskShade(bar,Gold,White);StartCoroutine(GrowBar(bar.rectTransform,i*.04f));
+    }
+    Label(p,counts[i].ToString(),1250,y,78,44,Teal,23,true);
    }
-   Tile(root,377,800,646,64,Footer);
-   Tile(root,920,800,335,64,Footer);
-   DeskShade(Tile(root,922,221,287,41,White,DeskStrip()),Ink,new Color(.17f,.25f,.29f));
-   EnsureStar();
-   Tile(root,825,221,51,40,new Color(1,.62f,.12f,.58f),glow);
-   EnsureUI<KeyStarMesh>(Tile(root,825,221,27,27,Gold,starBadge));
-   Tile(root,374,761,670,2,Teal);
-   Tile(root,919,761,338,2,Teal);
-   DeckLeads();
-   Tile(root,800,881,1600,38,Footer);
-   Label(root,"LEFT CLICK    SELECT          /          RIGHT CLICK    BACK",1310,881,538,33,White,16,true);
+   SleeveIcon(p,800,802,70,Look("skin"));
+  }
+  void FullDeck(int slot,int order=0,int start=0){
+   var p=Panel();
+   var deck=decks[slot];
+   var cards=Enumerable.Range(0,deck.Length).Where(i=>deck[i]>0);
+   int SortKey(int i){
+    var c=db.cards[i];
+    return order==0?c.cost:order==1?"XMRC".IndexOf(StyleFor(c).rarity,StringComparison.Ordinal):c.side;
+   }
+   var ids=cards.OrderBy(SortKey).ThenBy(i=>db.cards[i].cost).ThenBy(i=>db.cards[i].code,StringComparer.Ordinal)
+    .SelectMany(i=>Enumerable.Repeat(i,deck[i])).ToArray();
+   Tile(p,800,393,1600,786,new Color32(42,48,57,255),DeskPattern());
+   Heading(p,DeckLabel(slot),265,41,480);
+   Label(p,(start+1)+" - "+Math.Min(start+40,ids.Length)+"    /    "+ids.Length+" CARDS",770,41,405,44,White,21,true);
+   KeyButton(p,"SORT    /    "+new[]{"COST","RARITY","COLOR"}[order]+"    >",1370,41,402,50,()=>FullDeck(slot,(order+1)%3),true);
+   RectTransform pinned=null;
+   var readout=Label(p,"",268,832,484,80,White,19,true);
+   int shown=-1;
+   void Show(int id){
+    if(id==shown||!p||modal!=p)return;
+    if(pinned){pinned.gameObject.SetActive(false);Destroy(pinned.gameObject);}
+    shown=id;
+    pinned=Inspector(p,id,264,431,474,692);
+    var card=db.cards[id];
+    readout.text=card.title+"\n"+card.code+"    /    "+StyleFor(card).rarity+"    /    COST "+card.cost+"    /    ×"+deck[id];
+   }
+   for(int j=0;j<40&&start+j<ids.Length;j++){
+    int id=ids[start+j],x=572+106*(j%10),y=167+175*(j/10);
+    var face=Mini(p,id,x,y,100,()=>Show(id));
+    face.GetComponent<Pulse>().onHover+=()=>Show(id);
+   }
+   if(ids.Length>0)Show(ids[start]);
+   Label(p,"Hover a card to read it",748,838,388,42,Silver,17);
+   if(ids.Length>40)KeyButton(p,start==0?"NEXT PAGE":"PREVIOUS PAGE",1112,838,284,46,()=>FullDeck(slot,order,start==0?40:0));
   }
   string DeckLabel(int slot)=>smoke?Title(slot):PlayerPrefs.GetString("club1.alias."+slot,Title(slot));
   void DeckAnalysis(int[] d,int key,int x,int y,int width){

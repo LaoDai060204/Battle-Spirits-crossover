@@ -7,7 +7,16 @@ namespace BattleSpiritsCrossover {
   public string name="Standard";
   public int stars=1,rush,guard,removal,bank,ramp,tempo,adaptive;
  }
+ public enum AISpeedMode { NORMAL=0,SLOW=1,FAST=2,SMOKE_FAST=3 }
  public static class ClubBot {
+  public static float SpeedScale(AISpeedMode mode){
+   switch(mode){
+    case AISpeedMode.SLOW:return 1.4f;
+    case AISpeedMode.FAST:return .45f;
+    case AISpeedMode.SMOKE_FAST:return .075f;
+    default:return 1f;
+   }
+  }
   static int Removal(Piece u,Player p,Player q){
    int cap=u.skill=="strike"?5:u.skill=="mighty"?3+p.field.Count(v=>v.card.code.StartsWith("26RCB")):u.skill=="thorn"&&p.hurt?7:4;
    return q.field.Where(x=>x.card.bp>0).Where(x=>{
@@ -126,24 +135,25 @@ namespace BattleSpiritsCrossover {
   }
   // Sample once per handoff. No speculative commands, random draws or clock
   // state in the rules engine. Only the current hand and public board matter.
-  public static float DecisionDelay(Duel d,BotProfile style,bool fast,int key,bool tagFinal=false){
+  public static float DecisionDelay(Duel d,BotProfile style,bool fast,int key,bool tagFinal=false)=>
+   DecisionDelay(d,style,fast?AISpeedMode.FAST:AISpeedMode.NORMAL,key,tagFinal);
+  public static float DecisionDelay(Duel d,BotProfile style,AISpeedMode mode,int key,bool tagFinal=false){
    if(!d.AwaitingBot)return 0;
    var p=d.bot;
-   int beat=d.ResponseBeat();
+   int baseline=style?.rush>0?880:style?.tempo>0?1025:style?.ramp>0?1175:
+    style?.guard>0?1270:style?.removal>0?1365:1125;
+   int beat=Math.Max(d.flash?1000:900,baseline+d.ResponseBeat());
+   if(d.flash)beat=Math.Min(1400,beat);
    if(d.flash||d.window==0&&!d.attack){
     foreach(var card in p.hand){
      if(d.flash?card.card.kind!="Magic":card.id!=key&&!PackRules.Rare(card.card))continue;
      if(style==null?d.flash?d.CanFlash(card):d.CanPlay(card):Budget(p,d.me,card,out _,out _)){
-      beat=Math.Max(beat,d.flash?405:490);
+      beat+=300;
       break;
      }
     }
    }
-   int accent=tagFinal?(beat>=400?92:-32):style==null?0:
-    style.rush>0?-48:style.guard>0?32:style.removal>0?52:style.ramp>0?14:
-    style.tempo>0?-27:style.adaptive>0?(beat>=400?66:-12):0;
-   int variation=((d.turn*7+p.reserve*3+p.hand.Count+d.window*5+p.field.Count)%7-3)*5;
-   return (beat+accent+variation)*(fast?.00042f:.001f);
+   return (beat+(tagFinal?200:0))*.001f*SpeedScale(mode);
   }
   public static void Act(Duel d,BotProfile style=null){
    bool old=d.simulatingBot;

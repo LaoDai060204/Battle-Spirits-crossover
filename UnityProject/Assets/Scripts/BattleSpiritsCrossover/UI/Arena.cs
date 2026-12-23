@@ -62,8 +62,25 @@ public sealed partial class Arena:MonoBehaviour {
   if(bootFailed)GUI.Box(new Rect(20,20,Mathf.Min(580,Screen.width-40),88),
    "Cannot load the card set. Restore Data/pack/Catalog.json and restart.");
  }
+ AISpeedMode aiSpeed;
+ public AISpeedMode GetAISpeed()=>aiSpeed;
+ public float AIScale=>ClubBot.SpeedScale(aiSpeed);
+ public void SetAISpeed(AISpeedMode mode){
+  if(mode!=AISpeedMode.NORMAL&&mode!=AISpeedMode.SLOW&&mode!=AISpeedMode.FAST&&
+     !(smoke&&mode==AISpeedMode.SMOKE_FAST))return;
+  float oldScale=AIScale;
+  aiSpeed=mode;
+  if(!smoke)Set("aiSpeed",(int)mode);
+  // Preserve the elapsed fraction rather than replaying a pending decision.
+  float now=Time.unscaledTime;
+  if(page=="Battle"&&next>now)next=now+(next-now)*AIScale/oldScale;
+ }
  void Awake(){
   BeginSmoke();files=new ContentFiles();
+  if(!smoke){
+   int saved=Get("aiSpeed");
+   aiSpeed=saved==1?AISpeedMode.SLOW:saved==2?AISpeedMode.FAST:AISpeedMode.NORMAL;
+  }else SetAISpeed(AISpeedMode.SMOKE_FAST);
   var cam=gameObject.AddComponent<Camera>();cam.clearFlags=CameraClearFlags.SolidColor;cam.backgroundColor=Color.black;
   gameObject.AddComponent<AudioListener>();audioOut=gameObject.AddComponent<AudioSource>();
   clickSample=Resources.Load<AudioClip>("BSC/Sfx/chipLay1");
@@ -209,7 +226,26 @@ public sealed partial class Arena:MonoBehaviour {
   }
   if(badgeGlow)badgeGlow.alpha=.84f+.16f*Mathf.Cos(Time.unscaledTime*6);
  }
+ CanvasGroup thinkingBadge;
+ float thinkingFade;
+ void TickThinking(){
+  bool active=duel!=null&&duel.AwaitingBot&&viewing==null&&!busy&&!choosing;
+  thinkingFade=Mathf.MoveTowards(thinkingFade,active?1f:0f,Time.unscaledDeltaTime/.14f);
+  if(thinkingFade<=0f){if(thinkingBadge)thinkingBadge.alpha=0;return;}
+  if(!thinkingBadge||thinkingBadge.transform.parent!=root){
+   var rim=Tile(root,800,18,156,32,new Color32(255,124,140,255),plate);
+   rim.name="Enemy thinking";
+   thinkingBadge=EnsureUI<CanvasGroup>(rim);
+   thinkingBadge.blocksRaycasts=thinkingBadge.interactable=false;
+   Tile(rim.transform,78,16,152,29,new Color32(159,12,44,255),plate).raycastTarget=false;
+   Label(rim.transform,"THINKING...",78,16,146,28,White,18,true).raycastTarget=false;
+   rim.raycastTarget=false;
+  }
+  thinkingBadge.alpha=thinkingFade*(.86f+.14f*Mathf.Cos(Time.unscaledTime*2f*Mathf.PI/1.1f));
+ }
  void TickDuel(){
+  TickEnemyPreview();
+  TickThinking();
   if(duel==null||viewing!=null||busy||choosing||modal&&!ReadingCard||detailDismissFrame==Time.frameCount)return;
   if(!duel.PendingChoice&&!HandDrag.DragActive)BotTick();
   UpdateResponse();
@@ -264,7 +300,7 @@ public sealed partial class Arena:MonoBehaviour {
   if(n=="Edit")classic=false;
   Silence();
   if(n=="DeckEditor")decks[side]=Read(side);
-  if(page=="Battle"&&n!="Battle")ClearEffects();
+  if(page=="Battle"&&n!="Battle"){thinkingFade=0;ClearEffects();}
   if(page!=n){
    flushArt=true;
    if(page=="Battle"){markerLog=null;lifeFrames.Clear();rareFrames.Clear();timelineDuel=null;pulseDuel=null;timelineOpen=false;}
@@ -305,7 +341,7 @@ public sealed partial class Arena:MonoBehaviour {
   switch(page){
    case "Main":Home();break;case "FreeBattle":Opponents();break;case "Story":Story();break;
    case "Customization":StylePanel(false,resetStyle);KeyButton(root,"DISPLAY",670,27,206,38,DisplaySettings);resetStyle=false;break;case "DeckEditor":Decks();break;case "Edit":if(classic)Edit();else Desk();break;
-   case "Shop":Market();break;case "Battle":Board();break;case "Result":Result();break;
+   case "Shop":Market();break;case "Battle":Board();FieldFeedback();break;case "Result":Result();break;
    case "Ranked":League();break;
   }
   if(reader)reader.SetAsLastSibling();

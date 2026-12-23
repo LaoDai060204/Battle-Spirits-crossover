@@ -96,7 +96,7 @@ namespace BattleSpiritsCrossover {
    motes.Configure(battle?Color.Lerp(rim,new Color32(185,235,251,255),.26f):rim,q,battle);
    if(!battle){tension=0;edgeShade.enabled=false;}
    bloom.rectTransform.anchoredPosition=new Vector2(battle?800:470,-450);
-   bloom.color=new Color(tone.r,tone.g,tone.b,battle?.036f:.18f);
+   bloom.color=new Color(tone.r,tone.g,tone.b,battle?.021f:.18f);
    breathing.Stop();
    surface.color=battle?Color.Lerp(new Color(.83f,.87f,.91f),new Color(.74f,.81f,.9f),tension):White;
    fallback.color=surface.color;
@@ -125,7 +125,7 @@ namespace BattleSpiritsCrossover {
    float now=Time.unscaledTime;
    if(inDuel){
     bool pressed=page=="Battle"&&duel!=null&&(duel.me.life<=2||duel.bot.life<=2);
-    float nextTension=Mathf.MoveTowards(tension,pressed?1:0,Time.unscaledDeltaTime*(pressed?2.6f:1.9f));
+    float nextTension=Mathf.MoveTowards(tension,pressed?1:0,Time.unscaledDeltaTime*(pressed?1.5f:1.25f));
     if(tension!=nextTension){
      tension=nextTension;
      edgeShade.enabled=tension>0;
@@ -143,7 +143,7 @@ namespace BattleSpiritsCrossover {
     DropFrame();
     return;
    }
-   backgroundMaterial.SetFloat(MatClock,detail==0?0:now);
+   backgroundMaterial.SetFloat(MatClock,detail==0?0:inDuel?now*.48f:now);
    var previous=RenderTexture.active;
    try { Graphics.Blit(Texture2D.whiteTexture,backgroundFrame,backgroundMaterial,0); }
    finally { RenderTexture.active=previous; }
