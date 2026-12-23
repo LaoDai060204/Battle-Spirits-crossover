@@ -379,6 +379,88 @@ namespace BattleSpiritsCrossover {
     finally{System.IO.File.Delete(path);}
    }finally{db=catalog;}
   }
+  // These probes do not advance the visual-review phase and never write player settings.
+  void ProbeClick(Transform scope,string label){
+   var b=scope.GetComponentsInChildren<Button>().SingleOrDefault(key=>key.name==label);
+   if(!b||!b.IsInteractable())throw new System.InvalidOperationException("Unavailable probe button "+label);
+   b.onClick.Invoke();
+  }
+  void CheckRoundTenData(){
+   if(!ResolvePrintAsset("26RBS03-022"))throw new System.InvalidOperationException("Missing illustration fallback");
+   // The static check covers all prints. Avoid keeping all 61 native textures
+   // alive together during the first frame of a build on integrated graphics.
+   int seenSides=0;
+   for(int i=0;i<db.cards.Length;i++){
+    int bit=1<<db.cards[i].side;
+    if((seenSides&bit)!=0)continue;
+    seenSides|=bit;
+    var art=CardImage(i);
+    if(!art||art==Texture2D.whiteTexture||fallbackPrints.Contains(i))
+     throw new System.InvalidOperationException("Missing shipped print "+db.cards[i].code);
+   }
+   string error=DecodeExchange(EncodeExchange(),out int[] list,out int key);
+   if(error!=""||!list.SequenceEqual(decks[side])||key!=Key())
+    throw new System.InvalidOperationException("Recipe round trip failed "+error);
+   int unlocked=testUnlocked,claimed=testClaimed,credits=testCredits;
+   try{
+    testUnlocked=testClaimed=testCredits=0;
+    UnlockMilestone(0);
+    if(PendingMedals!=1||ClaimMedals()!=1||testCredits!=20||Claimed!=1)
+     throw new System.InvalidOperationException("Claim was not recorded");
+    UnlockMilestone(0);
+    if(PendingMedals!=0||ClaimMedals()!=0||testCredits!=20)
+     throw new System.InvalidOperationException("Duplicate reward");
+   }finally{testUnlocked=unlocked;testClaimed=claimed;testCredits=credits;}
+  }
+  void CheckBattleExtras(){
+   var vs=VersusIntro();
+   if(!vs.MoveNext()||!busy||!versusLayer)throw new System.InvalidOperationException("Missing VS splash");
+   skipScene=true;
+   if(vs.MoveNext()||skipScene||busy||versusLayer)throw new System.InvalidOperationException("VS skip failed");
+   var sample=db.cards[0];
+   duel.history.Add(sample.title+"   /   Spirit");
+   try{
+    ProbeClick(root,"ACTION LOG");
+    ProbeClick(timelinePanel,"Log "+sample.code);
+    if(!modal||!modal.Find("Print viewport"))throw new System.InvalidOperationException("Timeline inspection failed");
+    Back();
+    if(modal||!timelineOpen)throw new System.InvalidOperationException("Back consumed timeline");
+    Back();
+    if(timelineOpen||timelinePanel||modal)throw new System.InvalidOperationException("Timeline blocked field");
+   }finally{duel.history.RemoveAt(duel.history.Count-1);}
+  }
+  void CheckReplayTransport(){
+   ProbeClick(root,"PLAY");
+   if(!playing)throw new System.InvalidOperationException("Replay did not play");
+   ProbeClick(root,"PAUSE");
+   foreach(int speed in new[]{1,2,4}){
+    if(playing||replaySpeed!=speed)throw new System.InvalidOperationException("Replay speed mismatch");
+    ProbeClick(root,speed+"x");
+   }
+   ProbeClick(root,"NEXT");
+   if(frameIndex!=1)throw new System.InvalidOperationException("Replay step failed");
+   ProbeClick(root,"PREV");
+   if(frameIndex!=0)throw new System.InvalidOperationException("Replay rewind failed");
+   void CheckMarker(System.Collections.Generic.List<int> frames,string name){
+    if(frames.Count==0)return;
+    int destination=frames[0];
+    ProbeClick(root,name+"   >   "+(destination+1));
+    if(frameIndex!=destination||playing)throw new System.InvalidOperationException("Replay marker failed "+name);
+    Jump(0);
+   }
+   CheckMarker(lifeFrames,"LIFE BREAK");CheckMarker(rareFrames,"X-RARE");
+  }
+  void CheckDisplayGuard(){
+   ProbeClick(root,"DISPLAY");
+   ProbeClick(modal,"RESOLUTION");
+   Back();
+   if(!displayPanel||modal!=displayPanel||resolutionList)throw new System.InvalidOperationException("Resolution list did not close");
+   ProbeClick(modal,"VSYNC");
+   ProbeClick(modal,"APPLY");
+   if(!displayPending||trialDisplay.sync==baseline.sync)throw new System.InvalidOperationException("Display preview failed");
+   revertAt=Time.realtimeSinceStartup-1;TickDisplay();
+   if(displayPending||modal||trialDisplay.sync!=baseline.sync)throw new System.InvalidOperationException("Display rollback failed");
+  }
   void CheckPauseLayers(){
    Pause();
    modal.GetComponentsInChildren<Button>().Single(b=>b.name=="GUIDE").onClick.Invoke();
@@ -454,7 +536,7 @@ namespace BattleSpiritsCrossover {
      if(System.Array.Exists(db.cards,c=>c.model&&!SpiritFigure.Ready(c.code))){
       Debug.LogError("A shipping Spirit failed validation");return;
      }
-     CheckOptionalClip();
+     CheckRoundTenData();CheckOptionalClip();
      ClickTest("DECK BUILDER");break;
     case 1: ClickTest("EDIT DECK");break;
     case 2:
@@ -548,7 +630,7 @@ namespace BattleSpiritsCrossover {
      ClickTest("FREE BATTLE");break;
     case 4: ClickTest("START BATTLE");phase=50;break;
     case 50:
-     CheckPauseLayers();CheckOpening();phase=51;frames=0;break;
+     CheckBattleExtras();CheckPauseLayers();CheckOpening();phase=51;frames=0;break;
     case 51:
      if(Time.unscaledTime<duckUntil+.65f)return;
      if(!MixRecovered()){
@@ -575,7 +657,7 @@ namespace BattleSpiritsCrossover {
      lastEnemy=enemy;enemy=demo.rival;ClearEffects();viewing=demo;
      frameIndex=0;playing=false;replaySpeed=1;offset=0;Jump(0);
      phase++;frames=0;break;
-    case 7: Jump(1);phase++;frames=0;break;
+    case 7: CheckReplayTransport();Jump(1);phase++;frames=0;break;
     case 8:
      if(frameIndex!=1||viewing==null){Debug.LogError("Replay failed");return;}
      ExitReplay();phase++;frames=0;break;
@@ -585,7 +667,7 @@ namespace BattleSpiritsCrossover {
       if(!bank[i]||bank[i].length<.08f||bank[i].channels!=1){Debug.LogError("Invalid SFX "+(ClubCue)i);return;}
      if(bank.Distinct().Count()!=bank.Length){Debug.LogError("Duplicate audio clips");return;}
      if(page!="Customization"){Debug.LogError("Customization failed");return;}
-     ClickTest("SOUND TEST");phase=30;break;
+     CheckDisplayGuard();ClickTest("SOUND TEST");phase=30;break;
     case 30:
      foreach(string key in new[]{"HOVER","CLICK","DRAW","PLACE","CORE","FLASH","BP CLASH","SPIRIT BREAK","LIFE BREAK"})
       ClickTest(key);

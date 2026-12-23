@@ -11,11 +11,14 @@ namespace BattleSpiritsCrossover {
    int score=p.BP(v)/100+v.card.cost*4+(Ready(v)?36:0)+(v.high?15:0);
    if(v==pending||v==blocker)score+=130;
    if(v.skill=="phoenix"||v.skill=="sea"||v.skill=="snipe")score+=28;
+   if(!v.used&&Ready(v)&&(v.skill=="sea"||v.skill=="phoenix"&&p.CanAwaken(v)))score+=85;
+   if(v.skill=="nest"&&v.high&&!v.used&&p.field.Any(x=>x.tired&&Fish(x)))score+=40;
    if(p.soulHost==v)score+=10;
    return score;
   }
   int DrainValue(Player p,Piece v,int n){
    if(v.cores<=n)return 500+Threat(p,v);
+   if(v.Level==3&&v.cores-n<v.card.lv3Cores)return 230+Threat(p,v)/2;
    bool drops=v.high&&v.cores-n<v.card.level&&!(v.holdsSoul&&v.card.releaseLv2);
    return (drops?180:0)+Threat(p,v)/2;
   }

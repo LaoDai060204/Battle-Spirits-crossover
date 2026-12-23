@@ -94,7 +94,8 @@ namespace BattleSpiritsCrossover {
     int drop=selected?0:9;
     // Keep the bottom trim above the command rail, including unselected cards.
     Box(root,U("Reactions/Box__3",x:x-5,y:drop,h:-drop-6),selected?Gold:Border);
-    Face(root,u.id,U("Reactions/Face",x:x,y:drop),false,()=>{candidate=k;Choose(u);});
+    var reaction=Face(root,u.id,U("Reactions/Face",x:x,y:drop),false,()=>{candidate=k;Choose(u);});
+    if(blocking&&reaction.TryGetComponent<Pulse>(out var hover))BindMath(hover,u);
     Tile(root,(int)x+52,671+drop,105,21,selected?Gold:Teal,plate);
     Label(root,duel.me.field.Contains(u)?"FIELD":"HAND",(int)x+52,671+drop,86,21,Ink,15,true);
     if(selected){
@@ -225,7 +226,7 @@ namespace BattleSpiritsCrossover {
    if(u.cores!=u.card.Minimum){duel.Core(u,-1);Refresh();return;}
    var p=Panel();CoreWindow(p);var warn=Txt(p,"LAST CORE   /   Send "+u.card.title+" to Trash?",U("RemoveCore/Txt_Deplete"),Red);
    StartCoroutine(Blink(warn));
-   Btn("CONFIRM",U("RemoveCore/Btn_CONFIRM"),()=>{if(duel.Core(u,-1))PlayCue(ClubCue.Core,.42f,.8f);ClearPick();},true,p);
+   Btn("CONFIRM",U("RemoveCore/Btn_CONFIRM"),()=>{if(duel.Core(u,-1))PlayCue(ClubCue.Core,.42f,.8f,screenX:locations.TryGetValue(u,out var position)?position.x:800f);ClearPick();},true,p);
   }
  }
 }

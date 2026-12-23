@@ -1,6 +1,53 @@
 using UnityEngine;
 using UnityEngine.UI;
 namespace BattleSpiritsCrossover {
+ public sealed partial class Arena {
+  enum FaceMood { Neutral,Confident,Pressed,Victory,Defeat }
+  // Author separate files with the same registration as the base portrait. Cache
+  // even failed optional lookups, so the HUD never scans Resources every frame.
+  readonly Texture2D[,] faceSlots=new Texture2D[6,5];
+  readonly bool[,] faceChecked=new bool[6,5];
+  Texture2D ExpressionFor(int actor,FaceMood mood){
+   int slot=(int)mood;
+   if(!faceChecked[actor,slot]){
+    faceChecked[actor,slot]=true;
+    faceSlots[actor,slot]=Resources.Load<Texture2D>("BSC/Actors/Expressions/"+actorFiles[actor]+"/"+mood);
+   }
+   var face=faceSlots[actor,slot];
+   if(face)return face;
+   return mood==FaceMood.Neutral?actors[actor]:ExpressionFor(actor,FaceMood.Neutral);
+  }
+  readonly int[] hudActors={-1,-1};
+  readonly RawImage[] moodTargets=new RawImage[2];
+  void UpdateExpression(RawImage portrait,int slot,float accent,float tense){
+   if(!portrait)return;
+   if(portrait!=moodTargets[slot]){
+    moodTargets[slot]=portrait;
+    hudActors[slot]=slot==1?enemy:(viewing!=null?viewing.hero:avatar);
+   }
+   int actor=hudActors[slot];
+   if(actor<0||actor>=actors.Length)return;
+   var face=ExpressionFor(actor,accent>.42f?FaceMood.Confident:tense>.35f?FaceMood.Pressed:FaceMood.Neutral);
+   if(face&&portrait.texture!=face)portrait.texture=face;
+  }
+ }
+
+ // Reveal complete glyph quads, avoiding incremental strings and word-wrap jumps.
+ internal sealed class StoryInk:BaseMeshEffect {
+  int visible;
+  internal void Reveal(int count){
+   if(count==visible)return;
+   visible=count;
+   if(graphic)graphic.SetVerticesDirty();
+  }
+  public override void ModifyMesh(VertexHelper mesh){
+   if(!IsActive())return;
+   var vertex=UIVertex.simpleVert;
+   for(int i=visible*4;i<mesh.currentVertCount;i++){
+    mesh.PopulateUIVertex(ref vertex,i);vertex.color=Color.clear;mesh.SetUIVertex(vertex,i);
+   }
+  }
+ }
  [RequireComponent(typeof(RawImage))]
  public sealed class PortraitBlend:BaseMeshEffect {
   static readonly float[] stops={0,.045f,.105f,.18f,.82f,.895f,.955f,1};

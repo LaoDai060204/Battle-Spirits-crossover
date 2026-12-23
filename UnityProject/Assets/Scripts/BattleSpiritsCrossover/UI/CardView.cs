@@ -32,8 +32,7 @@ public sealed partial class Arena {
   if(t)return covers[id]=t;
   t=Resources.Load<Texture2D>("BSC/Cards/"+code);
   if(t)return covers[id]=t;
-  Debug.LogError("Missing card print: BSC/Cards/"+code+".png");
-  return Texture2D.whiteTexture;
+  return MissingFace(id);
  }
  RectTransform Face(Transform p,int id,UiPart slot,bool detail=false,Action click=null,bool? finish=null,float tileWidth=0){
   var r=Instantiate(cardTemplate,p,false);
@@ -124,6 +123,7 @@ public sealed partial class Arena {
   var picture=Layer(art.transform,"PrintedFace/Illustration");
   if(CleanPicture(id,false,out var restored)&&restored)
    EnsureUI<RestoredZoom>(picture).Open(c.code);
+  bool havePrint=CardImage(id)&&!fallbackPrints.Contains(id);
   void ZoomArt(){
    var m=DetailPanel(id);Art(m,id,U("Inspect/Art__2"),true);
    var reader=m.GetComponentInChildren<PrintReader>();
@@ -150,13 +150,13 @@ public sealed partial class Arena {
     Label(terms,c.title,231,36,440,60,Gold,19,true);
     ReaderRules(terms,EffectCopy(c)+"\n\nBP   /   Battle power. Ties destroy both Spirits.\nLV   /   Level depends on assigned cores.\nREST   /   Exhausted Spirits cannot attack or block normally.\nFLASH   /   Respond before or after a block.",231,223,438,306);
    });
-   KeyButton(p,"VIEW ORIGINAL PRINT",568,863,248,48,()=>ReadPrint(id,true));
+   if(havePrint)KeyButton(p,"VIEW ORIGINAL PRINT",568,863,248,48,()=>ReadPrint(id,true));
    return;
   }
   card.GetComponent<PrintReader>().SetCaption(Label(p,"",x,785,510,28,White,15));
   var backdrop=Tile(p,1122,404,836,766,Ink);
   backdrop.raycastTarget=true;
-  Btn("VIEW ORIGINAL PRINT",U("Inspect/Btn_READ_CARD_11"),()=>ReadPrint(id,true),true,p);
+  if(havePrint)Btn("VIEW ORIGINAL PRINT",U("Inspect/Btn_READ_CARD_11"),()=>ReadPrint(id,true),true,p);
   Txt(p,c.title,U("Inspect/Txt_ctitle"),Gold);
   Art(p,id,U("Inspect/Art"));
   ReaderRules(p,c.Rule,1122,552,790,170);
@@ -170,7 +170,7 @@ public sealed partial class Arena {
  }
  void Decks(){
   DeckListSurface();
-  Btn(Title(side)+"  >",U("DeckEditor/Btn"),Swap,true);
+  Btn(DeckLabel(side)+"  >",U("DeckEditor/Btn"),Swap,true);
   Txt(root,"COST CURVE      /      "+decks[side].Sum()+" CARDS",U("DeckEditor/Txt_COST_CURVE"));
   for(int i=0;i<=8;i++){
    int n=Enumerable.Range(0,db.cards.Length).Where(k=>Math.Min(8,db.cards[k].cost)==i).Sum(k=>decks[side][k]);
@@ -192,12 +192,9 @@ public sealed partial class Arena {
   Btn("BOT LAB   /   100",U("DeckEditor/Btn_BOT_LAB_100"),TrialRoom);
   Btn("EDIT DECK",U("DeckEditor/Btn_EDIT_DECK"),()=>{decks[side]=Read(side);BeginEdit();},true);
   Btn("FREE BATTLE",U("DeckEditor/Btn_FREE_BATTLE"),()=>{Set("side",side);Open("FreeBattle");});
-  Btn("COPY RECIPE",U("DeckEditor/Btn_COPY_RECIPE"),()=>{GUIUtility.systemCopyBuffer=string.Concat(decks[side]);Txt(Panel(),"Deck code copied",U("DeckEditor/Txt_Deck_code_copied"));});
-  Btn("IMPORT",U("DeckEditor/Btn_IMPORT"),()=>{
-   var d=(GUIUtility.systemCopyBuffer??"").Trim().Select(v=>v-'0').ToArray();
-   if(!db.Legal(d)){Txt(Panel(),"Invalid deck code",U("DeckEditor/Txt_Invalid_deck_code"));return;}
-   decks[side]=d;BeginEdit();
-  });
+  Btn("COPY RECIPE",U("DeckEditor/Btn_COPY_RECIPE"),ExportRecipe);
+  Btn("IMPORT",U("DeckEditor/Btn_IMPORT"),ImportRecipe);
+  BindDeckLibrary();
  }
  int typeFilter;
  readonly string[] kinds={"ALL","Spirit","Nexus","Magic"};
@@ -241,6 +238,7 @@ public sealed partial class Arena {
     Txt(Panel(),"Cannot save deck. Check Deck folder permissions.",U("Edit/Txt_Use_40_to_60_cards_up_to_3"));return;
    }
    PlayerPrefs.SetString("club1.deck"+side,string.Concat(d));Set("side",side);Open("DeckEditor");
+   if(!smoke)UnlockMilestone(10);
  }
 }
 }

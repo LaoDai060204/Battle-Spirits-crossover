@@ -18,7 +18,7 @@ namespace BattleSpiritsCrossover {
      v.x.cores=v.cores;v.x.exhaustion=v.exhaustion;v.x.boost=v.boost;v.x.used=v.used;
      v.x.embers=v.embers;v.x.seaTriggered=v.seaTriggered;v.x.holdsSoul=v.holdsSoul;
     }
-    life=old.life;stock=old.stock;reserve=old.reserve;count=old.count;drawCount=old.drawCount;
+    flashPlays=old.flashPlays;life=old.life;stock=old.stock;reserve=old.reserve;count=old.count;drawCount=old.drawCount;
     keepSoul=old.keepSoul;soul=old.soul;hurt=old.hurt;depletedEnemy=old.depletedEnemy;
     changed=old.changed;acted=old.acted;phoenixHit=old.phoenixHit;poppyDraw=old.poppyDraw;
     staged=old.staged;lockedFee=old.lockedFee;placement=old.placement;use=old.use;

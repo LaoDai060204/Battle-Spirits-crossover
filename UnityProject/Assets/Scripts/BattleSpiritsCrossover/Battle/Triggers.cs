@@ -38,7 +38,7 @@ namespace BattleSpiritsCrossover {
      }
      var next=live[index];
      entries.Remove(next);
-     if(live.Length>1)d.Report(phase+"   "+(next.owner==d.me?"ALLY":"FOE")+" #"+(1+next.owner.field.IndexOf(next.source))+"   "+next.name+"   "+next.source.card.title);
+     d.Report(phase+"   "+(next.owner==d.me?"ALLY":"FOE")+" #"+(1+next.owner.field.IndexOf(next.source))+"   "+next.name+"   "+next.source.card.title);
      next.run();
     }
    }

@@ -107,6 +107,7 @@ namespace BattleSpiritsCrossover {
    int thumbWidth=Mathf.Clamp(1050*7/ids.Length,64,1050);
    var thumb=Tile(track,thumbWidth/2,2,thumbWidth,4,Teal).rectTransform;
    var faces=new RectTransform[7];var shown=new int[7];
+   for(int i=0;i<shown.Length;i++)shown[i]=-1;
    for(int i=0;i<7;i++){
     int k=i;
     var slot=rail.slots[i]=Node(clip,"Slot",U("Rail/Node_Slot"));
@@ -120,7 +121,7 @@ namespace BattleSpiritsCrossover {
     TileHover(faces[i],pulse);
    }
    rail.paint=(slot,id)=>{
-    if(!faces[slot])return;
+    if(!faces[slot]||shown[slot]==id)return;
     shown[slot]=id;
     if(slot==3){
      if(counter){counter.gameObject.SetActive(false);Destroy(counter.gameObject);}

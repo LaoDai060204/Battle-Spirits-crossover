@@ -68,7 +68,7 @@ public sealed partial class Arena:MonoBehaviour {
   gameObject.AddComponent<AudioListener>();audioOut=gameObject.AddComponent<AudioSource>();
   clickSample=Resources.Load<AudioClip>("BSC/Sfx/chipLay1");
   tick=Sound(970,.11f);boom=Sound(185,.47f);
-  MusicInit();
+  RestoreDisplay();MusicInit();
   var canvas=runtimeCanvas=views.Spawn("Canvas",null);
   stage=(RectTransform)canvas.Find("Viewport");
   var input=canvas.Find("EventSystem").gameObject;
@@ -92,6 +92,7 @@ public sealed partial class Arena:MonoBehaviour {
     bootFailed=true;Debug.LogError("No valid full BSC catalog available");return;
    }
   }
+  LoadExpansions();
   if(!smoke)files.ApplyLanguage(db);
   Texture2D Load(string n)=>Resources.Load<Texture2D>("BSC/"+n);
   skins=Load("Skins");toya=Load("Hero");
@@ -113,6 +114,7 @@ public sealed partial class Arena:MonoBehaviour {
  }
  void OnDestroy(){
   if(smoke)Application.logMessageReceived-=WatchErrors;
+  RevertDisplay();views.Release();
   StopAllCoroutines();
   if(runtimeCanvas){
    // The screen-space Canvas is a scene root, not a child of the Arena.
@@ -133,6 +135,7 @@ public sealed partial class Arena:MonoBehaviour {
  void Start(){if(bootFailed)return;Open("Main");LoadPresentation();}
  void Update(){
   if(bootFailed)return;
+  TickDisplay();
   if(hoverTip&&(!tipOwner||!tipOwner.isActiveAndEnabled||!tipOwner.hover))ClearHint();
   FitScreen();TickPlaymat();Mix();PerformanceTick();
   if(Time.unscaledTime<freezeUntil)return;
@@ -144,7 +147,7 @@ public sealed partial class Arena:MonoBehaviour {
 #else
   if(!busy&&((Input.GetMouseButtonDown(1)&&CanBackAt(Pointer()))||Input.GetKeyDown(KeyCode.Escape))){Back();return;}
 #endif
-  if(viewing!=null){if(playing&&Time.unscaledTime>=advanceAt)Jump(frameIndex+1);return;}
+  if(viewing!=null){if(!modal&&playing&&Time.unscaledTime>=advanceAt)Jump(frameIndex+1);return;}
   if(page=="Battle"&&!busy&&modal==null)BotTick();
  }
  bool CanBackAt(Vector2 position){
@@ -158,6 +161,7 @@ public sealed partial class Arena:MonoBehaviour {
  RectTransform returnToPause,returnToEffects;
  void Back(){
   // Never discard a mandatory choice that is still awaiting a rules-engine answer.
+  if(CloseStoryLog()||CloseDisplayLayer())return;
   if(modal&&DismissDetail())return;
   if(choosing)return;
   if(modal){
@@ -169,7 +173,7 @@ public sealed partial class Arena:MonoBehaviour {
    else if(quiz!=null&&(duel.over||duel.turn!=3))Open("Story");
    return;
   }
-  if(CloseDeskControl())return;
+  if(CloseTimeline()||CloseDeskControl())return;
   if(viewing!=null){ExitReplay();return;}
   if(page=="Battle"){
    if(focus==null)Pause();
@@ -193,6 +197,10 @@ public sealed partial class Arena:MonoBehaviour {
   Silence();
   if(n=="DeckEditor")decks[side]=Read(side);
   if(page=="Battle"&&n!="Battle")ClearEffects();
+  if(page!=n){
+   flushArt=true;
+   if(page=="Battle"){markerLog=null;lifeFrames.Clear();rareFrames.Clear();timelineDuel=null;pulseDuel=null;timelineOpen=false;}
+  }
   bool changed=page!=n;page=n;born=Time.unscaledTime;focus=null;Refresh();
   if(changed)RevealPage();
  }
@@ -214,7 +222,7 @@ public sealed partial class Arena:MonoBehaviour {
   enteringPage=page!=drawnPage;drawnPage=page;
   switch(page){
    case "Main":Home();break;case "FreeBattle":Opponents();break;case "Story":Story();break;
-   case "Customization":StylePanel(false,resetStyle);resetStyle=false;break;case "DeckEditor":Decks();break;case "Edit":if(classic)Edit();else Desk();break;
+   case "Customization":StylePanel(false,resetStyle);KeyButton(root,"DISPLAY",670,27,206,38,DisplaySettings);resetStyle=false;break;case "DeckEditor":Decks();break;case "Edit":if(classic)Edit();else Desk();break;
    case "Shop":Market();break;case "Battle":Board();break;case "Result":Result();break;
    case "Ranked":League();break;
   }
@@ -224,4 +232,57 @@ public sealed partial class Arena:MonoBehaviour {
   Emit(hit?DuelCue.Hit:DuelCue.Tap,new Vector2(local.x+800,450-local.y),hit?Gold:Teal);
  }
 }
+}
+
+namespace BattleSpiritsCrossover {
+ public sealed partial class Arena {
+  // RestoredZoom owns one high-resolution image per open inspector and releases
+  // it on disable. Only the smaller print/art caches retain recently seen faces.
+  const int WarmImages=12;
+  readonly System.Collections.Generic.List<RawImage> artViews=new System.Collections.Generic.List<RawImage>();
+  readonly System.Collections.Generic.HashSet<Texture2D> visibleArt=new System.Collections.Generic.HashSet<Texture2D>();
+  readonly System.Collections.Generic.List<Texture2D> artHistory=new System.Collections.Generic.List<Texture2D>();
+  readonly System.Collections.Generic.List<int> oldPrintKeys=new System.Collections.Generic.List<int>();
+  readonly System.Collections.Generic.List<string> oldArtKeys=new System.Collections.Generic.List<string>();
+  int trackedImages;
+  bool flushArt;
+  AsyncOperation unloadArt;
+  void RememberArt(Texture2D t){
+   if(!t||t==artSky||models.ContainsValue(t))return;
+   int rank=artHistory.IndexOf(t);
+   if(rank>=0&&!visibleArt.Contains(t))return;
+   if(rank>=0)artHistory.RemoveAt(rank);
+   artHistory.Add(t);
+  }
+  void LateUpdate(){
+   if(!runtimeCanvas||bootFailed||busy||transitioning||modal||retiringDetail)return;
+   if(!flushArt&&trackedImages==covers.Count+illustrations.Count)return;
+   // Reuse traversal buffers only when the set changes, never every frame.
+   runtimeCanvas.GetComponentsInChildren<RawImage>(false,artViews);
+   foreach(var image in artViews)if(image&&image.texture is Texture2D texture)visibleArt.Add(texture);
+   artViews.Clear();
+   foreach(var texture in covers.Values)RememberArt(texture);
+   foreach(var texture in illustrations.Values)RememberArt(texture);
+   int keep=flushArt?0:WarmImages;
+   int released=0;
+   for(int i=artHistory.Count-1;i>=0;i--){
+    var texture=artHistory[i];
+    if(visibleArt.Contains(texture))continue;
+    if(keep>0&&texture&&texture.width<3000&&texture.height<3000){keep--;continue;}
+    foreach(var item in covers)if(item.Value==texture)oldPrintKeys.Add(item.Key);
+    foreach(var item in illustrations)if(item.Value==texture)oldArtKeys.Add(item.Key);
+    foreach(int id in oldPrintKeys)covers.Remove(id);
+    foreach(string key in oldArtKeys)illustrations.Remove(key);
+    oldPrintKeys.Clear();oldArtKeys.Clear();
+    // Never destroy shared Resources assets or materials owned by a Spirit.
+    if(texture&&decodedPrints.Remove(texture))Destroy(texture);
+    artHistory.RemoveAt(i);released++;
+   }
+   visibleArt.Clear();
+   if(flushArt&&released>=8&&(unloadArt==null||unloadArt.isDone))
+    unloadArt=Resources.UnloadUnusedAssets();
+   trackedImages=covers.Count+illustrations.Count;
+   flushArt=false;
+  }
+ }
 }

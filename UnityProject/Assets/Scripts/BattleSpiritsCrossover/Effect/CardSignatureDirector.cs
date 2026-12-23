@@ -45,6 +45,12 @@ namespace BattleSpiritsCrossover {
    }catch(System.Exception e){Debug.LogWarning(e.Message);}
   }
   void Signature(int id,Vector2 at,bool top,float scale=1){
+   if(scale>=1){
+    var card=db.cards[id];
+    bool feature=Rare(card)||card.SoulMagic||page=="Battle"&&duel!=null&&id==(top?keys[Rival]:Key());
+    StampAt(DuelEffectLayer.Stamp.Arrival,at,card.side,feature?114:74);
+    if(feature)PushField();
+   }
    if(!motifs.TryGetValue(db.cards[id].code,out var spec))return;
    if(scale>=.8f&&Time.unscaledTime>=soundAfter){
     soundAfter=Time.unscaledTime+.13f;

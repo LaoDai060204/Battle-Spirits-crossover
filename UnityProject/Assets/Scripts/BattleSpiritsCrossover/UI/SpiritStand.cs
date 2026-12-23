@@ -9,6 +9,7 @@ namespace BattleSpiritsCrossover {
   public bool selected,spent;
   public float phase;
   public float rise;
+  public int affinity;
   public SpiritRelief relief;
   int lastLight=-1;
   Vector2 home;
@@ -28,7 +29,11 @@ namespace BattleSpiritsCrossover {
    float lift=1-Mathf.Pow(1-t,3);
    emphasis=Mathf.MoveTowards(emphasis,(button&&button.hover)||selected?1:0,Time.unscaledDeltaTime*6);
    float bob=(spent?1:3)*Mathf.Sin(2.2f*time+phase);
-   figure.anchoredPosition=home+new Vector2(Mathf.Sin(time+phase)*1.65f,bob+emphasis*6-32*(1-lift));
+   // Weight only the landing, then resume the normal hover unchanged.
+   float settle=Mathf.Sin(t*Mathf.PI)*(1-t);
+   float sway=affinity==1?-8:affinity==2?13:affinity==3?6:0;
+   float arc=affinity==0?23:affinity==3?15:9;
+   figure.anchoredPosition=home+new Vector2(sway*settle,arc*settle)+new Vector2(Mathf.Sin(time+phase)*1.65f,bob+emphasis*6-32*(1-lift));
    figure.localScale=Vector3.one*(.65f+.35f*lift+.06f*emphasis);
    int frame=(int)(time*20);
    bool sampleLight=lastLight!=frame;
@@ -148,6 +153,7 @@ namespace BattleSpiritsCrossover {
     pass.blocksRaycasts=false;pass.interactable=false;pass.alpha=shield?.46f:1;
     rig.SetParent(anchor,false);raisedLayer.Add(anchor);
     if(u==deferredSummon){landingRig=rig;rig.gameObject.SetActive(false);}
+    stand.affinity=u.card.side;
     stand.figure=rig;stand.shadow=shadow.rectTransform;stand.rise=bornAt;
     stand.button=button;stand.phase=x*.013f;stand.selected=selected;stand.spent=u.tired;
    }

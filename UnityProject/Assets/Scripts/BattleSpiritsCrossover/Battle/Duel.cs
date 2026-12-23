@@ -58,6 +58,7 @@ public class Piece {
 }
 public partial class Player {
  internal Player(){}
+ public int flashPlays;
  public int life=5,stock=4,reserve=4,count;
  public bool keepSoul;
  public bool soul=true,hurt,depletedEnemy,changed,acted,phoenixHit,poppyDraw;
@@ -317,7 +318,7 @@ public partial class Duel {
  }
  public bool PlaceSoul(Piece u){
   if(over||attack||!active.soul||active.reserve<1||!active.field.Contains(u)||u.cores>=u.card.MaxCores)return false;
-  active.soul=false;active.soulHost=u;active.reserve--;u.cores++;
+  active.soul=false;active.soulHost=u;active.reserve--;u.cores++;Report(u.card.title+"   Soul Core +1");
   return true;
  }
  public bool Core(Piece u,int delta,bool ordinary=false){
@@ -326,6 +327,7 @@ public partial class Duel {
   active.reserve-=delta;u.cores+=delta;
   if(delta==1&&active.reserve==0&&active.soul){active.soul=false;active.soulHost=u;}
   if(delta<0&&!ordinary&&active.soulHost==u){active.soulHost=null;active.soul=true;}
+  Report(u.card.title+(delta>0?"   Core +1":"   Core -1"));
   if(u.cores<u.card.Minimum)active.Leave(u);
   return true;
  }
@@ -334,7 +336,11 @@ public partial class Duel {
  bool firstAttack,firstBlock;
  bool LevelUp(Piece x)=>x.skill=="first"||x.skill=="fantasy"||x.skill=="para";
  int Bonus(Piece x,bool first)=>first&&LevelUp(x)&&!x.high?x.card.high-x.card.bp:0;
- public int Power=>pending==null?0:active.BP(pending)+Bonus(pending,firstAttack)+
+ // Project printed and passive BP only. Trigger choices are never simulated here.
+ public int PreviewDefense(Piece u)=>other.BP(u)+Bonus(u,!other.acted);
+ public int PreviewPower(Piece u)=>PowerOf(u,!active.acted);
+ public int Power=>pending==null?0:PowerOf(pending,firstAttack);
+ int PowerOf(Piece pending,bool first)=>active.BP(pending)+Bonus(pending,first)+
   (pending.skill=="fang"||pending.high&&(pending.skill=="rush"||pending.skill=="mono")?2000:0)+
   active.field.Sum(x=>x.skill=="gorge"&&pending.card.side==0?2000:x.skill=="reef"&&Fish(pending)?1000:0);
  public int Defense=>blocker==null?0:other.BP(blocker)+Bonus(blocker,firstBlock);
@@ -427,7 +433,7 @@ public partial class Duel {
  public bool Flash(Piece u,Piece pick=null){
   if(!CanFlash(u)||pick!=null&&!Choices(u,true).Contains(pick))return false;
   var p=priority;var q=p==active?other:active;
-  int spentEx=p.Spend(u);if(spentEx>0)Report("Succession   EX removed x"+spentEx);p.hand.Remove(u);p.trash.Add(u);Report("Flash / "+u.card.title);Magic(p,q,u,true,pick);
+  int spentEx=p.Spend(u);if(spentEx>0)Report("Succession   EX removed x"+spentEx);p.hand.Remove(u);p.trash.Add(u);p.flashPlays++;Report("Flash / "+u.card.title);Magic(p,q,u,true,pick);
   p.FinishCost();priority=q;passes=0;
   if(!active.field.Contains(pending)||(blocker!=null&&!other.field.Contains(blocker)))window=4;
   return true;
@@ -440,6 +446,7 @@ public partial class Duel {
  public bool Defend(Piece unit){
   if(window!=2||unit==null&&Forced||unit!=null&&(!other.field.Contains(unit)||!Ready(unit)))return false;
   blocker=unit;
+  Report(unit==null?"No block":unit.card.title+" blocks");
   if(unit!=null){bool first=!other.acted;firstBlock=false;other.acted=true;Tap(unit);
    var group=new Timing(this,"BLOCK");
    if(first&&LevelUp(unit))group.Add(other,unit,"Level Up",()=>true,()=>firstBlock=true);

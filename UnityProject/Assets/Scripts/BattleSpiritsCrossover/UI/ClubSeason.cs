@@ -69,7 +69,7 @@ namespace BattleSpiritsCrossover {
     SleeveIcon(root,x,y,78,(i+chapter)%12);
     Tile(root,x,y+65,99,8,Ink);
    }
-   Tile(root,1170,414,530,547,White,actors[chapter]).uvRect=new Rect(.1f,.46f,.8f,.54f);
+   Tile(root,1170,414,530,547,White,ExpressionFor(chapter,FaceMood.Confident)).uvRect=new Rect(.1f,.46f,.8f,.54f);
    SeasonBand(root,290,171,532,94,Gold);
    Txt(root,"STORY MODE",U("Story/Txt_STORY_MODE"),Gold);
    Heading(root,"CHAPTER SELECT",275,264,445);
@@ -154,7 +154,7 @@ namespace BattleSpiritsCrossover {
     var t=Btn("",U("FreeBattle/Btn",x:x,y:y),()=>{enemy=k;Refresh();},i==enemy);
     var frame=EnsureUI<MetalButton>(t);
     frame.rival=true;frame.rivalTint=i==4?new Color(.71f,.74f,.8f):RivalColor(i);
-    var portrait=Tile(t,140,75,240,142,White,actors[i]);
+    var portrait=Tile(t,140,75,240,142,White,ExpressionFor(i,i==enemy?FaceMood.Confident:FaceMood.Neutral));
     portrait.uvRect=new Rect(.17f,.59f,.66f,.41f);
     portrait.gameObject.AddComponent<RivalPortraitCut>();
     var nameLabel=Txt(t,names[i],U("FreeBattle/Txt_namesi"),i==enemy?Gold:White);
@@ -203,7 +203,7 @@ namespace BattleSpiritsCrossover {
     SeasonBand(root,x,332,690,357,tint);
     int px=i==0?250:1350,tx=i==0?541:1059;
     Tile(root,px,330,304,312,tint,plate);
-    Tile(root,px,322,303,328,White,actors[id]).uvRect=new Rect(.1f,.46f,.8f,.54f);
+    Tile(root,px,322,303,328,White,ExpressionFor(id,FaceMood.Confident)).uvRect=new Rect(.1f,.46f,.8f,.54f);
     Label(root,names[id],tx,226,240,48,White,30,true);
     Tile(root,tx,317,221,52,tint,plate);
     Label(root,i==0?"D"+Mathf.Max(1,5-Get("xp")/100):RivalStyles[id],tx,317,197,50,Ink,24,true);
@@ -231,15 +231,193 @@ namespace BattleSpiritsCrossover {
    if(round==5)ActionKey(root,"TAG FINAL",1397,722,264,TagMenu);
    Txt(root,"TROPHIES  "+Get("cups")+"     /     WINS  "+Get("wins")+"     /     LOSSES  "+Get("losses"),U("Ranked/Txt_TROPHIES"),Teal);
   }
-  void StoryBackdrop(RectTransform p,int who){
+  static readonly string[] stageNames={"SHOP BATTLE","CLUB QUALIFIER","CROSS GRAND PRIX"};
+  static readonly string[][] scriptLines={
+   new[]{
+    "I saved the window seat for you. See that little nick in the table?",
+    "It looks like somebody dropped a Core.",
+    "That was me. My first match. I spent everything on one big Spirit.",
+    "And your opponent had enough left over to block?",
+    "Enough to attack twice. This time, watch what I keep in reserve."
+   },
+   new[]{
+    "I promised Hime I would bring back the last qualifier ticket.",
+    "Then why leave that Spirit standing? You could take a Life now.",
+    "Look at my reserve. What happens if you attack on your turn?",
+    "A Flash. Or you want me to think you have one.",
+    "Good. Now decide how much you are willing to risk for that ticket."
+   },
+   new[]{
+    "The shop sent up our old table for the final. The nick is still there.",
+    "The lights are brighter. And there are a few more people watching.",
+    "When the gate opens I only hear the sound of the first card.",
+    "Then listen closely. This is the deck that got me here.",
+    "One last game at the window seat. Let us give them a finish to remember."
+   }
+  };
+  static readonly string[] openingBarks={
+   "Save your best block. My second Spirit is the dangerous one.",
+   "See this open lane? I left it for you.",
+   "Pick a Spirit to protect. I know which one I want gone.",
+   "One more Core. Then you will see why I waited.",
+   "Your move. The second you hesitate, I am through.",
+   "I watched your last match. Show me a different ending."
+  };
+  static readonly string[] relayBarks={
+   "Beat my deck first. Miyabi has the second table ready.",
+   "Toya gave you a workout. Now let us see what your other deck can do."
+  };
+  GameObject storyLog;
+  bool CloseStoryLog(){
+   if(!storyLog||!storyLog.activeInHierarchy)return false;
+   storyLog.SetActive(false);return true;
+  }
+  void StoryConversation(int index){
+   // The entry point is Dialogue(0). All changes of line reuse this same modal.
+   int arc=Mathf.Clamp(chapter,0,2);
+   var lines=scriptLines[arc];
+   void StartDuel(){Close();enemy=chapter=arc;Launch(true);}
+   if(index>=lines.Length){StartDuel();return;}
+   var p=Panel();
+   var back=p.Find("BACK");if(back)back.gameObject.SetActive(false);
    DrawClubroom(p);
+   int player=avatar==arc?4:avatar;
+   int Actor(int i)=>i%2==0?arc:player;
    SeasonBand(p,422,407,631,506,Teal);
    SeasonBand(p,1178,407,631,506,Red);
-   int rival=who==chapter?(avatar==chapter?4:avatar):chapter;
-   Tile(p,1178,407,507,486,White,actors[rival]).uvRect=new Rect(.1f,.46f,.8f,.54f);
+   var lead=Img(p,ExpressionFor(player,FaceMood.Neutral),U("Dialogue/Img_actorswho"));
+   var other=Tile(p,1178,407,507,486,White,ExpressionFor(arc,FaceMood.Neutral));
+   other.uvRect=new Rect(.1f,.46f,.8f,.54f);
    VersusStamp(p,407,506);
-   Heading(p,new[]{"SHOP BATTLE","CLUB QUALIFIER","CROSS GRAND PRIX"}[chapter],286,79,490);
-   Label(p,"CHAPTER "+(chapter+1)+"    /    "+Mathf.Clamp(Get("chapter"),0,3)+" CLEARED",1118,81,456,47,Teal,19,true);
+   Heading(p,stageNames[arc],286,79,490);
+   var progress=Label(p,"",1118,81,356,47,Teal,19,true);
+   Glass(p,800,801,1558,158);
+   GlassTab(p,188,722,264);
+   var speaker=Label(p,"",188,722,246,40,White,23,true);
+   var body=Label(p,"",651,810,1160,102,White,23);
+   body.alignment=TextAnchor.MiddleLeft;
+   var ink=body.gameObject.AddComponent<StoryInk>();
+   int line=Mathf.Max(0,index),shown=0;
+   float elapsed=0;
+   bool auto=false;
+   RectTransform nextButton=null;
+   void Next(){
+    if(!p||p!=modal||CloseStoryLog())return;
+    if(shown<lines[line].Length){
+     shown=lines[line].Length;elapsed=shown/34f;ink.Reveal(shown);
+    }else if(line+1==lines.Length)StartDuel();
+    else{line++;RenderLine();}
+   }
+   var tap=Tile(p,800,499,1560,754,Color.clear);
+   tap.raycastTarget=true;tap.gameObject.AddComponent<Button>().onClick.AddListener(Next);
+   nextButton=KeyButton(p,"NEXT",1420,816,217,52,Next,true);
+   var log=Tile(p,800,414,1352,512,Footer);
+   log.name="Conversation history";log.raycastTarget=true;log.gameObject.SetActive(false);
+   storyLog=log.gameObject;
+   var history=Label(log.transform,"",676,245,1268,438,White,21);
+   history.alignment=TextAnchor.MiddleLeft;
+   log.gameObject.AddComponent<Button>().onClick.AddListener(()=>CloseStoryLog());
+   void RenderLine(){
+    int who=Actor(line);
+    progress.text="CHAPTER "+(arc+1)+"     /     "+(line+1)+" OF "+lines.Length;
+    speaker.text=names[who];speaker.color=who==arc?Gold:Teal;
+    Color muted=new Color(.58f,.61f,.72f);
+    lead.color=who==player?White:muted;other.color=who==arc?White:muted;
+    lead.texture=ExpressionFor(player,who!=player?FaceMood.Neutral:line==1?FaceMood.Pressed:FaceMood.Confident);
+    other.texture=ExpressionFor(arc,who==arc?FaceMood.Confident:FaceMood.Neutral);
+    body.text=lines[line];shown=0;elapsed=0;ink.Reveal(0);
+    var caption=nextButton?nextButton.Find("Caption"):null;
+    if(caption&&caption.TryGetComponent<Text>(out var text))text.text=line+1==lines.Length?"DUEL":"NEXT";
+   }
+   var state=Label(p,"",1176,723,124,29,Teal,15,true);
+   KeyButton(p,"AUTO",1304,723,116,39,()=>{auto=!auto;state.text=auto?"AUTO ON":"";});
+   KeyButton(p,"LOG",1440,723,116,39,()=>{
+    if(CloseStoryLog())return;
+    var transcript=new System.Text.StringBuilder();
+    for(int i=0;i<=line;i++){
+     transcript.Append(names[Actor(i)]).Append("    /    ");
+     transcript.Append(lines[i],0,i==line?shown:lines[i].Length).Append("\n\n");
+    }
+    history.text=transcript.ToString();log.gameObject.SetActive(true);
+   });
+   ActionKey(p,"SKIP",1420,65,225,StartDuel);
+   System.Collections.IEnumerator Type(){
+    while(p&&modal==p&&body&&ink&&log){
+     yield return null;
+     if(!p||modal!=p||!ink||!log)yield break;
+     if(log.gameObject.activeSelf)continue;
+     float end=lines[line].Length/34f;
+     elapsed=Mathf.Min(end+2,elapsed+Time.unscaledDeltaTime);
+     shown=Mathf.Min(lines[line].Length,Mathf.FloorToInt(elapsed*34));
+     ink.Reveal(shown);
+     if(auto&&elapsed>=end+1.9f)Next();
+    }
+   }
+   RenderLine();StartCoroutine(Type());
+  }
+
+  RawImage versusLayer;
+  bool versusAnnounced,firstStage;
+  partial void MatchSplash(ref bool handled){
+   versusAnnounced=false;
+   firstStage=story?Get("chapter")<=chapter:league&&(relayLeg==2?Get("relayCleared")==0:Get("cups")==0&&Get("stage")<=enemy);
+   if(!story&&!league&&!practiceRound)return;
+   handled=true;
+   StartCoroutine(VersusIntro());
+  }
+  System.Collections.IEnumerator VersusIntro(){
+   var owner=duel;
+   busy=true;
+   int clickedAt=Time.frameCount;
+   while(transitioning&&!skipScene&&page=="Battle"&&owner==duel)yield return null;
+   if(owner!=duel||page!="Battle")yield break;
+   var shade=Tile(fx,800,450,1600,900,new Color(.016f,.04f,.10f,.94f));
+   shade.name="Versus intro";shade.raycastTarget=true;versusLayer=shade;
+   var p=shade.rectTransform;
+   var fade=EnsureUI<CanvasGroup>(shade);
+   Color rival=RivalColor(enemy);
+   RectTransform Wing(int id,bool left,Color tone){
+    int dx=left?1:-1;
+    var wing=Tile(p,left?400:1200,425,862,467,tone);
+    wing.gameObject.AddComponent<RivalPortraitCut>();
+    var w=wing.rectTransform;
+    var bed=Tile(w,431,234,856,459,Ink);
+    bed.gameObject.AddComponent<RivalPortraitCut>();
+    Tile(w,431+dx*84,232,530,433,tone,glow);
+    var face=Tile(w,431+dx*120,232,478,453,White,ExpressionFor(id,FaceMood.Confident));
+    face.uvRect=new Rect(.15f,.54f,.70f,.46f);
+    face.gameObject.AddComponent<RivalPortraitCut>();
+    int at=431-dx*216;
+    Label(w,names[id],at,179,248,68,White,39,true);
+    Tile(w,at,239,246,40,tone,plate);
+    Label(w,left?"RANK   D"+Mathf.Max(1,5-Get("xp")/100):RivalStyles[id],at,239,225,38,Ink,21,true);
+    RivalSeal(w,id,at,322,78);
+    return w;
+   }
+   var leftWing=Wing(avatar,true,Teal);
+   var rightWing=Wing(enemy,false,rival);
+   VersusStamp(p,425,500);
+   string stageName=relayLeg>0?"TAG FINAL    /    "+relayLeg+" OF 2":story?stageNames[chapter]:dailyMatch?"DAILY CHALLENGE":"LOCAL LEAGUE   R"+(1+enemy);
+   Heading(p,stageName,800,64,646);
+   string bark=relayLeg>0?relayBarks[relayLeg-1]:openingBarks[enemy];
+   Label(p,bark,800,708,1310,56,White,25,true);
+   Label(p,"CLICK TO SKIP",800,852,378,38,Teal,16,true);
+   if(!skipScene&&!smoke){versusAnnounced=true;SpeakPack(enemy,"start",false);}
+   for(float t=0;owner==duel&&page=="Battle"&&fade&&leftWing&&rightWing&&t<1;t+=Time.unscaledDeltaTime/1.2f){
+    if(skipScene||Time.frameCount!=clickedAt&&LeftPressed()){skipScene=true;break;}
+    float slide=610*(1-Mathf.SmoothStep(0,1,t/.25f));
+    leftWing.anchoredPosition=new Vector2(400-slide,-425+slide*.14f);
+    rightWing.anchoredPosition=new Vector2(1200+slide,-425-slide*.14f);
+    fade.alpha=Mathf.Clamp01((1-t)*7);
+    yield return null;
+   }
+   if(shade){shade.gameObject.SetActive(false);Destroy(shade.gameObject);}
+   if(versusLayer==shade)versusLayer=null;
+   if(owner!=duel||page!="Battle")yield break;
+   bool skip=skipScene;
+   skipScene=busy=false;
+   if(!skip&&Get("pace",1)!=2&&!effects.light)StartCoroutine(GateOpen());
+   else{if(skip)Silence();next=Time.unscaledTime+.2f;}
   }
   static string HelpFor(string label){
    switch(label){

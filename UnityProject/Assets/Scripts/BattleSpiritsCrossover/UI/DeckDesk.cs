@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.EventSystems;
@@ -8,11 +9,61 @@ namespace BattleSpiritsCrossover {
   bool classic,ownedOnly;
   int deskPage,shelfPage,shade=4,mana=-1,word;
   int[] acquired;
+  // An optional manifest extends the in-memory pool only after the shipped catalog passes validation.
+  [Serializable] sealed class ExpansionSet {
+   public int version=0;
+   public ExpansionRow[] cards=Array.Empty<ExpansionRow>();
+  }
+  [Serializable] sealed class ExpansionRow {
+   public Card card=null;
+   public string family="",rarity="";
+   public int owned=0;
+  }
+  readonly Dictionary<string,int> expansionCopies=new Dictionary<string,int>();
+  static bool Plain(string s,int max)=>!string.IsNullOrWhiteSpace(s)&&s.Length<=max&&
+   s==s.Trim()&&!s.Any(ch=>char.IsControl(ch)||ch=='<'||ch=='>');
+  bool ExpansionValid(ExpansionRow row){
+   var c=row?.card;
+   if(c==null||!Plain(c.title,110)||!Plain(c.code,48)||!Plain(row.family,90)||
+     !System.Text.RegularExpressions.Regex.IsMatch(c.code,@"^[A-Z0-9]+-[A-Z0-9-]+$")||
+     !new[]{"C","R","M","X"}.Contains(row.rarity)||Rare(c)!=(row.rarity=="X")||
+     c.side<0||c.side>3||row.owned<0||row.owned>3||c.copies!=0||
+     c.cost<0||c.cost>30||c.reduce<0||c.reduce>c.cost||c.changeCost<0||c.changeCost>30||
+     !Plain(c.families,100)||string.IsNullOrWhiteSpace(c.effect)||c.effect.Length>2000||
+     !string.IsNullOrEmpty(c.clubSkill)||!db.cards.Any(b=>b.kind==c.kind&&b.skill==c.skill))return false;
+   if(c.kind=="Spirit"){
+    if(c.bp<=0||c.bp>100000||c.high<=0||c.high>100000||c.level<2||c.level>60)return false;
+    return (c.lv3Cores==0&&c.lv3BP==0)||(c.HasLv3&&c.lv3Cores<=60&&c.lv3BP<=100000);
+   }
+   return !c.model&&c.bp==0&&c.high==0&&c.lv3BP==0&&c.lv3Cores==0&&
+    (c.kind=="Magic"?c.level==0:c.kind=="Nexus"&&c.level>=1&&c.level<=60);
+  }
+  void LoadExpansions(){
+   if(smoke||!files.Enabled("expansions"))return;
+   var set=files.Json<ExpansionSet>("expansions/Cards.json");
+   if(set==null)return;
+   if(set.version!=1||set.cards==null||set.cards.Length>451){
+    Debug.LogWarning("Cards.json requires version 1 with at most 451 additions");return;
+   }
+   var codes=new HashSet<string>(db.cards.Select(c=>c.code),StringComparer.OrdinalIgnoreCase);
+   for(int i=0;i<set.cards.Length;i++){
+    var row=set.cards[i];
+    if(!ExpansionValid(row)||!codes.Add(row.card.code)){
+     Debug.LogWarning("Ignoring entire expansion. Invalid or duplicate row "+(i+1));return;
+    }
+   }
+   foreach(var row in set.cards){
+    var code=row.card.code;
+    styles[code]=new PrintStyle{code=code,family=row.family,rarity=row.rarity};
+    expansionCopies[code]=row.owned;
+   }
+   db.cards=db.cards.Concat(set.cards.Select(row=>row.card)).ToArray();
+  }
   void Inventory(){
    acquired=new int[db.cards.Length];
    for(int i=0;i<acquired.Length;i++){
     // A saved deck is a recipe, not a purchase.
-    int floor=db.cards[i].copies;
+    int floor=expansionCopies.TryGetValue(db.cards[i].code,out int gift)?gift:db.cards[i].copies;
     acquired[i]=Math.Max(floor,Get("owned."+db.cards[i].code,Math.Min(3,floor+Get("foil"+i))));
    }
   }
@@ -299,10 +350,46 @@ namespace BattleSpiritsCrossover {
    Tile(root,800,881,1600,38,Footer);
    Label(root,"LEFT CLICK    SELECT          /          RIGHT CLICK    BACK",1300,881,566,33,White,16,true);
   }
+  string DeckLabel(int slot)=>smoke?Title(slot):PlayerPrefs.GetString("club1.alias."+slot,Title(slot));
+  void DeckAnalysis(int[] d,int key,int x,int y,int width){
+   int sum=0,total=0,early=0,quick=0;
+   int[] symbols=new int[4],colors=new int[4],kindsCount=new int[3];
+   for(int i=0;i<d.Length;i++){
+    if(d[i]==0)continue;
+    var c=db.cards[i];int n=d[i];
+    sum+=n*c.cost;total+=n;colors[c.side]+=n;
+    kindsCount[c.kind=="Spirit"?0:c.kind=="Nexus"?1:2]+=n;
+    if(c.kind!="Magic"){
+     symbols[c.side]+=n;
+     if(c.cost<=3)early+=n;
+    }
+    if(c.kind=="Magic")quick+=n;
+   }
+   int main=Array.IndexOf(colors,colors.Max());
+   string archetype=total==0?"EMPTY":Title(main)+"   /   AVG "+(sum/(float)total).ToString("0.0")+
+    "    S "+kindsCount[0]+"   N "+kindsCount[1]+"   M "+kindsCount[2];
+   bool hasKey=key>=0&&key<d.Length&&d[key]>0;
+   string note="Choose a key card";
+   if(hasKey){
+    var c=db.cards[key];int links=symbols[c.side]-(c.kind=="Magic"?0:1);
+    note="KEY   "+links+" MATCHING SYMBOLS"+(c.exSymbol?"   EX":"")+(c.SoulMagic?"   SOUL":"");
+    if(c.reduce>0&&links<c.reduce)note+="    /    Add matching symbols";
+    else if(early<Math.Max(4,total/6))note+="    /    Few early plays";
+    else if(quick==0)note+="    /    No Magic responses";
+   }
+   Tile(root,x,y,width,40,Footer,plate).name="Deck analysis";
+   Label(root,archetype,x-width/4,y,width/2-18,35,Teal,16,true);
+   Label(root,note,x+width/4,y,width/2-12,35,White,15,true);
+  }
+  readonly int[] lastPoolStart=new int[4],lastDeckStart=new int[4];
+  int[] orderedCards;
   void Desk(){
    var d=decks[side];int total=d.Sum();
    if(pick<0||pick>=d.Length)pick=0;
-   var ids=Enumerable.Range(0,d.Length).OrderBy(i=>db.cards[i].cost).ThenBy(i=>db.cards[i].kind).ThenBy(i=>db.cards[i].side).ToArray();
+   if(enteringPage&&!smoke){deskPage=lastDeckStart[side];shelfPage=lastPoolStart[side];}
+   if(orderedCards==null||orderedCards.Length!=d.Length)
+    orderedCards=Enumerable.Range(0,d.Length).OrderBy(i=>db.cards[i].cost).ThenBy(i=>db.cards[i].kind).ThenBy(i=>db.cards[i].side).ToArray();
+   var ids=orderedCards;
    var list=ids.Where(i=>d[i]>0).ToArray();
    int[] Matches(int color,int cost,int kind,int keyword,bool owned){
     string term=query.Trim();
@@ -327,7 +414,7 @@ namespace BattleSpiritsCrossover {
    Heading(root,"DECK EDIT",191,27,235);
    Tile(root,191,52,236,3,Teal);
    SleeveIcon(root,345,27,30,Look("skin"));
-   Label(root,Title(side),444,27,144,44,White,17,true);
+   Label(root,DeckLabel(side),444,27,144,44,White,17,true);
    DeckStatus(d,total);
    var results=Label(root,"",1364,27,104,36,White,16);
    RawImage selectedEdge=null,hoveredEdge=null;
@@ -390,7 +477,7 @@ namespace BattleSpiritsCrossover {
     if(old){
      if(hoveredEdge&&hoveredEdge.transform.IsChildOf(old)){hoveredEdge=null;CaptionFor(pick);if(selectedEdge)selectedEdge.enabled=true;}
      if(selectedEdge&&selectedEdge.transform.IsChildOf(old))selectedEdge=null;
-     old.gameObject.SetActive(false);Destroy(old.gameObject);
+     old.gameObject.SetActive(false);
     }
     var band=Tile(root,800,450,1600,900,Color.clear).rectTransform;
     band.name=shelf?"Card Pool":"Active Deck";
@@ -413,7 +500,10 @@ namespace BattleSpiritsCrossover {
      if(last==0||busy||modal||filterPopup||transitioning||classic||!band||!band.gameObject.activeInHierarchy)return;
      int start=Mathf.Clamp(target,0,last);
      if(start==pos)return;
-     if(shelf)shelfPage=start;else deskPage=start;
+     if(shelf){
+      shelfPage=start;
+      if(shade==4&&mana<0&&word==0&&typeFilter==0&&!ownedOnly&&query.Length==0)lastPoolStart[side]=start;
+     }else lastDeckStart[side]=deskPage=start;
      Band(source,shelf);
     }
     void Arrow(int delta,bool enabled){
@@ -426,9 +516,21 @@ namespace BattleSpiritsCrossover {
     for(int j=0;j<count&&pos+j<source.Length;j++){
      int id=source[pos+j],x=1018+(2*j-count+1)*step/2;
      Tile(band,x+2,cy+4,w+2,h+2,new Color(0,0,0,.37f));
-     var face=PlaceUI(Instantiate(cardTemplate,band,false),x,cy,w,h);
-     face.name=(shelf?"Library ":"Deck ")+db.cards[id].code;
-     DressTile(face,id,shelf?Owned(id):d[id],id==draftKey,shelf&&Owned(id)==0);
+     // Reuse unchanged layered faces on wheel/slider motion. Never rebind a pressed
+     // face to a different card, even if the list changed under the pointer.
+     string faceName=(shelf?"Library ":"Deck ")+db.cards[id].code;
+     var face=old?old.Find(faceName) as RectTransform:null;
+     if(face&&face.TryGetComponent<Button>(out var prior)&&prior&&face.TryGetComponent<Pulse>(out var motion)&&motion&&!motion.down){
+      prior.onClick.RemoveAllListeners();
+      motion.leave=null;motion.OnPointerExit(null);
+      motion.onHover=motion.leave=motion.right=null;motion.wheel=null;
+      if(motion.rim)motion.rim.color=motion.idle;
+      face.SetParent(band,false);PlaceUI(face,x,cy,w,h);
+     }else{
+      face=PlaceUI(Instantiate(cardTemplate,band,false),x,cy,w,h);
+      face.name=faceName;
+      DressTile(face,id,shelf?Owned(id):d[id],id==draftKey,shelf&&Owned(id)==0);
+     }
      var edge=Layer(face,"HoverHighlight");bool selected=id==pick&&quantityShelf==shelf;
      edge.enabled=selected;
      if(selected){
@@ -455,6 +557,7 @@ namespace BattleSpiritsCrossover {
       if(selectedEdge)selectedEdge.enabled=true;
      };
     }
+    if(old)Destroy(old.gameObject);
     if(source.Length==0){
      if(shelf)KeyButton(band,"CLEAR FILTERS",1018,cy,332,43,()=>{
       shade=4;mana=-1;typeFilter=word=0;ownedOnly=false;
@@ -508,6 +611,7 @@ namespace BattleSpiritsCrossover {
    Label(root,"LEFT   +1     /     RIGHT   -1",613,434,279,30,White,15,true);
    Label(root,"COST CURVE    /    HOVER",873,434,223,30,Teal,14,true);
    CostCurve(list,d);
+   DeckAnalysis(d,draftKey,1018,823,1090);
    Tile(root,800,878,1600,44,Footer);
    Tile(root,800,856,1600,2,White);
    KeyButton(root,"TEST HAND",240,880,234,35,()=>TestHand(d));

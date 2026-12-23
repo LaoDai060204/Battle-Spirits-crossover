@@ -78,7 +78,7 @@ namespace BattleSpiritsCrossover {
   IEnumerator SummonScene(int id,Vector2 at,bool preview=false,bool secondary=false){
    if(skipScene)yield break;
    if(!db.cards[id].model)yield break;
-   bool cardOnly=false;
+   bool cardOnly=!Raised(id);
    var layer=Cinema();
    if(!secondary&&!preview&&!smoke&&!effects.light&&Get("pace",1)!=2&&Presentation==2){
     var state=new FilmState();
@@ -102,6 +102,7 @@ namespace BattleSpiritsCrossover {
    // illustration immediately, without decoding an additional model texture.
    var art=cardOnly?CleanPicture(id,false,out _):ProjectionArt(id);
    if(!art)art=CardImage(id);
+   if(cardOnly)StampAt(DuelEffectLayer.Stamp.Arrival,at,db.cards[id].side,97);
    if(cardOnly||!art)Emit(DuelCue.Buff,at,Hue(id));
    if(!art){if(!secondary&&!preview)RevealStand();yield break;}
    var gate=Lines(layer);

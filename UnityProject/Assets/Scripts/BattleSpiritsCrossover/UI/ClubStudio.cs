@@ -62,7 +62,7 @@ namespace BattleSpiritsCrossover {
    var outline=Tile(parent,x,y,w+6,h+6,rim);
    var bag=outline.rectTransform;
    bag.name="Foil pack "+set;
-   Bind(bag,outline,select,true);
+   Bind(bag,outline,select,true).onHover=()=>PlayCue(ClubCue.Hover,.19f,.98f+.045f*set,screenX:x);
    var wrap=Tile(bag,cx+3,cy+3,w,h,tint,packMetal).rectTransform;
    Tile(wrap,cx,cy,w-14,h-2*seal,Ink);
    int aw=w-20,ah=w*11/10,artY=cy+2;
@@ -149,11 +149,11 @@ namespace BattleSpiritsCrossover {
      else Tile(root,228,y,96,110,White,actors[i==2?avatar:Get("voicePack")%6]).uvRect=new Rect(.2f,.51f,.6f,.49f);
      Label(root,labels[i]+"   /   PRISM EDITION",468,y,325,46,Teal,20,true);
      if(i==3&&Get("prism3")==1)
-      ActionKey(root,names[Get("voicePack")%6]+"  >",758,y,195,()=>{Set("voicePack",(Get("voicePack")+1)%6);Refresh();Speak(Get("voicePack"),"start");});
+      ActionKey(root,names[Get("voicePack")%6]+"  >",758,y,195,()=>{Set("voicePack",(Get("voicePack")+1)%6);Refresh();SpeakPack(Get("voicePack"),"start");});
 
      ActionKey(root,active?"UNEQUIP":paid?"EQUIP":"UNLOCK",1110,y+10,454,()=>{
       if(!paid){if(bc<150){Notice("Insufficient BC");return;}Set("bc",bc-150);Set("prism"+k,1);}
-      Set("style"+k,1-Get("style"+k));Refresh();if(k==3)Speak(avatar,"start");
+      Set("style"+k,1-Get("style"+k));Refresh();if(k==3)SpeakPack(avatar,"start");
      },paid);
     }
    }
@@ -204,6 +204,18 @@ namespace BattleSpiritsCrossover {
      Color aura=Rare(db.cards[draws[index*5+i].id])?Gold:Teal;
      Tile(p,800+offset*286,425+offset*offset*11,438,646,aura,glow);
     }
+    int shownRefund=0;
+    var tally=Label(p,"",299,852,340,44,Teal,20,true);
+    IEnumerator CountRefund(){
+     int start=shownRefund;
+     shownRefund+=30;
+     for(int step=1;step<7;step++){
+      if(!p||modal!=p||!tally||shownRefund!=start+30)yield break;
+      tally.text="REFUND   +"+(start+step*5)+" G";
+      yield return new WaitForSecondsRealtime(.035f);
+     }
+     if(p&&modal==p&&shownRefund==start+30)PlayCue(ClubCue.Core,.32f,1.42f);
+    }
     RectTransform center=null;bool chimed=false;var flips=new List<Action>();
     for(int i=0;i<5;i++){
      var row=draws[index*5+i];
@@ -225,10 +237,10 @@ namespace BattleSpiritsCrossover {
      void Flip(){
       if(!back||!back.enabled)return;
       back.enabled=false;
-      PlayCue(ClubCue.Place,.36f,1.12f);
+      PlayCue(ClubCue.Place,.36f,1.05f+delta*.055f,screenX:x);
       if(rareCard){
        if(anchor.TryGetComponent<RawImage>(out var frame))frame.color=Gold;
-       if(!chimed)audioOut.PlayOneShot(chime?chime:tick,.65f);
+       if(!chimed){RingSeal(row.id,x,.63f);audioOut.PlayOneShot(chime?chime:tick,.36f);}
        chimed=true;
       }
       var front=Mini(anchor,row.id,150,217,292);
@@ -237,6 +249,7 @@ namespace BattleSpiritsCrossover {
       Glass(p,x,754,248,68);
       Label(p,rareCard?"X-RARE":db.cards[row.id].kind.ToUpperInvariant(),x,739,238,27,rareCard?Gold:Sky,14,true);
       bool refund=row.badge.Contains("+30 G");
+      if(refund)StartCoroutine(CountRefund());
       bool fresh=row.badge.StartsWith("NEW");
       if(fresh||refund){
        var tag=Tile(anchor,204,4,166,39,Footer,plate).rectTransform;
@@ -257,7 +270,16 @@ namespace BattleSpiritsCrossover {
      if(i==2)center=anchor;
     }
     if(center)center.SetAsLastSibling();
-    ActionKey(p,"REVEAL ALL",698,852,343,()=>flips.ForEach(f=>f()),true);
+    bool revealing=false;
+    IEnumerator Cascade(){
+     revealing=true;
+     foreach(var flip in flips){
+      if(!p||p!=modal)yield break;
+      flip();
+      if(!smoke)yield return new WaitForSecondsRealtime(.102f);
+     }
+    }
+    ActionKey(p,"REVEAL ALL",698,852,343,()=>{if(!revealing)StartCoroutine(Cascade());},true);
     ActionKey(p,index+1<count?"NEXT PACK":"DONE",1085,852,343,()=>{if(index+1<count)Show(index+1,false);else Close();});
    }
    Show(0,false);
@@ -304,7 +326,9 @@ namespace BattleSpiritsCrossover {
    if(panel&&panel==modal)complete();
   }
   IEnumerator Fly(RectTransform r,float x,float y,float delay){
-   for(float t=-delay;r&&t<1;t+=Time.unscaledDeltaTime*3){
+   bool sounded=false;
+   for(float t=-delay;r&&r.gameObject.activeInHierarchy&&t<1;t+=Time.unscaledDeltaTime*3){
+    if(t>=0&&!sounded){sounded=true;PlayCue(ClubCue.Draw,.18f,.9f+.2f*x/1600f,screenX:x);}
     r.anchoredPosition=Vector2.Lerp(new Vector2(800,-450),new Vector2(x,-y),Mathf.SmoothStep(0,1,t));yield return null;
    }
    if(r)r.anchoredPosition=new Vector2(x,-y);

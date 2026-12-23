@@ -166,6 +166,7 @@ namespace BattleSpiritsCrossover {
    bool win=quiz.Solved(duel);
    bool first=win&&Get("clear."+quiz.key)==0;
    if(first){Set("clear."+quiz.key,1);Set("gold",gold+300);}
+   if(win)CheckMilestones();
    Heading(p,win?(first?"SOLVED    +300 G":"SOLVED    /    ALREADY CLEARED"):"TRY AGAIN",800,327,718);
    ActionKey(p,"LESSON LIST",800,646,355,()=>LessonMenu(new[]{"pay","level","soul","window"}.Contains(quiz.key)));
    ActionKey(p,"RESET",588,530,300,()=>StartQuiz(quiz));
@@ -194,19 +195,38 @@ namespace BattleSpiritsCrossover {
    if(label)label.text=final;
   }
   void Recap(){
-   Glass(root,1214,640,661,106);
-   Label(root,"TURN "+duel.turn+"    /    BEST HIT "+peakDamage+" LIFE    /    MVP   "+(mvp<0?"-":db.cards[mvp].title),1214,615,636,48,White,17,true);
-   Label(root,bonus,1214,660,634,36,Teal,16,true);
-   ActionKey(root,league&&won?"NEXT OPPONENT":"REMATCH",827,762,313,()=>{
-    if(relayLeg!=0&&!won){side=relayLead;enemy=4;Launch(false,true,false,1);return;}
-    if(league&&won)enemy=Get("stage");
+   Glass(root,1214,651,661,131);
+   Tile(root,885,651,4,130,Teal);
+   Label(root,"TURN "+duel.turn+"     /     DAMAGE "+TotalDamage+"     /     FLASH "+PlayerFlashCount+"     /     BEST HIT "+peakDamage,1214,605,624,31,White,18,true);
+   int star=mvp>=0&&mvp<db.cards.Length?mvp:Key();
+   string tag=mvp<0?"KEY":star==Key()?"MVP   /   KEY":"MVP";
+   Label(root,tag+"     "+(star>=0?db.cards[star].title:"-"),1214,635,626,30,Gold,17,true);
+   Label(root,TacticalTip,1214,665,626,30,White,17);
+   Label(root,bonus,1214,696,626,26,Teal,16,true);
+   if(won&&firstStage&&!smoke){
+    if(relayLeg==2)Set("relayCleared",1);
+    Tile(root,1214,282,354,33,Gold,plate);
+    Label(root,"FIRST CLEAR",1214,282,326,30,Footer,18,true);
+   }
+   ActionKey(root,"REMATCH",787,762,210,()=>{
+    if(dailyMatch){StartDaily();return;}
+    if(relayLeg!=0){side=relayLead;enemy=4;Launch(false,true,false,1);return;}
+    // Replaying a completed round must not advance or reset League standings.
+    if(league&&won){Launch(false,false,true);return;}
     Launch(story,league,practiceRound);
-   },true);
-   ActionKey(root,"EDIT DECK",1134,762,272,()=>{
+   },!won);
+   ActionKey(root,"NEXT",1007,762,206,()=>{
+    if(story){
+     if(won&&chapter<2)chapter++;
+     Open("Story");
+    }else if(league||practiceRound&&!dailyMatch)Open("Ranked");
+    else Open(dailyMatch?"Main":"FreeBattle");
+   },won);
+   ActionKey(root,"EDIT DECK",1232,762,218,()=>{
     if(relayLeg!=0)side=relayLead;
     BeginEdit();
    });
-   ActionKey(root,"MAIN MENU",1419,762,266,()=>Open("Main"));
+   ActionKey(root,"MAIN MENU",1456,762,205,()=>Open("Main"));
    if(smoke)return;
    int count=0;
    void Award(string text,Color color){

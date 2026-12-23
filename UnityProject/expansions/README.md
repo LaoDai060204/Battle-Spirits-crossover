@@ -1,1 +1,5 @@
-Thêm hiệu ứng cho mã thẻ có sẵn vào entries trong Effects.json theo mẫu specials/CardSignatures.json. Nạp sau specials. Chưa hỗ trợ thêm luật hoặc thẻ mới ở đây.
+# Optional offline card packs
+
+Copy `Cards.example.json` to `Cards.json` here and restart the game to try Club Scout. The template itself is inert. Append more entries to the same array. For print metadata, art paths, safety checks and migration guidance see [CardExpansionGuide](../Docs/CardExpansionGuide.md).
+
+`Effects.json` still overrides existing signature entries after `specials/CardSignatures.json`. It controls visual signatures only.

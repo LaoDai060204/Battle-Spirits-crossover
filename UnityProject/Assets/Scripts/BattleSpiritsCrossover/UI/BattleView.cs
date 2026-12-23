@@ -8,6 +8,8 @@ public sealed partial class Arena {
  float next;
  bool won;
  bool practiceRound;
+ partial void MatchSplash(ref bool handled);
+ partial void MatchFanfare(int cardId,float screenX,bool special,bool strike);
  void Launch(bool campaign,bool ladder=false,bool practice=false,int leg=0){
   undoCost=null;skipClub=choosing=false;
   relayLeg=leg;
@@ -18,9 +20,13 @@ public sealed partial class Arena {
   story=campaign;
   BeginMatch();
   duel.clubPlus=!campaign&&!ladder&&!practice&&Get("clubPlus")==1;
+  ApplyDailyMatch();
   offset=0;next=Time.unscaledTime+.4f;skipScene=false;Open("Battle");
+  bool handled=false;
+  if(!smoke)MatchSplash(ref handled);
+  if(handled)return;
   if(!smoke&&Get("pace",1)!=2&&!effects.light)StartCoroutine(GateOpen());
-  else Speak(enemy,"start",false);
+  else SpeakPack(enemy,"start",false);
  }
  int offset;
  void Choose(Piece u){
@@ -68,14 +74,14 @@ public sealed partial class Arena {
   int pace=Get("pace",1);
 
   busy=true;
-  if(strike)audioOut.PlayOneShot(boom,.32f);else PlayCue(ClubCue.Place,.56f);
+  if(strike)audioOut.PlayOneShot(boom,.32f);
   bool mine=strike?duel.active==duel.me:duel.me.field.Contains(u)||duel.me.trash.Contains(u);
   bool key=!strike&&u.id==(mine?Key():keys[Rival]);
   bool special=!strike&&(key||Rare(u.card));
   bool first=!strike&&seen.Add(u.id+(mine?0:db.cards.Length));
   bool full=pace==0||pace==1&&(first||special||strike&&Rare(u.card));
   if(special||!strike&&duel.flash)expressionUntil[mine?0:1]=Time.unscaledTime+1.1f;
-  if(special)Speak(mine?avatar:enemy,"summon",mine);
+  if(special)SpeakPack(mine?avatar:enemy,"summon",mine);
   var pane=Node(fx,"Cut-in",U("CutIn/Node_Cutin"));
   var strip=Img(pane,plate,U("CutIn/Img_plate"),mine?Teal:Red);
   Img(strip.transform,plate,U("CutIn/Img_plate__2"),Ink);
@@ -98,6 +104,8 @@ public sealed partial class Arena {
   var trail=Img(pane,glow,U("CutIn/Img_glow"),accent);
   Vector2 src=strike&&locations.TryGetValue(u,out var pos0)?pos0:new Vector2(mine?1280:425,mine?780:40);
   Vector2 dst=strike?TargetPoint(block,mine):locations.TryGetValue(u,out var pos1)?pos1:new Vector2(800,414);
+  if(!strike)PlayCue(ClubCue.Place,.56f,screenX:dst.x);
+  MatchFanfare(u.id,dst.x,special,strike);
   Vector2 dir=dst-src;bool sent=false;
   var line=Box(pane,U("CutIn/Box"),mine?Teal:Red);
   line.rectTransform.localRotation=Quaternion.Euler(0,0,Mathf.Atan2(-dir.y,dir.x)*Mathf.Rad2Deg);
@@ -192,6 +200,7 @@ public sealed partial class Arena {
   if(page!="Battle")return;
   if(quiz!=null){QuizDone();return;}
   won=duel.deckOut?duel.active==duel.bot:duel.me.life>0;
+  AnalyzeFinish();
   SaveMatch();
   if(relayLeg==1&&won){
    Open("Ranked");var intermission=Panel();
@@ -221,7 +230,7 @@ public sealed partial class Arena {
     if(enemy==5){Set("prism1",1);bonus+="   /   PRISM SLEEVE UNLOCKED";}
    }
   }else{Set("gold",gold+50);
-  }Open("Result");Speak(league||practiceRound?enemy:avatar,((league||practiceRound)?!won:won)?"win":"loss",!league&&!practiceRound);
+  }Open("Result");SpeakPack(league||practiceRound?enemy:avatar,((league||practiceRound)?!won:won)?"win":"loss",!league&&!practiceRound);
  }
  void Result(){
   Hero(avatar);

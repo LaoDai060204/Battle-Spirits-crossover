@@ -111,9 +111,38 @@ namespace BattleSpiritsCrossover {
   }
  }
  public sealed partial class Arena {
+  void PrintReference(RectTransform panel,Card card){
+   // The print viewport keeps its original wheel and 1:1 controls. These tabs
+   // share a dismissible surface so Escape closes only the topmost layer.
+   int x=page=="Battle"?805:1277;
+   RectTransform glossary=null;
+   bool showingLevels=false;
+   void Show(bool levels){
+    if(!panel||modal!=panel)return;
+    if(glossary){
+     bool collapse=glossary.gameObject.activeSelf&&showingLevels==levels;
+     glossary.gameObject.SetActive(false);glossary.name="Old glossary";
+     Destroy(glossary.gameObject);
+     if(collapse)return;
+    }
+    showingLevels=levels;
+    var box=Tile(panel,x,324,430,426,Footer);
+    box.raycastTarget=true;glossary=box.rectTransform;glossary.name="Battle glossary";
+    Tile(glossary,215,2,430,3,Teal);
+    Label(glossary,card.title,215,38,406,64,Gold,18,true);
+    string text=levels?card.Rule:EffectCopy(card)+
+     "\n\nFLASH   /   Response window before or after a block."+
+     "\nEX   /   Matching symbols can reduce a cost."+
+     "\nREST   /   Exhausted cards cannot normally attack or block."+
+     "\nBP   /   The higher power wins. Equal BP destroys both combatants.";
+    ReaderRules(glossary,text,215,243,409,335);
+   }
+   KeyButton(panel,card.kind=="Magic"?"COST":card.HasLv3?"Lv1 / Lv2 / Lv3":"Lv1 / Lv2",x-112,78,206,39,()=>Show(true));
+   KeyButton(panel,"EFFECT KEYWORDS",x+108,78,211,39,()=>Show(false));
+  }
   void ReadPrint(int id,bool fromInspector=false){
    var tex=CardImage(id);
-   if(!tex||tex==Texture2D.whiteTexture){Inspect(id);return;}
+   if(!tex||tex==Texture2D.whiteTexture||fallbackPrints.Contains(id)){Inspect(id);return;}
    var panel=DetailPanel(fromInspector?id:-1);
    var view=Node(panel,"Print viewport",U("CardReader/Node_Print_viewport"));
    var surfaceBox=Box(view,U("CardReader/Box"),Ink);
@@ -136,6 +165,7 @@ namespace BattleSpiritsCrossover {
    label.resizeTextForBestFit=false;label.fontSize=16;label.lineSpacing=1;
    reader.SetCaption(label);
    reader.SetZoom(0);
+   PrintReference(panel,db.cards[id]);
    Btn("FIT",U("CardReader/Btn_FIT"),()=>reader.SetZoom(0),true,panel);
    Btn("1:1",U("CardReader/Btn_11"),()=>reader.SetZoom(1),false,panel);
    Btn("2X",U("CardReader/Btn_2X"),()=>reader.SetZoom(2),false,panel);

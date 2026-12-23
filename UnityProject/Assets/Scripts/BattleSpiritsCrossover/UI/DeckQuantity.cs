@@ -4,6 +4,117 @@ using UnityEngine.UI;
 
 namespace BattleSpiritsCrossover {
  public sealed partial class Arena {
+  [System.Serializable] sealed class DeckExchange {
+   public int version=0;
+   public string key="";
+   public string[] cards=System.Array.Empty<string>();
+  }
+  string EncodeExchange(){
+   int[] deck=decks[side];
+   return JsonUtility.ToJson(new DeckExchange{version=1,key=db.cards[Key()].code,
+    cards=Enumerable.Range(0,deck.Length).SelectMany(i=>Enumerable.Repeat(db.cards[i].code,deck[i])).ToArray()});
+  }
+  string DecodeExchange(string text,out int[] deck,out int key){
+   deck=new int[db.cards.Length];key=-1;
+   if(string.IsNullOrWhiteSpace(text)||text.Length>8192)return "Clipboard empty or longer than 8192 characters";
+   text=text.Trim();
+   if(text.All(c=>c>='0'&&c<='3')){
+    if(text.Length!=deck.Length&&text.Length!=61)return "Wrong legacy code length";
+    for(int i=0;i<text.Length;i++)deck[i]=text[i]-'0';
+   }else{
+    DeckExchange data;
+    try{data=JsonUtility.FromJson<DeckExchange>(text);}
+    catch(System.ArgumentException){return "Malformed deck JSON";}
+    if(data==null||data.version!=1||data.cards==null)return "Expected version 1 and a cards array";
+    if(data.cards.Length<40||data.cards.Length>60)return "Use 40 to 60 cards";
+    foreach(var code in data.cards){
+     int id=System.Array.FindIndex(db.cards,c=>c.code==code);
+     if(id<0)return Plain(code,48)?"Unknown card "+code:"Missing or invalid card code";
+     if(++deck[id]>3)return "Maximum 3 copies of "+code;
+    }
+    if(!string.IsNullOrEmpty(data.key)){
+     key=System.Array.FindIndex(db.cards,c=>c.code==data.key);
+     if(key<0||deck[key]==0)return "Key card missing from recipe";
+    }
+   }
+   if(!db.Legal(deck))return deck.Sum()<40||deck.Sum()>60?"Use 40 to 60 cards":"Maximum 3 copies per title";
+   for(int i=0;i<deck.Length;i++)if(deck[i]>Owned(i))return "Not enough copies of "+db.cards[i].code;
+   return "";
+  }
+  void ExportRecipe(){
+   GUIUtility.systemCopyBuffer=EncodeExchange();
+   StartCoroutine(DeckNotice("JSON COPIED",null));
+  }
+  void ImportRecipe(){
+   string error=DecodeExchange(GUIUtility.systemCopyBuffer,out int[] deck,out int key);
+   if(error!=""){Notice(error);return;}
+   decks[side]=deck;BeginEdit();
+   if(key>=0&&key!=draftKey){pick=draftKey=key;Refresh();}
+   StartCoroutine(DeckNotice("JSON OR CODE LOADED    /    SAVE TO KEEP",null));
+  }
+  void BindDeckLibrary(){
+   DeckAnalysis(decks[side],Key(),528,879,993);
+   KeyButton(root,"MANAGE",1343,792,361,54,ManageRecipes);
+  }
+  void ManageRecipes(){
+   var p=Panel();
+   Heading(p,"MANAGE   /   "+DeckLabel(side),800,147,830);
+   Glass(p,800,448,1148,480);
+   var input=Tile(p,669,290,714,52,White);
+   input.raycastTarget=true;
+   var name=EnsureUI<InputField>(input);
+   name.targetGraphic=input;
+   var value=Label(input.transform,"",357,26,680,44,Ink,22,true);
+   value.raycastTarget=false;value.supportRichText=false;
+   name.textComponent=value;name.characterLimit=24;name.lineType=InputField.LineType.SingleLine;
+   name.text=DeckLabel(side);
+   var message=Label(p,"Clone replaces a slot only after confirmation.",800,630,1040,46,Teal,19,true);
+   KeyButton(p,"RENAME",1160,290,219,52,()=>{
+    string title=name.text.Trim();
+    if(!Plain(title,24)){message.text="Use 1 to 24 plain characters.";return;}
+    if(!smoke){PlayerPrefs.SetString("club1.alias."+side,title);PlayerPrefs.Save();}
+    Close();Refresh();StartCoroutine(DeckNotice("RENAMED",null));
+   });
+   Label(p,"CLONE TO",800,364,840,40,Teal,18,true);
+   for(int i=0,n=0;i<decks.Length;i++){
+    if(i==side)continue;
+    int slot=i;
+    KeyButton(p,DeckLabel(i),471+329*n++,427,310,57,()=>ConfirmRecipe(slot,false));
+   }
+   KeyButton(p,"COPY JSON",471,536,310,50,()=>{Close();ExportRecipe();});
+   KeyButton(p,"IMPORT",800,536,310,50,()=>{Close();ImportRecipe();});
+   KeyButton(p,"DELETE",1129,536,310,50,()=>ConfirmRecipe(side,true));
+  }
+  void ConfirmRecipe(int slot,bool reset){
+   var panel=Panel();
+   Heading(panel,reset?"DELETE SAVED DECK":"CLONE DECK",800,260,660);
+   Label(panel,(reset?"Restore the starter recipe in ":"Replace ")+DeckLabel(slot)+
+    (reset?"?":" with a copy of "+DeckLabel(side)+"?"),800,375,1250,56,White,24,true);
+   Label(panel,"The current recipe will be overwritten. Collection and cosmetics are kept.",800,440,1170,46,Teal,19);
+   KeyButton(panel,"CANCEL",589,574,356,57,ManageRecipes);
+   KeyButton(panel,"CONFIRM",1011,574,356,57,()=>{
+    if(!panel||modal!=panel)return;
+    int[] recipe=reset?db.Recipe(slot):(int[])decks[side].Clone();
+    if(!db.Legal(recipe)||recipe.Where((n,i)=>n>Owned(i)).Any()){
+     Notice("Only legal, owned decks can replace a slot");return;
+    }
+    int key=reset?keys[slot]:Key();
+    if(!smoke){
+     if(!files.Write("Deck/"+DeckFile.Names[slot]+".bscdeck",DeckFile.Encode(db,recipe))){
+      Notice("Deck folder is read-only");return;
+     }
+     PlayerPrefs.SetString("club1.deck"+slot,string.Concat(recipe));
+     if(reset)PlayerPrefs.DeleteKey("club1.alias."+slot);
+     else{
+      string title=DeckLabel(side);
+      PlayerPrefs.SetString("club1.alias."+slot,title.Substring(0,Mathf.Min(title.Length,19))+" COPY");
+     }
+     Set("key"+slot,key);
+    }
+    decks[slot]=recipe;side=slot;Set("side",slot);Close();Refresh();
+    StartCoroutine(DeckNotice(reset?"STARTER RESTORED":"DECK CLONED",null));
+   },true);
+  }
   int quantityId=-1;
   bool quantityShelf;
   float nextDeckAdd;

@@ -10,6 +10,20 @@ namespace BattleSpiritsCrossover {
    slot.anchoredPosition=new Vector2(0,1);
   }
 
+  readonly System.Collections.Generic.HashSet<int> fallbackPrints=new System.Collections.Generic.HashSet<int>();
+  // 26RBS03-022 ships as an illustration only. Resolve by exact code, never by a numeric neighbour.
+  Texture2D ResolvePrintAsset(string code){
+   var print=Resources.Load<Texture2D>("BSC/Cards/"+code);
+   if(!print)print=Resources.Load<Texture2D>("BSC/Restored/"+code);
+   if(!print)print=Resources.Load<Texture2D>("BSC/Models/"+code);
+   return print;
+  }
+  Texture2D MissingFace(int id){
+   fallbackPrints.Add(id);
+   var art=CleanPicture(id,false,out _);
+   if(!art)art=ResolvePrintAsset(db.cards[id].code);
+   return covers[id]=art?art:ArtSky();
+  }
   Material printClarity;
   void LayoutFace(RawImage target,int id,float width,float height,float margin,bool large){
    float scale=Mathf.Min((width-2*margin)/1038f,(height-2*margin)/1516f);

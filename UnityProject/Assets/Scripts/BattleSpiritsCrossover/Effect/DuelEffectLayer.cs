@@ -37,6 +37,7 @@ namespace BattleSpiritsCrossover {
    cursor=(index+1)%Capacity;activeShots=true;SetVerticesDirty();
   }
   public void ClearAll(){
+   System.Array.Clear(seals,0,seals.Length);nextSeal=0;
    System.Array.Clear(pool,0,pool.Length);activeShots=false;cursor=0;lastTick=-1;SetVerticesDirty();
   }
   void Update(){
@@ -96,6 +97,134 @@ namespace BattleSpiritsCrossover {
     last=next;
    }
   }
+  // A second, small ring buffer shares this non-interactive canvas. No object,
+  // particle material or coroutine is allocated per crest, fracture or clash.
+  public enum Stamp { Arrival, Shatter, Clash, Crystal }
+  struct Seal {
+   public Stamp stamp;
+   public int suit;
+   public Vector2 point;
+   public Color tint;
+   public float start,life,radius;
+  }
+  readonly Seal[] seals=new Seal[12];
+  int nextSeal;
+  public void Mark(Stamp stamp,Vector2 at,int suit,Color tint,float strength,bool fast){
+   float life=stamp==Stamp.Clash?.32f:stamp==Stamp.Crystal?.42f:.56f;
+   seals[nextSeal]=new Seal{stamp=stamp,point=ToLocal(at),suit=suit,tint=tint,
+    start=Time.unscaledTime,life=life*(fast?.62f:1),radius=Mathf.Clamp(strength,18,156)};
+   nextSeal=(nextSeal+1)%seals.Length;activeShots=true;SetVerticesDirty();
+  }
+  static void Facet(VertexHelper v,Vector2 basePoint,Vector2 tip,float width,Color c){
+   var d=tip-basePoint;
+   var n=new Vector2(-d.y,d.x).normalized*width;
+   var middle=basePoint+d*.41f;
+   int k=v.currentVertCount;
+   v.AddVert(basePoint,Fade(c,.12f),Vector2.zero);
+   v.AddVert(middle+n,c,Vector2.zero);
+   v.AddVert(tip,Color.Lerp(c,new Color(1,1,1,c.a),.72f),Vector2.zero);
+   v.AddVert(middle-n,Fade(c,.48f),Vector2.zero);
+   v.AddTriangle(k,k+1,k+2);v.AddTriangle(k,k+2,k+3);
+  }
+  void SealMesh(VertexHelper v,Seal s,float t){
+   const float tau=6.2831853f;
+   float f=1-t,k=1-f*f,r=s.radius;
+   var p=s.point;
+   var c=Fade(s.tint,1-t*t);
+   var core=Fade(Color.white,.82f*f);
+   if(s.stamp==Stamp.Clash){
+    var axis=Rad(.72f);
+    float reach=r*(.52f+.64f*k);
+    for(int i=0;i<2;i++){
+     var d=i==0?axis:Rad(-.92f)*.64f;
+     Line(v,p-d*reach,p+d*reach,25*f,Fade(c,.25f));
+     Line(v,p-d*reach,p+d*reach,4*f,core);
+     Facet(v,p,p+d*reach,9*f,c);Facet(v,p,p-d*reach,9*f,c);
+    }
+    Ring(v,p,r*k,.63f,t,3*f,core,28);return;
+   }
+   bool crystal=s.stamp==Stamp.Crystal;
+   if(crystal||s.stamp==Stamp.Shatter){
+    int n=light?6:13;
+    if(crystal){
+     Ring(v,p,r*k,1,0,14*f,Fade(c,.23f));
+     Ring(v,p,r*k,1,0,2,core);
+    }
+    for(int i=0;i<n;i++){
+     float a=tau*i/n,seed=Mathf.Repeat(.67f*i+.32f,1);
+     var dir=Rad(a);
+     var q=p+dir*(r*k*(.42f+.57f*seed))-Vector2.up*(t*t*r*.56f);
+     if(crystal&&t<.43f){
+      var elbow=p+Rad(a+.19f)*r*.21f;
+      Line(v,p,elbow,2,core);Line(v,elbow,p+dir*r*.44f,1.4f,core);
+     }
+     Facet(v,q,q+Rad(a+t*5)*(r*.36f*f),r*.079f*f,i%3==0?core:c);
+    }
+    return;
+   }
+   // Refraction is approximated with a moving double rim, never a framebuffer copy.
+   float radius=r*(.39f+.61f*k);
+   Ring(v,p,radius,.52f,t,2.5f,Fade(c,.72f),32);
+   if(!light)Ring(v,p,radius+6*f,.52f,-t,7*f,Fade(c,.19f),32);
+   int count=light?5:10;
+   switch(s.suit){
+    case 0: // Fire helix and rising embers
+     for(int i=0;i<count;i++){
+      float a=i*tau/count+3*k;
+      var q=p+Vector2.Scale(Rad(a),new Vector2(radius,.42f*radius));
+      var tip=q+new Vector2(-Mathf.Sin(a)*r*.32f,r*(i%2==0?.68f:.34f)*f);
+      Facet(v,q,tip,7*f,c);
+      Facet(v,tip,tip+Vector2.up*(9+18*t),2*f,core);
+     }
+     break;
+    case 1: // Opposed lips of a tilted rift
+     var spine=Rad(1.21f)*radius;
+     Facet(v,p-spine,p+spine,r*.23f*f,new Color(.05f,.01f,.12f,.78f*f));
+     for(int side=-1;side<=1;side+=2){
+      var elbow=p+Vector2.right*(side*r*.26f*f);
+      Line(v,p-spine,elbow,4*f,c);Line(v,elbow,p+spine,3*f,c);
+      for(int i=0;i<count/2;i++){
+       var spark=elbow+Rad(i+side)*r*k;
+       Facet(v,spark,spark+spine*.16f,3*f,c);
+      }
+     }
+     break;
+    case 2: // Curved twin wind blades
+     Crest(v,p,radius,5*k,1.9f,8*f,c);
+     Crest(v,p,radius*.78f,5*k+.46f,1.35f,3*f,core);
+     for(int i=0;i<3;i++){
+      var b=p+Vector2.up*(i-1)*radius*.36f;
+      Facet(v,b-Rad(.38f)*radius,b+Rad(.38f)*radius,3*f,c);
+     }
+     break;
+    case 3: // Layered ocean swells
+     for(int i=0;i<3;i++){
+      var wave=p+Vector2.up*(r*(k*.6f-i*.29f));
+      Ring(v,wave,radius*(1-.16f*i),.34f,0,4*f,i==1?core:c,28);
+      if(!light)Crest(v,wave,radius*.61f,2.6f*k+i,1.1f,3*f,c);
+     }
+     break;
+    case 4: // Six-fold ice lattice
+     Ring(v,p,radius*.72f,1,.52f,2,c,6);
+     for(int i=0;i<6;i++){
+      var d=Rad(i*tau/6+.52f);
+      var b=p+d*radius*.52f;
+      Facet(v,p+d*radius*.18f,p+d*radius,5*f,c);
+      Line(v,b,b+Rad(i*tau/6+1.2f)*r*.3f,2*f,core);
+      Line(v,b,b+Rad(i*tau/6-.16f)*r*.3f,2*f,core);
+     }
+     break;
+    default: // Radiant halo and individual feather vanes
+     Ring(v,p,radius*.72f,1,0,3*f,c,32);
+     for(int i=0;i<count;i++){
+      var d=Rad(i*tau/count+t);
+      var b=p+d*radius*.68f;
+      var tip=b+Rad(i*tau/count+t+.38f)*r*.55f;
+      Facet(v,b,tip,6*f,c);Line(v,b,tip,1.4f,core);
+     }
+     break;
+   }
+  }
   protected override void OnPopulateMesh(VertexHelper v){
    v.Clear();activeShots=false;
    for(int j=0;j<Capacity;j++){
@@ -103,6 +232,12 @@ namespace BattleSpiritsCrossover {
     float t=Mathf.Clamp01((Time.unscaledTime-s.born)/s.length);
     if(t>=1){pool[j]=default;continue;}
     activeShots=true;Draw(v,s,t);
+   }
+   for(int j=0;j<seals.Length;j++){
+    var seal=seals[j];if(seal.life<=0)continue;
+    float age=(Time.unscaledTime-seal.start)/seal.life;
+    if(age>=1){seals[j]=default;continue;}
+    activeShots=true;SealMesh(v,seal,age);
    }
   }
   void Draw(VertexHelper v,Shot s,float t){

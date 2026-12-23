@@ -11,8 +11,42 @@ namespace BattleSpiritsCrossover {
   readonly List<System.Action> hudPass=new List<System.Action>();
   readonly List<RectTransform> raisedLayer=new List<RectTransform>();
   readonly List<RectTransform> combatOverlays=new List<RectTransform>();
+  // Recomputed on entry and after every board rebuild. No mutation or
+  // prediction of hidden Flash cards, optional targets or once-only effects.
+  RectTransform battleMath;
+  Text mathCaption;
+  Pulse mathOwner;
+  void BindMath(Pulse pulse,Piece defender){
+   var d=duel;
+   if(!pulse||viewing!=null||(!d.Ready(defender)&&d.blocker!=defender)||!d.other.field.Contains(defender))return;
+   bool choosingAttack=d.active==d.me&&focus!=null&&d.CanAttack(focus);
+   if(!choosingAttack&&!(d.pending!=null&&(d.window==2||d.blocker==defender)))return;
+   var attacker=choosingAttack?focus:d.pending;
+   var board=root;
+   pulse.onHover+=()=>{
+    if(!board||board!=root||busy||modal||transitioning||!locations.TryGetValue(attacker,out var a)||
+       !locations.TryGetValue(defender,out var b))return;
+    if(!battleMath||battleMath.parent!=board){
+     battleMath=Tile(board,800,414,435,37,Footer,plate).rectTransform;
+     battleMath.name="Combat projection";
+     mathCaption=Label(battleMath,"",217,18,424,34,White,16,true);
+    }
+    int power=choosingAttack?d.PreviewPower(attacker):d.Power;
+    int defense=d.blocker==defender?d.Defense:d.PreviewDefense(defender);
+    int mine=d.active==d.me?power:defense,other=d.active==d.me?defense:power;
+    mathCaption.color=mine==other?Gold:mine>other?Teal:Red;
+    string outcome=mine==other?"TIE / BOTH DESTROYED":mine>other?"WIN":d.active==d.me?"LOSE / BLOCKED":"LOSE / GUARD FALLS";
+    mathCaption.text="YOUR "+mine+" vs "+other+"    >    "+outcome;
+    var center=(a+b)*.5f;
+    battleMath.anchoredPosition=new Vector2(Mathf.Clamp(center.x,focus!=null?750:688,timelineOpen?964:1350),-center.y);
+    mathOwner=pulse;
+    battleMath.SetAsLastSibling();battleMath.gameObject.SetActive(true);
+   };
+   pulse.leave+=()=>{if(mathOwner==pulse&&battleMath)battleMath.gameObject.SetActive(false);};
+  }
   void BindFieldHint(Pulse pulse,Piece unit,float x,float y){
    if(!pulse||unit.card.bp<=0||viewing!=null)return;
+   BindMath(pulse,unit);
    bool attack=duel.Actor==duel.me&&duel.CanAttack(unit);
    bool guard=duel.Actor==duel.me&&duel.window==2&&duel.me.field.Contains(unit)&&duel.Ready(unit);
    string posture=attack?"CAN ATTACK":guard?"CAN BLOCK":unit.tired?"EXHAUSTED":"ACTIVE";
@@ -33,6 +67,7 @@ namespace BattleSpiritsCrossover {
    tip.gameObject.SetActive(false);
    pulse.onHover+=()=>{
     if(!tip||busy||modal||transitioning)return;
+    if(mathOwner==pulse&&battleMath&&battleMath.gameObject.activeSelf)return;
     if(preview)preview.gameObject.SetActive(true);
     tip.transform.SetAsLastSibling();tip.gameObject.SetActive(true);
    };
@@ -105,8 +140,123 @@ namespace BattleSpiritsCrossover {
    }
    if(band){band.gameObject.SetActive(false);Destroy(band.gameObject);}
   }
+  // Index recorded events once per recording. Duplicate prints are counted
+  // separately, so a second copy arriving on the board is still a marker.
+  MatchLog markerLog;
+  readonly List<int> lifeFrames=new List<int>(),rareFrames=new List<int>();
+  void ReplayMarkers(){
+   if(markerLog!=viewing){
+    markerLog=viewing;lifeFrames.Clear();rareFrames.Clear();
+    var rareCodes=new HashSet<string>();
+    foreach(var card in db.cards)if(Rare(card))rareCodes.Add(card.code);
+    bool Arrival(ReplaySide now,ReplaySide before){
+     foreach(string code in now.field){
+      if(!rareCodes.Contains(code))continue;
+      int count=0;
+      foreach(string c in now.field)if(c==code)count++;
+      foreach(string c in before.field)if(c==code)count--;
+      if(count>0)return true;
+     }
+     return false;
+    }
+    for(int i=1;i<viewing.frames.Count;i++){
+     var a=viewing.frames[i-1];var b=viewing.frames[i];
+     if(a.mine.life>b.mine.life||a.rival.life>b.rival.life)lifeFrames.Add(i);
+     if(Arrival(b.mine,a.mine)||Arrival(b.rival,a.rival))rareFrames.Add(i);
+    }
+   }
+   void Marker(List<int> indices,int x,string name){
+    int at=indices.BinarySearch(frameIndex);
+    at=at<0?~at:at+1;
+    if(at>=indices.Count)at=0;
+    if(indices.Count==0){
+     Label(root,name+"   /   NONE",x,23,213,33,Silver,15);
+     return;
+    }
+    int to=indices[at];
+    KeyButton(root,name+"   >   "+(to+1),x,23,213,35,()=>{
+     if(viewing!=markerLog||viewing==null)return;
+     playing=false;Jump(to);
+    });
+   }
+   Marker(lifeFrames,1032,"LIFE BREAK");
+   Marker(rareFrames,1263,"X-RARE");
+  }
+  Duel timelineDuel;
+  RectTransform timelinePanel;
+  bool timelineOpen;
+  int timelineOffset;
+  bool CloseTimeline(){
+   if(page!="Battle"||viewing!=null||!timelineOpen)return false;
+   timelineOpen=false;
+   if(timelinePanel){timelinePanel.gameObject.SetActive(false);Destroy(timelinePanel.gameObject);}
+   timelinePanel=null;return true;
+  }
+  void ToggleTimeline(){
+   if(CloseTimeline())return;
+   timelineOpen=true;timelineOffset=0;DrawTimeline(true);
+  }
+  System.Collections.IEnumerator SlideTimeline(RectTransform panel){
+   Vector2 target=panel.anchoredPosition;
+   for(float t=0;t<1&&panel&&panel==timelinePanel;t+=Time.unscaledDeltaTime/.16f){
+    panel.anchoredPosition=target+Vector2.right*(410*(1-Mathf.SmoothStep(0,1,t)));
+    yield return null;
+   }
+   if(panel)panel.anchoredPosition=target;
+  }
+  int LoggedPrint(string message){
+   // Titles can contain other titles. Resolve the longest exact match.
+   int found=-1,len=0;
+   for(int i=0;i<db.cards.Length;i++){
+    string title=db.cards[i].title;
+    if(title.Length<=len||message.IndexOf(title,System.StringComparison.Ordinal)<0)continue;
+    found=i;len=title.Length;
+   }
+   return found;
+  }
+  void DrawTimeline(bool animate){
+   if(timelinePanel){timelinePanel.gameObject.SetActive(false);Destroy(timelinePanel.gameObject);}
+   var bg=Tile(root,1390,362,402,504,Footer);
+   bg.raycastTarget=true;
+   var pane=timelinePanel=bg.rectTransform;pane.name="Action timeline";
+   Tile(pane,2,252,3,504,Teal);
+   var history=duel.history;
+   const int rows=7;
+   int limit=Mathf.Max(0,history.Count-rows);
+   timelineOffset=Mathf.Clamp(timelineOffset,0,limit);
+   Label(pane,"MATCH LOG    /    "+history.Count,140,25,240,37,Teal,19,true);
+   KeyButton(pane,"CLOSE",336,25,110,33,()=>CloseTimeline());
+   void Scroll(int amount){
+    if(!pane||pane!=timelinePanel||modal||busy)return;
+    int index=Mathf.Clamp(timelineOffset+amount,0,limit);
+    if(index==timelineOffset)return;
+    timelineOffset=index;DrawTimeline(false);
+   }
+   EnsureUI<Pulse>(pane).wheel=n=>Scroll(-n);
+   if(history.Count==0)Label(pane,"No actions yet",201,99,342,43,White,18);
+   for(int i=0;i<rows&&timelineOffset+i<history.Count;i++){
+    string message=history[history.Count-1-timelineOffset-i];
+    int id=LoggedPrint(message);
+    int y=76+i*58;
+    var row=Tile(pane,202,y,378,55,Ink);
+    if(id>=0){
+     var button=Bind(row.rectTransform,row,()=>{
+      if(pane&&pane==timelinePanel&&!modal)ReadPrint(id);
+     });
+     button.wheel=n=>Scroll(-n);row.name="Log "+db.cards[id].code;
+    }
+    Tile(pane,15,y,4,46,id>=0?Suit(db.cards[id]):message.Contains("LIFE")?Red:Border);
+    var line=MediaLabel(pane,message,205,y,355,51,White);
+    line.alignment=TextAnchor.MiddleLeft;line.resizeTextMinSize=11;line.resizeTextMaxSize=16;
+   }
+   KeyButton(pane,"NEWER",83,476,135,34,()=>Scroll(-rows));
+   Label(pane,(timelineOffset+1).ToString()+" / "+Mathf.Max(1,history.Count),201,476,98,30,White,14);
+   KeyButton(pane,"OLDER",320,476,135,34,()=>Scroll(rows));
+   if(animate)StartCoroutine(SlideTimeline(pane));
+  }
   void Board(){
    hudPass.Clear();raisedLayer.Clear();
+   battleMath=null;mathOwner=null;mathCaption=null;
    var d=duel;
    bool mine=d.active==d.me,control=d.Actor==d.me,blocking=control&&d.window==2;
    string step=d.flash?"FLASH "+(d.window==1?"I":"II"):d.window==2?"BLOCK":d.attack?"ATTACK":"MAIN";
@@ -181,7 +331,8 @@ namespace BattleSpiritsCrossover {
    }
    raisedLayer.Clear();
    foreach(var draw in hudPass)draw();hudPass.Clear();
-   if(viewing!=null){HandFan();ReplayControls();return;}
+   if(viewing!=null){HandFan();ReplayControls();ReplayMarkers();return;}
+   markerLog=null;
    if(myLife>d.me.life)CombatDelta(92,675,"-"+(myLife-d.me.life)+" LIFE",Red);
    if(theirLife>d.bot.life)CombatDelta(92,210,"-"+(theirLife-d.bot.life)+" LIFE",Red);
    RecordBoard();ObserveBoard();
@@ -202,6 +353,9 @@ namespace BattleSpiritsCrossover {
    else if(d.pending!=null)EffectPanel();
    else PhaseRail(d);
    Commands(control,blocking,prompt);
+   if(timelineDuel!=d){timelineDuel=d;timelineOpen=false;timelineOffset=0;}
+   KeyButton(root,"ACTION LOG",1284,23,195,35,ToggleTimeline);
+   if(timelineOpen)DrawTimeline(false);
    AnnouncePriority(d,mine);
    if(quiz!=null){
     MediaLabel(root,LessonHint(),inspecting?905:800,d.flash?175:141,inspecting?718:860,42,Gold);

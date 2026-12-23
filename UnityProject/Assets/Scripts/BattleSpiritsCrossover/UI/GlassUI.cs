@@ -47,7 +47,7 @@ namespace BattleSpiritsCrossover {
    // Match log ends at 577, Resume starts at 650. Keep the history and modal intact.
    void Toggle(int x,System.Func<string> name,System.Action change){
     RectTransform key=null;
-    key=KeyButton(p,name(),x,613,358,42,()=>{
+    key=KeyButton(p,name(),x,613,262,42,()=>{
      change();
      if(!key)return;
      key.name=name();
@@ -55,7 +55,8 @@ namespace BattleSpiritsCrossover {
      if(caption&&caption.TryGetComponent<Text>(out var text))text.text=key.name;
     });
    }
-   Toggle(363,()=>Gain(0)>0?"MUTE":"UNMUTE",()=>{
+   KeyButton(p,"DISPLAY",947,613,262,42,DisplaySettings);
+   Toggle(338,()=>Gain(0)>0?"MUTE":"UNMUTE",()=>{
     int level=Get("mix0",100);
     if(level>0){
      Set("beforeMute",level);
@@ -63,8 +64,8 @@ namespace BattleSpiritsCrossover {
      foreach(var source in output)if(source)source.volume=0;
     }else Set("mix0",Mathf.Clamp(Get("beforeMute",100),1,100));
    });
-   Toggle(789,()=>SummonCaption,NextSummonPace);
-   Toggle(1213,()=>AiCaption,NextAiSpeed);
+   Toggle(642,()=>SummonCaption,NextSummonPace);
+   Toggle(1254,()=>AiCaption,NextAiSpeed);
   }
   string SummonCaption=>"SUMMON   /   "+new[]{"FULL","SMART","FAST"}[Mathf.Clamp(Get("pace",1),0,2)];
   void NextSummonPace()=>Set("pace",(Mathf.Clamp(Get("pace",1),0,2)+1)%3);

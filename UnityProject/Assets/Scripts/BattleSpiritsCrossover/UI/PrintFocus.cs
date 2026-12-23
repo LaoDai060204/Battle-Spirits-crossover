@@ -104,6 +104,7 @@ namespace BattleSpiritsCrossover {
    // Other card prefabs already own a Prism above the art.
    if(large&&art.transform.parent.name=="DeckPrint")FaceSheen(art.rectTransform,id);
    var picture=CleanPicture(id,!large,out _);
+   if(!picture)picture=CardImage(id);
    float w=1038,h=picture?w*picture.height/picture.width:738;
    if(h>1516){w*=1516/h;h=1516;}
    // Fill the opening between the curved gold cap and the nameplate.

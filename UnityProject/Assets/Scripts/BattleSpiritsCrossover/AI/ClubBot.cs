@@ -98,6 +98,31 @@ namespace BattleSpiritsCrossover {
    }
    return score/Math.Max(1,x.ToNext);
   }
+  static int Boost(Player p,Piece magic,Piece unit){
+   if(unit==null||magic.card.kind!="Magic")return 0;
+   switch(magic.skill){
+    case "embers":return unit.card.side==0?3000*p.field.Count(x=>x.card.bp>0&&x.tired):0;
+    case "feed":case "claw":return 3000;
+    case "blaze":case "molt":return 2000;
+    default:return 0;
+   }
+  }
+  // Reserve-only lower bound. Never assume a second Soul payment or reuse an EX card.
+  static bool CanBridge(Player p,Piece unit,int gap,Piece first=null){
+   if(unit==null||gap<0)return false;
+   int cost=first==null?0:p.Price(first,SoulUse.Keep);
+   foreach(var spell in p.hand){
+    if(spell==first||spell.card.inherit||!p.ValidEx(spell)||Boost(p,spell,unit)<=gap)continue;
+    if(cost+p.Price(spell,SoulUse.Keep)<=p.reserve)return true;
+   }
+   return false;
+  }
+  static bool SafeRefresh(Player p,Piece x){
+   if(x.used)return false;
+   if(x.skill=="sea")return true;
+   var host=p.soulHost;
+   return x.skill=="phoenix"&&p.CanAwaken(x)&&(host==null||host.cores>host.card.Minimum);
+  }
   public static void Act(Duel d,BotProfile style=null){
    bool old=d.simulatingBot;
    try{d.simulatingBot=true;Think(d,style);}
@@ -108,8 +133,11 @@ namespace BattleSpiritsCrossover {
    if(d.window==4){d.Resolve();return;}
    var p=d.Actor;var q=p==d.me?d.bot:d.me;
    if(d.window==2){
-    var legal=p.field.Where(d.Ready).OrderBy(p.BP).ToArray();
-    var guard=legal.FirstOrDefault(x=>p.BP(x)>d.Power)??legal.FirstOrDefault(x=>p.BP(x)==d.Power);
+    var legal=p.field.Where(d.Ready).OrderBy(d.PreviewDefense).ToArray();
+    var guard=legal.FirstOrDefault(x=>d.PreviewDefense(x)>d.Power);
+    if(guard==null&&(style?.adaptive==1||style?.guard==1))
+     guard=legal.LastOrDefault(x=>CanBridge(p,x,d.Power-d.PreviewDefense(x)));
+    if(guard==null)guard=legal.FirstOrDefault(x=>d.PreviewDefense(x)==d.Power);
     if(guard==null&&(style?.guard==1||d.Forced||p.life<=1+q.field.Count(d.Ready)))guard=legal.FirstOrDefault();
     d.Defend(guard);return;
    }
@@ -133,7 +161,10 @@ namespace BattleSpiritsCrossover {
      if(u.skill=="storm")pick=null;
      if(v>0&&pick!=null)v+=style?.removal??0;
      if(d.window==3&&gap>=0){
-      int bonus=u.skill=="embers"?3000*p.field.Count(x=>x.tired):u.skill=="feed"||u.skill=="claw"?3000:u.skill=="blaze"||u.skill=="molt"?2000:0;
+      int bonus=Boost(p,u,own);
+      if(bonus>0&&bonus<gap&&choices.Contains(own)&&!u.card.inherit&&CanBridge(p,own,gap-bonus,u)){
+       pick=own;v=86;
+      }
       if(bonus>0&&bonus>=gap&&choices.Contains(own)){
        pick=own;v=(bonus>gap?124:72)+(style?.tempo??0);
       }
@@ -189,7 +220,12 @@ namespace BattleSpiritsCrossover {
      .OrderByDescending(x=>x.skill=="raraia"?20000:Upgrade(p,q,x)).FirstOrDefault();
     var upgrade=p.field.Where(x=>x.ToNext>0&&x.ToNext<=p.reserve-bank&&Upgrade(p,q,x)>0)
      .OrderByDescending(x=>Upgrade(p,q,x)).FirstOrDefault();
-    if(style?.guard==1&&upgrade!=null&&release==null&&d.Core(upgrade,1))return;
+    // Avoid spending the last Core on upgrades if it buys a lethal attacker.
+    bool lethalBody=d.turn>1&&p.field.Count(d.Ready)+1>=q.life+q.field.Count(d.Ready);
+    if(!lethalBody&&upgrade!=null&&release==null&&
+       (style?.guard==1||style?.adaptive==1&&Upgrade(p,q,upgrade)>=6000)&&d.Core(upgrade,1))return;
+    if(release!=null&&p.soul&&p.reserve>bank&&release!=p.soulHost&&
+       (style?.ramp>0||style?.adaptive==1)&&!lethalBody&&d.PlaceSoul(release))return;
     var plan=p.hand.Where(x=>Budget(p,q,x,out _,out _)).Select(x=>(x,v:Score(x))).OrderByDescending(t=>t.v).FirstOrDefault();
     if(plan.v>0&&PlayPlanned(d,plan.x))return;
     if(release!=null&&p.reserve>bank&&d.PlaceSoul(release))return;
@@ -199,10 +235,27 @@ namespace BattleSpiritsCrossover {
    var fighters=p.field.Where(d.CanAttack).ToArray();
    int guards=q.field.Count(d.Ready);
    bool tempo=(style?.tempo??0)>0||style?.adaptive==1;
-   int repeats=tempo?fighters.Count(x=>!x.used&&(x.skill=="sea"||x.skill=="phoenix"&&p.CanAwaken(x))):0;
-   bool lethal=fighters.Length+Math.Min(1,repeats)>=guards+q.life;
-   var a=fighters.OrderByDescending(x=>(tempo&&x.skill=="nest"&&x.high&&p.field.Any(y=>y.tired&&y.card.side==2)?60000:0)+(x.skill=="sea"&&!x.used?50000:0)+(x.skill=="phoenix"&&x.high?30000:0)+p.BP(x)).FirstOrDefault();
-   bool hold=!lethal&&fighters.Length==1&&p.life<=guards&&guards>0&&a!=null&&p.BP(a)<=q.field.Where(d.Ready).Max(q.BP)&&d.turn<16;
+   int strongest=guards>0?q.field.Where(d.Ready).Max(q.BP):0;
+   int repeats=0;
+   foreach(var x in fighters){
+    if(!SafeRefresh(p,x))continue;
+    int gap=strongest-d.PreviewPower(x);
+    // Sea taps the lone blocker before the response window.
+    if(gap<0||x.skill=="sea"&&guards<=1||CanBridge(p,x,gap)){repeats=1;break;}
+   }
+   bool lethal=fighters.Length+repeats>=guards+q.life;
+   int Sequence(Piece x){
+    int power=d.PreviewPower(x);
+    int score=power;
+    if(SafeRefresh(p,x)&&(power>strongest||CanBridge(p,x,strongest-power)))score+=60000;
+    if(x.skill=="sea"&&!x.used)score+=50000;
+    if(x.skill=="phoenix"&&x.high&&!p.phoenixHit)score+=30000;
+    if(tempo&&x.skill=="nest"&&x.high&&p.field.Any(y=>y.tired&&y.card.side==2))score+=60000;
+    if(tempo&&x.skill=="drain3"&&x.high&&p.depletedEnemy&&guards==0)score+=45000;
+    return score;
+   }
+   var a=fighters.OrderByDescending(Sequence).FirstOrDefault();
+   bool hold=!lethal&&fighters.Length==1&&p.life<=guards&&guards>0&&a!=null&&d.PreviewPower(a)<=strongest&&!CanBridge(p,a,strongest-d.PreviewPower(a))&&d.turn<16;
    var victim=a!=null&&d.AttackOption(a)?q.field.Where(x=>d.AttackTarget(a,x)).OrderByDescending(q.BP).FirstOrDefault():null;
    if((hold&&(style?.rush??0)==0)||a==null||!d.Declare(a,victim,false))d.End();
   }

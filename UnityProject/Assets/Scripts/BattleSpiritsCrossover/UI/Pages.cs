@@ -31,7 +31,7 @@ public sealed partial class Arena {
    Tile(root,440,682,620,530,new Color(.15f,1,.93f,.64f),glow);
   }
   bool useHero=page=="Main"&&id==4&&toya;
-  var a=Img(root,useHero?toya:actors[id],U("Hero/Img_id4toyaactorsid"));
+  var a=Img(root,useHero?toya:ExpressionFor(id,page=="Result"?(won?FaceMood.Victory:FaceMood.Defeat):FaceMood.Neutral),U("Hero/Img_id4toyaactorsid"));
   if(page=="Main"){
    var slot=U("MainMenu/Lead");
    slot.Place(a.rectTransform,slot.Height);
@@ -122,7 +122,7 @@ public sealed partial class Arena {
   Tile(root,800,898,1600,2,Teal);
   Label(root,"BATTLE SPIRITS   /   CROSSOVER",203,845,380,30,White,17,true);
   KeyButton(root,"HOW TO PLAY",113,882,188,31,()=>LessonMenu(true));
-  MusicButton();
+  MusicButton();MilestoneHome();
   KeyButton(root,"REPLAYS",626,882,150,31,()=>ReplayLibrary());
   KeyButton(root,Get("voice",1)==1?"VOICE ON":"VOICE OFF",798,882,164,31,()=>{Set("voice",1-Get("voice",1));Refresh();});
   KeyButton(root,PresentationLabel,1046,882,304,31,()=>{CyclePresentation();Refresh();});
@@ -131,27 +131,7 @@ public sealed partial class Arena {
  void Opponents(){
   OpponentPresentation();
  }
- void Dialogue(int index){
-  Close();
-  if(index==3){enemy=chapter;Launch(true);return;}
-  string[][] dialogue={
-   new[]{"Everyone remembers their first draw. I remember what I kept back.","One fighter for the attack, one to protect my last Life?","Exactly. See if you can keep your nerve when the field fills up."},
-   new[]{"Hime told me you plan a turn ahead. Try planning for two.","You saved cores for a Flash. I saw you pass.","A pass is only the end if you pass too. Shall we?"},
-   new[]{"The Cross Grand Prix started at one table in this shop.","I always wondered whose name would go on it next.","Only one way to find out. Show me your strongest deck."}
-  };
-  var p=Panel();int who=index==1?(avatar==chapter?4:avatar):chapter;
-  StoryBackdrop(p,who);
-  var speakerImage=Img(p,actors[who],U("Dialogue/Img_actorswho"));
-  StartCoroutine(PreviewIn(speakerImage.rectTransform));
-  Glass(p,800,801,1558,158);
-  Heading(p,names[who],188,722,264);
-  Label(p,dialogue[chapter][index],681,808,1206,101,White,22).alignment=TextAnchor.MiddleLeft;
-  var skip=Tile(p,800,410,1540,745,Color.clear);
-  skip.raycastTarget=true;skip.gameObject.AddComponent<Button>().onClick.AddListener(()=>Dialogue(index+1));
-  p.Find("BACK").gameObject.SetActive(false);
-  ActionKey(p,"SKIP",1420,65,225,()=>Dialogue(3));
-  KeyButton(p,index==2?"DUEL":"NEXT",1420,819,222,51,()=>Dialogue(index+1),true);
- }
+ void Dialogue(int index)=>StoryConversation(index);
  void Story(){
   StoryPresentation();
  }

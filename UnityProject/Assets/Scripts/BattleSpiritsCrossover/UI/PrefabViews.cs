@@ -8,8 +8,9 @@ namespace BattleSpiritsCrossover {
  internal sealed class PrefabViews {
   readonly Dictionary<string,RectTransform> layouts=new Dictionary<string,RectTransform>();
   readonly Dictionary<string,RectTransform> parts=new Dictionary<string,RectTransform>();
+  public void Release(){parts.Clear();layouts.Clear();}
   RectTransform Layout(string name){
-   if(layouts.TryGetValue(name,out var cached))return cached;
+   if(layouts.TryGetValue(name,out var cached)&&cached)return cached;
    var asset=Resources.Load<GameObject>((name=="MainMenu"?"BSC/":"BSC/UI/")+name);
    if(!asset)throw new InvalidOperationException("Missing layout "+name);
    return layouts[name]=(RectTransform)asset.transform;
@@ -26,7 +27,7 @@ namespace BattleSpiritsCrossover {
    return screen;
   }
   public RectTransform Template(string key){
-   if(parts.TryGetValue(key,out var part))return part;
+   if(parts.TryGetValue(key,out var part)&&part)return part;
    int slash=key.IndexOf('/');
    var root=Layout(key.Substring(0,slash));
    part=root.Find(key.Substring(slash+1)) as RectTransform;
@@ -60,7 +61,7 @@ namespace BattleSpiritsCrossover {
     var existing=parent.Find(source.name);
     if(existing&&!existing.gameObject.activeSelf)t=(RectTransform)existing;
    }
-   if(t==null)t=UnityEngine.Object.Instantiate(source,parent,false);
+   if(!t)t=UnityEngine.Object.Instantiate(source,parent,false);
    Place(t,size.y);t.SetAsLastSibling();t.gameObject.SetActive(true);
    return t;
   }
@@ -101,7 +102,7 @@ namespace BattleSpiritsCrossover {
   }
   MetalButton highlighted;
   RectTransform Btn(string label,UiPart slot,Action act,bool accent=false,Transform parent=null){
-   var t=slot.Take(parent??root);t.name=label;
+   var t=slot.Take(parent?parent:root);t.name=label;
    var rim=t.GetComponent<RawImage>();rim.texture=Texture2D.whiteTexture;rim.color=White;
    var metal=t.GetComponent<MetalButton>();
    metal.accent=accent;
