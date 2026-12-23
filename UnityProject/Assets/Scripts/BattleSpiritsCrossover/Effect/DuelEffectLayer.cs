@@ -25,13 +25,26 @@ namespace BattleSpiritsCrossover {
   }
   public DuelEffectProfile Profile(DuelCue cue)=>profiles[(int)cue];
   static Vector2 ToLocal(Vector2 p)=>new Vector2(p.x-800,450-p.y);
+  // Prefer a free slot, then the oldest cue in the lowest priority tier.
+  // Cosmetic feedback must never evict a live life break or impact.
+  static int Priority(DuelCue cue){
+   switch(cue){
+    case DuelCue.Life:return 3;
+    case DuelCue.Hit:case DuelCue.Guard:return 2;
+    case DuelCue.Summon:case DuelCue.Break:case DuelCue.Flash:return 1;
+    default:return 0;
+   }
+  }
   public void Play(DuelCue cue,Vector2 start,Vector2 end,Color team,bool fast){
    var p=Profile(cue);if(!p)return;
-   int index=cursor;
+   int index=-1,priority=Priority(cue)+1;
    for(int i=0;i<Capacity;i++){
     int slot=(cursor+i)%Capacity;
     if(!pool[slot].style||Time.unscaledTime-pool[slot].born>=pool[slot].length){index=slot;break;}
+    int tier=Priority(pool[slot].style.cue);
+    if(tier<priority){priority=tier;index=slot;}
    }
+   if(index<0)return;
    pool[index]=new Shot{style=p,start=ToLocal(start),end=ToLocal(end),tint=Color.Lerp(p.tint,team,p.teamBlend),
     born=Time.unscaledTime,length=Mathf.Clamp(p.duration,.1f,2f)*(fast?.55f:1f)};
    cursor=(index+1)%Capacity;activeShots=true;SetVerticesDirty();
@@ -115,9 +128,20 @@ namespace BattleSpiritsCrossover {
   int nextSeal;
   public void Mark(Stamp stamp,Vector2 at,int suit,Color tint,float strength,bool fast){
    float life=stamp==Stamp.Clash?.32f:stamp==Stamp.Crystal?.42f:.56f;
-   seals[nextSeal]=new Seal{stamp=stamp,point=ToLocal(at),suit=suit,tint=tint,
+   int index=-1;
+   for(int i=0;i<seals.Length;i++){
+    int slot=(nextSeal+i)%seals.Length;
+    var old=seals[slot];
+    if(old.life<=0||Time.unscaledTime-old.start>=old.life){index=slot;break;}
+    if(index<0&&old.stamp!=Stamp.Clash&&old.stamp!=Stamp.Crystal)index=slot;
+   }
+   if(index<0){
+    if(stamp!=Stamp.Clash&&stamp!=Stamp.Crystal)return;
+    index=nextSeal;
+   }
+   seals[index]=new Seal{stamp=stamp,point=ToLocal(at),suit=suit,tint=tint,
     start=Time.unscaledTime,life=life*(fast?.62f:1),radius=Mathf.Clamp(strength,18,156)};
-   nextSeal=(nextSeal+1)%seals.Length;activeShots=true;SetVerticesDirty();
+   nextSeal=(index+1)%seals.Length;activeShots=true;SetVerticesDirty();
   }
   static void Facet(VertexHelper v,Vector2 basePoint,Vector2 tip,float width,Color c){
    var d=tip-basePoint;

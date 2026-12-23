@@ -11,6 +11,9 @@ namespace BattleSpiritsCrossover {
   int index;
   int pendingOrder=-1;
   bool moving;
+  // Only the physical left-button drag owns the board, never a hover.
+  static HandDrag capture;
+  internal static bool DragActive=>capture&&capture.isActiveAndEnabled&&capture.moving;
   // One shared pointer selection per dealt hand. Keep the deal and drag writers exclusive.
   internal sealed class Fan { internal int selected=-1; internal bool dragging; internal HandDrag owner; internal System.Func<bool> canHover; }
   Fan fan;
@@ -66,6 +69,7 @@ namespace BattleSpiritsCrossover {
   void OnApplicationFocus(bool active){if(!active)CancelDrag();}
   internal void CancelDrag()=>ResetDrag(true);
   void ResetDrag(bool restoreNow){
+   if(capture==this)capture=null;
    ReleaseHover(false);
    if(moving){
     moving=false;
@@ -97,7 +101,7 @@ namespace BattleSpiritsCrossover {
    rect.anchoredPosition=home+shift;
   }
   public void OnBeginDrag(PointerEventData e){
-   if(!isActiveAndEnabled||moving||!zone||allowed==null||!allowed()||fan!=null&&fan.dragging||e.button!=PointerEventData.InputButton.Left)return;
+   if(!isActiveAndEnabled||moving||DragActive||!zone||allowed==null||!allowed()||fan!=null&&fan.dragging||e.button!=PointerEventData.InputButton.Left)return;
    if(!RectTransformUtility.ScreenPointToLocalPointInRectangle(zone,e.pressPosition,e.pressEventCamera,out start))return;
    rect=(RectTransform)transform;
    RestorePendingOrder();
@@ -109,7 +113,7 @@ namespace BattleSpiritsCrossover {
    }
    index=rect.GetSiblingIndex();rect.SetAsLastSibling();rotation=rect.localRotation;
    rect.localRotation=Quaternion.identity;origin=rect.anchoredPosition;
-   moving=true;e.eligibleForClick=false;
+   moving=true;capture=this;e.eligibleForClick=false;
   }
   public void OnDrag(PointerEventData e){
    if(!moving||!zone||!rect)return;

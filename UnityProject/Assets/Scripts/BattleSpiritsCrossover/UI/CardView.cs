@@ -55,15 +55,21 @@ public sealed partial class Arena {
  static T EnsureUI<T>(Component owner) where T:Component{
   return owner.TryGetComponent<T>(out var found)&&found?found:owner.gameObject.AddComponent<T>();
  }
+ // Readers capture a catalog ID, never a mutable Piece or a transform on the board.
+ // This distinguishes a live reference from a blocking menu or decision.
  RectTransform detailView,retiringDetail;
+ bool ReadingCard=>page=="Battle"&&detailView&&modal==detailView;
+ int detailDismissFrame=-1;
  IEnumerator DetailMotion(RectTransform panel,CanvasGroup group,bool opening){
   if(!panel)yield break;
+  // A shrinking fullscreen receiver leaves clickable strips along the board edges.
+  bool live=page=="Battle";
   float start=opening||!group?0:group.alpha;
   for(float t=0;t<1;t+=Time.unscaledDeltaTime/.12f){
    if(!panel||panel!=(opening?detailView:retiringDetail))yield break;
    if(!group)break;
    float a=Mathf.SmoothStep(start,opening?1:0,t);
-   group.alpha=a;panel.localScale=Vector3.one*(.96f+.04f*a);
+   group.alpha=a;if(!live)panel.localScale=Vector3.one*(.96f+.04f*a);
    yield return null;
   }
   if(!panel)yield break;
@@ -72,6 +78,8 @@ public sealed partial class Arena {
  }
  bool DismissDetail(){
   if(!detailView||modal!=detailView)return false;
+  bool live=ReadingCard;
+  if(live)detailDismissFrame=Time.frameCount;
   var glossary=detailView.Find("Battle glossary");
   if(glossary&&glossary.gameObject.activeSelf){glossary.gameObject.SetActive(false);return true;}
   if(detailParentId>=0){Inspect(detailParentId);return true;}
@@ -80,15 +88,26 @@ public sealed partial class Arena {
   group.blocksRaycasts=false;group.interactable=false;
   detailView=modal=null;retiringDetail=old;
   foreach(var zoom in old.GetComponentsInChildren<RestoredZoom>())zoom.CancelLoad();
-  StopCinema();if(page=="Edit")SetPlaymat(5,false);
+  if(!live)StopCinema();
+  if(page=="Edit")SetPlaymat(5,false);
   StartCoroutine(DetailMotion(old,group,false));
+  if(live)ResumeReaderDecision();
   return true;
  }
  int detailParentId=-1;
  RectTransform DetailPanel(int parentId=-1){
   detailParentId=parentId;
   if(retiringDetail){retiringDetail.gameObject.SetActive(false);Destroy(retiringDetail.gameObject);retiringDetail=null;}
-  Close();var p=Panel();detailView=p;
+  if(ReadingCard){
+   // Switching from the layered face to the print, sleeve or art is local.
+   // Close() also stops active battle projections and resets unrelated panels.
+   var previous=detailView;
+   detailView=modal=null;
+   previous.gameObject.SetActive(false);
+   Destroy(previous.gameObject);
+  }else Close();
+  var p=Panel();detailView=p;
+  if(choosing&&!p.Find("BACK"))GlassBack(p,Back);
   var group=EnsureUI<CanvasGroup>(p);
   group.blocksRaycasts=group.interactable=true;
   StartCoroutine(DetailMotion(p,group,true));

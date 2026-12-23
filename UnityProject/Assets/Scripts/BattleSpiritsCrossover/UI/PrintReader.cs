@@ -179,7 +179,7 @@ namespace BattleSpiritsCrossover {
    Btn("FIT",U("CardReader/Btn_FIT"),()=>reader.SetZoom(0),true,panel);
    Btn("1:1",U("CardReader/Btn_11"),()=>reader.SetZoom(1),false,panel);
    Btn("2X",U("CardReader/Btn_2X"),()=>reader.SetZoom(2),false,panel);
-   Btn("DETAILS",U("CardReader/Btn_DETAILS"),()=>{Close();Inspect(id);},false,panel);
+   Btn("DETAILS",U("CardReader/Btn_DETAILS"),()=>{if(panel&&panel==detailView&&panel==modal)Inspect(id);},false,panel);
   }
  }
 }

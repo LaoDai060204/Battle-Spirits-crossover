@@ -192,12 +192,16 @@ namespace BattleSpiritsCrossover {
   Duel timelineDuel;
   RectTransform timelinePanel;
   bool timelineOpen;
-  int timelineOffset;
+  int timelineOffset,logHistoryCount;
+  RectTransform logShield;
   bool CloseTimeline(){
    if(page!="Battle"||viewing!=null||!timelineOpen)return false;
    timelineOpen=false;
+   if(logShield){logShield.gameObject.SetActive(false);Destroy(logShield.gameObject);logShield=null;}
    if(timelinePanel){timelinePanel.gameObject.SetActive(false);Destroy(timelinePanel.gameObject);}
-   timelinePanel=null;return true;
+   timelinePanel=null;
+   if(!ReadingCard)ResumeReaderDecision();
+   return true;
   }
   void ToggleTimeline(){
    if(CloseTimeline())return;
@@ -233,6 +237,9 @@ namespace BattleSpiritsCrossover {
    Tile(pane,2,252,3,504,Teal);
    var history=duel.history;
    const int rows=7;
+   // New entries follow the live edge, but never shift a scrolled page.
+   if(timelineOffset>0)timelineOffset+=Mathf.Max(0,history.Count-logHistoryCount);
+   logHistoryCount=history.Count;
    int limit=Mathf.Max(0,history.Count-rows);
    timelineOffset=Mathf.Clamp(timelineOffset,0,limit);
    Label(pane,"MATCH LOG    /    "+history.Count,140,25,240,37,Teal,19,true);
@@ -269,7 +276,7 @@ namespace BattleSpiritsCrossover {
    hudPass.Clear();raisedLayer.Clear();
    battleMath=null;mathOwner=null;mathCaption=null;
    var d=duel;
-   bool mine=d.active==d.me,control=d.Actor==d.me,blocking=control&&d.window==2;
+   bool mine=d.active==d.me,control=d.AwaitingPlayer&&!d.PendingChoice,blocking=control&&d.window==2;
    string step=d.flash?"FLASH "+(d.window==1?"I":"II"):d.window==2?"BLOCK":d.attack?"ATTACK":"MAIN";
    Box(root,U("Battle/Box"),new Color(.105f,.105f,.112f,.48f));
    Img(root,glow,U("Battle/Img_glow"),new Color(.62f,.61f,.58f,.32f));
@@ -596,7 +603,7 @@ namespace BattleSpiritsCrossover {
     if(dealing)StartCoroutine(DealIntoFan(card,drag,fan,i,viewing==null));
     else if(drag&&viewing==null)drag.Arrange(fan,i,pulse);
     if(viewing!=null||!drag)continue;
-    drag.zone=root;drag.allowed=()=>drag.isActiveAndEnabled&&fan.canHover()&&d.Actor==d.me;
+    drag.zone=root;drag.allowed=()=>drag.isActiveAndEnabled&&fan.canHover()&&d.AwaitingPlayer&&!d.PendingChoice;
     drag.drop=direction=>{
      if(direction!=0){if(n>8){offset+=direction;Refresh();}return;}
      AskEffect(u,d.flash);

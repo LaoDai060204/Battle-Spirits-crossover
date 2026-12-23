@@ -24,9 +24,25 @@ namespace BattleSpiritsCrossover {
   bool animating;
   public bool lite;
   public void Play(SignatureSpec spec,Vector2 at,bool top,bool fast,float scale=1){
-   cues[cursor]=new Cue{spec=spec,at=new Vector2(at.x-800,450-at.y),born=Time.unscaledTime,
+   // Reuse expired slots before replacing a visible signature. Stagger
+   // same-frame triggers by up to 90 ms without a coroutine or input lock.
+   int index=cursor,free=-1,simultaneous=0;
+   float oldest=float.PositiveInfinity,now=Time.unscaledTime;
+   for(int i=0;i<cues.Length;i++){
+    int slot=(cursor+i)%cues.Length;
+    var old=cues[slot];
+    if(old.spec==null||now-old.born>=old.length){
+     if(free<0)free=slot;
+     continue;
+    }
+    if(old.born>=now)simultaneous++;
+    if(old.born<oldest){oldest=old.born;index=slot;}
+   }
+   if(free>=0)index=free;
+   float delay=Mathf.Min(3,simultaneous)*(fast?.015f:.03f);
+   cues[index]=new Cue{spec=spec,at=new Vector2(at.x-800,450-at.y),born=now+delay,
     length=spec.seconds*(fast?.54f:1),mirror=top?-1:1,scale=scale};
-   cursor=(cursor+1)%cues.Length;animating=true;SetVerticesDirty();
+   cursor=(index+1)%cues.Length;animating=true;SetVerticesDirty();
   }
   internal bool HasCues=>animating;
   public void ResetLayer(){Array.Clear(cues,0,cues.Length);animating=false;cursor=0;frame=-1;SetVerticesDirty();}
@@ -54,7 +70,7 @@ namespace BattleSpiritsCrossover {
     var s=cues[i];if(s.spec==null)continue;
     float t=(Time.unscaledTime-s.born)/s.length;
     if(t>=1){cues[i]=default;continue;}
-    animating=true;Draw(v,s,Mathf.Max(t,0));
+    animating=true;if(t>=0)Draw(v,s,t);
    }
   }
   void Draw(VertexHelper v,Cue s,float t){

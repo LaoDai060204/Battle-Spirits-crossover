@@ -130,16 +130,26 @@ namespace BattleSpiritsCrossover {
    finally{d.simulatingBot=old;}
   }
   static void Think(Duel d,BotProfile style){
-   if(d.over)return;
+   if(d.over||d.PendingChoice)return;
    if(d.window==4){d.Resolve();return;}
    var p=d.Actor;var q=p==d.me?d.bot:d.me;
    if(d.window==2){
-    var legal=p.field.Where(d.Ready).OrderBy(d.PreviewDefense).ToArray();
-    var guard=legal.FirstOrDefault(x=>d.PreviewDefense(x)>d.Power);
-    if(guard==null&&(style?.adaptive==1||style?.guard==1))
-     guard=legal.LastOrDefault(x=>CanBridge(p,x,d.Power-d.PreviewDefense(x)));
-    if(guard==null)guard=legal.FirstOrDefault(x=>d.PreviewDefense(x)==d.Power);
-    if(guard==null&&(style?.guard==1||d.Forced||p.life<=1+q.field.Count(d.Ready)))guard=legal.FirstOrDefault();
+    // Stable one-pass ranking. Save expensive defenders when several can win.
+    Piece guard=null;
+    int bestRank=0,bestCost=int.MaxValue,power=d.Power;
+    bool mustBlock=style?.guard==1||d.Forced||p.life<=1+q.field.Count(d.Ready);
+    bool bridge=style?.adaptive==1||style?.guard==1;
+    foreach(var unit in p.field){
+     if(!d.Ready(unit))continue;
+     int defense=d.PreviewDefense(unit);
+     int rank=defense>power?4:bridge&&CanBridge(p,unit,power-defense)?3:
+      defense==power?2:mustBlock?1:0;
+     if(rank==0||rank<bestRank)continue;
+     int cost=rank==3?-defense:defense;
+     if(rank==1||rank==2)cost+=unit.card.cost*120+(p.soulHost==unit?900:0);
+     if(rank==bestRank&&cost>=bestCost)continue;
+     guard=unit;bestRank=rank;bestCost=cost;
+    }
     d.Defend(guard);return;
    }
    if(d.flash){
@@ -147,7 +157,9 @@ namespace BattleSpiritsCrossover {
     if(nest!=null&&d.NestFlash(nest))return;
     int gap=p==d.active?d.Defense-d.Power:d.Power-d.Defense;
     Piece choice=null,target=null;int best=0;
-    foreach(var u in p.hand.ToArray()){
+    // StageCost/rollback may rebuild hand storage, so iterate by seat instead of enumerator.
+    for(int i=0;i<p.hand.Count;i++){
+     var u=p.hand[i];
      if(u.card.kind!="Magic"||!Prepare(p,q,u,out var rollback))continue;
      List<Piece> choices;
      Piece preferred;
@@ -173,6 +185,11 @@ namespace BattleSpiritsCrossover {
        pick=own;v=(bonus>gap?124:72)+(style?.tempo??0);
       }
      }
+     // A Flash removing the current attacker prevents a life loss even if
+     // a larger unrelated target is also available. Prefer that to a BP tie.
+     if(p!=d.active&&threat!=null&&pick==threat&&v>0&&
+        (u.skill!="bite"||threat.cores<=2)&&u.skill!="heavy"&&u.skill!="bubble"&&u.skill!="vortex")
+      v+=p.life==1?500:95;
      if(v>best){best=v;choice=u;target=pick;}
     }
     if(choice!=null&&Prepare(p,q,choice,out var undo)){
@@ -188,12 +205,12 @@ namespace BattleSpiritsCrossover {
     if(form!=null&&d.ChangeForm(form))return;
     var reef=p.field.FirstOrDefault(d.CanRecycle);
     if(reef!=null&&d.Recycle(reef))return;
+    int defenders=q.field.Count(d.Ready),strikers=p.field.Count(d.Ready);
     int Score(Piece x){
      int value=Plan(x,p,q);
      if(style==null||value<=0)return value;
      bool disrupt=x.skill=="snipe"||x.skill=="rush"||x.skill=="daisy"||x.skill=="strip"||x.skill=="nurse";
      bool remove=Removal(x,p,q)>0||disrupt&&q.field.Any(d.Ready);
-     int defenders=q.field.Count(d.Ready),strikers=p.field.Count(d.Ready);
      bool closeGame=strikers+(x.card.bp>0?1:0)>=defenders+q.life;
      bool clear=style.adaptive==1&&!closeGame&&(defenders>=strikers||p.life<=2);
      if(style.adaptive==1&&closeGame&&x.card.bp>0)value+=130;
@@ -225,13 +242,19 @@ namespace BattleSpiritsCrossover {
     var upgrade=p.field.Where(x=>x.ToNext>0&&x.ToNext<=p.reserve-bank&&Upgrade(p,q,x)>0)
      .OrderByDescending(x=>Upgrade(p,q,x)).FirstOrDefault();
     // Avoid spending the last Core on upgrades if it buys a lethal attacker.
-    bool lethalBody=d.turn>1&&p.field.Count(d.Ready)+1>=q.life+q.field.Count(d.Ready);
+    bool lethalBody=d.turn>1&&strikers+1>=q.life+defenders;
     if(!lethalBody&&upgrade!=null&&release==null&&
        (style?.guard==1||style?.adaptive==1&&Upgrade(p,q,upgrade)>=6000)&&d.Core(upgrade,1))return;
     if(release!=null&&p.soul&&p.reserve>bank&&release!=p.soulHost&&
        (style?.ramp>0||style?.adaptive==1)&&!lethalBody&&d.PlaceSoul(release))return;
-    var plan=p.hand.Where(x=>Budget(p,q,x,out _,out _)).Select(x=>(x,v:Score(x))).OrderByDescending(t=>t.v).FirstOrDefault();
-    if(plan.v>0&&PlayPlanned(d,plan.x))return;
+    Piece plan=null;
+    int bestPlan=0;
+    foreach(var card in p.hand){
+     if(!Budget(p,q,card,out _,out _))continue;
+     int score=Score(card);
+     if(score>bestPlan){plan=card;bestPlan=score;}
+    }
+    if(plan!=null&&PlayPlanned(d,plan))return;
     if(release!=null&&p.reserve>bank&&d.PlaceSoul(release))return;
     if(upgrade!=null&&d.Core(upgrade,1))return;
     d.attack=true;

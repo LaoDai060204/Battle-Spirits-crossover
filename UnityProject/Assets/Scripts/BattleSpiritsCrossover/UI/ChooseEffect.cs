@@ -4,7 +4,7 @@ namespace BattleSpiritsCrossover {
  public sealed partial class Arena {
   void ApplyEffect(Piece source,bool quick,Piece target,Piece[] group=null){
    if(page!="Battle"||choosing||undoCost==null)return;
-   if(duel.Actor!=duel.me){CancelPayment();Close();Refresh();return;}
+   if(!duel.AwaitingPlayer||duel.PendingChoice||!duel.me.hand.Contains(source)){CancelPayment();Close();Refresh();return;}
    bool ok=false;
    ResolveInput(()=>ok=quick?duel.Flash(source,target):duel.Play(source,target,skipClub,group),()=>{
    duel.me.keepSoul=false;skipClub=false;
@@ -58,11 +58,11 @@ namespace BattleSpiritsCrossover {
   System.Collections.IEnumerator TrackTarget(AttackPath ray,RectTransform parent){
    ray.tracking=true;
    ray.destination=StagePointer();
-   while(parent&&parent==modal&&parent.gameObject.activeInHierarchy&&ray){
+   while(parent&&parent==modal&&parent.gameObject.activeInHierarchy&&ray&&ray.isActiveAndEnabled){
     ray.destination=Vector2.Lerp(ray.destination,StagePointer(),1-Mathf.Exp(-48*Time.unscaledDeltaTime));
     yield return null;
    }
-   if(ray)ray.gameObject.SetActive(false);
+   if(ray){ray.tracking=false;ray.enabled=false;}
   }
   string Ability(Card card){
    string bonus=duel!=null&&duel.clubPlus?(card.clubText??""):"";

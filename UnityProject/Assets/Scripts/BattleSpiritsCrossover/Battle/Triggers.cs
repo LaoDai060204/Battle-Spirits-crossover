@@ -16,12 +16,21 @@ namespace BattleSpiritsCrossover {
     entries.Add((owner,source,name,valid,run));
    }
    public void Resolve(){
+    // Reuse one index buffer per timing frame. A nested Resolve owns its own
+    // buffer. Re-evaluate eligibility after every effect, including declines.
+    if(entries.Count==0||d.over)return;
+    var eligible=new int[entries.Count];
     while(entries.Count!=0&&!d.over){
      // Leave unsatisfied conditions in the frame. Another effect may enable them.
-     var live=entries.Where(e=>e.owner.field.Contains(e.source)&&e.valid()).ToArray();
-     if(live.Length==0)return;
+     int count=0;
+     for(int i=0;i<entries.Count;i++){
+      var entry=entries[i];
+      if(entry.owner.field.Contains(entry.source)&&entry.valid())eligible[count++]=i;
+     }
+     if(count==0)return;
      int index=0;
-     if(live.Length>1&&d.Manual(d.active)){
+     if(count>1&&d.Manual(d.active)){
+      var live=eligible.Take(count).Select(i=>entries[i]).ToArray();
       var seen=new HashSet<Piece>();
       index=d.command.AskIndex(new Decision{
        title=phase+"    /    Choose the next effect",trigger=true,min=1,max=1,
@@ -29,15 +38,16 @@ namespace BattleSpiritsCrossover {
        labels=live.Select(e=>(e.owner==d.me?"ALLY":"FOE")+" #"+(1+e.owner.field.IndexOf(e.source))+"   "+e.name).ToArray()
       });
      }
-     if(live.Length>1&&d.Cpu(d.active)){
+     if(count>1&&d.Cpu(d.active)){
       int best=int.MinValue;
-      for(int i=0;i<live.Length;i++){
-       int score=d.Urgency(live[i].owner,live[i].source);
+      for(int i=0;i<count;i++){
+       var entry=entries[eligible[i]];
+       int score=d.Urgency(entry.owner,entry.source);
        if(score>best){index=i;best=score;}
       }
      }
-     var next=live[index];
-     entries.Remove(next);
+     var next=entries[eligible[index]];
+     entries.RemoveAt(eligible[index]);
      d.Report(phase+"   "+(next.owner==d.me?"ALLY":"FOE")+" #"+(1+next.owner.field.IndexOf(next.source))+"   "+next.name+"   "+next.source.card.title);
      next.run();
     }

@@ -1,6 +1,6 @@
-# RC1 Windows Test & Sign-Off Summary
+# Round 13 Windows Test & Sign-Off Summary
 
-Field pulse after `ed8b218` · 2026-12-23 · **Pending Windows verification**
+Live inspection after `a89a183` · 2026-12-23 · **Pending Windows verification**
 
 Close the Editor. Use a Windows desktop with a GPU, licensed Unity 6000.0.24f1, Windows Build Support, Python and the repository’s Game Interface references. Run these three commands from UnityProject in PowerShell.
 
@@ -11,6 +11,12 @@ python Tools/Tests/visual_parity.py
 ```
 
 Require exit code 0, `CLUB_SMOKE_PASS` in both Play and Smoke logs and 14 fresh PNGs from that run. Check actual dimensions in `BSC_VISUAL`. Review VisualParity.jpg and original pixels. Repeat at UHD using [VisualParity](VisualParity.md). Launch the same player normally with a disposable profile for real input, audio, persistence and display changes.
+
+## Independent duel flow
+
+- [ ] Require `BSC_SMOKE_LIVE_READER_PASS` before the final pass in both logs. Phases 56–57 verify Pause, then keep Action Log and a zoomed print open while the bot summons that card from hand, attacks and hands over Block. The test clicks the alert and confirms a block. It accelerates ticks and invokes button listeners directly.
+- [ ] At both AI speeds inspect a Spirit that leaves the field. Pan, zoom and open Glossary. Confirm the print survives, audio continues and Flash or Choose stays pending. Check Esc, right click, outside click and direct response without click-through. Check Pause still stops play.
+- [ ] Profile 20+ turns on the target laptop, including simultaneous triggers, pause, rematch and both Tag legs. Record GC allocations and verify no stale input or attack markers.
 
 ## Ten live checks
 
@@ -33,3 +39,9 @@ Smoke tests malformed import without touching the clipboard, scripted fan events
 
 See [QA_VALIDATION.json](QA_VALIDATION.json) for offline evidence and [CardRules.md](CardRules.md) for rules limitations. Historical laptop results predate this candidate.
 
+
+## Offline priority audit
+
+Roslyn C# 9 reference compilation with warnings as errors and 9,600 standalone matches passed. The additional LivePriority run completed 576 matches, with at most 85 actions. The six profiles played both seats against the default bot on 16 starter deck pairings. Wins per 96 were Aggro 47, Guard 33, Control 43, Ramp 46, Tempo 49 and Tactical 50. Guard merits further balance testing. No priority or payment assertion failed.
+
+To repeat, compile `Tools/Tests/LivePriority.cs` as a .NET 8 console entry point with the runtime sources listed in `Tests/Simulation.csproj` (Battle, ClubBot, DeckFile and ClubScore). Pass the UnityProject directory as the only argument.

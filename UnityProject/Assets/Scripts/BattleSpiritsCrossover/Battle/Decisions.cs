@@ -62,9 +62,9 @@ namespace BattleSpiritsCrossover {
    }
    // Execute only deterministic game logic here. Animation, recording and audio run once after commit.
    void Run(){
-    cursor=0;duel.command=this;
+    cursor=0;duel.waiting=null;duel.command=this;
     try{operation();Done=true;Prompt=null;}
-    catch(NeedChoice pause){restore();Prompt=pause.prompt;}
+    catch(NeedChoice pause){restore();Prompt=pause.prompt;duel.waiting=this;}
     catch{restore();throw;}
     finally{duel.command=null;}
    }
@@ -73,14 +73,17 @@ namespace BattleSpiritsCrossover {
     throw new NeedChoice{prompt=request};
    }
    public bool Answer(params Piece[] selection){
-    if(Done||selection==null||selection.Length<Prompt.min||selection.Length>Prompt.max||
+    if(duel.waiting!=this||Done||selection==null||selection.Length<Prompt.min||selection.Length>Prompt.max||
        selection.Distinct().Count()!=selection.Length||selection.Except(Prompt.cards).Any())return false;
     indexes.Add(selection.Length==0?-1:Array.IndexOf(Prompt.cards,selection[0]));
     answers.Add(selection.ToArray());Run();return true;
    }
   }
-  Command command;
-  public Command Interactive(Action action)=>new Command(this,action);
+  Command command,waiting;
+  public Command Interactive(Action action){
+   if(command!=null||waiting!=null)throw new InvalidOperationException("Another duel command is pending");
+   return new Command(this,action);
+  }
   bool Manual(Player p)=>command!=null&&p==me;
   string Location(Piece x){
    foreach(var p in new[]{me,bot}){
@@ -129,9 +132,11 @@ namespace BattleSpiritsCrossover {
   Piece staged;
   int lockedFee,placement;
   SoulUse use;
-  public int Available=>reserve+field.Sum(x=>x.cores);
+  public int Available{
+   get{int total=reserve;foreach(var x in field)total+=x.cores;return total;}
+  }
   public int Price(Piece card,SoulUse mode){
-   int symbols=field.Count(x=>x.card.side==card.card.side);
+   int symbols=Symbols(card);
    return mode==SoulUse.Pay&&card.card.SoulMagic&&symbols>0?1:Normal(card,symbols);
   }
   public bool Affordable(Piece card)=>hand.Contains(card)&&ValidEx(card)&&

@@ -39,7 +39,13 @@ namespace BattleSpiritsCrossover {
      break;
     case "legacy":if(destroying.Contains(source))score+=700;break;
     case "snipe":
-     int count=enemy.field.Count(x=>Fighter(x)&&x.card.cost<=4);
+     int count=0;
+     foreach(var target in enemy.field){
+      if(!Fighter(target)||target.card.cost>4)continue;
+      count++;
+      // The active blocker or attacker may disappear before another trigger.
+      if(target==pending||target==blocker)score+=400;
+     }
      score+=count>=2?1000:count==1?600:-500;
      break;
     case "muteki":
@@ -69,7 +75,13 @@ namespace BattleSpiritsCrossover {
      default:return DestroyValue(q,v);
     }
    }
-   return choices.OrderByDescending(Score).FirstOrDefault();
+   Piece best=null;
+   int bestScore=int.MinValue;
+   foreach(var target in choices){
+    int value=Score(target);
+    if(value>bestScore){bestScore=value;best=target;}
+   }
+   return best;
   }
   internal Piece[] BestGroup(Piece u){
    var pool=GroupPool(u);
@@ -88,7 +100,11 @@ namespace BattleSpiritsCrossover {
    var scores=pool.Select(x=>DestroyValue(q,x)).ToArray();
    int best=0;var chosen=new Piece[3];Piece[] result=Array.Empty<Piece>();
    void Search(int start,int left,int depth,int total){
-    if(total>best){best=total;result=chosen.Take(depth).ToArray();}
+    if(total>best){
+     best=total;
+     if(result.Length!=depth)result=new Piece[depth];
+     Array.Copy(chosen,result,depth);
+    }
     if(depth==3)return;
     for(int i=start;i<pool.Length;i++){
      int bp=q.BP(pool[i]);if(bp>left)continue;

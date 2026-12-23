@@ -7,12 +7,17 @@ namespace BattleSpiritsCrossover {
   // Only the pure duel action can be retried. Never replay animation or bot UI callbacks.
   void ResolveInput(System.Action operation,System.Action finished){
    var owner=duel;
+   if(owner==null||owner.PendingChoice||choosing)return;
    var command=owner.Interactive(operation);
    // Only the live options in this timing frame count. Preserve parent frames
    // across nested decisions, never count redraws, pages or target selections.
    var frames=new List<(Duel.Decision prompt,int step)>();
    void Show(){
+    if(owner!=duel||page!="Battle")return;
     if(command.Done){choosing=false;finished();return;}
+    // The transaction owns priority while the reader is up. Resume this exact
+    // prompt once, before counting its trigger frame or creating any controls.
+    if(DeferForReader(Show))return;
     choosing=true;
     var request=command.Prompt;
     int step=0;
@@ -48,7 +53,8 @@ namespace BattleSpiritsCrossover {
     (u.card.kind=="Magic"||duel.me.field.Count<20)&&duel.me.Affordable(u);
   void AskEffect(Piece source,bool quick){
    if(quiz!=null&&(duel.turn!=3||duel.over))return;
-   if(duel.Actor!=duel.me||!(quick?FlashPayable(source):Payable(source))){Choose(source);return;}
+   if(!duel.AwaitingPlayer||duel.PendingChoice||!duel.me.hand.Contains(source))return;
+   if(!(quick?FlashPayable(source):Payable(source))){Choose(source);return;}
    var pool=duel.me.Candidates(source).ToList();
    if(pool.Count>0){
     var chosen=duel.me.Suggested(source).ToList();
@@ -73,7 +79,7 @@ namespace BattleSpiritsCrossover {
     bool on=chosen.Contains(unit);
     bool legal=request==null||request.cards.Contains(unit);
     void Toggle(){
-     if(!legal)return;
+     if(!legal||!p||modal!=p)return;
      if(!chosen.Remove(unit)){
       if(max==1)chosen.Clear();
       if(chosen.Count<max)chosen.Add(unit);
@@ -99,7 +105,7 @@ namespace BattleSpiritsCrossover {
    }
    if(offset>0)ActionKey(p,"PREVIOUS",320,759,260,()=>Redraw(offset-6));
    if(offset+6<pool.Count)ActionKey(p,"NEXT",1280,759,260,()=>Redraw(offset+6));
-   if(chosen.Count>=min)ActionKey(p,chosen.Count==0&&max>0?"SKIP":request?.trigger==true?"RESOLVE NEXT":"DONE",800,759,382,done,true);
+   if(chosen.Count>=min)ActionKey(p,chosen.Count==0&&max>0?"SKIP":request?.trigger==true?"RESOLVE NEXT":"DONE",800,759,382,()=>{if(p&&modal==p)done();},true);
   }
   void PickOne(string title,IEnumerable<Piece> pool,System.Action<Piece> done){
    var chosen=new List<Piece>();
@@ -206,7 +212,7 @@ namespace BattleSpiritsCrossover {
     },true);
     else ActionKey(p,"RESET",800,777,390,()=>ConfirmCost(u,quick));
     void Commit(){
-     if(page!="Battle"||duel.me!=me||choosing||undoCost!=null)return;
+     if(page!="Battle"||duel==null||duel.me!=me||!duel.AwaitingPlayer||duel.PendingChoice||choosing||undoCost!=null||!me.hand.Contains(u))return;
      if(!me.StageCost(u,take,place,mode,out var rollback))return;
      undoCost=rollback;
      Close();skipClub=false;SelectEffect(u,quick);

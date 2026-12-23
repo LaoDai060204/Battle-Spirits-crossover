@@ -43,7 +43,7 @@ public sealed partial class Arena:MonoBehaviour {
   b.navigation=new Navigation{mode=Navigation.Mode.None};
   var pulse=EnsureUI<Pulse>(t);pulse.enabled=true;pulse.rim=g;pulse.idle=g.color;pulse.card=card;
   pulse.onHover=()=>PlayCue(ClubCue.Hover,.16f);
-  b.onClick.AddListener(()=>{if(!b||!b.isActiveAndEnabled||busy||transitioning||Time.unscaledTime<freezeUntil)return;PlayCue(ClubCue.Click,.43f);Burst(t.position,false);action();});return pulse;
+  b.onClick.AddListener(()=>{if(!b||!b.isActiveAndEnabled||busy||transitioning||Time.unscaledTime<freezeUntil&&!LiveReader)return;PlayCue(ClubCue.Click,.43f);Burst(t.position,false);action();});return pulse;
  }
  Texture2D Paint(int w,int h,Func<float,float,Color> fn){
   var t=new Texture2D(w,h,TextureFormat.RGBA32,false);t.wrapMode=TextureWrapMode.Clamp;
@@ -140,7 +140,7 @@ public sealed partial class Arena:MonoBehaviour {
   TickDisplay();
   if(hoverTip&&(!tipOwner||!tipOwner.isActiveAndEnabled||!tipOwner.hover))ClearHint();
   FitScreen();TickPlaymat();Mix();PerformanceTick();
-  if(Time.unscaledTime<freezeUntil)return;
+  if(Time.unscaledTime<freezeUntil&&!LiveReader)return;
   if(smoke){SmokeStep();return;}
   if(transitioning)return;
 
@@ -150,7 +150,71 @@ public sealed partial class Arena:MonoBehaviour {
   if(!busy&&((Input.GetMouseButtonDown(1)&&CanBackAt(Pointer()))||Input.GetKeyDown(KeyCode.Escape))){Back();return;}
 #endif
   if(viewing!=null){if(!modal&&playing&&Time.unscaledTime>=advanceAt)Jump(frameIndex+1);return;}
-  if(page=="Battle"&&!busy&&modal==null)BotTick();
+  if(page=="Battle")TickDuel();
+ }
+ Action deferredReaderChoice;
+ RectTransform responseBadge;
+ CanvasGroup badgeGlow;
+ string badgeText;
+ bool LiveReader=>page=="Battle"&&viewing==null&&(ReadingCard||timelineOpen);
+ bool DeferForReader(Action resume){
+  if(!LiveReader)return false;
+  deferredReaderChoice=resume;
+  // A partially committed command must not be interrupted by board controls.
+  // Keep log pagination, reading, and the response shortcut above this shield.
+  if(timelineOpen&&timelinePanel){
+   var shield=Tile(root,800,450,1600,900,Color.clear);
+   shield.raycastTarget=true;
+   shield.transform.SetSiblingIndex(timelinePanel.GetSiblingIndex());
+   logShield=shield.rectTransform;
+  }
+  UpdateResponse();
+  return true;
+ }
+ void ResumeReaderDecision(){
+  if(ReadingCard)return;
+  if(deferredReaderChoice!=null){
+   var resume=deferredReaderChoice;
+   deferredReaderChoice=null;
+   CloseTimeline();
+   HideResponse();
+   resume();
+  }else UpdateResponse();
+ }
+ void HideResponse(){
+  if(responseBadge){responseBadge.gameObject.SetActive(false);Destroy(responseBadge.gameObject);}
+  responseBadge=null;badgeGlow=null;badgeText=null;
+ }
+ void RespondNow(){
+  if(!LiveReader)return;
+  CloseTimeline();
+  if(ReadingCard){
+   detailParentId=-1;
+   var terms=detailView.Find("Battle glossary");
+   if(terms)terms.gameObject.SetActive(false);
+   DismissDetail();
+  }else ResumeReaderDecision();
+  if(!modal&&focus!=null)ClearPick();
+ }
+ void UpdateResponse(){
+  if(!LiveReader||duel==null||modal&&!ReadingCard){if(responseBadge)HideResponse();return;}
+  string text=deferredReaderChoice!=null?"! YOUR RESPONSE   /   CHOOSE":
+   duel.over?"MATCH RESULT":!duel.AwaitingPlayer?null:
+   duel.flash?(hasResponse?"! YOUR RESPONSE   /   FLASH":null):
+   duel.window==2?(hasResponse?"! YOUR RESPONSE   /   BLOCK":null):"YOUR TURN";
+  if(text==null){if(responseBadge)HideResponse();return;}
+  var parent=ReadingCard?detailView:root;
+  if(!responseBadge||responseBadge.parent!=parent||badgeText!=text){
+   HideResponse();
+   responseBadge=KeyButton(parent,text,1055,26,358,42,RespondNow,true);
+   badgeText=text;badgeGlow=EnsureUI<CanvasGroup>(responseBadge);
+  }
+  if(badgeGlow)badgeGlow.alpha=.84f+.16f*Mathf.Cos(Time.unscaledTime*6);
+ }
+ void TickDuel(){
+  if(duel==null||viewing!=null||busy||choosing||modal&&!ReadingCard||detailDismissFrame==Time.frameCount)return;
+  if(!duel.PendingChoice&&!HandDrag.DragActive)BotTick();
+  UpdateResponse();
  }
  bool CanBackAt(Vector2 position){
   if(modal||!EventSystem.current)return true;
@@ -190,6 +254,9 @@ public sealed partial class Arena:MonoBehaviour {
  bool resetStyle,enteringPage;
  string drawnPage;
  void Open(string n){
+  deferredReaderChoice=null;HideResponse();logShield=null;
+  if(ReadingCard){detailView=null;Close();}
+  if(n=="Battle")timelineOpen=false;
   if(relayLeg!=0&&n!="Battle"&&n!="Result"){
    side=relayLead;relayLeg=0;
   }
@@ -207,9 +274,12 @@ public sealed partial class Arena:MonoBehaviour {
   if(changed)RevealPage();
  }
  void Refresh(){
+  // Keep the exact reader tree alive across board rebuilds, including zoom and scroll.
+  var reader=ReadingCard?detailView:null;
+  if(reader)reader.SetParent(stage,false);
   ResetModalState();fieldArt.Clear();
   if(root!=null){root.gameObject.SetActive(false);Destroy(root.gameObject);}
-  modal=returnToPause=returnToEffects=null;
+  modal=reader;returnToPause=returnToEffects=null;
   root=views.Mount(page=="Main"?"MainMenu":page,stage);fx.SetAsLastSibling();
   if(page!="Battle"){
    if(!glassSky)glassSky=Paint(128,72,(x,y)=>Color.Lerp(new Color32(11,18,32,204),new Color32(19,30,48,174),.55f*x+.45f*y));
@@ -229,6 +299,7 @@ public sealed partial class Arena:MonoBehaviour {
    case "Shop":Market();break;case "Battle":Board();break;case "Result":Result();break;
    case "Ranked":League();break;
   }
+  if(reader)reader.SetAsLastSibling();
  }
  void Burst(Vector3 world,bool hit){
   var local=fx.InverseTransformPoint(world);
@@ -258,6 +329,8 @@ namespace BattleSpiritsCrossover {
    artHistory.Add(t);
   }
   void LateUpdate(){
+   // The reader lives above FX so a cut-in cannot obscure its text or controls.
+   if(ReadingCard&&detailView.parent==root)detailView.SetParent(stage,false);
    if(!runtimeCanvas||bootFailed||busy||transitioning||modal||retiringDetail)return;
    if(!flushArt&&trackedImages==covers.Count+illustrations.Count)return;
    // Reuse traversal buffers only when the set changes, never every frame.

@@ -81,6 +81,7 @@ namespace BattleSpiritsCrossover {
    StartCoroutine(PulseIllustration(art,Hue(unit.id),Get("pace",1)==2?.35f:.41f));
   }
   IEnumerator PulseIllustration(Transform art,Color hue,float duration){
+   int generation=coreSequence;
    var shine=Tile(art,0,0,1,1,Color.clear,glow);
    shine.name="Arrival light";
    var rect=shine.rectTransform;
@@ -89,7 +90,7 @@ namespace BattleSpiritsCrossover {
    var tint=Color.Lerp(hue,White,.67f);
    float strength=effects&&effects.light?.13f:.24f;
    try{
-    for(float t=0;t<1&&shine&&shine.isActiveAndEnabled&&!skipScene;t+=Time.unscaledDeltaTime/duration){
+    for(float t=0;t<1&&generation==coreSequence&&shine&&shine.isActiveAndEnabled&&!skipScene;t+=Time.unscaledDeltaTime/duration){
      tint.a=strength*Mathf.Sin(Mathf.PI*Mathf.Sqrt(t));
      shine.color=tint;
      yield return null;

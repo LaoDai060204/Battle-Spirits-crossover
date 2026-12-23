@@ -10,7 +10,7 @@ namespace BattleSpiritsCrossover {
    if(flipped)Sleeve(panel,duel.bot.field.Contains(u)||duel.bot.trash.Contains(u)?RivalSkin:Look("skin"),U("Inspection/Sleeve",w:width));
    else Inspector(panel,id,256,372,512,734);
    Btn("ZOOM ART",U("Inspection/Btn_ZOOM_ART"),()=>{
-    var m=Panel();Art(m,id,U("Inspection/Art"),true);
+    var m=DetailPanel();Art(m,id,U("Inspection/Art"),true);
    },false,panel);
    Btn(flipped?"FRONT":"FLIP",U("Inspection/Btn_FRONT"),()=>{flipped=!flipped;Refresh();},false,panel);
    Btn("GLOSSARY",U("Inspection/Btn_GLOSSARY"),()=>{showTerms=!showTerms;Refresh();},showTerms,panel);
@@ -107,7 +107,7 @@ namespace BattleSpiritsCrossover {
      button.targetGraphic=zoom;
      var tray=root;
      button.onClick.AddListener(()=>{
-      if(!tray||tray!=root||busy||modal||choosing||transitioning)return;
+      if(!tray||tray!=root||busy||modal||choosing||transitioning||!duel.AwaitingPlayer||duel.PendingChoice)return;
       HideBattleHover();
       ReadPrint(u.id);
      });
@@ -129,6 +129,7 @@ namespace BattleSpiritsCrossover {
   void AttackPrompt(Piece source,int offset=0){
    var d=duel;
    void Commit(Piece target,bool skip){
+    if(page!="Battle"||d!=duel||!d.AwaitingPlayer||d.PendingChoice||!d.CanAttack(source))return;
     Close();
     ResolveInput(()=>d.Declare(source,target,skip),()=>{next=Time.unscaledTime+.6f;ClearPick();});
    }
@@ -172,11 +173,17 @@ namespace BattleSpiritsCrossover {
     Btn("CLOSE",U("Commands/Btn_CLOSE"),ClearPick);
    }else Btn("SHOW SYMBOLS",U("Commands/Btn_SHOW_SYMBOLS"),()=>{symbols=!symbols;Refresh();},symbols);
    if(list!=null){
+    var board=root;
+    int window=d.window;
+    bool Current()=>board&&board==root&&duel==d&&!modal&&!choosing&&!d.PendingChoice&&d.AwaitingPlayer&&d.window==window;
     Btn(hideTray?"OPTIONS":"VIEW FIELD",U("Commands/Btn_OPTIONS"),()=>{hideTray=!hideTray;ClearPick();});
     if(list.Length>0){
-     var choice=u??list[CardRail.Index(candidate,list.Length)];
-     if((!hideTray||u!=null)&&list.Contains(choice)){
+     // A card inspected before priority changed may be outside this tray.
+     // Keep it readable without hiding the current legal response.
+     var choice=u!=null&&System.Array.IndexOf(list,u)>=0?u:list[CardRail.Index(candidate,list.Length)];
+     if(!hideTray||choice==u){
       Btn(blocking?"CONFIRM BLOCK":"USE FLASH",U("Commands/Btn_CONFIRM_BLOCK"),()=>{
+       if(!Current())return;
        if(blocking){ResolveInput(()=>d.Defend(choice),()=>{next=Time.unscaledTime+.42f;ClearPick();});}
        else if(d.CanNest(choice))PickOne("FLASH   /   Refresh an Armored Fish",d.NestTargets(choice),target=>{if(d.NestFlash(choice,target))ClearPick();});
        else AskEffect(choice,true);
@@ -185,12 +192,13 @@ namespace BattleSpiritsCrossover {
      if(!hideTray)Btn("SWITCH",U("Commands/Btn_SWITCH"),()=>Cycle(list,1));
     }
     if(!blocking||!d.Forced)Btn(blocking?"TAKE HIT":"PASS",U("Commands/Btn_TAKE_HIT"),()=>{
+     if(!Current())return;
      if(blocking)d.Defend(null);else d.Pass();
      next=Time.unscaledTime+.32f;ClearPick();
     });
     return;
    }
-   if(control&&d.window==0&&d.active==d.me){
+   if(control&&d.window==0&&d.active==d.me&&d.AwaitingPlayer&&!d.PendingChoice){
     if(u!=null&&Payable(u))Btn("PLAY   /   "+(d.me.Quote(u,false).fee+u.card.Minimum),U("Commands/Btn_PLAY"),()=>AskEffect(u,false),true);
     else if(u!=null&&d.CanAttack(u))Btn("ATTACK",U("Commands/Btn_ATTACK"),()=>AttackPrompt(u),true);
     else if(u!=null&&!d.attack&&d.me.field.Contains(u)){
@@ -205,7 +213,7 @@ namespace BattleSpiritsCrossover {
     Btn(d.turn==1?"END TURN":d.attack?"END ATTACK":"END MAIN",U("Commands/Btn_END_TURN"),()=>{
      ResolveInput(()=>{if(d.turn==1||d.attack)d.End();else d.attack=true;},()=>{next=Time.unscaledTime+.48f;ClearPick();});
     },true);
-   }else Txt(root,u==null?"RESOLVING":"Close card to resume",U("Commands/Txt_RESOLVING"),Teal);
+   }else Txt(root,d.AwaitingBot?"CPU PLAYING":"RESOLVING",U("Commands/Txt_RESOLVING"),Teal);
   }
   System.Collections.IEnumerator Blink(UnityEngine.UI.Text warning){
    while(warning&&warning.isActiveAndEnabled){warning.color=Color.Lerp(Red,White,.20f+.20f*Mathf.Sin(Time.unscaledTime*6));yield return null;}

@@ -209,6 +209,58 @@ namespace BattleSpiritsCrossover {
     scroll.StopMovement();body.sizeDelta=size;body.anchoredPosition=start;
    }
   }
+  Piece smokeSummon;
+  PrintReader smokeReader;
+  RectTransform smokePanel;
+  int smokeTicks;
+  void BeginLiveReaderCheck(){
+   // Isolate a legal, deterministic bot hand. The actual dispatcher must summon,
+   // attack, pass through empty Flash windows and wait for the human blocker.
+   const string code="26RBS02-002";
+   var setup=new Challenge{key="live",goal="Block",step="main",allies=new[]{code},
+    guards=new string[0],hand=new string[0],life=5,reserve=2};
+   ClearEffects();quiz=null;matchLog=null;skipScene=false;
+   duel=setup.Create(db);duel.End();
+   int id=System.Array.FindIndex(db.cards,c=>c.code==code);
+   smokeSummon=new Piece{id=id,card=db.cards[id]};
+   duel.bot.hand.Clear();duel.bot.hand.Add(smokeSummon);
+   duel.bot.stock=duel.bot.reserve=3;
+   myLife=duel.me.life;theirLife=duel.bot.life;
+   next=0;smokeTicks=0;Open("Battle");
+   if(!duel.AwaitingBot||!duel.CanPlay(smokeSummon))
+    throw new System.InvalidOperationException("Invalid live reader fixture");
+   Pause();TickDuel();
+   if(!modal||!duel.bot.hand.Contains(smokeSummon))throw new System.InvalidOperationException("Pause advanced AI");
+   Close();ToggleTimeline();ReadPrint(id);
+   smokePanel=detailView;
+   if(!ReadingCard||!smokePanel.Find("Print viewport").TryGetComponent<PrintReader>(out smokeReader))
+    throw new System.InvalidOperationException("Live reader failed to open");
+   smokeReader.SetZoom(2);
+  }
+  bool CheckLiveReaderTick(){
+   if(++smokeTicks>16)throw new System.InvalidOperationException("Live reader stalled AI");
+   next=0;TickDuel();
+   if(!ReadingCard||!timelineOpen||!smokePanel||modal!=smokePanel||!smokeReader||
+      !smokeReader.isActiveAndEnabled||!smokeReader.paper||smokeReader.source!=CardImage(smokeSummon.id)||
+      !duel.bot.field.Contains(smokeSummon)||duel.bot.hand.Contains(smokeSummon))
+    throw new System.InvalidOperationException("Reading interrupted summon or lost its print");
+   if(duel.window!=2)return false;
+   if(!responseBadge||!duel.AwaitingPlayer||duel.pending!=smokeSummon||
+      !responseBadge.TryGetComponent<Button>(out var respond)||!respond.IsInteractable())
+    throw new System.InvalidOperationException("Missing live block response");
+   TickDuel();
+   if(duel.window!=2||!ReadingCard)throw new System.InvalidOperationException("Block was consumed automatically");
+   respond.onClick.Invoke();
+   if(modal||timelineOpen||responseBadge||detailView||
+      (smokePanel&&smokePanel.gameObject.activeInHierarchy&&
+       (!smokePanel.TryGetComponent<CanvasGroup>(out var old)||old.blocksRaycasts)))
+    throw new System.InvalidOperationException("Live response retained a raycast blocker");
+   ProbeClick(root,"CONFIRM BLOCK");
+   if(duel.window!=3||duel.blocker!=duel.me.field.Single())
+    throw new System.InvalidOperationException("Response failed to commit block");
+   smokePanel=null;smokeReader=null;smokeSummon=null;
+   Debug.Log("BSC_SMOKE_LIVE_READER_PASS");return true;
+  }
   void CheckGuardedZoom(Challenge exercise){
    StartQuiz(exercise);
    if(busy||modal||projectionLayer||locations.Count==0||fieldArt.Count!=locations.Count)
@@ -867,6 +919,11 @@ namespace BattleSpiritsCrossover {
      }
      Canvas.ForceUpdateCanvases();
      CheckGuardedZoom(practice.lessons.Single(itemRow=>itemRow.key=="window"));
+     phase=56;frames=0;break;
+    case 56:
+     BeginLiveReaderCheck();phase=57;frames=0;break;
+    case 57:
+     if(!CheckLiveReaderTick())return;
      var elapsed=Time.realtimeSinceStartup-startedSmoke;
      Debug.Log("CLUB_SMOKE_AVG_FPS "+((Time.frameCount-startFrame)/elapsed).ToString("F2",System.Globalization.CultureInfo.InvariantCulture));
      // Editor exit is deferred. Phase 21 belongs to Test Hand, not shutdown.

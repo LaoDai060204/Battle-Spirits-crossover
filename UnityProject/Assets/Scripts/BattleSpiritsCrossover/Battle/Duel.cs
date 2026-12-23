@@ -79,10 +79,15 @@ public partial class Player {
  public IEnumerable<Piece> Candidates(Piece source)=>source.card.inherit?
    trash.Where(x=>x.card.side==source.card.side&&HasEx(x)):Enumerable.Empty<Piece>();
  static bool BonusFamily(Piece x)=>x.card.Family("紅雲")||x.card.Family("煉翼");
+ int Symbols(Piece source){
+  int n=0;
+  foreach(var x in field)if(x.card.side==source.card.side)n++;
+  return n;
+ }
  public Piece[] Suggested(Piece source){
   if(!source.card.inherit)return Array.Empty<Piece>();
   int slots=source.card.reduce;
-  int missing=Math.Max(0,slots-field.Count(x=>x.card.side==source.card.side));
+  int missing=Math.Max(0,slots-Symbols(source));
   var pool=Candidates(source);
   if(source.skill=="ritenia"){
    pool=pool.OrderByDescending(BonusFamily);
@@ -99,16 +104,30 @@ public partial class Player {
  public void ClearEx(){selectedSource=null;selectedEx=null;}
  Piece[] Payment(Piece u)=>selectedSource==u?selectedEx:Suggested(u);
  public bool ValidEx(Piece u)=>selectedSource!=u||!selectedEx.Except(Candidates(u)).Any();
- public int ExCount(Piece u)=>Payment(u).Length;
+ // Count only when quoting a fee. Spend still selects the exact physical cards.
+ int ReductionCount(Piece u,int symbols){
+  if(selectedSource==u)return selectedEx.Length;
+  if(!u.card.inherit||u.card.reduce==0)return 0;
+  int required=Math.Max(0,u.card.reduce-symbols),available=0,bonus=0;
+  bool ritenia=u.skill=="ritenia";
+  if(required==0&&!ritenia)return 0;
+  foreach(var x in trash){
+   if(x.card.side!=u.card.side||!HasEx(x))continue;
+   available++;
+   if(ritenia&&BonusFamily(x))bonus++;
+  }
+  return Math.Min(available,Math.Min(u.card.reduce,Math.Max(required,bonus)));
+ }
+ public int ExCount(Piece u)=>ReductionCount(u,Symbols(u));
  public bool WillRemove(Piece u,Piece x)=>Payment(u).Contains(x);
  public int RiteniaLimit(Piece u)=>4000+2000*Payment(u).Count(BonusFamily);
  public bool TakeTrash(Piece x){
   if(!trash.Remove(x))return false;
   converted.Remove(x);return true;
  }
- int Normal(Piece u,int symbols)=>Math.Max(0,u.card.cost-Math.Min(u.card.reduce,symbols+Payment(u).Length));
+ int Normal(Piece u,int symbols)=>Math.Max(0,u.card.cost-Math.Min(u.card.reduce,symbols+ReductionCount(u,symbols)));
  public List<Piece> deck=new List<Piece>(),hand=new List<Piece>(),field=new List<Piece>(),trash=new List<Piece>();
- public int Spent=>stock-reserve-field.Sum(x=>x.cores);
+ public int Spent=>stock-Available;
  public Player(Catalog c,int[] list,Random r){
   if(!c.Legal(list))throw new ArgumentException("Illegal deck");
   for(int i=0;i<list.Length;i++)for(int j=0;j<list[i];j++)deck.Add(new Piece{id=i,card=c.cards[i]});
@@ -119,9 +138,15 @@ public partial class Player {
  public void Draw(){if(deck.Count>0){drawCount++;hand.Add(deck[0]);deck.RemoveAt(0);}}
  public int BP(Piece u)=>Math.Max(0,u.BaseBP+u.boost);
  // Quote the same default payment in the hand, reaction tray and confirmation.
- public int SpareCores=>field.Where(x=>x!=soulHost).Sum(x=>Math.Max(0,x.cores-x.card.Minimum));
+ public int SpareCores{
+  get{
+   int total=0;
+   foreach(var x in field)if(x!=soulHost)total+=Math.Max(0,x.cores-x.card.Minimum);
+   return total;
+  }
+ }
  public (int fee,int borrow,bool keep,bool forced,bool option) Quote(Piece u,bool quick,bool useSoul=false){
-  int symbols=field.Count(x=>x.card.side==u.card.side);
+  int symbols=Symbols(u);
   int normal=Normal(u,symbols);
   if(CanPayFromHost(u)){
    bool must=normal>reserve+(quick?0:SpareCores);
@@ -135,11 +160,11 @@ public partial class Player {
   int fee=soul&&!keep&&discount?1:normal;
   return (fee,Math.Max(0,fee+u.card.Minimum+(keep?1:0)-reserve),keep,forced,option);
  }
- public bool CanPayFromHost(Piece u)=>soulHost!=null&&u.card.SoulMagic&&field.Any(x=>x.card.side==u.card.side);
+ public bool CanPayFromHost(Piece u)=>soulHost!=null&&u.card.SoulMagic&&Symbols(u)>0;
  public int ReserveFee(Piece u)=>!keepSoul&&CanPayFromHost(u)?0:Fee(u);
  public int Fee(Piece u){
   if(staged==u)return lockedFee;
-  int n=field.Count(v=>v.card.side==u.card.side);
+  int n=Symbols(u);
   if(!keepSoul&&u.card.SoulMagic&&n>0&&(soul||soulHost!=null))return 1;
   return Normal(u,n);
  }
@@ -154,7 +179,7 @@ public partial class Player {
    return ex.Length;
   }
   if(staged==u){reserve-=fee;if(use==SoulUse.Pay)soul=false;return ex.Length;}
-  if((!keepSoul&&u.card.SoulMagic&&field.Any(v=>v.card.side==u.card.side))||fee==reserve)soul=false;
+  if((!keepSoul&&u.card.SoulMagic&&Symbols(u)>0)||fee==reserve)soul=false;
   reserve-=fee;return ex.Length;
  }
  public void Leave(Piece u){
@@ -178,6 +203,12 @@ public partial class Duel {
  public bool over=>deckOut||me.life<=0||bot.life<=0;
  public bool flash=>window==1||window==3;
  public Player Actor=>flash?priority:window==2?other:active;
+ // A rolled-back command can need a human answer even during an AI action.
+ // Resolution is automatic and must never dispatch another move to Actor.
+ public bool PendingChoice=>waiting!=null;
+ public bool ResolvingCombat=>!over&&!PendingChoice&&window==4;
+ public bool AwaitingPlayer=>!over&&(PendingChoice||window!=4&&Actor==me);
+ public bool AwaitingBot=>!over&&!PendingChoice&&window!=4&&Actor==bot;
  public string log="";
  public readonly List<string> history=new List<string>();
  void Report(string msg){log=msg;history.Add(turn+"   "+msg);}

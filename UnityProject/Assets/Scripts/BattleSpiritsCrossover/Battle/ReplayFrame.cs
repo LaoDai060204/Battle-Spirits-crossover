@@ -10,10 +10,20 @@ namespace BattleSpiritsCrossover {
   public int[] converted;
   public int[] stats;
   public static ReplaySide Capture(Player p){
-   string[] Codes(List<Piece> list)=>list.Select(x=>x.card.code).ToArray();
+   string[] Codes(List<Piece> list){
+    if(list.Count==0)return Array.Empty<string>();
+    var codes=new string[list.Count];
+    for(int i=0;i<codes.Length;i++)codes[i]=list[i].card.code;
+    return codes;
+   }
+   var values=new int[p.field.Count*3];
+   for(int i=0;i<p.field.Count;i++){
+    var unit=p.field[i];
+    values[3*i]=unit.cores;values[3*i+1]=unit.boost;values[3*i+2]=unit.exhaustion;
+   }
    return new ReplaySide{life=p.life,stock=p.stock,reserve=p.reserve,count=p.count,soul=p.soul,
-    host=p.field.IndexOf(p.soulHost),hand=Codes(p.hand),field=Codes(p.field),deck=Codes(p.deck),trash=Codes(p.trash),removed=Codes(p.removed),converted=p.trash.Select((x,i)=>p.converted.Contains(x)?i:-1).Where(i=>i>=0).ToArray(),
-    stats=p.field.SelectMany(x=>new[]{x.cores,x.boost,x.exhaustion}).ToArray()};
+    host=p.field.IndexOf(p.soulHost),hand=Codes(p.hand),field=Codes(p.field),deck=Codes(p.deck),trash=Codes(p.trash),removed=Codes(p.removed),converted=p.converted.Count==0?Array.Empty<int>():p.trash.Select((x,i)=>p.converted.Contains(x)?i:-1).Where(i=>i>=0).ToArray(),
+    stats=values};
   }
   public Player Restore(Catalog db){
    if(field==null||hand==null||deck==null||trash==null||stats==null||reserve<0||stock<0||
@@ -38,7 +48,7 @@ namespace BattleSpiritsCrossover {
  }
  [Serializable] public class ReplayFrame {
   public ReplaySide mine,rival;
-  public int turn,window,attacker,guard;
+  public int turn,window,attacker,guard,passes;
   public bool myTurn,myPriority,attack,firstAttack,firstBlock,clubPlus,deckOut;
   public string message;
  }
@@ -56,13 +66,13 @@ namespace BattleSpiritsCrossover {
    return index>=0?p.field[index]:index==-1?null:p.trash[-2-index];
   }
   public ReplayFrame Snapshot()=>new ReplayFrame{mine=ReplaySide.Capture(me),rival=ReplaySide.Capture(bot),
-   turn=turn,window=window,myTurn=active==me,myPriority=priority==me,attack=attack,clubPlus=clubPlus,
+   turn=turn,window=window,passes=passes,myTurn=active==me,myPriority=priority==me,attack=attack,clubPlus=clubPlus,
    attacker=Slot(active,pending),guard=Slot(other,blocker),message=log,
    firstAttack=firstAttack,firstBlock=firstBlock,deckOut=deckOut};
   // A presentation snapshot is never resumed as a playable duel.
   public static Duel View(Catalog catalog,ReplayFrame f){
    if(f?.mine==null||f.rival==null||f.window<0||f.window>4)throw new InvalidDataException("Invalid replay frame");
-   var d=new Duel{me=f.mine.Restore(catalog),bot=f.rival.Restore(catalog),turn=f.turn,window=f.window,
+   var d=new Duel{me=f.mine.Restore(catalog),bot=f.rival.Restore(catalog),turn=f.turn,window=f.window,passes=f.passes,
     firstAttack=f.firstAttack,firstBlock=f.firstBlock,attack=f.attack,log=f.message,clubPlus=f.clubPlus,deckOut=f.deckOut};
    d.active=f.myTurn?d.me:d.bot;d.other=f.myTurn?d.bot:d.me;d.priority=f.myPriority?d.me:d.bot;
    d.pending=Locate(d.active,f.attacker);

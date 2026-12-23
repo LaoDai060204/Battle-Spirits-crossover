@@ -38,10 +38,10 @@ namespace BattleSpiritsCrossover {
   }
   void ClearEffects(){
    ResetPerformance();SkipCinematics();observedDraws=-1;marks.Clear();departed.Clear();
-   lastEffectSound=0;aimed=guarding=highlight=null;myLife=theirLife=5;
+   lastEffectSound=soundAfter=0;aimed=guarding=highlight=null;myLife=theirLife=5;
   }
   void Emit(DuelCue cue,Vector2 at,Color team,Vector2? target=null){
-   if(cue==DuelCue.Guard&&page=="Battle"&&!modal&&duel!=null&&duel.pending!=null&&duel.blocker!=null&&
+   if(cue==DuelCue.Guard&&page=="Battle"&&(!modal||ReadingCard)&&duel!=null&&duel.pending!=null&&duel.blocker!=null&&
       duel.window==4&&locations.TryGetValue(duel.pending,out var attacker)&&locations.TryGetValue(duel.blocker,out var blocker)){
     float margin=Mathf.Clamp01(Mathf.Abs(duel.Power-duel.Defense)/10000f);
     StampAt(DuelEffectLayer.Stamp.Clash,(attacker+blocker)*.5f,duel.pending.card.side,89+margin*49);
@@ -69,13 +69,23 @@ namespace BattleSpiritsCrossover {
    audioOut.PlayOneShot(clip,Mathf.Clamp01(style.volume));
   }
   int coreSequence;
-  System.Collections.IEnumerator CoreTransfer(Vector2 at,int before,int after,int sequence){
+  System.Collections.IEnumerator CoreTransfer(Piece unit,int before,int after,int sequence){
    int delta=after-before;
    int amount=Mathf.Min(8,Mathf.Abs(delta));
-   for(int i=0;i<amount&&sequence==coreSequence&&page=="Battle";i++){
+   int turn=duel.turn;
+   float interval=Get("pace",1)==2?.045f:.08f;
+   for(int i=0;i<amount;i++){
+    // Discard missed beats after a slow frame. Never play a buffered burst
+    // on a different unit that has since occupied the same seat.
+    if(sequence!=coreSequence||page!="Battle"||duel==null||duel.turn!=turn||
+       unit.cores!=after||!locations.TryGetValue(unit,out var at))yield break;
     PlayCue(ClubCue.Core,.53f,delta>0?1+.12f*(before+i):.92f-.04f*i,screenX:at.x);
     effects.Play(DuelCue.Buff,at,at,delta>0?Teal:Red,Get("pace",1)==2);
-    if(i+1<amount)yield return new WaitForSecondsRealtime(.08f);
+    if(i+1<amount){
+     float due=Time.unscaledTime+interval;
+     do{yield return null;}while(sequence==coreSequence&&Time.unscaledTime<due);
+     i+=Mathf.Min(amount,Mathf.FloorToInt((Time.unscaledTime-due)/interval));
+    }
    }
   }
   void ObserveBoard(){
@@ -112,7 +122,7 @@ namespace BattleSpiritsCrossover {
      PulseArrival(u);
     }
     else if(old.cores!=u.cores){
-     StartCoroutine(CoreTransfer(at,old.cores,u.cores,coreSequence));
+     StartCoroutine(CoreTransfer(u,old.cores,u.cores,coreSequence));
     }
     else if(old.boost!=u.boost)
      Emit(DuelCue.Buff,at,u.cores<old.cores||u.boost<old.boost?Red:Teal);

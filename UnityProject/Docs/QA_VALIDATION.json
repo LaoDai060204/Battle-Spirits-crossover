@@ -1,7 +1,7 @@
 {
   "date": "2026-12-23",
-  "base_commit": "c535cb9",
-  "scope": "Round 12 RC1 on Round 11, unity/crossover-6000-offline",
+  "base_commit": "a89a183",
+  "scope": "Round 13 live reader, unity/crossover-6000-offline",
   "target": "Unity 6000.0.24f1 / StandaloneWindows64",
   "release_status": "pending_unity_6000_0_24f1",
   "linux_checks": {
@@ -31,8 +31,8 @@
     "restored_4k": 61,
     "spirit_rigs": 42,
     "sculpts": 42,
-    "decoded_media": 78,
-    "optional_movies": 42,
+    "decoded_media": 36,
+    "optional_movies": "Archived. No MP4 decoding required by the player.",
     "round11": "Prism, utility bounds at four scales and 14 capture labels checked statically",
     "roslyn": "Passed C# 9 with warnings as errors, legacy and Input System runtime plus editor scripts. Unity 2021 reference assemblies, local uGUI and API stand-ins including Editor, TMP and Input. No Unity build.",
     "runtime_scripts": 70,
@@ -41,12 +41,12 @@
       "catalog_guards": "passed",
       "matches_completed": 9600,
       "wins": [
-        2326,
+        2324,
         2499,
-        2288,
-        2487
+        2289,
+        2488
       ],
-      "mean_turns": 6.084479166666667,
+      "mean_turns": 6.084270833333333,
       "second_windows": 1967,
       "flash_plays": 4155,
       "deckouts": 0,
@@ -70,6 +70,23 @@
       "max_actions": 224,
       "invalid_replays_rejected": 5,
       "missing_skill_rejected": true
+    },
+    "priority_stress": {
+      "source": "Tools/Tests/LivePriority.cs",
+      "matches": 576,
+      "per_profile": 96,
+      "rival_wins": {
+        "Aggro": 47,
+        "Guard": 33,
+        "Control": 43,
+        "Ramp": 46,
+        "Tempo": 49,
+        "Tactical": 50
+      },
+      "max_actions": 85,
+      "timeout_limit": 3000,
+      "timeouts": 0,
+      "failed_priority_or_payment_checks": 0
     }
   },
   "windows": {
@@ -81,7 +98,8 @@
     "frame_time_ms": null,
     "gc_bytes_per_frame": null,
     "ram_mib": null,
-    "checklist": "Docs/QA.md"
+    "checklist": "Docs/QA.md",
+    "live_reader_phases_56_57": "not run"
   },
   "historical_before_rc1": {
     "date": "2026-12-19",

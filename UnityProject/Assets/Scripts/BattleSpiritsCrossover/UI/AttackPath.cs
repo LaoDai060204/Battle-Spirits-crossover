@@ -103,7 +103,8 @@ namespace BattleSpiritsCrossover {
    lines.rectTransform.anchoredPosition=new Vector2(800,-207);
    lines.Frame(ClashLayer.Mode.Panel,Vector2.zero,Vector2.zero,0,accent,effects.light);
   }
-  IEnumerator Impact(Vector2 at,bool strike,bool blocked,Color hue){
+  IEnumerator Impact(Vector2 at,bool strike,bool blocked,Color hue,int defense){
+   var owner=duel;
    var layer=Node(fx,"Impact",U("Impact/Node_Impact",x:at.x,y:at.y));
    combatOverlays.Add(layer);
    var rays=Lines(layer);
@@ -125,17 +126,17 @@ namespace BattleSpiritsCrossover {
    core.rectTransform.anchorMin=core.rectTransform.anchorMax=new Vector2(.5f,.5f);
    var shock=effects.light?null:Tile(layer,0,0,389,389,energy,glow);
    if(shock)shock.transform.SetAsFirstSibling();
-   var label=Txt(layer,blocked?"GUARD   "+duel.Defense+" BP":strike?"LIFE  -1":"",U("Impact/Txt_GUARD",y:at.y<140?54:-110),White);
+   var label=Txt(layer,blocked?"GUARD   "+defense+" BP":strike?"LIFE  -1":"",U("Impact/Txt_GUARD",y:at.y<140?54:-110),White);
    float time=Get("pace",1)==2?.16f:strike?.35f:.20f;
    var board=root;
    Vector2 resting=board.anchoredPosition;
    bool recoil=strike&&!effects.light&&Get("backgroundQuality",1)!=0;
    try{
-   for(float progress=0;progress<1&&!skipScene&&layer&&layer.gameObject.activeSelf&&rays&&ring&&orbit&&burst&&shaft&&core&&label;progress+=Time.unscaledDeltaTime/time){
+   for(float progress=0;progress<1&&page=="Battle"&&duel==owner&&!skipScene&&layer&&layer.gameObject.activeSelf&&rays&&ring&&orbit&&burst&&shaft&&core&&label;progress+=Time.unscaledDeltaTime/time){
     // Brief local hold, with no global time-scale change.
     float t=strike&&!effects.light?Mathf.Clamp01((progress-.12f)/.88f):progress;
     rays.Frame(ClashLayer.Mode.Flash,Vector2.zero,new Vector2(800,450),t,energy,effects.light);
-    if(board&&recoil){
+    if(board&&board==root&&recoil){
      float amplitude=(blocked?5:9)*Mathf.Exp(-8*t);
      board.anchoredPosition=resting+new Vector2(Mathf.Sin(57*t),Mathf.Sin(44*t))*amplitude;
     }

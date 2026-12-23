@@ -30,6 +30,7 @@ public sealed partial class Arena {
  }
  int offset;
  void Choose(Piece u){
+  if(duel.AwaitingBot||duel.ResolvingCombat){Inspect(u.id);return;}
   if(focus==u){ReadPrint(u.id);return;}
   focus=u;flipped=showTerms=false;Refresh();
  }
@@ -57,20 +58,21 @@ public sealed partial class Arena {
   focus=null;
   skipScene=false;
   // ObserveBoard handles all new field entries, including free and nested summons.
-  // Only spells and attack resolution need the timed cut-in sequence.
+  next=Time.unscaledTime+(Get("fast")==1?.19f:Rare(u.card)||u.id==keys[Rival]?.56f:.41f);
   if(u.card.kind=="Magic"){
    Refresh();StartCoroutine(ShowMove(u,false,null));return;
   }
-  next=Time.unscaledTime+(Get("fast")==1?.19f:.41f);
+
   Refresh();
  }
  IEnumerator ShowMove(Piece u,bool strike,Piece block){
   var owner=duel;
-  bool Current()=>owner==duel&&page=="Battle"&&viewing==null;
+  int moveTurn=owner.turn;
+  bool Current()=>owner==duel&&page=="Battle"&&viewing==null&&owner.turn==moveTurn;
   skipScene=false;
   int pace=Get("pace",1);
 
-  busy=true;
+  int defense=strike&&block!=null?duel.Defense:0;
   if(strike)audioOut.PlayOneShot(boom,.32f);
   bool mine=strike?duel.active==duel.me:duel.me.field.Contains(u)||duel.me.trash.Contains(u);
   bool key=!strike&&u.id==(mine?Key():keys[Rival]);
@@ -81,6 +83,8 @@ public sealed partial class Arena {
   if(special)SpeakPack(mine?avatar:enemy,"summon",mine);
   var pane=Node(fx,"Cut-in",U("CutIn/Node_Cutin"));
   combatOverlays.Add(pane);
+  var passive=EnsureUI<CanvasGroup>(pane);
+  passive.blocksRaycasts=passive.interactable=false;
   var strip=Img(pane,plate,U("CutIn/Img_plate"),mine?Teal:Red);
   Img(strip.transform,plate,U("CutIn/Img_plate__2"),Ink);
   Art(strip.transform,u.id,U("CutIn/Art"));
@@ -108,16 +112,15 @@ public sealed partial class Arena {
   Vector2 dir=dst-src;bool sent=false;
   var line=Box(pane,U("CutIn/Box"),mine?Teal:Red);
   line.rectTransform.localRotation=Quaternion.Euler(0,0,Mathf.Atan2(-dir.y,dir.x)*Mathf.Rad2Deg);
-  float duration=!full?.20f:1.06f;
+  float duration=!full?.18f:.44f;
   float travel=duration*.32f;
   if(!full)strip.gameObject.SetActive(false);
   if(full&&strike&&Raised(u.id)){
-   duration=duration-travel+.72f;
-   travel=.72f;
+   travel=.29f;
   }
   for(float t=0;t<1&&!skipScene;t+=Time.unscaledDeltaTime/duration){
-   if(!Current())yield break;
-   if(!pane||!pane.gameObject.activeSelf||!strip||!line||!trail){skipScene=true;break;}
+   if(!Current())break;
+   if(!pane||!pane.gameObject.activeSelf||!strip||!line||!trail)break;
    float intro=t*duration/(duration-travel)*.68f;
    float off=intro<.18f?-1+Mathf.SmoothStep(0,1,intro/.18f):Mathf.SmoothStep(0,1,(intro-.54f)/.23f);
    strip.rectTransform.anchoredPosition=new Vector2(800+off*1750,-413);
@@ -137,9 +140,9 @@ public sealed partial class Arena {
    line.rectTransform.anchoredPosition=new Vector2((src.x+pos.x)/2,-(src.y+pos.y)/2);
    yield return null;
   }
-  if(!Current())yield break;
   combatOverlays.Remove(pane);
   if(pane){pane.gameObject.SetActive(false);Destroy(pane.gameObject);}
+  if(!Current()||skipScene)yield break;
   var cue=strike?(block!=null?DuelCue.Guard:DuelCue.Hit)
     :DuelCue.Flash;
   if(!skipScene){
@@ -148,58 +151,49 @@ public sealed partial class Arena {
   }
   if(strike&&block!=null&&!skipScene&&full&&!effects.light)yield return new WaitForSecondsRealtime(.06f);
   if(!Current())yield break;
-  if(!skipScene)yield return Impact(dst,strike,block!=null,accent);
-  if(!Current())yield break;
-  if(skipScene)SkipCinematics();
-  if(strike){
-   int before=duel.other.life,power=duel.Power;
-   bool finished=false;
-   busy=false;
-   ResolveInput(duel.Resolve,()=>{finished=true;busy=true;});
-   while(!finished&&Current())yield return null;
-   if(!Current())yield break;
-   if(before>duel.other.life&&!skipScene&&!smoke)yield return new WaitForSecondsRealtime(.06f);
-   if(!Current())yield break;
-   if(mine){
-    int hit=before-duel.other.life;peakDamage=Mathf.Max(peakDamage,hit);
-    int score=power+hit*100000;if(score>bestPower){bestPower=score;mvp=u.id;}
+  if(!skipScene)yield return Impact(dst,strike,block!=null,accent,defense);
+ }
+ // The animation captures combat stats synchronously, then runs independently.
+ // The command owns scoring and commits once, including after a nested choice.
+ void ResolveCombat(Duel d){
+  var attacker=d.pending;var defender=d.blocker;var opponent=d.other;
+  bool valid=d.active.field.Contains(attacker)&&(defender==null||opponent.field.Contains(defender));
+  bool mine=d.active==d.me;
+  int before=opponent.life,power=valid?d.Power:0;
+  if(valid)StartCoroutine(ShowMove(attacker,true,defender));
+  ResolveInput(d.Resolve,()=>{
+   if(valid&&mine){
+    int hit=before-opponent.life;peakDamage=Mathf.Max(peakDamage,hit);
+    int score=power+hit*100000;if(score>bestPower){bestPower=score;mvp=attacker.id;}
    }
-  }
-  next=Time.unscaledTime+(Get("fast")==1 ? 0.19f:.59f);
-  focus=null;busy=false;skipScene=false;
-  if(duel.over){
-   Refresh();busy=true;yield return new WaitForSecondsRealtime(.50f);
-   if(!Current())yield break;
-   busy=false;
-   Finish();
-  }else Refresh();
+   next=Time.unscaledTime+(Get("fast")==1?.19f:.59f);
+   focus=null;Refresh();
+  });
  }
  void BotTick(){
   var d=duel;
-  if(quiz!=null&&d.turn!=3){QuizDone();return;}
-  if(d.over){Finish();return;}
-  if(focus!=null||Time.unscaledTime<next)return;
-  if(d.window==4){
-   if(!d.active.field.Contains(d.pending)||d.blocker!=null&&!d.other.field.Contains(d.blocker)){
-    ResolveInput(d.Resolve,()=>Refresh());return;
-   }
-   StartCoroutine(ShowMove(d.pending,true,d.blocker));return;
-  }
-  if(d.Actor==d.me){
-   if(d.flash&&!hasResponse){d.Pass();Refresh();}
-   else if(d.window==2&&!hasResponse){d.Defend(null);Refresh();}
+  if(d.PendingChoice||choosing)return;
+  if(quiz!=null&&d.turn!=3){if(!LiveReader)QuizDone();return;}
+  if(d.over){if(!LiveReader&&Time.unscaledTime>=next)Finish();return;}
+  if(Time.unscaledTime<next)return;
+  if(d.ResolvingCombat){ResolveCombat(d);return;}
+  if(d.AwaitingPlayer){
+   if(d.flash&&!hasResponse){d.Pass();ClearPick();}
+   else if(d.window==2&&!hasResponse){d.Defend(null);ClearPick();}
    return;
   }
-  TakeBotAction(d);
+  if(d.AwaitingBot)TakeBotAction(d);
  }
  void TakeBotAction(Duel d){
   var before=d.bot.hand.ToArray();
+  int count=d.bot.field.Count,hand=d.bot.hand.Count,window=d.window;
   bool expert=practiceRound||league||Get("expert",1)==1;
   var style=expert?Profile(enemy):null;
   ResolveInput(()=>{if(expert)ClubBot.Act(d,style);else d.Step();},()=>{
   var played=before.FirstOrDefault(v=>d.bot.field.Contains(v)||d.bot.trash.Contains(v));
   if(played!=null){CastFX(played);return;}
-  next=Time.unscaledTime+(Get("fast")==1 ? 0.16f:.52f);focus=null;Refresh();
+  bool quick=count==d.bot.field.Count&&hand==d.bot.hand.Count&&window==d.window;
+  next=Time.unscaledTime+(Get("fast")==1?.16f:quick?.28f:.52f);focus=null;Refresh();
   });
  }
  void Finish(){
