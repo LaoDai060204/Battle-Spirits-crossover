@@ -293,8 +293,9 @@ namespace BattleSpiritsCrossover {
    public Vector2 pos;
    public float angle,width;
    public CardZone zone;
+   public bool inFan;
    public CardSeat(CardZone zone,float x,float y,float width,float angle){
-    this.zone=zone;this.width=width;this.angle=angle;pos=new Vector2(x,y);
+    inFan=false;this.zone=zone;this.width=width;this.angle=angle;pos=new Vector2(x,y);
    }
   }
   sealed class CardFlight {
@@ -309,7 +310,7 @@ namespace BattleSpiritsCrossover {
    public string step;
   }
   Duel cardDuel;
-  int cardTurn,cardWindow,cardLog;
+  int cardTurn,cardWindow,cardLog,fanSize,fanPage;
   bool openingQueued;
   readonly Dictionary<Piece,CardSeat> seats=new Dictionary<Piece,CardSeat>(120);
   readonly List<CardFlight> flights=new List<CardFlight>(16);
@@ -367,6 +368,8 @@ namespace BattleSpiritsCrossover {
     seats.Clear();
     openingQueued=duel.turn==1&&duel.me.field.Count==0&&duel.bot.field.Count==0;
    }
+   bool reflow=!fresh&&!openingQueued&&fanSize!=duel.me.hand.Count&&fanPage==offset&&!ReducedMotion;
+   fanSize=duel.me.hand.Count;fanPage=offset;
    cardDuel=duel;cardTurn=duel.turn;cardWindow=duel.window;cardLog=duel.history.Count;
    for(int i=0;i<2;i++){
     var p=i==0?duel.me:duel.bot;
@@ -376,10 +379,13 @@ namespace BattleSpiritsCrossover {
      var u=p.hand[j];
      var seat=new CardSeat(CardZone.Hand,i==0?1425:610,i==0?772:40,96,0);
      if(handViews.TryGetValue(u,out var view)){
+      seat.inFan=true;
       seat.pos=new Vector2(view.anchoredPosition.x,-view.anchoredPosition.y);
       seat.width=view.rect.width;seat.angle=view.localEulerAngles.z;
      }
      if(!seats.TryGetValue(u,out var old)&&openingQueued)old=DeckSeat(i);
+     if(i==0&&reflow&&old.inFan&&seat.inFan&&view&&view.TryGetComponent<HandDrag>(out var drag))
+      drag.Reflow(old.pos.x);
      if(old.width>0&&old.zone!=CardZone.Hand){
       bool draw=old.zone==CardZone.Deck;
       string step=openingQueued&&j<4?"OPEN":ordered&&draw?"DRAW STEP":null;
@@ -408,7 +414,13 @@ namespace BattleSpiritsCrossover {
    // Rebind after every board rebuild. Identity belongs to the physical copy.
    for(int j=0;j<flights.Count;j++){
     var f=flights[j];if(f.piece==null)continue;
-    if(!seats.TryGetValue(f.piece,out var now)||f.to.zone!=now.zone){ReleaseCard(f);continue;}
+    if(!seats.TryGetValue(f.piece,out var now)||f.to.zone!=now.zone){
+     // An effect can route a card away before its delayed lift/landing.
+     var stack=stacks[f.side];
+     if(!f.lifted&&f.from.zone==CardZone.Deck)stack.waiting=Mathf.Max(0,stack.waiting-1);
+     if(f.to.zone==CardZone.Trash)stack.inbound=Mathf.Max(0,stack.inbound-1);
+     SyncStack(f.side);ReleaseCard(f);continue;
+    }
     f.to=now;
     RectTransform view=null;
     if(now.zone==CardZone.Hand)handViews.TryGetValue(f.piece,out view);
@@ -513,8 +525,13 @@ namespace BattleSpiritsCrossover {
    f.body.anchoredPosition=new Vector2(pos.x,-pos.y);
    f.body.localScale=Vector3.one*scale;
    f.body.localRotation=Quaternion.Euler(0,0,angle)*Quaternion.Euler(trash?24*swell:0,yaw,0);
-   f.shade.color=new Color(.015f,.02f,.055f,trash?.54f*arc:0);
-   f.rim.color=new Color(.41f,1,.76f,f.wake?.96f*arc:0);
+   // A short catch of light at the leading edge of the flip, then a thin
+   // landing rim. Never expose an opponent hand face, even for a single tick.
+   float edge=f.flip&&!f.brief?Mathf.Abs(yaw)/90f:0;
+   float land=!f.brief&&!trash&&!f.wake?Mathf.Clamp01(1-Mathf.Abs(t-.82f)*6f):0;
+   f.shade.color=new Color(.015f,.02f,.055f,trash?.54f*arc:.38f*edge);
+   f.rim.color=f.side==1?new Color(1,.39f,.43f,f.wake?.88f*swell:.44f*land):
+     new Color(.41f,1,.76f,f.wake?.96f*swell:.55f*land);
    f.shadow.rectTransform.anchoredPosition=f.body.anchoredPosition+new Vector2(2+6*swell,-3-16*swell);
    f.shadow.rectTransform.localScale=Vector3.one*(scale*(1-.16f*swell));
    f.shadow.rectTransform.localRotation=Quaternion.Euler(0,0,angle);

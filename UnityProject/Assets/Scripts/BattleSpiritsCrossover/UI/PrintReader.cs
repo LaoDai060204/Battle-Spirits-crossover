@@ -296,6 +296,7 @@ namespace BattleSpiritsCrossover {
    if(printClarity&&reader.paper.TryGetComponent<RawImage>(out var ink)&&ink)ink.material=printClarity;
    reader.paper.anchorMin=reader.paper.anchorMax=new Vector2(.5f,.5f);
    FaceSheen(reader.paper,id);
+   if(page=="Battle")Tile(panel,375,731,356,50,Footer);
    var label=Txt(panel,"",U("CardReader/Txt"),Teal);
    label.resizeTextForBestFit=false;label.fontSize=16;label.lineSpacing=1;
    reader.SetCaption(label);
@@ -401,13 +402,17 @@ namespace BattleSpiritsCrossover {
    if(!ReadingCard||clausePanel!=detailView||readerCard==null||previewDuel!=duel||
       !activeClauses.TryGetValue(readerCard,out var hit)||Time.unscaledTime>=hit.until)return;
    stripeUntil=hit.until;
-   clauseStripe=Tile(clausePanel,375,118,356,124,new Color32(3,43,42,252)).rectTransform;
+   clauseStripe=Tile(clausePanel,375,118,356,124,new Color32(5,14,23,247)).rectTransform;
    clauseStripe.name="Active effect clause";
-   Tile(clauseStripe,3,62,6,124,Teal);
-   Tile(clauseStripe,6,62,2,124,Gold);
-   var heading=hit.level>0?"LV"+hit.level+" ACTIVE    /    "+hit.timing:hit.timing+"    /    ACTIVE";
-   Label(clauseStripe,heading,180,16,334,28,Gold,17,true);
-   Label(clauseStripe,ClauseCopy(hit),180,75,332,92,White,16,true);
+   Tile(clauseStripe,178,16,356,32,new Color32(12,53,56,255));
+   Tile(clauseStripe,64,16,128,32,Teal);
+   Label(clauseStripe,hit.level>0?"LV"+hit.level+" ACTIVE":"ACTIVE",64,16,120,30,Footer,16,true);
+   Label(clauseStripe,hit.timing,242,16,216,30,Gold,17,true);
+   var copy=Label(clauseStripe,ClauseCopy(hit),178,77,332,86,White,18);
+   copy.alignment=TextAnchor.MiddleLeft;
+   copy.horizontalOverflow=HorizontalWrapMode.Wrap;
+   copy.lineSpacing=1.04f;
+   Tile(clauseStripe,178,123,356,2,Teal);
    EnsureUI<CanvasGroup>(clauseStripe).blocksRaycasts=false;
   }
   void CommitClauses(){
@@ -515,14 +520,15 @@ namespace BattleSpiritsCrossover {
   }
   void RenderNotice(RectTransform parent){
    RetirePreview(ref enemyRail);
-   var edge=railTag==EnemyFlash?Red:railTag==EnemyEffect?Gold:railTag==EnemyReveal?new Color32(196,219,234,255):Teal;
-   var chip=Tile(parent,770,707,410,32,new Color32(5,17,28,245),plate);
+   var edge=railTag==EnemyFlash?(Color)new Color32(255,114,130,255):railTag==EnemyEffect?Gold:railTag==EnemyReveal?new Color32(196,219,234,255):Teal;
+   var chip=Tile(parent,770,707,410,32,new Color32(5,14,23,247),plate);
    enemyRail=chip.rectTransform;enemyRail.name="Enemy card shortcut";
    chip.raycastTarget=true;
    EnsureUI<Button>(chip).onClick.AddListener(InspectNotice);
-   Tile(enemyRail,6,16,3,24,edge);
-   Label(enemyRail,railTag,72,16,118,26,edge,14,true);
-   Label(enemyRail,db.cards[railCard].title,268,16,260,26,White,15,true);
+   Tile(enemyRail,70,16,128,26,edge);
+   Label(enemyRail,railTag,70,16,122,26,Footer,15,true);
+   var title=Label(enemyRail,db.cards[railCard].title,270,16,256,28,White,16,true);
+   title.lineSpacing=1;
   }
   void HideTransfers(){
    stripCards=null;transfers.Clear();RetirePreview(ref transferStrip);

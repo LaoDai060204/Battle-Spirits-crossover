@@ -38,6 +38,15 @@ namespace BattleSpiritsCrossover {
    pulse.leave+=Lower;
    if(pulse.hover)Raise();
   }
+  // Keep the same spring in charge of deal spacing and pointer hover. Reflow
+  // only visible neighbours; paging a large hand must not sweep across the HUD.
+  internal void Reflow(float previousX){
+   if(fan==null||!rect||moving||raised||fan.dragging||!isActiveAndEnabled)return;
+   float dx=previousX-home.x;
+   if(Mathf.Abs(dx)<1||Mathf.Abs(dx)>115)return;
+   shift.x=dx;velocity.x=0;
+   rect.anchoredPosition=home+shift;
+  }
   void Raise(){
    if(!isActiveAndEnabled||!source||!hit||!rect||fan.dragging||raised||!fan.canHover())return;
    RestorePendingOrder();

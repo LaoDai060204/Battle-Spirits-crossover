@@ -82,7 +82,7 @@ namespace BattleSpiritsCrossover {
    if(ruleShade)return ruleShade;
    ruleShade=Paint(32,128,(u,v)=>{
     float edge=Mathf.Abs(u-.5f)*2;
-    float shade=Mathf.SmoothStep(.27f,.81f,v*3.8f)+.13f*edge*edge;
+    float shade=Mathf.SmoothStep(.32f,.88f,v*3.8f)+.10f*edge*edge;
     return new Color(.02f,.025f,.065f,shade);
    });
    decodedPrints.Add(ruleShade);
@@ -131,14 +131,24 @@ namespace BattleSpiritsCrossover {
    Fill("Veil",White,40,853,958,594,RuleShade());
    Fill("Inlay",ink,0,0,1038,1516,PrintPart("Inlay"));
    Fill("Filigree",White,0,0,1038,1516,PrintPart("Filigree"));
-   Fill("CostStone",White,33,34,129,129,CostOrb(ink));
-   TypeLine("CostValue",c.cost.ToString(),30,34,134,123,c.cost>9?70:99,White);
+   // Scale the single printed cost and its sockets together on narrow
+   // cards. The left shoulder remains visible in a fanned hand.
+   bool compact=k<.20f;
+   int centre=compact?130:98;
+   int radius=compact?108:65;
+   int spacing=compact?32:22;
+   int socketRadius=compact?32:23;
+   int jewelRadius=compact?28:19;
+   Fill("CostStone",White,centre-radius,centre-radius,2*radius,2*radius,CostOrb(ink));
+   int digits=c.cost>9?(compact?117:70):(compact?166:99);
+   TypeLine("CostValue",c.cost.ToString(),centre-radius,centre-radius-2,2*radius,2*radius,digits,White);
    for(int j=0;j<4;j++){
-    int y=100+(2*j-c.reduce+1)*22;
-    int x=183-Mathf.RoundToInt((y-100)*(y-100)*.004f);
-    var bezel=PrintImage(plate,"Socket"+j,CostOrb(ink),White,x-23,y-23,46,46);
+    int offset=(2*j-c.reduce+1)*spacing;
+    int y=centre+offset;
+    int x=centre+radius+socketRadius-Mathf.RoundToInt(offset*offset/(2f*(radius+socketRadius)));
+    var bezel=PrintImage(plate,"Socket"+j,CostOrb(ink),White,x-socketRadius,y-socketRadius,2*socketRadius,2*socketRadius);
     bezel.gameObject.SetActive(j<c.reduce);
-    var pip=PrintImage(plate,"Reduction"+j,gem,Color.Lerp(Suit(c),White,.14f),x-19,y-19,38,38);
+    var pip=PrintImage(plate,"Reduction"+j,gem,Color.Lerp(Suit(c),White,.20f),x-jewelRadius,y-jewelRadius,2*jewelRadius,2*jewelRadius);
     pip.gameObject.SetActive(j<c.reduce);
    }
    TypeLine("TypeFlag",c.kind.ToUpperInvariant(),-26,284,170,60,34,White);
@@ -200,7 +210,9 @@ namespace BattleSpiritsCrossover {
     (!art.transform.parent.parent||art.transform.parent.parent.name!="Enemy card preview");
    int minFont=reader?34:16;
    for(int font=large?40:34;font>=minFont;font-=2){
-    used=Letter(box,"Body",rules,font,White,true,true,true);
+    // Rich text carries the trigger emphasis. A full numeral outline on
+    // every glyph obscures punctuation at deck-preview scale.
+    used=Letter(box,"Body",rules,font,White,!cardFont,true,false);
     if(used<=412)break;
    }
    if(large){

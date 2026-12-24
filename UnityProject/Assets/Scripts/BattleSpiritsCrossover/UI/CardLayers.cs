@@ -108,8 +108,12 @@ namespace BattleSpiritsCrossover {
     cardFont=TMP_FontAsset.CreateFontAsset(source,90,6,GlyphRenderMode.SDFAA,2048,2048,AtlasPopulationMode.Dynamic,true);
     if(cardFont){
      var mat=cardFont.material;
-     mat.EnableKeyword("UNDERLAY_ON");mat.SetColor("_UnderlayColor",new Color(.012f,.018f,.04f,.84f));mat.SetFloat("_UnderlayOffsetY",-1);
-     numerals=new Material(mat);numerals.EnableKeyword("OUTLINE_ON");numerals.SetFloat("_OutlineWidth",.175f);numerals.SetColor("_OutlineColor",Color.black);
+     // A short shadow keeps the counters open in small rules text. Leave
+     // the heavy outline to the display lettering and numeric badges.
+     mat.EnableKeyword("UNDERLAY_ON");mat.SetColor("_UnderlayColor",new Color(.006f,.01f,.024f,.96f));
+     mat.SetFloat("_UnderlayOffsetY",-.42f);mat.SetFloat("_UnderlayDilate",.15f);
+     mat.SetFloat("_FaceDilate",.055f);
+     numerals=new Material(mat);numerals.SetFloat("_FaceDilate",0);numerals.EnableKeyword("OUTLINE_ON");numerals.SetFloat("_OutlineWidth",.175f);numerals.SetColor("_OutlineColor",Color.black);
     }
    }
    }catch(Exception ex){
@@ -203,11 +207,12 @@ namespace BattleSpiritsCrossover {
 
    FaceSheen(r,id,key);
   }
+  static readonly string[] legacyTileParts={"CostBadge","Cost","RarityTag","Rarity","KeyStar"};
   void DressTile(RectTransform r,int id,int count=-1,bool key=false,bool dim=false,bool? finish=null){
    FinishArt(r,id,finish??Get("foil"+id)>0,key);
    var ring=Layer(r,"HoverHighlight");BindImage(ring,tileHighlight,new Color32(255,212,59,255));ring.enabled=false;
    // The layered face owns the cost, rarity and rules.
-   foreach(var part in new[]{"CostBadge","Cost","RarityTag","Rarity","KeyStar"})
+   foreach(var part in legacyTileParts)
     r.Find(part).gameObject.SetActive(false);
    float w=r.rect.width,h=r.rect.height;
    LayoutFace(Layer(r,"ArtMask"),id,w,h,Mathf.Clamp(w*.014f,1,2),false);

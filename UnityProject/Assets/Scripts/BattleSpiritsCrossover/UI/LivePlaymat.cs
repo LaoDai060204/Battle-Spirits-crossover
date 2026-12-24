@@ -66,9 +66,10 @@ namespace BattleSpiritsCrossover {
    motes.Init(glow);
    // One small alpha ramp under the HUD. Also works on the shader fallback.
    edgeRamp=Paint(256,144,(u,v)=>{
-    float x=Mathf.Abs(2*u-1),y=Mathf.Abs(2*v-1);
+    // Center the clear area on the combat divider at y=414.
+    float x=Mathf.Abs(2*u-1),y=Mathf.Abs(2*v-1.08f);
     float distance=Mathf.Sqrt(x*x+y*y-.72f*x*x*y*y);
-    return new Color(1,1,1,Mathf.SmoothStep(0,1,(distance-.63f)/.46f));
+    return new Color(1,1,1,Mathf.SmoothStep(0,1,(distance-.58f)/.48f));
    });
    edgeShade=Tile(layer,800,450,1600,900,Color.clear,edgeRamp);
    edgeShade.enabled=false;
@@ -122,7 +123,7 @@ namespace BattleSpiritsCrossover {
    TickPlaymat();
   }
 
-  static Color MatShade(float t)=>Color.Lerp(new Color32(5,13,28,105),new Color32(6,11,23,176),t);
+  static Color MatShade(float t)=>Color.Lerp(new Color32(6,11,20,119),new Color32(6,10,19,181),t);
   void TickPlaymat(){
    if(theme<0)return;
    float now=Time.unscaledTime;

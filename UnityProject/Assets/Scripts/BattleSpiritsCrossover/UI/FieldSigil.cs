@@ -59,6 +59,50 @@ namespace BattleSpiritsCrossover {
    vh.AddVert(point+Vector2.left*radius,rim,Vector2.zero);
    for(int i=0;i<4;i++)vh.AddTriangle(center,center+1+i,center+1+(i+1)%4);
   }
+  // Inlaid crest on the dyed half of the cloth. Keep its contrast below the
+  // silver divider and draw it in the existing mesh, even on the fallback mat.
+  static void Crest(VertexHelper vh,Color dye,Color silver){
+   const float axis=314;
+   Color ink=new Color(.016f,.032f,.049f,.31f);
+   Color sheen=Color.Lerp(dye,silver,.38f);
+   sheen.a=.115f;
+   Color wash=dye;wash.a=.19f;
+   Color clear=dye;clear.a=0;
+   for(int side=-1;side<=1;side+=2){
+    Vector2 P(float x,float y)=>new Vector2(axis+side*x,y);
+    void Face(Vector2 a,Vector2 b,Vector2 c,Color first,Color second,Color third){
+     int i=vh.currentVertCount;
+     vh.AddVert(a,first,Vector2.zero);
+     vh.AddVert(b,second,Vector2.zero);
+     vh.AddVert(c,third,Vector2.zero);
+     vh.AddTriangle(i,i+1,i+2);
+    }
+    Face(P(0,285),P(362,285),P(0,-285),wash,clear,wash);
+    Face(P(362,285),P(412,285),P(0,-285),clear,wash,clear);
+    // Swept horns, brow ridge, eye slit and three overlapping cheek plates.
+    Face(P(12,115),P(196,272),P(92,94),ink,sheen,ink);
+    Face(P(12,115),P(196,272),P(77,128),sheen,clear,sheen);
+    Face(P(0,61),P(237,167),P(87,54),ink,clear,ink);
+    Face(P(0,61),P(237,167),P(74,93),sheen,clear,sheen);
+    Face(P(31,51),P(104,73),P(57,40),sheen,wash,sheen);
+    Face(P(0,161),P(32,108),P(0,72),clear,sheen,ink);
+    Face(P(0,61),P(30,29),P(0,-51),sheen,ink,sheen);
+    for(int k=0;k<3;k++){
+     float y=-75-60*k,w=159-37*k;
+     Face(P(0,y),P(w,y+118),P(w*.42f,y+72),ink,clear,ink);
+     Face(P(0,y),P(w,y+118),P(w*.44f,y+31),sheen,clear,sheen);
+    }
+    // Bevel the existing end ornaments without extending into the card rows.
+    silver.a=.29f;
+    Vector2 mid=new Vector2(side*676,0);
+    Vector2 top=mid+Vector2.up*15,bottom=mid-Vector2.up*15;
+    Vector2 left=mid-Vector2.right*24,right=mid+Vector2.right*24;
+    Face(top,left,mid,silver,sheen,silver);
+    Face(top,right,mid,silver,sheen,silver);
+    Face(bottom,left,mid,ink,sheen,silver);
+    Face(bottom,right,mid,ink,sheen,silver);
+   }
+  }
   protected override void OnPopulateMesh(VertexHelper vh){
    vh.Clear();
    var c=tint;
@@ -66,20 +110,13 @@ namespace BattleSpiritsCrossover {
    Color light=Arena.MatColor(style);
    c=Color.Lerp(c,light,.56f);
    float breath=.5f+.5f*Mathf.Sin(time*.81f);
-   c.a=.008f;
-   for(int j=-6;j<=6;j++){
-    Stroke(vh,new Vector2(j*82,268),new Vector2(j*104,-268),1.2f,c);
-   }
-   for(int j=-5;j<=5;j++){
-    float y=j*52;
-    Stroke(vh,new Vector2(-571+y*.11f,y),new Vector2(571-y*.11f,y),1,c);
-   }
+   Crest(vh,light,tint);
    for(int layer=0;layer<3;layer++){
     float r=layer==0?74:layer==1?163:178;
     float offset=time*(layer%2==0?.09f:-.06f);
     for(int i=0;i<80;i++){
      float a=offset+i*Mathf.PI/40;
-     c.a=.048f+.012f*breath+.011f*Mathf.Cos(a*3+time*.65f);
+     c.a=.029f+.008f*breath+.006f*Mathf.Cos(a*3+time*.65f);
      if(layer!=2&&i%20<18)Stroke(vh,Point(a,r),Point(a+Mathf.PI/40,r),layer==0?3:1.6f,c);
      if(layer==2)Stroke(vh,Point(a,r-6),Point(a,r+(i%5==0?12:1)),i%5==0?3:1,c);
     }
@@ -87,8 +124,8 @@ namespace BattleSpiritsCrossover {
    int sides=5+style%4;
    for(int i=0;i<sides;i++){
     float a=i*2*Mathf.PI/sides-time*.06f;
-    c.a=.062f+.014f*breath;Stroke(vh,Point(a,157),Point(a+4*Mathf.PI/sides,157),1.8f,c);
-    c.a=.085f+.07f*breath;Stroke(vh,Point(a,157),Point(a,168),4,c);
+    c.a=.036f+.009f*breath;Stroke(vh,Point(a,157),Point(a+4*Mathf.PI/sides,157),1.8f,c);
+    c.a=.056f+.034f*breath;Stroke(vh,Point(a,157),Point(a,168),4,c);
    }
    // Low ribbon stays below the support row, behind the hand.
    float wakeTime=time*.26f;

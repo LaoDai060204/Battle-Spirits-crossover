@@ -8,7 +8,7 @@ namespace BattleSpiritsCrossover {
   public Color hue;
   public bool guarded,tracking;
   internal bool speedFrame,ribbon;
-  internal static Color BeamColor(bool player)=>player?new Color(1,.135f,.07f):new Color(.01f,.86f,1);
+  internal static Color BeamColor(bool player)=>player?new Color(.02f,.96f,.72f):new Color(1,.075f,.21f);
   // Horizontal vertex gradient without a generated texture or per-frame material.
   void Ribbon(VertexHelper mesh){
    for(int i=-2;i<=2;i++){
@@ -73,6 +73,43 @@ namespace BattleSpiritsCrossover {
     Bar(v,corner-Vector2.up*13*side,edge-Vector2.up*13*side,2,Color.white);
    }
   }
+  // Each section runs from the left shadow to the right shadow. A dark keyline
+  // outside the luminous edge holds the silhouette over pale card illustrations.
+  void Section(VertexHelper mesh,Vector2 center,Vector2 axis,float opacity,bool join){
+   int first=mesh.currentVertCount;
+   const int count=11;
+   for(int i=0;i<count;i++){
+    int lane=Mathf.Abs(i-5);
+    Color tint=hue;
+    float offset,alpha;
+    switch(lane){
+     case 5:offset=35;alpha=0;break;
+     case 4:offset=30;alpha=.62f;tint=new Color(.025f,.04f,.08f);break;
+     case 3:offset=27;alpha=.92f;tint=Color.Lerp(hue,Color.white,.56f);break;
+     case 2:offset=24;alpha=.76f;break;
+     case 1:offset=5;alpha=.82f;break;
+     default:offset=0;alpha=.96f;tint=Color.Lerp(hue,Color.white,.56f);break;
+    }
+    tint.a=opacity*alpha;
+    mesh.AddVert(center+axis*(i<5?-offset:offset),tint,Vector2.zero);
+    if(!join||i==0)continue;
+    int k=first+i;
+    mesh.AddTriangle(k-count-1,k-count,k);
+    mesh.AddTriangle(k-count-1,k,k-1);
+   }
+  }
+  // Joined wings share the point, so even the outline ends exactly at the target.
+  static void Chevron(VertexHelper mesh,Vector2 tip,Vector2 back,Vector2 wing,Vector2 depth,Color tint){
+   int k=mesh.currentVertCount;
+   for(int i=-1;i<=1;i++){
+    var point=i==0?tip:tip+back+wing*i;
+    mesh.AddVert(point,tint,Vector2.zero);
+    mesh.AddVert(point+depth,tint,Vector2.zero);
+    if(i<0)continue;
+    k+=2;
+    mesh.AddTriangle(k-2,k,k+1);mesh.AddTriangle(k-2,k+1,k-1);
+   }
+  }
   protected override void OnPopulateMesh(VertexHelper vh){
    vh.Clear();
    if(ribbon){Ribbon(vh);return;}
@@ -101,50 +138,30 @@ namespace BattleSpiritsCrossover {
     b=Vector2.Lerp(a,b,t*(2-t));
    }
    float reachToTarget=Vector2.Distance(a,b);
-   float inset=Mathf.Min(12,reachToTarget*.12f);
-   // Stop the leading chevron at the shield, before the defender's portrait.
    float radius=Mathf.Min(62,reachToTarget*.38f);
-   b-=dir*inset;
-   float length=(b-a).magnitude;
-   // Adjacent gradient strips avoid stacking multiple translucent full-width quads.
-   float width=Mathf.Min(1,length/64);
-   void Strip(float start,float end,float inner,float outer){
-    int k=vh.currentVertCount;
-    var x=normal*(start*width);var y=normal*(end*width);
-    var tint=hue;
-    tint.a=inner*.54f;vh.AddVert(a+x*.16f,tint,Vector2.zero);
-    tint.a=outer*.54f;vh.AddVert(a+y*.16f,tint,Vector2.zero);
-    tint.a=outer;vh.AddVert(b+y,tint,Vector2.zero);
-    tint.a=inner;vh.AddVert(b+x,tint,Vector2.zero);
-    vh.AddTriangle(k,k+1,k+2);vh.AddTriangle(k,k+2,k+3);
+   float width=Mathf.Min(1,reachToTarget/104);
+   float length=reachToTarget-12*width;
+   float fadeIn=Mathf.Min(72,length*.35f);
+   float fadeOut=32*width;
+   var axis=normal*width;
+   Section(vh,a,axis*.32f,0,false);
+   Section(vh,a+dir*(fadeIn*.55f),axis*.54f,.50f,true);
+   Section(vh,a+dir*fadeIn,axis*.68f,1,true);
+   Section(vh,a+dir*(length-fadeOut),axis,1,true);
+   Section(vh,a+dir*length,axis,.08f,true);
+
+   // Fade each moving mark before it meets the stationary arrowhead.
+   var c=Color.Lerp(hue,Color.white,.72f);
+   for(float s=Mathf.Repeat(frame*2.6f,49);s<length-fadeOut;s+=49){
+    if(s<19)continue;
+    float wing=width*Mathf.Lerp(10,22,s/length);
+    c.a=.72f*Mathf.Clamp01((s-19)/fadeIn)*Mathf.Clamp01((length-fadeOut-s)/24);
+    Chevron(vh,a+dir*s,-dir*(wing*.66f),normal*wing,-dir*(6*width),c);
    }
-   Strip(-43,-23,0,.22f);Strip(-23,0,.64f,.83f);
-   Strip(0,23,.83f,.64f);Strip(23,43,.22f,0);
-   var fire=hue.r>.9f?new Color(1,.61f,.12f):new Color(.39f,1,.9f);
-   Bar(vh,a,b,7*width,new Color(fire.r,fire.g,fire.b,.48f));
-   Bar(vh,a,b,2*width,Color.Lerp(fire,Color.white,.74f));
-   var c=Color.Lerp(fire,Color.white,.32f);
-   for(float s=Mathf.Repeat(frame*2.3f,42);s<length-9;s+=42){
-    if(s<11)continue;
-    float wing=20*(.16f+.84f*(s-11)/length);
-    var p=a+dir*s;
-    c.a=Mathf.Clamp01(s/20)*(.46f+.43f*s/length);
-    Bar(vh,p,p+(-dir*11+normal*wing)*width,4*width,c);
-    Bar(vh,p,p+(-dir*11-normal*wing)*width,4*width,c);
-   }
-   c=Color.Lerp(hue,Color.white,.58f+.15f*Mathf.Sin(frame*.19f));
-   Bar(vh,b+dir*(12*width),b+(-dir*13+normal*24)*width,8*width,c);
-   Bar(vh,b+dir*(12*width),b+(-dir*13-normal*24)*width,8*width,c);
-   for(int sign=-1;sign<=1;sign+=2){
-    var edge=normal*(sign*23*width);
-    Bar(vh,a+edge*.16f,b+edge,1.4f*width,Color.Lerp(hue,Color.white,.34f));
-    for(int i=0;i<3;i++){
-     float u=Mathf.Repeat(frame*.028f+i*.33f+sign*.11f,1);
-     var tip=a+dir*(length*u)+normal*(sign*(27+i*4)*width);
-     c.a=.69f*Mathf.Sin(u*Mathf.PI);
-     Bar(vh,tip-dir*Mathf.Min(36,length*u),tip,1.5f*width,c);
-    }
-   }
+   var back=-dir*width;
+   Chevron(vh,b,back*24,axis*31,back*16,new Color(.015f,.03f,.07f,.83f));
+   c=Color.Lerp(hue,Color.white,.72f+.08f*Mathf.Sin(frame*.19f));
+   Chevron(vh,b+back*4,back*21,axis*27,back*8,c);
    if(!guarded||travel<1)return;
    Vector2 Arc(float t)=>ScreenPoint(destination)+(normal*Mathf.Sin(t)-dir*Mathf.Cos(t))*radius;
    for(int i=-12;i<12;i++){

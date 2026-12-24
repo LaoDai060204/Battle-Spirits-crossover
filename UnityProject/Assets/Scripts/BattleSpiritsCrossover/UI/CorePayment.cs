@@ -292,8 +292,12 @@ namespace BattleSpiritsCrossover {
    public Text label,level;
    public RawImage gem;
    public Vector2 at,prior;
-   public int count,next,delta,pending;
-   public bool soul,nextSoul,pendingSoul,spent;
+   public int count,next,delta,pending,waiting;
+   public bool soul,nextSoul,pendingSoul,waitingSoul,spent,reserve;
+   public Vector2 Socket(Vector2 pos,bool gold)=>gold&&reserve?new Vector2(152,pos.y):pos;
+   public void ClearFlights(){
+    pending=waiting=0;pendingSoul=waitingSoul=false;
+   }
    public void Read(int total,bool gold){
     next=total;nextSoul=gold;
     delta=next-count+(soul?1:0)-(gold?1:0);
@@ -304,15 +308,14 @@ namespace BattleSpiritsCrossover {
    }
   }
   sealed class CoreLedger {
-   public readonly CoreSeat reserve=new CoreSeat(),spent=new CoreSeat{spent=true};
+   public readonly CoreSeat reserve=new CoreSeat{reserve=true},spent=new CoreSeat{spent=true};
    public readonly List<CoreSeat> seats=new List<CoreSeat>(48);
    public int life;
    public CoreLedger(){seats.Add(spent);seats.Add(reserve);}
    public void Reset(bool top,bool clear){
     if(clear){
      seats.RemoveRange(2,seats.Count-2);
-     reserve.pending=spent.pending=0;
-     reserve.pendingSoul=spent.pendingSoul=false;
+     reserve.ClearFlights();spent.ClearFlights();
     }
     reserve.at=new Vector2(111,top?70:810);
     spent.at=new Vector2(1548,top?110:610);
@@ -324,7 +327,7 @@ namespace BattleSpiritsCrossover {
   }
   enum CoreBeat { Now,Gain,Sweep }
   struct CoreArc {
-   public RawImage icon,halo;
+   public RawImage icon,halo,trail,glint;
    public CoreSeat target,source;
    public Vector2 start;
    public float age,span;
@@ -333,6 +336,13 @@ namespace BattleSpiritsCrossover {
   }
   readonly CoreLedger nearCores=new CoreLedger(),farCores=new CoreLedger();
   readonly List<CoreSeat> coreRows=new List<CoreSeat>(80);
+  // One shared crest per receiving card, never one label per token.
+  struct UpgradeCrest {
+   public RawImage edge,arrow;
+   public Piece piece;
+   public float age;
+  }
+  readonly UpgradeCrest[] upgrades=new UpgradeCrest[8];
   readonly CoreArc[] coreArcs=new CoreArc[48];
   string[] coreDigits=new string[128],spentDigits=new string[128];
   Texture2D soulFacet;
@@ -365,12 +375,39 @@ namespace BattleSpiritsCrossover {
     c.a=Mathf.Clamp01((1-d)*45);return c;
    });
    decodedPrints.Add(soulFacet);
+   var star=Paint(72,72,(u,v)=>{
+    float x=Mathf.Abs(2*u-1),y=Mathf.Abs(2*v-1);
+    float shine=Mathf.Clamp01(1-x-y-24*x*y);
+    return new Color(1,1,1,shine);
+   });
+   decodedPrints.Add(star);
+   var streak=Paint(128,24,(u,v)=>{
+    float width=Mathf.Clamp01(1-Mathf.Abs(2*v-1)/(.12f+.88f*u));
+    return new Color(1,1,1,u*width*width);
+   });
+   decodedPrints.Add(streak);
+   var chevron=Paint(96,64,(u,v)=>{
+    float d=v-1+Mathf.Abs(u*2-1)*.6f;
+    return new Color(1,1,1,Mathf.Clamp01(40*Mathf.Min(-d,d+.35f)));
+   });
+   decodedPrints.Add(chevron);
+   for(int i=0;i<upgrades.Length;i++){
+    ref var mark=ref upgrades[i];
+    mark.edge=Tile(fx,0,0,100,146,Gold,tileHighlight);
+    mark.arrow=Tile(fx,0,0,52,32,Gold,chevron);
+    mark.edge.gameObject.SetActive(false);mark.arrow.gameObject.SetActive(false);
+   }
    for(int i=0;i<coreArcs.Length;i++){
+    ref var arc=ref coreArcs[i];
+    arc.trail=Tile(fx,0,0,100,19,White,streak);
+    arc.trail.rectTransform.pivot=new Vector2(1,.5f);
+    arc.trail.gameObject.SetActive(false);
     var icon=Tile(fx,0,0,30,30,White,coreFacet);
     icon.name="Core in flight";
     var halo=Tile(icon.transform,15,15,54,54,White,glow);
     icon.gameObject.SetActive(false);
-    coreArcs[i].icon=icon;coreArcs[i].halo=halo;
+    arc.glint=Tile(icon.transform,9,8,32,32,White,star);
+    arc.icon=icon;arc.halo=halo;
    }
   }
   CoreSeat CoreField(Player p,Piece u){
@@ -390,19 +427,66 @@ namespace BattleSpiritsCrossover {
     if(pill.childCount<5||!pill.GetChild(2).TryGetComponent<Text>(out var lv)||
       !pill.GetChild(3).TryGetComponent<Text>(out var number)||!lv.text.StartsWith("Lv",System.StringComparison.Ordinal))continue;
     seat.label=number;seat.level=lv;seat.gem=pill.GetChild(1).GetComponent<RawImage>();
-    var pos=((RectTransform)pill).anchoredPosition;
-    seat.at=new Vector2(pos.x+((RectTransform)pill).sizeDelta.x*.25f,-pos.y-12);
+    var panel=(RectTransform)pill;
+    var pos=panel.anchoredPosition+seat.gem.rectTransform.anchoredPosition;
+    seat.at=new Vector2(pos.x,-pos.y)-panel.sizeDelta*.5f;
     return;
    }
   }
+  static int VisibleCores(CoreSeat s)=>Mathf.Max(0,s.count-s.pending+s.waiting);
+  static bool VisibleSoul(CoreSeat s)=>s.waitingSoul||(s.soul&&!s.pendingSoul);
+  static int VisibleLevel(CoreSeat s){
+   if(s.piece==null)return 0;
+   var c=s.piece.card;
+   int n=VisibleCores(s);
+   return c.HasLv3&&n>=c.lv3Cores?3:n>=c.level||VisibleSoul(s)&&c.releaseLv2?2:1;
+  }
+  void UpgradeAt(Piece piece){
+   int slot=-1;
+   for(int i=0;i<upgrades.Length;i++){
+    if(upgrades[i].piece==piece){slot=i;break;}
+    if(slot<0&&upgrades[i].piece==null)slot=i;
+   }
+   if(slot<0)return;
+   ref var mark=ref upgrades[slot];
+   mark.age=0;mark.piece=piece;
+   mark.edge.gameObject.SetActive(true);mark.arrow.gameObject.SetActive(true);
+  }
+  static void HideUpgrade(ref UpgradeCrest mark){
+   if(mark.piece==null)return;
+   mark.piece=null;mark.edge.gameObject.SetActive(false);mark.arrow.gameObject.SetActive(false);
+  }
+  bool TickUpgrades(float dt){
+   bool live=false;
+   for(int i=0;i<upgrades.Length;i++){
+    ref var mark=ref upgrades[i];
+    if(mark.piece==null)continue;
+    float t=mark.age/.32f;
+    if(t>=1||!locations.TryGetValue(mark.piece,out var pos)||!seats.TryGetValue(mark.piece,out var seat)){
+     HideUpgrade(ref mark);continue;
+    }
+    live=true;mark.age+=dt;
+    float fade=1-t*t;
+    var tint=new Color(1,.85f,.23f,fade);
+    var edge=mark.edge.rectTransform;
+    edge.anchoredPosition=new Vector2(pos.x,-pos.y);
+    edge.localRotation=Quaternion.Euler(0,0,seat.angle);
+    edge.localScale=Vector3.one*((seat.width+5+4*t)*.01f);
+    mark.edge.color=tint;
+    float half=seat.width*(mark.piece.exhaustion==1?.5f:.73f);
+    mark.arrow.rectTransform.anchoredPosition=new Vector2(pos.x,-pos.y+half-14+19*t);
+    mark.arrow.rectTransform.localScale=Vector3.one*Mathf.Min(1,seat.width/65);
+    mark.arrow.color=tint;
+   }
+   return live;
+  }
   void PaintBalance(CoreSeat s){
    if(!s.label)return;
-   int n=Mathf.Max(0,s.count-s.pending);
+   int n=VisibleCores(s);
    s.label.text=s.spent?spentDigits[n]:coreDigits[n];
    if(!s.level)return;
-   var c=s.piece.card;
-   bool soul=s.soul&&!s.pendingSoul;
-   int lv=c.HasLv3&&n>=c.lv3Cores?3:n>=c.level||soul&&c.releaseLv2?2:1;
+   bool soul=VisibleSoul(s);
+   int lv=VisibleLevel(s);
    s.level.text=lv==3?"Lv3":lv==2?"Lv2":"Lv1";
    s.level.color=lv==3?new Color32(255,151,104,255):lv==2?new Color32(255,211,107,255):new Color32(105,220,255,255);
    if(s.gem){s.gem.texture=soul?soulFacet:coreFacet;s.gem.color=White;}
@@ -411,11 +495,12 @@ namespace BattleSpiritsCrossover {
   void QueueCore(CoreSeat from,Vector2 at,CoreSeat to,bool gold,CoreBeat beat,float delay,float span){
    if(arcCount>=coreArcs.Length)return; // Excess is already reflected by the rules HUD.
    ref var a=ref coreArcs[arcCount++];
-   a.start=at;a.source=from;a.target=to;a.gold=gold;a.beat=beat;a.age=-delay;a.span=span;a.landed=false;
+   a.start=from==null?at:from.Socket(at,gold);a.source=from;a.target=to;a.gold=gold;a.beat=beat;a.age=-delay;a.span=span;a.landed=false;
    to.pending++;to.pendingSoul|=gold;
-   if(from!=null&&beat==CoreBeat.Sweep)from.pending--;
+   // Outgoing and incoming can overlap (e.g. exchanging Soul for a normal core).
+   if(from!=null){from.waiting++;from.waitingSoul|=gold;}
+   a.trail.color=gold?new Color(1,.52f,.12f,.77f):new Color(.17f,.87f,1,.72f);
    a.icon.texture=gold?soulFacet:coreFacet;
-   a.halo.color=gold?new Color(1,.42f,.06f,.34f):new Color(.1f,.88f,1,.27f);
   }
   void BeginCoreStep(string title){
    CoreBeat beat=title=="CORE STEP"?CoreBeat.Gain:title=="REFRESH STEP"?CoreBeat.Sweep:CoreBeat.Now;
@@ -424,11 +509,13 @@ namespace BattleSpiritsCrossover {
   }
   void ResetCoreMotion()=>SettleCores();
   void SettleCores(){
+   for(int i=0;i<upgrades.Length;i++)HideUpgrade(ref upgrades[i]);
    for(int i=0;i<arcCount;i++){
     ref var a=ref coreArcs[i];
     a.icon.gameObject.SetActive(false);
-    if(a.source!=null){a.source.pending=0;PaintBalance(a.source);}
-    a.target.pending=0;a.target.pendingSoul=false;PaintBalance(a.target);
+    a.trail.gameObject.SetActive(false);
+    if(a.source!=null){a.source.ClearFlights();PaintBalance(a.source);}
+    a.target.ClearFlights();PaintBalance(a.target);
     a.source=a.target=null;
    }
    arcCount=0;
@@ -502,6 +589,16 @@ namespace BattleSpiritsCrossover {
     PaintBalance(bank.reserve);
    }
   }
+  // Sample the same path twice so the wake follows the curve even after a dropped frame.
+  static Vector2 CorePoint(Vector2 start,Vector2 end,float t){
+   float lift=4*t*(1-t);
+   var pos=Vector2.Lerp(start,end,t*t*(3-2*t));
+   float dx=end.x-start.x;
+   float height=Mathf.Min(115,30+.10f*Mathf.Abs(dx));
+   pos.y+=(end.y<195?1:-1)*height*lift;
+   pos.x+=lift*Mathf.Clamp(dx*.14f,-32,32);
+   return pos;
+  }
   void TickCoreMotion(){
    if(arcCount==0)return;
    if(coreOwner!=duel||page!="Battle"||viewing!=null||skipScene||coreSequence!=coreGeneration||modal&&!ReadingCard){
@@ -517,32 +614,54 @@ namespace BattleSpiritsCrossover {
     }
     a.age+=dt;
     if(a.age<0){live=true;continue;}
-    if(a.source!=null&&a.source.pending<0){
-     a.source.pending++;PaintBalance(a.source);a.source=null;
+    if(a.source!=null){
+     a.source.waiting--;
+     if(a.gold)a.source.waitingSoul=false;
+     PaintBalance(a.source);a.source=null;
     }
+    Vector2 end=a.target.Socket(a.target.at,a.gold);
     float t=Mathf.Clamp01(a.age/a.span);
     if(t>=1&&!a.landed){
+     int priorLevel=VisibleLevel(a.target);
      a.landed=true;a.target.pending--;
      if(a.gold)a.target.pendingSoul=false;
-     PaintBalance(a.target);TableCue(ClubCue.Core,a.target.at.x);
+     if(VisibleLevel(a.target)>priorLevel)UpgradeAt(a.target.piece);
+     PaintBalance(a.target);TableCue(ClubCue.Core,end.x);
     }
     float settle=Mathf.Clamp01((a.age-a.span)/.105f);
-    if(settle>=1){a.icon.gameObject.SetActive(false);continue;}
+    if(settle>=1){
+     if(a.icon.gameObject.activeSelf)a.icon.gameObject.SetActive(false);
+     if(a.trail.gameObject.activeSelf)a.trail.gameObject.SetActive(false);
+     continue;
+    }
     live=true;
     var r=a.icon.rectTransform;
-    if(!a.icon.gameObject.activeSelf){r.SetAsLastSibling();a.icon.gameObject.SetActive(true);}
-    float lift=4*t*(1-t),bounce=Mathf.Sin(settle*Mathf.PI);
-    Vector2 end=a.target.at;
-    var pos=Vector2.Lerp(a.start,end,t*t*(3-2*t));
-    float height=Mathf.Min(115,38+.09f*Mathf.Abs(end.x-a.start.x));
-    pos.y+=(end.y<195?1:-1)*height*lift-6*bounce;
-    pos.x+=lift*(a.start.x<end.x?32:-32);
+    var trail=a.trail.rectTransform;
+    if(!a.icon.gameObject.activeSelf){
+     trail.SetAsLastSibling();r.SetAsLastSibling();a.icon.gameObject.SetActive(true);
+    }
+    float lift=4*t*(1-t),pulse=Mathf.Sin(settle*Mathf.PI);
+    var pos=CorePoint(a.start,end,t);
     r.anchoredPosition=new Vector2(pos.x,-pos.y);
+    var wake=pos-CorePoint(a.start,end,Mathf.Max(0,t-.14f));
+    float length=Mathf.Min(150,wake.magnitude);
+    bool show=!a.landed&&length>5&&detail!=0;
+    if(show!=a.trail.gameObject.activeSelf)a.trail.gameObject.SetActive(show);
+    if(show){
+     trail.anchoredPosition=r.anchoredPosition;
+     trail.localRotation=Quaternion.Euler(0,0,Mathf.Atan2(-wake.y,wake.x)*Mathf.Rad2Deg);
+     trail.localScale=new Vector3(length*.01f,.64f+.5f*lift,1);
+    }
     r.localRotation=Quaternion.Euler(0,0,(a.gold?-1:1)*120*t);
-    r.localScale=Vector3.one*(.82f+.46f*lift+.16f*bounce-.62f*settle);
+    r.localScale=Vector3.one*(.82f+.46f*lift+.16f*pulse-.62f*settle);
+    a.halo.rectTransform.localScale=Vector3.one*(1+1.6f*settle);
+    a.glint.rectTransform.localScale=Vector3.one*(.58f+lift+2.5f*pulse);
+    a.glint.color=new Color(1,1,1,1-settle);
+    a.halo.color=a.gold?new Color(1,.42f,.06f,(.34f+.36f*pulse)*(1-settle)):
+     new Color(.1f,.88f,1,(.27f+.32f*pulse)*(1-settle));
     a.icon.color=new Color(1,1,1,1-settle);
    }
-   if(!live)SettleCores();
+   if(!TickUpgrades(dt)&&!live)SettleCores();
   }
  }
 }

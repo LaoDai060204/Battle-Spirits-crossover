@@ -425,15 +425,18 @@ namespace BattleSpiritsCrossover {
     for(int lane=0;lane<2;lane++){
      bool rear=lane==1;
      var row=p.field.Where(v=>(v.card.bp==0)==rear).ToArray();
-     float gap=Mathf.Min(205,836f/Mathf.Max(1,row.Length));
+     // Keep small formations centred on the portraits. Larger ones
+     // expand toward the deck, leaving room for the open inspector.
+     float gap=Mathf.Min(row.Length<3?205:168,836f/Mathf.Max(1,row.Length));
+     float firstX=Mathf.Max(562+Mathf.Min(70,gap*.5f),800-(row.Length-1)*gap*.5f);
      for(int j=0;j<row.Length;j++){
       Piece u=row[j];
-      float x=Mathf.Max(800,562+row.Length*gap*.5f)+(j-(row.Length-1)*.5f)*gap;
-      float y=i==0?(rear?197:320):(rear?630:508);
+      float x=Mathf.Round(firstX+j*gap);
+      float y=i==0?(rear?195:324):(rear?626:504);
       locations[u]=new Vector2(x,y);
       int bp=u==d.pending?d.Power:u==d.blocker?d.Defense:p.BP(u);
       bool marked=u==focus||u==d.pending||u==d.blocker||blocking&&p==d.me&&d.Ready(u);
-      float w=Mathf.Min(rear?71:84,(gap-9)/1.46f);
+      float w=Mathf.Floor(Mathf.Min(rear?66:86,(gap-13)/(u.exhaustion==1?1.46f:1f)));
       FieldUnit(u,x,y,w,Mathf.Min(188,gap-4),bp,marked);
       coreRows.Add(CoreField(p,u));
       FieldDelta(u,bp,x,y,gap);
@@ -496,7 +499,12 @@ namespace BattleSpiritsCrossover {
   }
   Vector2 TargetPoint(Piece block,bool mine){
    if(block!=null&&locations.TryGetValue(block,out var pt))return pt;
-   return Crystal(mine,Mathf.Clamp((mine?duel.bot:duel.me).life-1,0,4));
+   // Aim at the defending portrait. LifeBreak independently shatters the
+   // actual lost socket after the hit, not while a block is still possible.
+   var head=heads[mine?1:0];
+   if(!head)return new Vector2(800,mine?80:772);
+   var at=head.rectTransform.anchoredPosition;
+   return new Vector2(at.x,-at.y);
   }
   readonly RawImage[] lowLifeEdge=new RawImage[2];
   static Vector2 Crystal(bool top,int j){
@@ -666,24 +674,29 @@ namespace BattleSpiritsCrossover {
    }
    Txt(root,"HAND   "+n,U("HandFan/Txt_HAND"));
    float span=382;
-   float inc=Mathf.Min(106,span/Mathf.Max(1,limit-1));
+   float inc=Mathf.Min(110,span/Mathf.Max(1,limit-1));
    var fan=new HandDrag.Fan{canHover=()=>page=="Battle"&&d==duel&&turn==d.turn&&!busy&&!modal&&!transitioning&&!choosing};
    int haloLayer=root.childCount;
    RectTransform picked=null;
    for(int i=0;i<limit;i++){
     var u=d.me.hand[(offset+i)%n];
     float a=i-(limit-1)*.5f;
-    float x=1193+a*inc;
+    float x=Mathf.Round(1203+a*inc);
     // Face takes a top-left origin. Lift clear of the command strip and right trash pile.
-    float y=u==focus?(x>1290?675:646):688+Mathf.Min(11,a*a*.9f);
+    float y=680+Mathf.Min(2,Mathf.Round(a*a*.5f));
+    if(u==focus){
+     y=x>1315?676:644;
+     foreach(var pt in locations.Values)
+      if(pt.y>600&&Mathf.Abs(pt.x-x-50)<110){y=680;break;}
+    }
     bool playable=viewing==null&&d.Actor==d.me&&(d.flash?FlashPayable(u):Payable(u));
     bool highlighted=viewing==null&&(u.id==Key()||u==focus||playable&&d.flash);
     if(playable||highlighted){
      Color aura=highlighted?Gold:Teal;
-     var halo=Img(root,glow,U("HandFan/Img_glow",x:x-58,y:y-82),new Color(aura.r,aura.g,aura.b,.52f));
+     var halo=Img(root,glow,U("HandFan/Img_glow",x:x-68,y:y-37),new Color(aura.r,aura.g,aura.b,.52f));
      halo.transform.SetSiblingIndex(haloLayer++);
     }
-    var card=Face(root,u.id,U("HandFan/Face",x:x,y:y),false,()=>Choose(u));
+    var card=Face(root,u.id,U("HandFan/Face",x:x,y:y,w:-20),false,()=>Choose(u));
     card.TryGetComponent<Pulse>(out var pulse);
     if(playable&&!highlighted){
      // The left shoulder stays visible even in a tightly overlapped ten-card hand.
@@ -702,7 +715,7 @@ namespace BattleSpiritsCrossover {
      string payment=quote.borrow>0?"BORROW "+quote.borrow+" FROM FIELD":
        quote.forced?"SOUL CORE REQUIRED":quote.option?"SOUL CORE OPTIONAL":"";
      bool extra=playable&&payment.Length!=0;
-     var hint=Tile(root,Mathf.Min(1477,(int)x+60),(int)y-(extra?62:52),230,extra?53:33,Footer);
+     var hint=Tile(root,Mathf.Min(1477,(int)x+50),(int)y-(extra?62:52),230,extra?53:33,Footer);
      if(extra)Label(hint.transform,payment,115,39,224,21,quote.borrow>0?Sky:Gold,14,true);
      Tile(hint.transform,115,32,184,1,Teal);
      Label(hint.transform,cost,115,16,224,31,White,16,true);
@@ -714,7 +727,7 @@ namespace BattleSpiritsCrossover {
      pulse.wheel=step=>{if(!fan.dragging&&fan.canHover()&&n>capacity){offset+=step;Refresh();}};
     }
     if(focus==u)picked=card;
-    card.localRotation=Quaternion.Euler(0,0,u==focus?0:Mathf.Clamp(-a*4,-14,14));
+    card.localRotation=Quaternion.Euler(0,0,u==focus?0:Mathf.Clamp(-a*2.6f,-8,8));
     RegisterHand(u,card);
     bool dealing=false;
 

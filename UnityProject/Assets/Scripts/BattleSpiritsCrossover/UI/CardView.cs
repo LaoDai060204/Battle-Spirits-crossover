@@ -44,17 +44,6 @@ public sealed partial class Arena {
   float w=tileWidth>0?tileWidth:slot.Width;
   slot.Place(r,w*1.46f);r.sizeDelta=new Vector2(w,w*1.46f);
   DressTile(r,id,finish:finish);
-  if(page=="Battle"&&p==root&&w>=90&&r.anchoredPosition.y<-680){
-   // Keep the price readable on the exposed shoulder of overlapping cards.
-   var c=db.cards[id];
-   var chip=Tile(r,16,15,29,26,Footer,plate);
-   Tile(chip.transform,14,24,20,2,Color.Lerp(Suit(c),White,.28f));
-   Label(chip.transform,c.cost.ToString(),14,12,27,23,White,19,true);
-   for(int j=0;j<Mathf.Min(c.reduce,4);j++){
-    var pip=Tile(r,8+j*6,32,5,5,Color.Lerp(Suit(c),White,.30f));
-    pip.rectTransform.localRotation=Quaternion.Euler(0,0,45);
-   }
-  }
   if(click!=null){
    var interaction=Bind(r,Layer(r,"FrameBorder"),click,true);
    TileHover(r,interaction);

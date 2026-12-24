@@ -263,6 +263,11 @@ namespace BattleSpiritsCrossover {
       (smokePanel&&smokePanel.gameObject.activeInHierarchy&&
        (!smokePanel.TryGetComponent<CanvasGroup>(out var old)||old.blocksRaycasts)))
     throw new System.InvalidOperationException("Live response retained a raycast blocker");
+   var beam=root.Find("Attack path");
+   if(!beam||!beam.TryGetComponent<AttackPath>(out var incoming)||incoming.guarded||incoming.raycastTarget||
+      !incoming.hue.Equals(AttackPath.BeamColor(false))||incoming.hue.r<=incoming.hue.g||
+      incoming.source!=locations[smokeSummon]||incoming.destination!=TargetPoint(null,false))
+    throw new System.InvalidOperationException("Incoming attack misses player or has wrong owner color");
    ProbeClick(root,"CONFIRM BLOCK");
    if(duel.window!=3||duel.blocker!=duel.me.field.Single())
     throw new System.InvalidOperationException("Response failed to commit block");
@@ -305,6 +310,7 @@ namespace BattleSpiritsCrossover {
    Refresh();
    var path=root.Find("Attack path");
    if(!path||!path.TryGetComponent<AttackPath>(out var ray)||!ray.guarded||
+      ray.raycastTarget||!ray.hue.Equals(AttackPath.BeamColor(true))||ray.hue.g<=ray.hue.r||
       ray.source!=locations[duel.pending]||ray.destination!=locations[defender]||ray.destination==TargetPoint(null,true))
     throw new System.InvalidOperationException("Guarded attack misses blocker");
    duel.Pass();duel.Pass();duel.Resolve();Refresh();
@@ -690,7 +696,8 @@ namespace BattleSpiritsCrossover {
   void CheckSettledTable(){
    if(arcCount!=0||stacks.Any(s=>s.waiting!=0||s.inbound!=0)||
       flights.Any(f=>f.piece!=null||f.body&&f.body.gameObject.activeSelf||f.shadow&&f.shadow.gameObject.activeSelf)||
-      coreArcs.Any(a=>a.icon&&a.icon.gameObject.activeSelf))
+      coreArcs.Any(a=>a.source!=null||a.target!=null||a.icon&&a.icon.gameObject.activeSelf||a.trail&&a.trail.gameObject.activeSelf)||
+      upgrades.Any(m=>m.piece!=null||m.edge&&m.edge.gameObject.activeSelf||m.arrow&&m.arrow.gameObject.activeSelf))
     throw new System.InvalidOperationException("Table proxies or delayed counters survived reset");
   }
   void CheckOpening(){
@@ -705,8 +712,15 @@ namespace BattleSpiritsCrossover {
       root.localScale!=Vector3.one||surface.rectTransform.localScale!=initial)
     throw new System.InvalidOperationException("Gate skip left overlays or zoom active");
    for(int i=0;i<2;i++){
+    var start=new Vector2(135,i==1?157:728);
+    var reserve=(i==1?farCores:nearCores).reserve;
+    foreach(bool gold in new[]{false,true}){
+     var end=reserve.Socket(reserve.at,gold);
+     if(CorePoint(start,end,0)!=start||CorePoint(start,end,1)!=end)
+      throw new System.InvalidOperationException("Opening Core missed reserve socket "+i);
+    }
     var portrait=heads[i].rectTransform.anchoredPosition;
-    if(portrait!=new Vector2(800,i==1?-72:-772)||TargetPoint(null,i==1)!=new Vector2(portrait.x,-portrait.y))
+    if(portrait!=new Vector2(800,i==1?-80:-772)||TargetPoint(null,i==1)!=new Vector2(portrait.x,-portrait.y))
      throw new System.InvalidOperationException("Direct attack misses portrait "+i);
     if(!soulHalo[i]||!soulHalo[i].enabled)throw new System.InvalidOperationException("Opening Soul Core hidden");
     bool actual=charged[i];
@@ -730,6 +744,13 @@ namespace BattleSpiritsCrossover {
    if(!flights.Any(f=>f.piece!=null&&f.side==1&&f.hidden&&!f.flip)||
       !flights.Any(f=>f.piece!=null&&f.side==0&&f.flip)||(!ReducedMotion&&arcCount==0))
     throw new System.InvalidOperationException("Opening proxy privacy or core staging failed");
+   // Force a mid-flight skip even when the smoke run fits in one frame.
+   if(arcCount>0){
+    coreArcs[0].trail.gameObject.SetActive(true);
+    UpgradeAt(duel.me.hand[0]);
+    if(!upgrades.Any(m=>m.piece==duel.me.hand[0]&&m.edge.gameObject.activeSelf&&m.arrow.gameObject.activeSelf))
+     throw new System.InvalidOperationException("Upgrade crest did not enter the pool");
+   }
    SkipCinematics();
    CheckSettledTable();
    if(projectionLayer||projection.gameObject.activeSelf||combatOverlays.Count!=0||
