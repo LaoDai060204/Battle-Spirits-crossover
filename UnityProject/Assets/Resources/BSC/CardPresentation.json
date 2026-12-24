@@ -1,0 +1,309 @@
+{
+  "cards": [
+    {
+      "code": "26RBS01-003",
+      "rarity": "C",
+      "family": "Crimson Cloud / Dawn Cloud"
+    },
+    {
+      "code": "26RBS01-019",
+      "rarity": "C",
+      "family": "Dark Purple / Undead"
+    },
+    {
+      "code": "26RBS01-024",
+      "rarity": "M",
+      "family": "Dark Purple / Phantom"
+    },
+    {
+      "code": "26RBS01-126",
+      "rarity": "C",
+      "family": "Blue Tree"
+    },
+    {
+      "code": "26RBS01-X03",
+      "rarity": "X",
+      "family": "Crimson Cloud / Soaring Dragon"
+    },
+    {
+      "code": "26RBS01-X04",
+      "rarity": "X",
+      "family": "Dark Purple / Demon"
+    },
+    {
+      "code": "26RBS01-X06",
+      "rarity": "X",
+      "family": "Blood Awakening"
+    },
+    {
+      "code": "26RBS02-002",
+      "rarity": "C",
+      "family": "Crimson Cloud / Wind Flame"
+    },
+    {
+      "code": "26RBS02-033",
+      "rarity": "M",
+      "family": "Sea Green / Whirlpool Folk"
+    },
+    {
+      "code": "26RBS02-034",
+      "rarity": "M",
+      "family": "Armored Fish"
+    },
+    {
+      "code": "26RBS02-087",
+      "rarity": "R",
+      "family": "Crimson Cloud"
+    },
+    {
+      "code": "26RBS02-X09",
+      "rarity": "X",
+      "family": "Ancient Dragon"
+    },
+    {
+      "code": "26RBS03-004",
+      "rarity": "C",
+      "family": "Crimson Cloud / Wind Fang"
+    },
+    {
+      "code": "26RBS03-009",
+      "rarity": "C",
+      "family": "Dark Purple / Beastbound"
+    },
+    {
+      "code": "26RBS03-010",
+      "rarity": "R",
+      "family": "Dark Purple / Undead"
+    },
+    {
+      "code": "26RBS03-012",
+      "rarity": "R",
+      "family": "Dark Purple / Mutant"
+    },
+    {
+      "code": "26RBS03-014",
+      "rarity": "R",
+      "family": "Dark Purple / Mutant"
+    },
+    {
+      "code": "26RBS03-087",
+      "rarity": "R",
+      "family": "Crimson Cloud"
+    },
+    {
+      "code": "26RBS03-089",
+      "rarity": "R",
+      "family": "Dark Purple"
+    },
+    {
+      "code": "26RBS03-091",
+      "rarity": "R",
+      "family": "Abyss"
+    },
+    {
+      "code": "26RBS03-097",
+      "rarity": "R",
+      "family": "Blue Tree"
+    },
+    {
+      "code": "26RBS03-X01",
+      "rarity": "X",
+      "family": "Crimson Cloud / Blade Blossom / Soaring Dragon"
+    },
+    {
+      "code": "26RBS03-X03",
+      "rarity": "X",
+      "family": "Blazing Wing"
+    },
+    {
+      "code": "26RBS03-X04",
+      "rarity": "X",
+      "family": "Dark Purple / Blade Blossom / Blood Awakening"
+    },
+    {
+      "code": "26RBS03-X05",
+      "rarity": "X",
+      "family": "Dark Purple / Blood Awakening"
+    },
+    {
+      "code": "26RBS03-X06",
+      "rarity": "X",
+      "family": "Dark Purple / Night Clan / Cursed Ogre"
+    },
+    {
+      "code": "26RCB01-039",
+      "rarity": "C",
+      "family": "EX-AID / Masked"
+    },
+    {
+      "code": "26RCB01-040",
+      "rarity": "C",
+      "family": "EX-AID / Masked"
+    },
+    {
+      "code": "26RCB01-041",
+      "rarity": "R",
+      "family": "EX-AID / Masked"
+    },
+    {
+      "code": "26RCB01-043",
+      "rarity": "C",
+      "family": "EX-AID / Masked"
+    },
+    {
+      "code": "26RCB01-044",
+      "rarity": "C",
+      "family": "EX-AID / Masked"
+    },
+    {
+      "code": "26RCB01-046",
+      "rarity": "R",
+      "family": "EX-AID / Masked"
+    },
+    {
+      "code": "26RCB01-047",
+      "rarity": "C",
+      "family": "EX-AID / Masked"
+    },
+    {
+      "code": "26RCB01-051",
+      "rarity": "M",
+      "family": "EX-AID / Masked"
+    },
+    {
+      "code": "26RCB01-052",
+      "rarity": "C",
+      "family": "EX-AID / Masked"
+    },
+    {
+      "code": "26RCB01-060",
+      "rarity": "C",
+      "family": "EX-AID"
+    },
+    {
+      "code": "26RCB01-071",
+      "rarity": "R",
+      "family": "EX-AID"
+    },
+    {
+      "code": "26RCB01-X06",
+      "rarity": "X",
+      "family": "EX-AID / Masked"
+    },
+    {
+      "code": "26RCB01-X07",
+      "rarity": "X",
+      "family": "EX-AID / Masked"
+    },
+    {
+      "code": "26RSD01-012",
+      "rarity": "C",
+      "family": "Wind Fang"
+    },
+    {
+      "code": "26RSD01-014",
+      "rarity": "C",
+      "family": "Wind Fang"
+    },
+    {
+      "code": "26RSD02-001",
+      "rarity": "C",
+      "family": "Dark Purple / Blood Awakening"
+    },
+    {
+      "code": "26RSD02-005",
+      "rarity": "C",
+      "family": "Dark Purple / Blood Awakening"
+    },
+    {
+      "code": "26RSD02-014",
+      "rarity": "C",
+      "family": "Blood Awakening"
+    },
+    {
+      "code": "26RSD02-X01",
+      "rarity": "X",
+      "family": "Blood Awakening"
+    },
+    {
+      "code": "26RSD03-002",
+      "rarity": "C",
+      "family": "Armored Fish"
+    },
+    {
+      "code": "26RSD03-003",
+      "rarity": "C",
+      "family": "Sea Green / Armored Fish"
+    },
+    {
+      "code": "26RSD03-005",
+      "rarity": "C",
+      "family": "Sea Green / Armored Fish"
+    },
+    {
+      "code": "26RSD03-010",
+      "rarity": "C",
+      "family": "Armored Fish"
+    },
+    {
+      "code": "26RSD03-012",
+      "rarity": "C",
+      "family": "Armored Fish"
+    },
+    {
+      "code": "26RSD03-013",
+      "rarity": "C",
+      "family": "Armored Fish"
+    },
+    {
+      "code": "26RSD03-014",
+      "rarity": "C",
+      "family": "Armored Fish"
+    },
+    {
+      "code": "26RSD03-X02",
+      "rarity": "X",
+      "family": "Armored Fish"
+    },
+    {
+      "code": "26RSD06-012",
+      "rarity": "C",
+      "family": "Fierce Beast"
+    },
+    {
+      "code": "26RSD06-013",
+      "rarity": "C",
+      "family": "Fierce Beast"
+    },
+    {
+      "code": "26RSD09-001",
+      "rarity": "C",
+      "family": "Blazing Wing"
+    },
+    {
+      "code": "26RSD09-004",
+      "rarity": "R",
+      "family": "Blazing Wing"
+    },
+    {
+      "code": "26RSD09-011",
+      "rarity": "C",
+      "family": "Blazing Wing"
+    },
+    {
+      "code": "26RSD09-012",
+      "rarity": "R",
+      "family": "Blazing Wing"
+    },
+    {
+      "code": "26RSD10-003",
+      "rarity": "R",
+      "family": "Abyss"
+    },
+    {
+      "code": "26RSD10-004",
+      "rarity": "C",
+      "family": "Sea Green / Water Sprite"
+    }
+  ]
+}

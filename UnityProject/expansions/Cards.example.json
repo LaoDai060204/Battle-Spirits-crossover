@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "cards": [
+    {
+      "family": "Club / Scout",
+      "rarity": "C",
+      "owned": 3,
+      "card": {
+        "code": "CLUB-001",
+        "title": "Club Scout",
+        "kind": "Spirit",
+        "side": 0,
+        "cost": 2,
+        "reduce": 1,
+        "bp": 2000,
+        "level": 2,
+        "high": 4000,
+        "copies": 0,
+        "families": "Club・Scout",
+        "model": true,
+        "skill": "-",
+        "effect": "No extra skill in Standard."
+      }
+    }
+  ]
+}

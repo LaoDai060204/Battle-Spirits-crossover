@@ -1,0 +1,8 @@
+{"profiles":[
+ {"name":"Aggro","stars":1,"rush":15},
+ {"name":"Guard","stars":2,"guard":1},
+ {"name":"Control","stars":3,"removal":60,"bank":1},
+ {"name":"Ramp","stars":3,"ramp":17},
+ {"name":"Tempo","stars":4,"tempo":45},
+ {"name":"Tactical","stars":5,"adaptive":1}
+]}
