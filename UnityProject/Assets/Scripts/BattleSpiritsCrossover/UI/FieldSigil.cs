@@ -79,7 +79,7 @@ namespace BattleSpiritsCrossover {
     float offset=time*(layer%2==0?.09f:-.06f);
     for(int i=0;i<80;i++){
      float a=offset+i*Mathf.PI/40;
-     c.a=.025f+.016f*breath+.011f*Mathf.Cos(a*3+time*.65f);
+     c.a=.048f+.012f*breath+.011f*Mathf.Cos(a*3+time*.65f);
      if(layer!=2&&i%20<18)Stroke(vh,Point(a,r),Point(a+Mathf.PI/40,r),layer==0?3:1.6f,c);
      if(layer==2)Stroke(vh,Point(a,r-6),Point(a,r+(i%5==0?12:1)),i%5==0?3:1,c);
     }
@@ -87,11 +87,11 @@ namespace BattleSpiritsCrossover {
    int sides=5+style%4;
    for(int i=0;i<sides;i++){
     float a=i*2*Mathf.PI/sides-time*.06f;
-    c.a=.032f+.019f*breath;Stroke(vh,Point(a,157),Point(a+4*Mathf.PI/sides,157),1.8f,c);
+    c.a=.062f+.014f*breath;Stroke(vh,Point(a,157),Point(a+4*Mathf.PI/sides,157),1.8f,c);
     c.a=.085f+.07f*breath;Stroke(vh,Point(a,157),Point(a,168),4,c);
    }
    // Low ribbon stays below the support row, behind the hand.
-   float wakeTime=time*.42f;
+   float wakeTime=time*.26f;
    Vector2 Wave(float x,float phase)=>new Vector2(x,-279+29*Mathf.Sin(x*.015f+wakeTime*1.6f+phase)+9*Mathf.Cos(x*.027f-wakeTime+phase));
    for(int i=0;i<104;i++){
     float x=-520+i*10;
@@ -100,11 +100,11 @@ namespace BattleSpiritsCrossover {
      float phase=j*.32f;
      Vector2 a=Wave(x,phase),b=Wave(x+10,phase);
      if(j==0){
-      light.a=.064f*opacity;
+      light.a=.036f*opacity;
       Stroke(vh,a,b,29,light);
-      Stroke(vh,a,b,12,new Color(.15f,.7f,1,.115f*opacity));
+      Stroke(vh,a,b,12,new Color(.15f,.7f,1,.066f*opacity));
      }
-     Stroke(vh,a,b,1.8f,new Color(.34f,.9f,1,.16f*opacity));
+     Stroke(vh,a,b,1.8f,new Color(.34f,.9f,1,.099f*opacity));
     }
     if(quality==0||i%(quality==1?6:3)!=0)continue;
     var point=Wave(Mathf.Repeat(x+time*41+520,1040)-520,0)+Vector2.up*(Mathf.Sin(i*171.7f+time)*(12+i%7*4));

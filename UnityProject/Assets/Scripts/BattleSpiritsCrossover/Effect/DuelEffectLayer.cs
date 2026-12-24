@@ -221,10 +221,10 @@ namespace BattleSpiritsCrossover {
    var core=Fade(Color.white,.82f*f);
    if(s.stamp==Stamp.Clash){
     var axis=Rad(.72f);
-    float reach=r*(.52f+.64f*k);
+    float reach=r*(.44f+.49f*k);
     for(int i=0;i<2;i++){
      var d=i==0?axis:Rad(-.92f)*.64f;
-     Line(v,p-d*reach,p+d*reach,25*f,Fade(c,.25f));
+     Line(v,p-d*reach,p+d*reach,14*f,Fade(c,.16f));
      Line(v,p-d*reach,p+d*reach,4*f,core);
      Facet(v,p,p+d*reach,9*f,c);Facet(v,p,p-d*reach,9*f,c);
     }
@@ -379,8 +379,8 @@ namespace BattleSpiritsCrossover {
     return;
    }
    if(kind==DuelCue.Guard){
-    float radius=r*(.63f+.37f*travel);
-    Ring(v,p,radius,1,.5236f,10,Fade(c,.35f),6);
+    float radius=r*(.52f+.30f*travel);
+    Ring(v,p,radius,1,.5236f,7,Fade(c,.22f),6);
     Ring(v,p,radius,1,.5236f,2.5f,white,6);
     for(int i=0;i<6;i++){
      Vector2 facet=p+Rad(i*1.0472f)*(radius*.58f);
@@ -398,10 +398,11 @@ namespace BattleSpiritsCrossover {
     return;
    }
    bool summon=kind==DuelCue.Summon,up=summon||kind==DuelCue.Buff;
+   if(up){r*=.74f;count=Mathf.Min(count,12);c.a*=.77f;white.a*=.81f;}
    if(summon)p.y-=43;
    if(kind==DuelCue.Flash){
     Ring(v,p,r*travel,1,3*t,4,c,4);Ring(v,p,r*f,1,-3*t,3,white,4);
-    Line(v,p+Vector2.up*420,p,18*f,Fade(c,.45f));Line(v,p+Vector2.up*420,p,4*f,white);
+    Line(v,p+Vector2.up*116,p,10*f,Fade(c,.27f));Line(v,p+Vector2.up*116,p,2*f,white);
    }
    if(kind==DuelCue.Attack)RushPulse(v,s,t,c);
    if(kind==DuelCue.Hit){
@@ -414,8 +415,8 @@ namespace BattleSpiritsCrossover {
    if(kind==DuelCue.Attack||kind==DuelCue.Hit){
     Vector2 d=(s.end-s.start).normalized;
     if(d.sqrMagnitude<.01f)d=new Vector2(.72f,.69f);
-    Line(v,p-d*r*f,p+d*r*travel,20*f,c);
-    Line(v,p-d*r*f,p+d*r*travel,5*f,white);
+    Line(v,p-d*r*f,p+d*r*travel,12*f,Fade(c,.68f));
+    Line(v,p-d*r*f,p+d*r*travel,3*f,white);
    }
    if(kind!=DuelCue.Break)Ring(v,p,r*(.25f+.75f*travel),up?.33f:1,t,4*f,c);
    if(up)Ring(v,p,r*(.4f+.6f*travel),.33f,t*4,2,white,6);

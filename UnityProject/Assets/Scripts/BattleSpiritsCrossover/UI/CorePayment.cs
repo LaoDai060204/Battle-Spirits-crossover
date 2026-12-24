@@ -1,3 +1,4 @@
+using UnityEngine.UI;
 using System.Linq;
 using System.Collections.Generic;
 using UnityEngine;
@@ -282,6 +283,266 @@ namespace BattleSpiritsCrossover {
    var rollback=undoCost;undoCost=null;skipClub=false;
    rollback?.Invoke();
    duel?.me?.ClearEx();
+  }
+
+  // A board rebuild replaces the HUD, but the balances belong to the duel.
+  // Compare committed values only. Never mutate Piece to preview a level.
+  sealed class CoreSeat {
+   public Piece piece;
+   public Text label,level;
+   public RawImage gem;
+   public Vector2 at,prior;
+   public int count,next,delta,pending;
+   public bool soul,nextSoul,pendingSoul,spent;
+   public void Read(int total,bool gold){
+    next=total;nextSoul=gold;
+    delta=next-count+(soul?1:0)-(gold?1:0);
+   }
+   public bool Changed=>count!=next||soul!=nextSoul;
+   public void Commit(){
+    count=next;soul=nextSoul;prior=at;
+   }
+  }
+  sealed class CoreLedger {
+   public readonly CoreSeat reserve=new CoreSeat(),spent=new CoreSeat{spent=true};
+   public readonly List<CoreSeat> seats=new List<CoreSeat>(48);
+   public int life;
+   public CoreLedger(){seats.Add(spent);seats.Add(reserve);}
+   public void Reset(bool top,bool clear){
+    if(clear){
+     seats.RemoveRange(2,seats.Count-2);
+     reserve.pending=spent.pending=0;
+     reserve.pendingSoul=spent.pendingSoul=false;
+    }
+    reserve.at=new Vector2(111,top?70:810);
+    spent.at=new Vector2(1548,top?110:610);
+    for(int i=2;i<seats.Count;i++){
+     var s=seats[i];
+     s.label=s.level=null;s.gem=null;s.Read(0,false);
+    }
+   }
+  }
+  enum CoreBeat { Now,Gain,Sweep }
+  struct CoreArc {
+   public RawImage icon,halo;
+   public CoreSeat target,source;
+   public Vector2 start;
+   public float age,span;
+   public bool gold,landed;
+   public CoreBeat beat;
+  }
+  readonly CoreLedger nearCores=new CoreLedger(),farCores=new CoreLedger();
+  readonly List<CoreSeat> coreRows=new List<CoreSeat>(80);
+  readonly CoreArc[] coreArcs=new CoreArc[48];
+  string[] coreDigits=new string[128],spentDigits=new string[128];
+  Texture2D soulFacet;
+  Duel coreOwner;
+  int arcCount,coreTurn,coreGeneration;
+  CoreLedger CoreBank(Player p)=>p==duel.me?nearCores:farCores;
+  void StartCoreBoard(){
+   bool clear=coreOwner!=duel||viewing!=null;
+   if(clear)SettleCores();
+   coreRows.Clear();
+   nearCores.Reset(false,clear);farCores.Reset(true,clear);
+   int needed=1+Mathf.Max(duel.me.stock,duel.bot.stock);
+   int first=soulFacet?coreDigits.Length:0;
+   if(needed>coreDigits.Length){
+    System.Array.Resize(ref coreDigits,needed*2);
+    System.Array.Resize(ref spentDigits,needed*2);
+   }
+   for(int i=first;i<coreDigits.Length;i++){coreDigits[i]=i.ToString();spentDigits[i]="SPENT "+i;}
+   if(soulFacet)return;
+   soulFacet=Paint(112,112,(u,v)=>{
+    float x=u*2-1,y=v*2-1,a=Mathf.Atan2(y,x);
+    float d=Mathf.Sqrt(x*x+y*y)*(.977f+.023f*Mathf.Cos(10*a));
+    float light=.45f+.27f*(y-x)+.23f*Mathf.Cos(10*a+d*2);
+    var c=Color.Lerp(new Color(.24f,.024f,.43f),new Color(1,.14f,.053f),light);
+    if(d>.72f)c=Color.Lerp(new Color(.75f,.16f,.01f),new Color(1,.96f,.62f),light+.22f);
+    if(d>.92f)c=Ink;
+    float fire=Mathf.Abs(x)*1.85f+Mathf.Abs(y);
+    c=Color.Lerp(c,new Color(1,.76f,.15f),Mathf.Clamp01((.64f-fire)*12));
+    c=Color.Lerp(c,White,Mathf.Clamp01(1-5*(Mathf.Abs(x+.3f)+Mathf.Abs(y-.45f))));
+    c.a=Mathf.Clamp01((1-d)*45);return c;
+   });
+   decodedPrints.Add(soulFacet);
+   for(int i=0;i<coreArcs.Length;i++){
+    var icon=Tile(fx,0,0,30,30,White,coreFacet);
+    icon.name="Core in flight";
+    var halo=Tile(icon.transform,15,15,54,54,White,glow);
+    icon.gameObject.SetActive(false);
+    coreArcs[i].icon=icon;coreArcs[i].halo=halo;
+   }
+  }
+  CoreSeat CoreField(Player p,Piece u){
+   var seats=CoreBank(p).seats;
+   CoreSeat found=null;
+   for(int i=2;i<seats.Count;i++)if(seats[i].piece==u){found=seats[i];break;}
+   if(found==null){found=new CoreSeat{piece=u};seats.Add(found);}
+   found.Read(u.cores,p.soulHost==u);
+   found.at=locations[u];
+   return found;
+  }
+  // SpiritStand emits the two stat rows in its deferred HUD pass. Capture
+  // their actual transform (including the lateral shift on Exhaust).
+  void BindCorePill(CoreSeat seat,int first){
+   for(int i=root.childCount-1;i>=first;i--){
+    var pill=root.GetChild(i);
+    if(pill.childCount<5||!pill.GetChild(2).TryGetComponent<Text>(out var lv)||
+      !pill.GetChild(3).TryGetComponent<Text>(out var number)||!lv.text.StartsWith("Lv",System.StringComparison.Ordinal))continue;
+    seat.label=number;seat.level=lv;seat.gem=pill.GetChild(1).GetComponent<RawImage>();
+    var pos=((RectTransform)pill).anchoredPosition;
+    seat.at=new Vector2(pos.x+((RectTransform)pill).sizeDelta.x*.25f,-pos.y-12);
+    return;
+   }
+  }
+  void PaintBalance(CoreSeat s){
+   if(!s.label)return;
+   int n=Mathf.Max(0,s.count-s.pending);
+   s.label.text=s.spent?spentDigits[n]:coreDigits[n];
+   if(!s.level)return;
+   var c=s.piece.card;
+   bool soul=s.soul&&!s.pendingSoul;
+   int lv=c.HasLv3&&n>=c.lv3Cores?3:n>=c.level||soul&&c.releaseLv2?2:1;
+   s.level.text=lv==3?"Lv3":lv==2?"Lv2":"Lv1";
+   s.level.color=lv==3?new Color32(255,151,104,255):lv==2?new Color32(255,211,107,255):new Color32(105,220,255,255);
+   if(s.gem){s.gem.texture=soul?soulFacet:coreFacet;s.gem.color=White;}
+   s.label.color=White;
+  }
+  void QueueCore(CoreSeat from,Vector2 at,CoreSeat to,bool gold,CoreBeat beat,float delay,float span){
+   if(arcCount>=coreArcs.Length)return; // Excess is already reflected by the rules HUD.
+   ref var a=ref coreArcs[arcCount++];
+   a.start=at;a.source=from;a.target=to;a.gold=gold;a.beat=beat;a.age=-delay;a.span=span;a.landed=false;
+   to.pending++;to.pendingSoul|=gold;
+   if(from!=null&&beat==CoreBeat.Sweep)from.pending--;
+   a.icon.texture=gold?soulFacet:coreFacet;
+   a.halo.color=gold?new Color(1,.42f,.06f,.34f):new Color(.1f,.88f,1,.27f);
+  }
+  void BeginCoreStep(string title){
+   CoreBeat beat=title=="CORE STEP"?CoreBeat.Gain:title=="REFRESH STEP"?CoreBeat.Sweep:CoreBeat.Now;
+   if(beat==CoreBeat.Now)return;
+   for(int i=0;i<arcCount;i++)if(coreArcs[i].beat==beat)coreArcs[i].beat=CoreBeat.Now;
+  }
+  void ResetCoreMotion()=>SettleCores();
+  void SettleCores(){
+   for(int i=0;i<arcCount;i++){
+    ref var a=ref coreArcs[i];
+    a.icon.gameObject.SetActive(false);
+    if(a.source!=null){a.source.pending=0;PaintBalance(a.source);}
+    a.target.pending=0;a.target.pendingSoul=false;PaintBalance(a.target);
+    a.source=a.target=null;
+   }
+   arcCount=0;
+  }
+  bool ReadCores(Player p){
+   var b=CoreBank(p);
+   b.reserve.Read(p.reserve,p.soul);b.spent.Read(p.Spent,!p.soul&&p.soulHost==null);
+   foreach(var s in b.seats)if(s.Changed)return true;
+   return false;
+  }
+  void RouteCores(Player p,bool animate,bool turn){
+   var b=CoreBank(p);
+   bool top=p==duel.bot;
+   if(animate){
+    CoreSeat oldSoul=null,newSoul=null;
+    int swept=0,paid=0;
+    foreach(var s in b.seats){if(s.soul)oldSoul=s;if(s.nextSoul)newSoul=s;}
+    if(oldSoul!=null&&newSoul!=null&&oldSoul!=newSoul){
+     bool sweep=turn&&oldSoul==b.spent;
+     QueueCore(oldSoul,oldSoul.prior,newSoul,true,sweep?CoreBeat.Sweep:CoreBeat.Now,0,.32f);
+     if(sweep)swept++;else paid++;
+    }
+    // Paid ordinary cores flow to Trash first. A removed host retains its
+    // last known position, even when another card now occupies that seat.
+    foreach(var dest in b.seats){
+     if(dest.delta<=0)continue;
+     foreach(var src in b.seats){
+      while(dest.delta>0&&src.delta<0){
+       bool sweep=turn&&src==b.spent&&dest==b.reserve;
+       QueueCore(src,src.prior,dest,false,sweep?CoreBeat.Sweep:CoreBeat.Now,
+        sweep?swept++*.05f:paid++*.052f,.32f);
+       dest.delta--;src.delta++;
+      }
+     }
+    }
+    int life=Mathf.Max(0,b.life-p.life);
+    foreach(var dest in b.seats){
+     int gain=Mathf.Min(dest.delta,coreArcs.Length);
+     for(int j=0;j<gain;j++){
+      bool hit=life>0;
+      Vector2 origin=hit?Crystal(top,Mathf.Clamp(p.life+--life,0,4)):new Vector2(135,top?157:728);
+      QueueCore(null,origin,dest,false,turn&&!hit?CoreBeat.Gain:CoreBeat.Now,j*.05f,.38f);
+     }
+    }
+   }
+   b.life=p.life;
+   for(int i=b.seats.Count-1;i>=0;i--){
+    var s=b.seats[i];s.Commit();PaintBalance(s);
+    if(i>=2&&!locations.ContainsKey(s.piece))b.seats.RemoveAt(i);
+   }
+  }
+  void ObserveCoreMotion(){
+   if(viewing!=null){coreOwner=null;return;}
+   bool fresh=coreOwner!=duel,turn=!fresh&&coreTurn!=duel.turn;
+   bool changed=ReadCores(duel.me)|ReadCores(duel.bot);
+   if(fresh||changed||turn||coreGeneration!=coreSequence)SettleCores();
+   coreGeneration=coreSequence;coreOwner=duel;coreTurn=duel.turn;
+   bool animate=!fresh&&changed&&!skipScene&&!ReducedMotion;
+   bool steps=turn&&!smoke&&quiz==null&&!duel.over;
+   RouteCores(duel.me,animate,steps&&duel.active==duel.me);
+   RouteCores(duel.bot,animate,steps&&duel.active==duel.bot);
+  }
+  void DealOpeningCores(){
+   if(duel==null||coreOwner!=duel||ReducedMotion||skipScene)return;
+   SettleCores();
+   for(int i=0;i<2;i++){
+    bool top=i==1;
+    var bank=top?farCores:nearCores;
+    for(int j=0;j<bank.reserve.count;j++)
+     QueueCore(null,new Vector2(135,top?157:728),bank.reserve,bank.reserve.soul&&j==bank.reserve.count-1,CoreBeat.Now,j*.065f,.33f);
+    PaintBalance(bank.reserve);
+   }
+  }
+  void TickCoreMotion(){
+   if(arcCount==0)return;
+   if(coreOwner!=duel||page!="Battle"||viewing!=null||skipScene||coreSequence!=coreGeneration||modal&&!ReadingCard){
+    SettleCores();return;
+   }
+   float dt=Time.unscaledDeltaTime/AIScale;
+   bool live=false;
+   for(int i=0;i<arcCount;i++){
+    ref var a=ref coreArcs[i];
+    if(a.beat!=CoreBeat.Now){
+     if(FieldBeatRemaining>0){live=true;continue;}
+     a.beat=CoreBeat.Now;
+    }
+    a.age+=dt;
+    if(a.age<0){live=true;continue;}
+    if(a.source!=null&&a.source.pending<0){
+     a.source.pending++;PaintBalance(a.source);a.source=null;
+    }
+    float t=Mathf.Clamp01(a.age/a.span);
+    if(t>=1&&!a.landed){
+     a.landed=true;a.target.pending--;
+     if(a.gold)a.target.pendingSoul=false;
+     PaintBalance(a.target);TableCue(ClubCue.Core,a.target.at.x);
+    }
+    float settle=Mathf.Clamp01((a.age-a.span)/.105f);
+    if(settle>=1){a.icon.gameObject.SetActive(false);continue;}
+    live=true;
+    var r=a.icon.rectTransform;
+    if(!a.icon.gameObject.activeSelf){r.SetAsLastSibling();a.icon.gameObject.SetActive(true);}
+    float lift=4*t*(1-t),bounce=Mathf.Sin(settle*Mathf.PI);
+    Vector2 end=a.target.at;
+    var pos=Vector2.Lerp(a.start,end,t*t*(3-2*t));
+    float height=Mathf.Min(115,38+.09f*Mathf.Abs(end.x-a.start.x));
+    pos.y+=(end.y<195?1:-1)*height*lift-6*bounce;
+    pos.x+=lift*(a.start.x<end.x?32:-32);
+    r.anchoredPosition=new Vector2(pos.x,-pos.y);
+    r.localRotation=Quaternion.Euler(0,0,(a.gold?-1:1)*120*t);
+    r.localScale=Vector3.one*(.82f+.46f*lift+.16f*bounce-.62f*settle);
+    a.icon.color=new Color(1,1,1,1-settle);
+   }
+   if(!live)SettleCores();
   }
  }
 }

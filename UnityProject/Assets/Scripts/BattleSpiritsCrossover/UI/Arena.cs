@@ -64,6 +64,7 @@ public sealed partial class Arena:MonoBehaviour {
  }
  AISpeedMode aiSpeed;
  public AISpeedMode GetAISpeed()=>aiSpeed;
+ bool ReducedMotion=>Get("reducedMotion")==1;
  public float AIScale=>ClubBot.SpeedScale(aiSpeed);
  public void SetAISpeed(AISpeedMode mode){
   if(mode!=AISpeedMode.NORMAL&&mode!=AISpeedMode.SLOW&&mode!=AISpeedMode.FAST&&
@@ -152,6 +153,7 @@ public sealed partial class Arena:MonoBehaviour {
  void Start(){if(bootFailed)return;Open("Main");LoadPresentation();}
  void Update(){
   if(bootFailed)return;
+  TickCardMotion();TickCoreMotion();
   TickPageMotion();TickDisplay();
   if(hoverTip&&(!tipOwner||!tipOwner.isActiveAndEnabled||!tipOwner.hover))ClearHint();
   FitScreen();TickPlaymat();Mix();PerformanceTick();
@@ -261,6 +263,7 @@ public sealed partial class Arena:MonoBehaviour {
  RectTransform returnToPause,returnToEffects;
  void Back(){
   if(HandDrag.CancelActive())return;
+  if(page=="Battle")SettleCards();
   // Never discard a mandatory choice that is still awaiting a rules-engine answer.
   if(CloseStoryLog()||CloseDisplayLayer())return;
   if(modal&&DismissDetail())return;
@@ -289,6 +292,7 @@ public sealed partial class Arena:MonoBehaviour {
  bool resetStyle,enteringPage;
  string drawnPage;
  void Open(string n){
+  ResetCardMotion();
   deferredReaderChoice=null;HideResponse();logShield=null;
   if(ReadingCard){detailView=null;Close();}
   if(n=="Battle")timelineOpen=false;
@@ -341,7 +345,7 @@ public sealed partial class Arena:MonoBehaviour {
   switch(page){
    case "Main":Home();break;case "FreeBattle":Opponents();break;case "Story":Story();break;
    case "Customization":StylePanel(false,resetStyle);KeyButton(root,"DISPLAY",670,27,206,38,DisplaySettings);resetStyle=false;break;case "DeckEditor":Decks();break;case "Edit":if(classic)Edit();else Desk();break;
-   case "Shop":Market();break;case "Battle":Board();FieldFeedback();break;case "Result":Result();break;
+   case "Shop":Market();break;case "Battle":handViews.Clear();Board();ObserveCardMotion();ObserveCoreMotion();CombatMotion();FieldFeedback();break;case "Result":Result();break;
    case "Ranked":League();break;
   }
   if(reader)reader.SetAsLastSibling();

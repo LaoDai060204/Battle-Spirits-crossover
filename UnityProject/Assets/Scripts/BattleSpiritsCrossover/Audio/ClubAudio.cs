@@ -61,6 +61,13 @@ namespace BattleSpiritsCrossover {
    nextRibbonSound=Time.unscaledTime+.16f;
    PlayCue(chime?ClubCue.Flash:ClubCue.Click,chime?.20f:.15f,chime?1.12f:.90f);
   }
+  // Movement events own their sound, never poll the thinking badge.
+  void TableCue(ClubCue cue,float x){
+   if(smoke||page!="Battle"||viewing!=null||skipScene)return;
+   float gain=cue==ClubCue.Core?.37f:cue==ClubCue.Draw?.43f:
+    cue==ClubCue.Place?.46f:cue==ClubCue.Flash?.32f:.51f;
+   PlayCue(cue,gain,1,false,x);
+  }
   void EnemyCardCue(bool special){
    PlayCue(ClubCue.Place,.42f,1.02f,false,350);
    if(special)RhythmCue(true);
@@ -80,7 +87,7 @@ namespace BattleSpiritsCrossover {
    float now=Time.unscaledTime;
    if(!preview&&now<readyAt[id])return;
    bool repeating=readyAt[id]>0&&now<readyAt[id]+.12f;
-   readyAt[id]=now+(cue==ClubCue.Hover?.05f:cue==ClubCue.Core?.06f:.035f);
+   readyAt[id]=now+(cue==ClubCue.Hover?.05f:cue==ClubCue.Core?.04f:.035f);
    gain*=cueTrim[id];
    if(repeating&&!preview)gain*=cue==ClubCue.Hover||cue==ClubCue.Core?.64f:.86f;
    var clip=overrides[id]?overrides[id]:bank[id];
@@ -98,7 +105,7 @@ namespace BattleSpiritsCrossover {
    int slot=cue==ClubCue.Hover?0:cue==ClubCue.Click?1:cue==ClubCue.LifeBreak?2:nextVoice;
    var source=VoiceSlot(slot);
    if(!preview&&cue!=ClubCue.Hover&&cue!=ClubCue.Click){
-    pitch*=.981f+.038f*(float)inflection.NextDouble();
+    pitch*=cue==ClubCue.Core?.96f+.08f*(float)inflection.NextDouble():.981f+.038f*(float)inflection.NextDouble();
     gain*=.955f+.075f*(float)inflection.NextDouble();
     if(screenX==800&&cue==ClubCue.Core&&focus!=null&&locations.TryGetValue(focus,out var pos))screenX=pos.x;
    }

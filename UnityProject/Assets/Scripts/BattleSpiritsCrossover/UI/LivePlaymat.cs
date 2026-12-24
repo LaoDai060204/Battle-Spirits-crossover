@@ -67,8 +67,8 @@ namespace BattleSpiritsCrossover {
    // One small alpha ramp under the HUD. Also works on the shader fallback.
    edgeRamp=Paint(256,144,(u,v)=>{
     float x=Mathf.Abs(2*u-1),y=Mathf.Abs(2*v-1);
-    float distance=Mathf.Max(x,y)+.13f*Mathf.Min(x,y);
-    return new Color(1,1,1,Mathf.SmoothStep(0,1,(distance-.73f)/.37f));
+    float distance=Mathf.Sqrt(x*x+y*y-.72f*x*x*y*y);
+    return new Color(1,1,1,Mathf.SmoothStep(0,1,(distance-.63f)/.46f));
    });
    edgeShade=Tile(layer,800,450,1600,900,Color.clear,edgeRamp);
    edgeShade.enabled=false;
@@ -94,11 +94,13 @@ namespace BattleSpiritsCrossover {
    }
    fallback.SetLighting(tone,rim,battle);
    motes.Configure(battle?Color.Lerp(rim,new Color32(185,235,251,255),.26f):rim,q,battle);
-   if(!battle){tension=0;edgeShade.enabled=false;}
+   edgeShade.enabled=battle;
+   if(!battle)tension=0;
+   else edgeShade.color=MatShade(tension);
    bloom.rectTransform.anchoredPosition=new Vector2(battle?800:470,-450);
    bloom.color=new Color(tone.r,tone.g,tone.b,battle?.021f:.18f);
    breathing.Stop();
-   surface.color=battle?Color.Lerp(new Color(.83f,.87f,.91f),new Color(.74f,.81f,.9f),tension):White;
+   surface.color=battle?Color.Lerp(new Color(.76f,.83f,.89f),new Color(.74f,.81f,.9f),tension):White;
    fallback.color=surface.color;
    bloom.enabled=q>0;
    if(q>0)breathing.Play(breath.name);
@@ -120,6 +122,7 @@ namespace BattleSpiritsCrossover {
    TickPlaymat();
   }
 
+  static Color MatShade(float t)=>Color.Lerp(new Color32(5,13,28,105),new Color32(6,11,23,176),t);
   void TickPlaymat(){
    if(theme<0)return;
    float now=Time.unscaledTime;
@@ -128,9 +131,8 @@ namespace BattleSpiritsCrossover {
     float nextTension=Mathf.MoveTowards(tension,pressed?1:0,Time.unscaledDeltaTime*(pressed?1.5f:1.25f));
     if(tension!=nextTension){
      tension=nextTension;
-     edgeShade.enabled=tension>0;
-     edgeShade.color=Color.Lerp(new Color32(11,18,32,0),new Color32(11,18,32,128),tension);
-     surface.color=Color.Lerp(new Color(.83f,.87f,.91f),new Color(.74f,.81f,.9f),tension);
+     edgeShade.color=MatShade(tension);
+     surface.color=Color.Lerp(new Color(.76f,.83f,.89f),new Color(.74f,.81f,.9f),tension);
      fallback.color=surface.color;
     }
    }

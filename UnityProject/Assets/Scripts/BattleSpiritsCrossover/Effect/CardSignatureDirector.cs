@@ -46,19 +46,21 @@ namespace BattleSpiritsCrossover {
   }
   void Signature(int id,Vector2 at,bool top,float scale=1){
    if(skipScene&&page=="Battle"&&!modal)return;
+   bool live=page=="Battle"&&(!modal||ReadingCard);
    if(scale>=1){
     var card=db.cards[id];
     bool premium=Rare(card)||page=="Battle"&&duel!=null&&id==(top?keys[Rival]:Key());
     bool feature=premium||card.SoulMagic;
-    StampAt(DuelEffectLayer.Stamp.Arrival,at,card.side,feature?114:74,premium);
+    StampAt(DuelEffectLayer.Stamp.Arrival,at,card.side,feature?91:63,premium);
     if(feature)PushField();
    }
    if(!motifs.TryGetValue(db.cards[id].code,out var spec))return;
-   if(scale>=.8f&&Time.unscaledTime>=soundAfter){
+   if(!live&&scale>=.8f&&Time.unscaledTime>=soundAfter){
     soundAfter=Time.unscaledTime+.13f;
     audioOut.PlayOneShot(Stinger(id,spec),.42f);
    }
-   signatures.lite=effects.light;
+   signatures.lite=effects.light||live&&ReducedMotion;
+   if(live)scale*=ReducedMotion?.46f:.73f;
    signatures.Play(spec,at,top,EffectScale,scale);
   }
   int galleryMode;

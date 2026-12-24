@@ -190,36 +190,61 @@ namespace BattleSpiritsCrossover {
     Close();commit();
    });
   }
+  void CommandButton(string text,UiPart slot,System.Action action,bool primary=false){
+   var control=Btn(text,slot,action,primary);
+   var metal=RequiredPart<MetalButton>(control);
+   bool pass=text=="TAKE HIT"||text=="PASS FLASH";
+   metal.trim=pass?new Color(.44f,.92f,.89f):new Color(.42f,.58f,.72f);
+   metal.caption.fontStyle=FontStyle.Bold;
+   metal.caption.resizeTextMaxSize=primary||pass?19:17;
+   if(primary||pass){
+    int w=Mathf.RoundToInt(slot.Width),h=Mathf.RoundToInt(slot.Height);
+    var stripe=Tile(control,w/2,h/2,w-20,h-8,primary?new Color(.02f,.54f,.42f,.44f):new Color(.09f,.29f,.41f,.36f),plate);
+    stripe.transform.SetAsFirstSibling();
+    Tile(control,9,h/2,3,h-19,primary?Gold:Teal);
+   }
+   metal.Mark(primary);
+  }
+  void CommandStatus(string text,UiPart slot){
+   var label=Txt(root,text,slot,new Color(.81f,.86f,.92f));
+   label.raycastTarget=false;
+   label.fontStyle=FontStyle.Bold;
+   var background=Tile(label.transform,Mathf.RoundToInt(slot.Width/2),Mathf.RoundToInt(slot.Height/2),
+    Mathf.RoundToInt(slot.Width),Mathf.RoundToInt(slot.Height),new Color(.12f,.17f,.24f,.94f),plate);
+   var index=label.transform.GetSiblingIndex();
+   background.transform.SetParent(root,true);
+   background.transform.SetSiblingIndex(index);
+  }
   void Commands(bool control,bool blocking,Piece[] list){
    var d=duel;var u=focus;
-   Box(root,U("Commands/Box"),new Color(.026f,.03f,.036f,.99f)).raycastTarget=true;
-   Box(root,U("Commands/Box__2"),White);
+   Box(root,U("Commands/Box"),new Color(.018f,.042f,.075f,.99f)).raycastTarget=true;
+   Box(root,U("Commands/Box__2"),control?Teal:Border);
    Tile(root,800,898,1600,3,Teal);
-   Btn("MENU",U("Commands/Btn_MENU"),Pause);
+   CommandButton("MENU",U("Commands/Btn_MENU"),Pause);
    if(u!=null){
-    Btn("ZOOM",U("Commands/Btn_ZOOM"),()=>ReadPrint(u.id));
-    Btn("CLOSE",U("Commands/Btn_CLOSE"),ClearPick);
-   }else Btn("SHOW SYMBOLS",U("Commands/Btn_SHOW_SYMBOLS"),()=>{symbols=!symbols;Refresh();},symbols);
+    CommandButton("ZOOM",U("Commands/Btn_ZOOM"),()=>ReadPrint(u.id));
+    CommandButton("CLOSE",U("Commands/Btn_CLOSE"),ClearPick);
+   }else CommandButton("SHOW SYMBOLS",U("Commands/Btn_SHOW_SYMBOLS"),()=>{symbols=!symbols;Refresh();},symbols);
    if(list!=null){
     var board=root;
     int window=d.window;
     bool Current()=>board&&board==root&&duel==d&&!modal&&!choosing&&!d.PendingChoice&&d.AwaitingPlayer&&d.window==window;
-    Btn(hideTray?"OPTIONS":"VIEW FIELD",U("Commands/Btn_OPTIONS"),()=>{hideTray=!hideTray;ClearPick();});
+    CommandButton(hideTray?"OPTIONS":"VIEW FIELD",U("Commands/Btn_OPTIONS"),()=>{hideTray=!hideTray;ClearPick();});
     if(list.Length>0){
      // A card inspected before priority changed may be outside this tray.
      // Keep it readable without hiding the current legal response.
      var choice=u!=null&&System.Array.IndexOf(list,u)>=0?u:list[CardRail.Index(candidate,list.Length)];
      if(!hideTray||choice==u){
-      Btn(blocking?"CONFIRM BLOCK":"USE FLASH",U("Commands/Btn_CONFIRM_BLOCK"),()=>{
+      CommandButton(blocking?"CONFIRM BLOCK":"USE FLASH",U("Commands/Btn_CONFIRM_BLOCK"),()=>{
        if(!Current())return;
        if(blocking){ResolveInput(()=>d.Defend(choice),()=>{PaceNext(.42f);ClearPick();});}
        else if(d.CanNest(choice))PickOne("FLASH   /   Refresh an Armored Fish",d.NestTargets(choice),target=>{if(d.NestFlash(choice,target)){PaceNext(0);ClearPick();}});
        else AskEffect(choice,true);
       },true);
      }
-     if(!hideTray)Btn("SWITCH",U("Commands/Btn_SWITCH"),()=>Cycle(list,1));
+     if(!hideTray)CommandButton("SWITCH",U("Commands/Btn_SWITCH"),()=>Cycle(list,1));
     }
-    if(!blocking||!d.Forced)Btn(blocking?"TAKE HIT":"PASS FLASH",U("Commands/Btn_TAKE_HIT"),()=>{
+    if(!blocking||!d.Forced)CommandButton(blocking?"TAKE HIT":"PASS FLASH",U("Commands/Btn_TAKE_HIT"),()=>{
      if(!Current())return;
      ConfirmPass(true,!blocking&&list.Length>0,()=>{
       if(!Current())return;
@@ -230,18 +255,18 @@ namespace BattleSpiritsCrossover {
     return;
    }
    if(control&&d.window==0&&d.active==d.me&&d.AwaitingPlayer&&!d.PendingChoice){
-    if(u!=null&&Payable(u))Btn("PLAY   /   "+(d.me.Quote(u,false).fee+u.card.Minimum),U("Commands/Btn_PLAY"),()=>AskEffect(u,false),true);
-    else if(u!=null&&d.CanAttack(u))Btn("ATTACK",U("Commands/Btn_ATTACK"),()=>AttackPrompt(u),true);
+    if(u!=null&&Payable(u))CommandButton("PLAY   /   "+(d.me.Quote(u,false).fee+u.card.Minimum),U("Commands/Btn_PLAY"),()=>AskEffect(u,false),true);
+    else if(u!=null&&d.CanAttack(u))CommandButton("ATTACK",U("Commands/Btn_ATTACK"),()=>AttackPrompt(u),true);
     else if(u!=null&&!d.attack&&d.me.field.Contains(u)){
-     if(d.ConversionTargets(u).Any())Btn("EX SYMBOL",U("Commands/Btn_RECYCLE"),()=>PickOne("ASTER   /   Convert a purple Spirit in Trash",d.ConversionTargets(u),target=>{if(d.ConvertSymbol(u,target))ClearPick();}),true);
-     else if(d.CanRecycle(u))Btn("RECYCLE",U("Commands/Btn_RECYCLE"),()=>PickOne("RECYCLE   /   Send to deck bottom",d.ReefTargets(),target=>{if(d.Recycle(u,target))ClearPick();}),true);
-     else if(d.CanChange(u))Btn("F-CHANGE",U("Commands/Btn_RECYCLE"),()=>ResolveInput(()=>d.ChangeForm(u),ClearPick),true);
-     if(u.cores<u.card.MaxCores&&d.me.reserve>0)Btn("+ CORE",U("Commands/Btn_CORE"),()=>CoreOptions(u));
-     if(u.cores>0)Btn(u.cores==u.card.Minimum?"RECALL":"- CORE",U("Commands/Btn_RECALL"),()=>RemoveCore(u));
+     if(d.ConversionTargets(u).Any())CommandButton("EX SYMBOL",U("Commands/Btn_RECYCLE"),()=>PickOne("ASTER   /   Convert a purple Spirit in Trash",d.ConversionTargets(u),target=>{if(d.ConvertSymbol(u,target))ClearPick();}),true);
+     else if(d.CanRecycle(u))CommandButton("RECYCLE",U("Commands/Btn_RECYCLE"),()=>PickOne("RECYCLE   /   Send to deck bottom",d.ReefTargets(),target=>{if(d.Recycle(u,target))ClearPick();}),true);
+     else if(d.CanChange(u))CommandButton("F-CHANGE",U("Commands/Btn_RECYCLE"),()=>ResolveInput(()=>d.ChangeForm(u),ClearPick),true);
+     if(u.cores<u.card.MaxCores&&d.me.reserve>0)CommandButton("+ CORE",U("Commands/Btn_CORE"),()=>CoreOptions(u));
+     if(u.cores>0)CommandButton(u.cores==u.card.Minimum?"RECALL":"- CORE",U("Commands/Btn_RECALL"),()=>RemoveCore(u));
     }else if(u!=null&&d.me.hand.Contains(u)){
-     Txt(root,d.attack?"Main Step only":d.me.field.Count>=20&&u.card.kind!="Magic"?"Field full":"Need "+(d.me.Quote(u,false).fee+u.card.Minimum)+" cores",U("Commands/Txt_Main_Step_only"),Gold);
+     CommandStatus(d.attack?"Main Step only":d.me.field.Count>=20&&u.card.kind!="Magic"?"Field full":"Need "+(d.me.Quote(u,false).fee+u.card.Minimum)+" cores",U("Commands/Txt_Main_Step_only"));
     }else if(u==null)Txt(root,d.attack?"Choose a ready Spirit":"Select a card or drag it to your field",U("Commands/Txt_Choose_a_ready_Spirit"));
-    Btn(d.turn==1?"END TURN":d.attack?"END ATTACK":"END MAIN",U("Commands/Btn_END_TURN"),()=>{
+    CommandButton(d.turn==1?"END TURN":d.attack?"END ATTACK":"END MAIN",U("Commands/Btn_END_TURN"),()=>{
      int turn=d.turn;
      bool attack=d.attack;
      ConfirmPass(false,attack&&d.me.field.Any(d.CanAttack),()=>{
@@ -249,7 +274,7 @@ namespace BattleSpiritsCrossover {
       ResolveInput(()=>{if(d.turn==1||d.attack)d.End();else d.attack=true;},()=>{PaceNext(.48f);ClearPick();});
      });
     },true);
-   }else Txt(root,d.AwaitingBot?"CPU PLAYING":"RESOLVING",U("Commands/Txt_RESOLVING"),Teal);
+   }else CommandStatus(d.AwaitingBot?"CPU PLAYING":"RESOLVING",U("Commands/Txt_RESOLVING"));
   }
   System.Collections.IEnumerator Blink(UnityEngine.UI.Text warning){
    while(warning&&warning.isActiveAndEnabled){warning.color=Color.Lerp(Red,White,.20f+.20f*Mathf.Sin(Time.unscaledTime*6));yield return null;}

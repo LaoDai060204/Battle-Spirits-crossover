@@ -81,6 +81,120 @@ namespace BattleSpiritsCrossover {
    foreach(var item in arrivalLights)if(item){item.enabled=false;Destroy(item.gameObject);}
    arrivalLights.Clear();
   }
+  // Rotate the print only. BP, level and hit areas on the HUD stay upright.
+  void ExhaustPrint(Piece unit,int previous,Vector2 at,bool mine,bool attack,bool block){
+   if(skipScene)return;
+   var card=FieldPrint(unit);
+   if(!card)return;
+   if(card.parent&&card.parent.name=="Orientation")card=(RectTransform)card.parent;
+   var aim=block?duel.pending:attack?duel.blocker:null;
+   Vector2 toward=aim!=null&&locations.TryGetValue(aim,out var other)?other-at:new Vector2(0,mine?-1:1);
+   toward.y=-toward.y;
+   TableCue(ClubCue.Place,at.x);
+   StartCoroutine(SettlePrint(card,at,previous,unit.exhaustion*90,toward.normalized*(block?17:attack?24:0),attack,block));
+  }
+  IEnumerator SettlePrint(RectTransform card,Vector2 at,int start,int end,Vector2 move,bool attack,bool block){
+   int version=coreSequence;
+   var home=card.anchoredPosition;
+   var board=root;
+   bool reduced=ReducedMotion,released=false,contact=false;
+   float span=(reduced?.09f:.36f)*AIScale;
+   for(float t=0;t<1&&card&&board==root&&version==coreSequence&&!skipScene;t+=Time.unscaledDeltaTime/span){
+    float push=Mathf.SmoothStep(0,1,t/.54f)-Mathf.SmoothStep(0,1,(t-.54f)/.46f);
+    float roll=Mathf.SmoothStep(0,1,t/.65f);
+    card.anchoredPosition=home+move*(reduced?0:push);
+    card.localRotation=Quaternion.Euler(0,0,reduced?end:Mathf.Lerp(start,end,roll)+(block?-10:4)*push);
+    if(attack&&!released&&t>=.15f){released=true;TableCue(ClubCue.Flash,at.x);}
+    if(block&&!contact&&t>=.58f){
+     contact=true;
+     var point=at+new Vector2(move.x,-move.y)*(reduced?0:3);
+     effects.Play(DuelCue.Guard,point,point,Sky,span/.55f);
+     TableCue(ClubCue.Clash,at.x);
+    }
+    yield return null;
+   }
+   if(card){card.anchoredPosition=home;card.localRotation=Quaternion.Euler(0,0,end);}
+  }
+
+  // Capture BP before Resolve mutates the pieces. Launch after the command
+  // commits so a nested choice cannot consume the comparison or its recoil.
+  Piece strikeUnit,strikeGuard;
+  Vector2 strikeFrom,strikeTo;
+  int strikePower,strikeDefense;
+  bool playerStrike;
+  float CombatHold {get;set;}
+  bool CombatLoss(Piece u)=>strikeGuard!=null&&
+   (u==strikeUnit&&strikePower<=strikeDefense||u==strikeGuard&&strikeDefense<=strikePower);
+  void CombatStrike(Piece attacker,Piece guard){
+   skipScene=false;strikeUnit=attacker;strikeGuard=guard;
+   strikePower=duel.Power;strikeDefense=guard!=null?duel.Defense:0;
+   playerStrike=duel.active==duel.me;
+   CombatHold=(ReducedMotion?.16f:.50f)*AIScale;
+   if(!locations.TryGetValue(attacker,out strikeFrom))strikeFrom=new Vector2(800,playerStrike?540:310);
+   strikeTo=TargetPoint(guard,playerStrike);
+  }
+  void CombatMotion(){
+   if(strikeUnit==null||duel.pending!=null||duel.PendingChoice)return;
+   if(!skipScene&&viewing==null){
+    if(strikeGuard!=null){
+     var fallenA=CombatLoss(strikeUnit)&&(playerStrike?duel.me:duel.bot).trash.Contains(strikeUnit);
+     var fallenB=CombatLoss(strikeGuard)&&(playerStrike?duel.bot:duel.me).trash.Contains(strikeGuard);
+     StartCoroutine(ComparePower(strikeFrom,strikeTo,fallenA?strikeUnit.card.side:-1,fallenB?strikeGuard.card.side:-1));
+    }else if(!ReducedMotion)StartCoroutine(ReleaseBeam());
+   }
+   strikeUnit=strikeGuard=null;
+  }
+  IEnumerator ReleaseBeam(){
+   var path=Node(fx,"Life strike",U("Battle/Node_Attack_path"));
+   combatOverlays.Add(path);
+   var ray=path.GetComponent<AttackPath>();
+   ray.raycastTarget=false;ray.source=strikeFrom;ray.destination=strikeTo;
+   ray.hue=AttackPath.BeamColor(playerStrike);
+   var fade=EnsureUI<CanvasGroup>(path);
+   fade.blocksRaycasts=fade.interactable=false;
+   float span=.14f*AIScale;
+   var from=strikeFrom;
+   for(float t=0;t<1&&path&&path.gameObject.activeSelf&&!skipScene;t+=Time.unscaledDeltaTime/span){
+    ray.source=Vector2.Lerp(from,ray.destination,t*t);
+    fade.alpha=(1-t)*.82f;
+    ray.SetVerticesDirty();
+    yield return null;
+   }
+   combatOverlays.Remove(path);
+   if(path){path.gameObject.SetActive(false);Destroy(path.gameObject);}
+  }
+  IEnumerator ComparePower(Vector2 from,Vector2 to,int lossA,int lossB){
+   float hold=CombatHold;
+   int version=coreSequence;
+   var panel=Tile(fx,800,414,530,54,new Color(.018f,.04f,.075f,.97f),plate).rectTransform;
+   combatOverlays.Add(panel);
+   var fade=EnsureUI<CanvasGroup>(panel);
+   fade.blocksRaycasts=fade.interactable=false;
+   bool tie=strikePower==strikeDefense;
+   for(int i=0;i<2;i++){
+    int x=i==0?143:387;
+    bool winner=i==0?strikePower>strikeDefense:strikeDefense>strikePower;
+    var tint=winner?new Color(.04f,.81f,.56f):new Color(.98f,.13f,.22f);
+    Tile(panel,x,27,224,45,Color.Lerp(Ink,tint,.35f),plate);
+    Tile(panel,x,27,210,46,new Color(tint.r,tint.g,tint.b,.36f),glow);
+    Tile(panel,x,4,204,2,winner?Gold:tint);
+    Tile(panel,x,50,204,2,tint);
+    Label(panel,i==0?"ATK":"DEF",x-68,27,54,32,White,16,true);
+    Label(panel,(i==0?strikePower:strikeDefense)+" BP",x+26,27,151,38,winner?Gold:White,25,true);
+   }
+   Label(panel,tie?"=":"VS",265,27,42,34,White,19,true);
+   TableCue(ClubCue.Clash,800);
+   for(float t=0;t<1&&panel&&panel.gameObject.activeSelf&&!skipScene;t+=Time.unscaledDeltaTime/hold){
+    fade.alpha=1-Mathf.SmoothStep(0,1,(t-.87f)/.13f);
+    yield return null;
+   }
+   combatOverlays.Remove(panel);
+   if(panel){panel.gameObject.SetActive(false);Destroy(panel.gameObject);}
+   if(version!=coreSequence||skipScene||page!="Battle"||viewing!=null)yield break;
+   if(lossA>=0)StampAt(DuelEffectLayer.Stamp.Shatter,from,lossA,78);
+   if(lossB>=0)StampAt(DuelEffectLayer.Stamp.Shatter,to,lossB,78);
+   if(lossA>=0||lossB>=0)TableCue(ClubCue.SpiritBreak,lossA>=0?from.x:to.x);
+  }
   void PulseArrival(Piece unit){
    if(skipScene||!fieldArt.TryGetValue(unit,out var art)||!art||!glow)return;
    // Peak when the reader finishes sliding in, then let the original

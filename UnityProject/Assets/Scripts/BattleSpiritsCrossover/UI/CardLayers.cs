@@ -90,7 +90,9 @@ namespace BattleSpiritsCrossover {
     float d=Border(x+.5f/256,y+.5f/376);
     if(d>2.5f)return Color.clear;
     float shine=.5f+.5f*Mathf.Cos((x+.64f*y)*18);
-    var tone=Color.Lerp(new Color(.56f,.74f,1),new Color(1,.92f,.68f),shine);
+    var tone=Color.Lerp(new Color(.50f,.73f,.96f),new Color(1,.93f,.71f),shine);
+    tone=Color.Lerp(tone,White,Mathf.Clamp01((y-x)*.53f+.18f));
+    if(d>1.65f)tone*=.56f;
     tone.a=Mathf.Clamp01(2.5f-d)*(.52f+.44f*shine);
     return tone;
    });
@@ -107,7 +109,7 @@ namespace BattleSpiritsCrossover {
     if(cardFont){
      var mat=cardFont.material;
      mat.EnableKeyword("UNDERLAY_ON");mat.SetColor("_UnderlayColor",new Color(.012f,.018f,.04f,.84f));mat.SetFloat("_UnderlayOffsetY",-1);
-     numerals=new Material(mat);numerals.EnableKeyword("OUTLINE_ON");numerals.SetFloat("_OutlineWidth",.15f);numerals.SetColor("_OutlineColor",Color.black);
+     numerals=new Material(mat);numerals.EnableKeyword("OUTLINE_ON");numerals.SetFloat("_OutlineWidth",.175f);numerals.SetColor("_OutlineColor",Color.black);
     }
    }
    }catch(Exception ex){
@@ -174,11 +176,17 @@ namespace BattleSpiritsCrossover {
    slot.gameObject.SetActive(true);
    int quality=Get("backgroundQuality",1);
    int hz=quality<=0?0:quality==1?30:60;
-   shine.Configure(holo,metal,holo?.53f:metal?.48f:.14f,hz,effects);
+   shine.Configure(holo,metal,holo?.46f:metal?.39f:.11f,hz,effects);
   }
   void FinishArt(RectTransform r,int id,bool foil,bool key=false){
    var c=db.cards[id];
-   Layer(r,"FrameBorder").color=Suit(c);
+   var edge=Layer(r,"FrameBorder");
+   edge.color=Color.Lerp(Suit(c),White,.085f);
+   if(page=="Battle"&&r.rect.width>=55&&r.rect.width<160){
+    var cast=EnsureUI<Shadow>(edge);
+    cast.effectDistance=new Vector2(1.5f,-3f);
+    cast.effectColor=new Color(.008f,.016f,.038f,.61f);
+   }
    var art=Layer(r,"ArtMask");
    if(foil||Rare(c)){
     var inset=art.transform.Find("FoilRim");

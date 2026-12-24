@@ -10,7 +10,6 @@ namespace BattleSpiritsCrossover {
   Piece aimed,guarding,highlight;
   int myLife,theirLife;
   float lastEffectSound;
-  int observedDraws=-1;
   AudioClip drawSample,placement,summonSample,impactSample,lifeSample;
   // Side indices mirror CardLayers. White and yellow also identify
   // defensive frost and Soul Core radiance on the four starter decks.
@@ -34,13 +33,13 @@ namespace BattleSpiritsCrossover {
   }
   // Cancel only the presentation. Keep field history and life counters intact.
   void SkipCinematics(){
-   coreSequence++;ClearCombatOverlays();ResetImpulse();ResetImpactRecoil();ClearArrivalLights();
+   coreSequence++;SettleCards();ResetCoreMotion();ClearCombatOverlays();ResetImpulse();strikeUnit=strikeGuard=null;ClearArrivalLights();
    StopCinema();
    effects.ClearAll();
    signatures.ResetLayer();
   }
   void ClearEffects(){
-   ResetPerformance();SkipCinematics();observedDraws=-1;marks.Clear();departed.Clear();
+   ResetPerformance();SkipCinematics();marks.Clear();departed.Clear();
    lastEffectSound=soundAfter=0;aimed=guarding=highlight=null;myLife=theirLife=5;
   }
   void Emit(DuelCue cue,Vector2 at,Color team,Vector2? target=null){
@@ -52,6 +51,7 @@ namespace BattleSpiritsCrossover {
    var style=effects.Profile(cue);
    if(!style)return;
    if(!skipScene||modal){
+
     if(cue==DuelCue.Life&&page=="Battle"&&at.x<150)
      target=new Vector2(41,at.y<450?157:728);
     effects.Play(cue,at,target??at,team,cue==DuelCue.Tap?1f:EffectScale);
@@ -76,25 +76,6 @@ namespace BattleSpiritsCrossover {
    audioOut.PlayOneShot(clip,Mathf.Clamp01(style.volume));
   }
   int coreSequence;
-  System.Collections.IEnumerator CoreTransfer(Piece unit,int before,int after,int sequence){
-   int delta=after-before;
-   int amount=Mathf.Min(8,Mathf.Abs(delta));
-   int turn=duel.turn;
-   float interval=.08f*EffectScale;
-   for(int i=0;i<amount;i++){
-    // Discard missed beats after a slow frame. Never play a buffered burst
-    // on a different unit that has since occupied the same seat.
-    if(sequence!=coreSequence||page!="Battle"||duel==null||duel.turn!=turn||
-       unit.cores!=after||!locations.TryGetValue(unit,out var at))yield break;
-    PlayCue(ClubCue.Core,.53f,delta>0?1+.12f*(before+i):.92f-.04f*i,screenX:at.x);
-    effects.Play(DuelCue.Buff,at,at,delta>0?Teal:Red,EffectScale);
-    if(i+1<amount){
-     float due=Time.unscaledTime+interval;
-     do{yield return null;}while(sequence==coreSequence&&Time.unscaledTime<due);
-     i+=Mathf.Min(amount,Mathf.FloorToInt((Time.unscaledTime-due)/interval));
-    }
-   }
-  }
   void LifeDrop(bool mine,int before,int after){
    if(after>=before)return;
    // BreakLife handles the lowest lost socket, SFX and portrait reaction.
@@ -109,20 +90,12 @@ namespace BattleSpiritsCrossover {
   }
   void ObserveBoard(){
    // Capture values, not the mutable pieces' old stats. UI-only rebuilds must not replay summons.
-   int draws=duel.me.drawCount+duel.bot.drawCount;
-   if(observedDraws>=0&&draws>observedDraws)PlayCue(ClubCue.Draw,.48f);
-   observedDraws=draws;
    departed.Clear();
    foreach(var pair in marks){
     if(locations.ContainsKey(pair.Key))continue;
     var old=pair.Value;
-    var tint=old.mine?Teal:Red;
-    if((old.mine?duel.me:duel.bot).trash.Contains(pair.Key)){
-     StampAt(DuelEffectLayer.Stamp.Shatter,old.at,pair.Key.card.side,86);
-     Emit(DuelCue.Break,old.at,Suit(pair.Key.card));
-     StartCoroutine(Fracture(pair.Key.id,old.at,old.rotation));
-     Emit(DuelCue.Grave,old.at,tint,new Vector2(1476,old.mine?677:130));
-    }
+    if(!CombatLoss(pair.Key)&&(old.mine?duel.me:duel.bot).trash.Contains(pair.Key))
+     StampAt(DuelEffectLayer.Stamp.Shatter,old.at,pair.Key.card.side,72);
     departed.Add(pair.Key);
    }
    foreach(var u in departed){marks.Remove(u);arrivals.Remove(u);}
@@ -133,18 +106,18 @@ namespace BattleSpiritsCrossover {
      bool special=u.id==(mine?Key():keys[Rival])||Rare(u.card);
      if(quiz==null&&(special||duel.flash))expressionUntil[mine?0:1]=Time.unscaledTime+1.1f;
      if(quiz==null&&special)SpeakPack(mine?avatar:enemy,"summon",mine);
-     PlayCue(ClubCue.Place,.56f,screenX:at.x);
      MatchFanfare(u.id,at.x,special,false);
      Emit(DuelCue.Summon,at,Hue(u.id));
      // Signature owns the attribute stamp and spark pattern. Never stamp twice.
      Signature(u.id,at,!mine);
      PulseArrival(u);
     }
-    else if(old.cores!=u.cores){
-     StartCoroutine(CoreTransfer(u,old.cores,u.cores,coreSequence));
-    }
     else if(old.boost!=u.boost)
-     Emit(DuelCue.Buff,at,u.cores<old.cores||u.boost<old.boost?Red:Teal);
+     Emit(DuelCue.Buff,at,u.boost<old.boost?Red:Teal);
+    bool lunging=u==duel.pending&&u!=aimed;
+    bool bracing=u==duel.blocker&&u!=guarding;
+    if(lunging||bracing||u.exhaustion*90>old.rotation)
+     ExhaustPrint(u,old.rotation,at,mine,lunging,bracing);
     marks[u]=new FieldMark{
      at=at,mine=mine,cores=u.cores,boost=u.boost,rotation=u.exhaustion*90,
      bp=u==duel.pending?duel.Power:u==duel.blocker?duel.Defense:(mine?duel.me:duel.bot).BP(u)
@@ -153,13 +126,6 @@ namespace BattleSpiritsCrossover {
    LifeDrop(true,myLife,duel.me.life);
    LifeDrop(false,theirLife,duel.bot.life);
    myLife=duel.me.life;theirLife=duel.bot.life;
-   if(aimed!=duel.pending&&duel.pending!=null&&locations.TryGetValue(duel.pending,out var origin)){
-    bool mine=duel.active==duel.me;
-
-    Emit(DuelCue.Attack,origin,mine?new Color(1,.29f,.09f):new Color(.04f,1,.89f),TargetPoint(duel.blocker,mine));
-   }
-   if(guarding!=duel.blocker&&duel.blocker!=null&&locations.TryGetValue(duel.blocker,out var block))
-    {StampAt(DuelEffectLayer.Stamp.Arrival,block,4,65);StartCoroutine(Deflect(duel.blocker.id,block,.62f*EffectScale));Emit(DuelCue.Guard,block,Teal);Signature(duel.blocker.id,block,duel.other==duel.bot,.7f);}
    if(highlight!=focus&&focus!=null&&locations.TryGetValue(focus,out var selected))
     Emit(DuelCue.Highlight,selected,Gold);
    aimed=duel.pending;guarding=duel.blocker;highlight=focus;

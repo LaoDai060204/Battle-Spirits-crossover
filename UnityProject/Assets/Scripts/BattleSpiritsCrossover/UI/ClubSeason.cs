@@ -23,27 +23,35 @@ namespace BattleSpiritsCrossover {
  public sealed partial class Arena {
   int relayLeg,relayLead,relayPartner;
   void TagMenu(){
+   if(TagPending){ShowTagIntermission();return;}
    var p=Panel();
-   Heading(p,"TAG FINAL    /    TWO DECKS",800,150,678);
+   Heading(p,"TAG FINAL    /    BEST OF THREE",800,150,678);
    Glass(p,800,230,1204,68);
    Tile(p,201,230,5,66,tones[side]);
-   Label(p,"DECK 1    /    "+Title(side)+"    vs    TOYA",478,230,532,50,White,20,true);
-   Label(p,"THEN",800,230,94,34,Gold,16,true);
-   Label(p,"DECK 2    /    PICK BELOW    vs    MIYABI",1120,230,536,50,Teal,20,true);
-   Label(p,"Choose a second deck to start. Win both matches in order. A loss resets the pair.",800,658,1200,37,White,19);
+   Label(p,"DECK A    /    "+Title(side),478,230,532,50,White,20,true);
+   Label(p,"+",800,230,94,34,Gold,16,true);
+   Label(p,"DECK B    /    CHOOSE BELOW",1120,230,536,50,Teal,20,true);
+   Label(p,"Start with Deck A. Winning decks lock for the rest of the series. The loser can switch decks.",800,658,1200,37,White,19);
    for(int i=0,pos=0;i<decks.Length;i++){
     if(i==side)continue;
     int partner=i,x=392+408*pos++;
     Glass(p,x,457,388,336);
     Tile(p,x,291,386,5,tones[i]);
     SleeveIcon(p,x,417,126,Get("look."+partner+".skin",Get("skin")));
+    string error=TagError(side,partner);
+    if(error!=null){
+     Label(p,Title(i)+"   /   LOCKED",x,547,368,34,Gold,18,true);
+     Label(p,error,x,595,356,58,White,16);
+     continue;
+    }
+    Label(p,"AVAILABLE",x,534,360,28,Teal,16,true);
     ActionKey(p,Title(i),x,590,378,()=>{
      if(!p||modal!=p)return;
      relayLead=side;relayPartner=partner;enemy=4;Close();Launch(false,true,false,1);
     });
    }
    Label(p,Mathf.Clamp(Get("stage"),0,6)+" / 6 LEAGUE    ·    FINAL ROUND",800,774,880,38,Sky,17,true);
-   Label(p,"WIN BOTH    /    +3,000 G    +800 BC    +1 PACK    +18 XP",800,706,1072,44,Teal,19,true);
+   Label(p,"WIN THE SERIES    /    +3,000 G    +800 BC    +1 PACK    +18 XP",800,706,1072,44,Teal,19,true);
   }
   void SleeveIcon(Transform p,int x,int y,int width,int index){
    var pic=Tile(p,x,y,width,Mathf.RoundToInt(width*1.43f),White,skins);
@@ -196,22 +204,29 @@ namespace BattleSpiritsCrossover {
    Btn(Get("expert",1)==1?"CPU   /   TACTICAL":"CPU   /   STANDARD",U("FreeBattle/Btn_expert"),()=>{Set("expert",1-Get("expert",1));Refresh();});
   }
   void VersusStamp(Transform parent,int y,int height){
-   // Reserve x=720..880 for the seam, including the letter outlines.
+   // Keep the seam between the two portrait centers.
    const int lane=80;
    float angle=Mathf.Min(8f,Mathf.Atan2(lane-22f,height*.5f)*Mathf.Rad2Deg);
    void Slash(int x,int cy,int w,int h,Color tint){
     Tile(parent,x,cy,w,h,tint).rectTransform.localRotation=Quaternion.Euler(0,0,-angle);
    }
    Tile(parent,800,y,155,height,new Color(.44f,.86f,1,.46f),glow);
-   Slash(800,y,44,height,White);
+   Slash(800,y,44,height,new Color(.77f,.89f,.97f,.93f));
    Slash(800,y,39,height,Color.black);
    int d=height/4,offset=Mathf.RoundToInt(d*Mathf.Tan(angle*Mathf.Deg2Rad));
    Slash(800+offset,y-d,18,height/2,Teal);
    Slash(800-offset,y+d,18,height/2,Red);
    Slash(800+offset,y-d,4,height/2,White);
    Slash(800-offset,y+d,4,height/2,Gold);
+   if(height==500){
+    var badge=Tile(parent,800,y,152,152,new Color(.78f,.93f,1,.85f)).rectTransform;
+    badge.localRotation=Quaternion.Euler(0,0,45);
+    Tile(badge,76,76,147,147,new Color(.015f,.048f,.09f,.94f));
+    Tile(badge,76,76,132,132,new Color(.34f,.57f,.68f,.48f));
+    Tile(badge,76,76,128,128,new Color(.04f,.09f,.15f,.87f));
+   }
    for(int i=0;i<2;i++){
-    var letter=Label(parent,i==0?"V":"S",i==0?777:823,y+(i==0?-36:36),102,131,height==500?new Color(.9f,.98f,1,.94f):i==0?Teal:Red,98,true);
+    var letter=Label(parent,i==0?"V":"S",i==0?772:828,y+(i==0?-23:23),102,131,height==500?new Color(.9f,.98f,1,.94f):i==0?Teal:Red,height==500?87:98,true);
     var edge=EnsureUI<Outline>(letter);
     edge.effectColor=Color.black;edge.effectDistance=new Vector2(4,-4);
    }
@@ -276,7 +291,7 @@ namespace BattleSpiritsCrossover {
    }
    Btn(Title(side)+"  >",U("Ranked/Btn"),Swap);
    Btn("PLAY ROUND "+(round+1),U("Ranked/Btn_PLAY_ROUND"),()=>{if(!Current())return;enemy=round;Launch(false,true);},true);
-   if(round==5)ActionKey(root,"TAG FINAL",1397,722,264,()=>{if(Current())TagMenu();});
+   if(round==5||TagPending)ActionKey(root,TagPending?"RESUME TAG":"TAG FINAL",1397,722,264,()=>{if(Current())TagMenu();});
    Txt(root,"TROPHIES  "+Get("cups")+"     /     WINS  "+Get("wins")+"     /     LOSSES  "+Get("losses"),U("Ranked/Txt_TROPHIES"),Teal);
   }
   static readonly string[] stageNames={"SHOP BATTLE","CLUB QUALIFIER","CROSS GRAND PRIX"};
@@ -312,8 +327,9 @@ namespace BattleSpiritsCrossover {
    "I watched your last match. Show me a different ending."
   };
   static readonly string[] relayBarks={
-   "Beat my deck first. Miyabi has the second table ready.",
-   "Toya gave you a workout. Now let us see what your other deck can do."
+   "Both leads are on the table. Show me your opening move.",
+   "One win on the board. Let us see what you picked.",
+   "One each. This deck decides the final."
   };
   GameObject storyLog;
   RectTransform victoryGuide;
@@ -496,7 +512,7 @@ namespace BattleSpiritsCrossover {
   bool versusAnnounced,firstStage;
   partial void MatchSplash(ref bool handled){
    versusAnnounced=false;
-   firstStage=story?Get("chapter")<=chapter:league&&(relayLeg==2?Get("relayCleared")==0:Get("cups")==0&&Get("stage")<=enemy);
+   firstStage=story?Get("chapter")<=chapter:league&&(relayLeg>0?Get("relayCleared")==0:Get("cups")==0&&Get("stage")<=enemy);
 
    handled=true;
    StartCoroutine(VersusIntro());
@@ -521,17 +537,18 @@ namespace BattleSpiritsCrossover {
     var wing=Tile(p,left?400:1200,425,862,467,tone);
     wing.gameObject.AddComponent<RivalPortraitCut>();
     var w=wing.rectTransform;
-    var bed=Tile(w,431,234,856,459,Ink);
+    var bed=Tile(w,431,234,856,459,left?new Color(.019f,.105f,.125f):new Color(.125f,.055f,.098f));
     bed.gameObject.AddComponent<RivalPortraitCut>();
     Tile(w,431+dx*84,232,530,433,tone,glow);
     for(int i=0;i<3;i++){
      var ray=Tile(w,431-dx*(31+i*9),234,i==0?5:2,451,i==0?tone:new Color(1,1,1,.36f));
      ray.rectTransform.localRotation=Quaternion.Euler(0,0,-11.31f);
     }
-    var face=Tile(w,431+dx*120,232,478,453,White,ExpressionFor(id,FaceMood.Confident));
-    face.uvRect=new Rect(.15f,.54f,.70f,.46f);
-    face.gameObject.AddComponent<PortraitBlend>().slanted=true;
+    var face=Tile(w,431+dx*107,232,452,453,White,ExpressionFor(id,FaceMood.Confident));
+    PortraitBlend.FitBust(face);
+    face.gameObject.AddComponent<PortraitBlend>();
     int at=431-dx*216;
+    Label(w,left?"PLAYER":"RIVAL",at,119,230,32,tone,18,true);
     Label(w,names[id],at,179,248,68,White,39,true);
     Tile(w,at,239,246,40,tone,plate);
     Label(w,left?ThemeNames[Mathf.Clamp(Look("banner",5),0,11)]:RivalStyles[id],at,239,225,38,Ink,20,true);
@@ -548,25 +565,29 @@ namespace BattleSpiritsCrossover {
    VersusStamp(p,425,500);
    var ready=Tile(p,800,803,350,65,Gold,plate).rectTransform;
    Tile(ready,175,33,342,59,Ink,plate);
-   Label(ready,"READY!",175,33,316,56,White,40,true);
+   Label(ready,"READY!",175,33,316,56,Gold,40,true);
    ready.localRotation=Quaternion.Euler(0,0,4);
-   string stageName=relayLeg>0?"TAG FINAL    /    "+relayLeg+" OF 2":story?stageNames[chapter]:dailyMatch?"DAILY CHALLENGE":league?"LOCAL LEAGUE   R"+(1+enemy):"FREE BATTLE";
+   string stageName=relayLeg>0?"TAG FINAL    /    BEST OF THREE":story?stageNames[chapter]:dailyMatch?"DAILY CHALLENGE":league?"LOCAL LEAGUE   R"+(1+enemy):"FREE BATTLE";
    Heading(p,stageName,800,64,646);
    if(relayLeg>0){
-    for(int leg=1;leg<=2;leg++){
-     int x=800+(leg==1?-97:97);
-     Tile(p,x,120,184,6,leg<relayLeg?Gold:leg==relayLeg?rival:Border);
-    }
+    int wins=tagSeries?.PlayerWins??0,losses=tagSeries?.RivalWins??0;
+    Tile(p,800,133,804,54,Ink,plate);
+    Tile(p,562,133,288,44,Teal,plate);
+    Tile(p,1038,133,288,44,rival,plate);
+    Label(p,"PLAYER     "+wins,562,133,250,40,Ink,24,true);
+    Label(p,"ROUND  "+relayLeg,800,133,178,44,Gold,24,true);
+    Label(p,losses+"     RIVAL",1038,133,250,40,Ink,24,true);
    }
    string bark=relayLeg>0?relayBarks[relayLeg-1]:openingBarks[enemy];
    Label(p,bark,800,708,1310,56,White,25,true);
    if(!skipScene&&!smoke){versusAnnounced=true;SpeakPack(enemy,"start",false);}
-   for(float t=0;Live()&&t<1.4f;t+=Time.unscaledDeltaTime){
-    if(skipScene||Time.frameCount!=clickedAt&&LeftPressed())break;
-    float slide=610*(1-Mathf.SmoothStep(0,1,t/.34f));
+   bool still=ReducedMotion;
+   for(float t=0;Live()&&t<1.4f;t+=Time.unscaledDeltaTime/AIScale){
+    if(skipScene||OpeningEscape()||Time.frameCount!=clickedAt&&LeftPressed())break;
+    float slide=still?0:610*(1-Mathf.SmoothStep(0,1,t/.34f));
     leftWing.anchoredPosition=new Vector2(400-slide,-425+slide*.14f);
     rightWing.anchoredPosition=new Vector2(1200+slide,-425-slide*.14f);
-    ready.localScale=Vector3.one*(t<.85f?0:Mathf.SmoothStep(1.38f,1,(t-.85f)/.16f));
+    ready.localScale=Vector3.one*(still?1:t<.85f?0:Mathf.SmoothStep(1.38f,1,(t-.85f)/.16f));
     yield return null;
    }
    if(shade){shade.gameObject.SetActive(false);Destroy(shade.gameObject);}
@@ -577,8 +598,7 @@ namespace BattleSpiritsCrossover {
    yield return OpeningOrder();
    if(owner!=duel||page!="Battle")yield break;
    skipScene=false;
-   if(Get("pace",1)!=2&&!effects.light)yield return GateOpen();
-   else{busy=false;PaceNext(.75f);}
+   yield return GateOpen();
   }
 
   // Battle buttons normally reject input during busy. Only this overlay accepts clicks.
@@ -644,7 +664,8 @@ namespace BattleSpiritsCrossover {
     int pick=-1;
     bool skip=false;
     OpeningButton(p,"SKIP",1480,57,162,()=>skip=true);
-    while(Live()&&!skip){
+    bool Choosing(){if(OpeningEscape())skip=true;return Live()&&!skip;}
+    while(Choosing()){
      var round=Tile(p,800,450,1600,900,Color.clear).rectTransform;
      var prompt=Label(round,"Choose your sign",800,146,780,54,Gold,30,true);
      var choices=Tile(round,800,450,1600,900,Color.clear).rectTransform;
@@ -653,7 +674,7 @@ namespace BattleSpiritsCrossover {
       int sign=i;
       OpeningClick(Gesture(choices,i,526+i*274,333,false),()=>pick=sign);
      }
-     while(Live()&&!skip&&pick<0)yield return null;
+     while(Choosing()&&pick<0)yield return null;
      if(!Live()||skip)break;
      choices.gameObject.SetActive(false);
      int other=random.Next(3);
@@ -662,7 +683,7 @@ namespace BattleSpiritsCrossover {
      Gesture(round,pick,620,333,false);
      var rival=Gesture(round,other,980,333,true).transform.parent;
      Label(round,"VS",800,333,106,65,White,38,true);
-     for(float t=0;t<.85f&&Live()&&!skip;t+=Time.unscaledDeltaTime){
+     for(float t=0;t<.85f&&Choosing();t+=Time.unscaledDeltaTime){
       rival.localScale=Vector3.one*Mathf.SmoothStep(0,1,t/.2f);
       yield return null;
      }
@@ -674,12 +695,12 @@ namespace BattleSpiritsCrossover {
       Label(p,"You won!   Choose turn order",800,216,780,64,Gold,32,true);
       OpeningButton(p,"GO FIRST",622,336,310,()=>order=0);
       OpeningButton(p,"GO SECOND",978,336,310,()=>order=1);
-      while(Live()&&!skip&&order<0)yield return null;
+      while(Choosing()&&order<0)yield return null;
       if(!skip)first=order==0;
      }else{
       first=random.Next(2)==0;
       Label(p,first?"Rival chose second   /   You go first":"Rival chose first   /   You go second",800,314,850,74,Gold,32,true);
-      for(float t=0;t<1.1f&&Live()&&!skip;t+=Time.unscaledDeltaTime)yield return null;
+      for(float t=0;t<1.1f&&Choosing();t+=Time.unscaledDeltaTime)yield return null;
      }
      break;
     }
@@ -715,7 +736,7 @@ namespace BattleSpiritsCrossover {
     case "DETAILS":return "Read the full card and effect text";
     case "TEST HAND":return "Draw a practice hand without changing your deck";
     case "SAVE TO DECK":return "Remember this look and voice for this deck";
-    case "TAG FINAL":return "Win two consecutive battles with different decks";
+    case "TAG FINAL":return "Win once with each deck in a best-of-three series";
     case "RESET":return "Restart the current setup";
     case "UNDO":return "Restore the previous deck change";
     case "FLASH":return "Respond before the battle resolves";

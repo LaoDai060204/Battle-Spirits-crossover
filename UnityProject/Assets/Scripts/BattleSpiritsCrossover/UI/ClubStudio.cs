@@ -16,16 +16,24 @@ namespace BattleSpiritsCrossover {
    return PlaceUI(r,x,y,w,Mathf.RoundToInt(w*1.46f));
   }
   void ResultScreen(){
-   Color mint=new Color32(220,255,244,255);
-   Color emerald=new Color32(0,130,109,255);
+   Color mint=new Color32(185,232,218,255);
+   Color emerald=new Color32(0,90,74,255);
    Color accent=won?Gold:(Color)new Color32(241,96,121,255);
    Color slate=new Color32(51,68,100,255);
-   Tile(root,800,477,1600,846,mint,DeskPattern());
+   int mat=Mathf.Clamp(Look("mat"),0,ThemeNames.Length-1);
+   SetPlaymat(mat,true);
+   Tile(root,800,477,1600,846,new Color(.06f,.38f,.33f,.32f),DeskPattern());
+   Tile(root,406,493,758,796,new Color(.33f,1,.86f,.38f),glow);
    Hero(avatar);
    // Keep the right side bright even when the loss portrait uses its slate wash.
-   DeskShade(Tile(root,1214,477,1080,846,White,DeskStrip()),mint,White);
+   DeskShade(Tile(root,1214,477,1080,846,White,DeskStrip()),mint,new Color32(234,246,242,255));
    Tile(root,1214,477,1040,846,new Color(0,.68f,.53f,.12f),DeskStrip());
-   Tile(root,1210,477,830,846,new Color(1,1,1,.48f),DeskPattern());
+   Tile(root,1210,477,830,846,new Color(1,1,1,.21f),DeskPattern());
+   Tile(root,1214,111,548,46,Footer,DeskStrip());
+   string summary=relayLeg>0&&tagSeries!=null&&tagSeries.Complete?
+    "TAG FINAL    /    "+tagSeries.PlayerWins+"  -  "+tagSeries.RivalWins:
+    names[avatar]+"    /    "+DeckLabel(side);
+   Label(root,summary,1214,111,457,40,White,20,true);
    Tile(root,1214,212,738,112,accent,DeskStrip());
    DeskShade(Tile(root,1214,212,724,104,White,DeskStrip()),Footer,won?emerald:slate);
    var title=Txt(root,won?"VICTORY":"LOSE",U("Result/Txt_VICTORY"),won?Gold:White);
@@ -38,7 +46,7 @@ namespace BattleSpiritsCrossover {
    void Diamond(int size,Color color){
     Tile(root,968,376,size,size,color).rectTransform.localRotation=Quaternion.Euler(0,0,45);
    }
-   Diamond(88,accent);Diamond(82,Ink);Diamond(72,won?emerald:slate);
+   Diamond(86,accent);Diamond(79,Ink);Diamond(70,won?emerald:slate);
    Label(root,"D"+division,968,376,69,49,White,30,true);
    Txt(root,xp+" XP    /    "+(division==1?"TOP DIVISION":(100-progress)+" XP TO D"+(division-1)),U("Result/Txt_LOCAL_PROGRESS"),White);
    Box(root,U("Result/Box"),Border);
@@ -47,7 +55,7 @@ namespace BattleSpiritsCrossover {
    Tile(root,1214,517,662,112,Ink);
    Tile(root,1214,462,662,3,accent);
    Label(root,"MATCH REWARDS",1214,489,500,38,White,21,true);
-   string reward=won?(league&&enemy==5?"CHAMPION   +18 XP   +800 BC   +3000 GOLD":"+18 XP     +200 BC     +3000 GOLD"):"REGROUP    /    +50 GOLD";
+   string reward=won?(league&&(enemy==5||relayLeg>0)?"CHAMPION   +18 XP   +800 BC   +3000 GOLD":"+18 XP     +200 BC     +3000 GOLD"):"REGROUP    /    +50 GOLD";
    RewardTally(Txt(root,reward,U("Result/Txt_CHAMPION_18_XP_800_BC"),Gold));
    if(story){
     Tile(root,1112,836,930,64,Footer,plate);

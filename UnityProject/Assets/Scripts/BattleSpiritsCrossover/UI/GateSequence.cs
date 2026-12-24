@@ -26,6 +26,7 @@ namespace BattleSpiritsCrossover {
   }
   void ResetPerformance(){
    gateEpoch++;ClearGate();
+   if(gatePlaying){PoseLife(1);if(root)root.localScale=Vector3.one;}
    if(versusLayer){
     versusLayer.gameObject.SetActive(false);Destroy(versusLayer.gameObject);
     versusLayer=null;busy=skipScene=false;
@@ -42,22 +43,17 @@ namespace BattleSpiritsCrossover {
     expressionUntil[i]=confidence[i]=pressure[i]=0;charged[i]=false;lowLifeEdge[i]=null;soulState[i]=-1;heads[i]=soulHalo[i]=null;
    }
   }
-  RectTransform pushMat,shakeBoard,lifeCut;
-  Vector2 shakeHome;
+  RectTransform pushMat;
   Vector3 pushHome;
   float pushAt;
   void PushField(){
-   if(page!="Battle"||modal||gatePlaying||!surface||effects.light||detail==0||skipScene||smoke||viewing!=null)return;
+   if(page!="Battle"||modal||gatePlaying||ReducedMotion||!surface||effects.light||detail==0||skipScene||smoke||viewing!=null)return;
    if(!pushMat){pushMat=surface.rectTransform;pushHome=pushMat.localScale;}
    pushAt=Time.unscaledTime;
   }
   void ResetImpulse(){
    if(pushMat)pushMat.localScale=pushHome;
    pushMat=null;
-   if(shakeBoard)shakeBoard.anchoredPosition=shakeHome;
-   shakeBoard=null;
-   if(lifeCut){lifeCut.gameObject.SetActive(false);Destroy(lifeCut.gameObject);}
-   lifeCut=null;
   }
   void SoulBadge(Player player,bool top){
    int i=top?1:0,y=top?70:810;
@@ -74,9 +70,6 @@ namespace BattleSpiritsCrossover {
     &&duel.Actor==player&&(duel.flash?FlashPayable(u):Payable(u)));
    if(viewing==null&&soulState[i]>0&&state!=soulState[i]){
     StampAt(DuelEffectLayer.Stamp.Arrival,new Vector2(x,y),5,57);
-    PushField();
-    PlayCue(ClubCue.Core,.82f,state==2?1.36f:.74f,screenX:x);
-    PlayCue(ClubCue.Flash,.38f,state==2?1.72f:1.22f);
     Emit(DuelCue.Buff,new Vector2(x,y),amber);
    }
    light.color=new Color(1,.48f,.08f,charged[i]?.95f:.62f);
@@ -86,13 +79,23 @@ namespace BattleSpiritsCrossover {
    if(detail==0||!effects||effects.light)return charged[i]?1.18f:.88f;
    return charged[i]?1.18f+.22f*Mathf.Sin(now*6):.90f+.09f*Mathf.Sin(now*3);
   }
+  bool OpeningEscape(){
+   if(smoke)return false;
+#if ENABLE_INPUT_SYSTEM
+   var keyboard=UnityEngine.InputSystem.Keyboard.current;
+   return keyboard!=null&&keyboard.escapeKey.wasPressedThisFrame;
+#else
+   return Input.GetKeyDown(KeyCode.Escape);
+#endif
+  }
   void PerformanceTick(){
    if(page!="Battle"||duel==null)return;
+   if(gatePlaying&&OpeningEscape())skipScene=true;
    float now=Time.unscaledTime;
    if(pushMat){
     float elapsed=(now-pushAt)/.18f;
     if(elapsed>=1||modal||gatePlaying){pushMat.localScale=pushHome;pushMat=null;}
-    else pushMat.localScale=pushHome*(1+.048f*Mathf.Sin(elapsed*Mathf.PI));
+    else pushMat.localScale=pushHome*(1+.014f*Mathf.Sin(elapsed*Mathf.PI));
    }
    for(int i=0;i<2;i++){
     if(soulHalo[i])soulHalo[i].rectTransform.localScale=Vector3.one*SoulScale(i,now);
@@ -124,28 +127,30 @@ namespace BattleSpiritsCrossover {
     reactionReady=now+2.3f;
     SpeakPack(mine?avatar:enemy,"guard",mine);
    }
-   StartCoroutine(Recoil(root,mine));
   }
-  IEnumerator Recoil(RectTransform board,bool mine){
-   ResetImpulse();
-   shakeBoard=board;shakeHome=board.anchoredPosition;
-   var home=shakeHome;
-   var cut=Tile(board,800,416,855,74,ThemeColor(mine?Mathf.Clamp(Look("banner",5),0,11):RivalMat)).rectTransform;
-   lifeCut=cut;
-   cut.localRotation=Quaternion.Euler(0,0,5);
-   Tile(cut,428,37,855,68,Footer);
-   Tile(cut,157,32,279,106,White,ExpressionFor(mine?avatar:enemy,FaceMood.Pressed)).uvRect=new Rect(.15f,.69f,.70f,.27f);
-   BannerInk(Label(cut,"L I F E    B R E A K",558,37,490,62,White,28,true));
-   var center=cut.anchoredPosition;
-   for(float t=0;board&&cut&&lifeCut==cut&&t<1;t+=Time.unscaledDeltaTime*2.65f){
-    cut.SetAsLastSibling();
-    float slide=Mathf.SmoothStep(0,1,t/.24f)-Mathf.SmoothStep(0,1,(t-.72f)/.28f);
-    cut.anchoredPosition=center+Vector2.left*((mine?1:-1)*1300*(1-slide));
-    if(!effects.light&&t>.16f)
-     board.anchoredPosition=home+new Vector2(Mathf.Sin(t*47),Mathf.Cos(t*38))*7*(1-t);
-    yield return null;
+
+  // The opening uses the same objects as the Life readout. There is no
+  // second set of crystals behind the falling ones, even when skipped.
+  readonly RectTransform[] lifeGems=new RectTransform[10],lifeGlints=new RectTransform[10];
+  void RegisterLifeGem(bool top,int j,RawImage gem,RawImage glint){
+   int i=(top?5:0)+j;
+   lifeGems[i]=gem?gem.rectTransform:null;
+   lifeGlints[i]=glint?glint.rectTransform:null;
+  }
+  void PoseLife(float elapsed){
+   for(int i=0;i<10;i++){
+    var gem=lifeGems[i];if(!gem)continue;
+    int j=i%5;
+    var pos=Crystal(i>=5,j);
+    float t=Mathf.Clamp01((elapsed-.055f*j)/.39f);
+    float arc=4*t*(1-t);
+    var scale=Vector3.one*(Mathf.Clamp01(t*5)*(1+.32f*arc));
+    gem.localScale=scale;
+    gem.anchoredPosition=new Vector2(pos.x+86*(1-t)*(1-t),-pos.y+48*(1-t*t)+16*arc);
+    if(!lifeGlints[i])continue;
+    lifeGlints[i].anchoredPosition=gem.anchoredPosition+new Vector2(-3,3);
+    lifeGlints[i].localScale=scale;
    }
-   if(lifeCut==cut)ResetImpulse();
   }
   IEnumerator GateOpen(){
    var epoch=++gateEpoch;
@@ -153,67 +158,60 @@ namespace BattleSpiritsCrossover {
    while(transitioning&&epoch==gateEpoch&&!skipScene)yield return null;
    if(epoch!=gateEpoch)yield break;
    if(!root||!surface||page!="Battle"||skipScene){
+    DealOpening();
     if(skipScene)SkipCinematics();
     gatePlaying=busy=skipScene=false;yield break;
    }
    var board=root;var mat=surface.rectTransform;
-   var veil=Tile(fx,800,450,1600,900,new Color(.01f,.15f,.15f,.22f));
-   gateVeil=veil;gateHome=mat.localScale;
-   veil.name="Gate sequence";veil.raycastTarget=true;var panel=veil.rectTransform;
-   var fade=EnsureUI<CanvasGroup>(veil);
-   var crest=Tile(panel,800,450,96,96,Gold).rectTransform;
-   Tile(crest,48,48,91,91,Ink);
-   Tile(crest,48,48,68,68,Teal);
-   Tile(crest,48,48,54,54,Ink);
-   Tile(crest,48,48,24,24,White);
-   var ring=Tile(panel,800,450,900,900,Teal,Gate()).rectTransform;
-   var inner=Tile(panel,800,450,684,684,White,Gate()).rectTransform;
-   var blade=Tile(panel,800,450,622,86,Gold,plate).rectTransform;
-   Tile(blade,311,43,618,81,new Color(.01f,.19f,.18f),plate);
-   Label(blade,"GATE OPEN",311,43,556,74,White,51,true);
-   EnsureHudGems();
-   var gems=new RectTransform[18];
-   var targets=new Vector2[gems.Length];
-   for(int i=0;i<18;i++){
-    bool top=i%2==1;int j=i/2;
-    var gem=Tile(panel,800,450,19,19,j==8?amber:White,j==8?null:coreFacet).rectTransform;
-    if(j==8)gem.localRotation=Quaternion.Euler(0,0,45);
-    gems[i]=gem;
-    Tile(gem,9,9,48,48,j==8?amber:Teal,glow);
-    var dest=j<5?Crystal(top,j):new Vector2(j==8?152:111,top?70:810);
-    targets[i]=new Vector2(dest.x,-dest.y);
-   }
-   if(story)MediaLabel(panel,new[]{"SHOP BATTLE","CLUB QUALIFIER","CROSS GRAND PRIX"}[chapter],800,677,740,50,Teal);
-   if(!smoke&&!skipScene&&!versusAnnounced)SpeakPack(enemy,"start",false);
-   int played=-1;
-   var initial=mat.localScale;
-   for(float t=0;t<1.04f&&!skipScene&&epoch==gateEpoch&&board&&mat&&veil&&fade;t+=Time.unscaledDeltaTime){
-    float zoom=Mathf.SmoothStep(0,1,t/.72f);
-    mat.localScale=initial*(1.07f-.07f*zoom);
-    board.localScale=Vector3.one*(.96f+.04f*zoom);
-    fade.alpha=1-Mathf.SmoothStep(0,1,(t-.81f)/.23f);
-    crest.localRotation=Quaternion.Euler(0,0,45+360*t);
-    crest.localScale=Vector3.one*(1-Mathf.SmoothStep(0,1,(t-.19f)/.11f));
-    float progressRing=Mathf.Clamp01((t-.17f)/.86f);
-    ring.localScale=Vector3.one*(progressRing*(2.65f-progressRing));
-    inner.localScale=ring.localScale;
-    ring.localRotation=Quaternion.Euler(0,0,65*t);
-    inner.localRotation=Quaternion.Euler(0,0,-90*t);
-    blade.localScale=Vector3.one*Mathf.SmoothStep(0,1,(t-.21f)/.14f);
-    for(int i=0;i<18;i++){
-     int j=i/2;float v=Mathf.Clamp01((t-.22f-j*.043f)/.34f);
-     float progress=Mathf.SmoothStep(0,1,v);
-     float arc=4*progress*(1-progress);
-     gems[i].localScale=Vector3.one*Mathf.Clamp01(v*7)*(1+.42f*arc);
-     gems[i].anchoredPosition=Vector2.Lerp(new Vector2(800,i%2==0?-495:-401),targets[i],progress)+new Vector2(-55-j*9,92+j*6)*((i%2==0?1:-1)*arc);
-     if(v>=1&&j>played){played=j;PlayCue(ClubCue.Core,.56f,.78f+j*.109f,screenX:targets[i].x);}
+   bool reduced=ReducedMotion;
+   bool showGate=smoke||!reduced&&Get("pace",1)!=2&&!effects.light;
+   if(!reduced)PoseLife(0);
+   if(showGate){
+    var veil=Tile(fx,800,450,1600,900,new Color(.01f,.15f,.15f,.22f));
+    gateVeil=veil;gateHome=mat.localScale;
+    veil.name="Gate sequence";veil.raycastTarget=true;var panel=veil.rectTransform;
+    var fade=EnsureUI<CanvasGroup>(veil);
+    var crest=Tile(panel,800,450,96,96,Gold).rectTransform;
+    Tile(crest,48,48,91,91,Ink);
+    Tile(crest,48,48,68,68,Teal);
+    Tile(crest,48,48,54,54,Ink);
+    Tile(crest,48,48,24,24,White);
+    var ring=Tile(panel,800,450,900,900,Teal,Gate()).rectTransform;
+    var inner=Tile(panel,800,450,684,684,White,Gate()).rectTransform;
+    var blade=Tile(panel,800,450,622,86,Gold,plate).rectTransform;
+    Tile(blade,311,43,618,81,new Color(.01f,.19f,.18f),plate);
+    Label(blade,"GATE OPEN",311,43,556,74,White,51,true);
+    if(story)MediaLabel(panel,new[]{"SHOP BATTLE","CLUB QUALIFIER","CROSS GRAND PRIX"}[chapter],800,677,740,50,Teal);
+    if(!smoke&&!skipScene&&!versusAnnounced)SpeakPack(enemy,"start",false);
+    var initial=mat.localScale;
+    for(float t=0;t<1.04f&&!skipScene&&epoch==gateEpoch&&board&&mat&&veil&&fade;t+=Time.unscaledDeltaTime/AIScale){
+     float zoom=Mathf.SmoothStep(0,1,t/.72f);
+     mat.localScale=initial*(1.035f-.035f*zoom);
+     board.localScale=Vector3.one*(.98f+.02f*zoom);
+     fade.alpha=1-Mathf.SmoothStep(0,1,(t-.81f)/.23f);
+     crest.localRotation=Quaternion.Euler(0,0,45+360*t);
+     crest.localScale=Vector3.one*(1-Mathf.SmoothStep(0,1,(t-.19f)/.11f));
+     float progressRing=Mathf.Clamp01((t-.17f)/.86f);
+     ring.localScale=Vector3.one*(progressRing*(2.65f-progressRing));
+     inner.localScale=ring.localScale;
+     ring.localRotation=Quaternion.Euler(0,0,65*t);
+     inner.localRotation=Quaternion.Euler(0,0,-90*t);
+     blade.localScale=Vector3.one*Mathf.SmoothStep(0,1,(t-.21f)/.14f);
+     yield return null;
     }
+    if(epoch!=gateEpoch)yield break;
+
+    if(board)board.localScale=Vector3.one;
+    ClearGate();
+   }
+   DealOpening();
+   DealOpeningCores();
+   for(float t=0;t<(reduced?.26f:.90f)&&!skipScene&&epoch==gateEpoch&&board;t+=Time.unscaledDeltaTime/AIScale){
+    if(!reduced)PoseLife(t);
     yield return null;
    }
    if(epoch!=gateEpoch)yield break;
-
-   if(board)board.localScale=Vector3.one;
-   ClearGate();
+   PoseLife(1);
    if(skipScene)SkipCinematics();
    gatePlaying=busy=skipScene=false;PaceNext(.75f);
   }

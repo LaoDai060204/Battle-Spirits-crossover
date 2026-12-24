@@ -316,21 +316,121 @@ namespace BattleSpiritsCrossover {
     Tile(root,800,841,1600,84,Footer);
    }
   }
+  TagSeries tagSeries;
+  int tagSlot,tagRival;
+  int[][] tagRecipes;
+  bool TagPending=>relayLeg==0&&tagSeries!=null&&!tagSeries.Complete&&tagSeries.Round>1;
+  string TagError(int lead,int partner)=>TagError(lead,partner,out _,out _);
+  string TagError(int lead,int partner,out int[] a,out int[] b){
+   a=b=null;
+   if(lead<0||partner<0||lead>=decks.Length||partner>=decks.Length||lead==partner)return "Choose two different decks";
+   a=Read(lead);b=Read(partner);
+   return TagSeries.Invalid(db,a,b);
+  }
+  int[] TagOpponent(int slot){
+   int id=rivalDecks[4+slot];
+   return (!smoke?files.Deck(db,id,"Data/Windbot/Decks"):null)??db.Recipe(id);
+  }
+  bool PrepareTagRound(ref int leg){
+   if(leg==0){tagSeries=null;tagRecipes=null;return true;}
+   if(leg!=1&&(!TagPending||leg!=tagSeries.Round))return false;
+   if(leg==1){
+    tagSlot=tagRival=0;
+    tagSeries=new TagSeries();
+   }
+   if(!tagSeries.Available(true,tagSlot)||!tagSeries.Available(false,tagRival))return false;
+   // Read through the same saved / legacy / starter fallback as BeginMatch.
+   string error=TagError(relayLead,relayPartner,out var a,out var b);
+   if(error==null){
+    var current=new[]{a,b,TagOpponent(0),TagOpponent(1)};
+    string botError=TagSeries.Invalid(db,current[2],current[3]);
+    if(botError!=null)error="Rival decks    /    "+botError;
+    else if(leg==1)tagRecipes=current;
+    else if(tagRecipes==null||current.Where((recipe,i)=>!recipe.SequenceEqual(tagRecipes[i])).Any())
+     error="Decks changed during the final. Start a new series.";
+   }
+   if(error!=null){
+    tagSeries=null;tagRecipes=null;
+    Notice(error);return false;
+   }
+   side=tagSlot==0?relayLead:relayPartner;
+   enemy=4+tagRival;
+   return true;
+  }
+  bool ResolveTagRound(){
+   if(relayLeg==0)return false;
+   if(tagSeries==null||!tagSeries.Record(relayLeg,tagSlot,tagRival,won)){
+    Open("Ranked");return true;
+   }
+   if(tagSeries.Complete){tagRecipes=null;return false;}
+   // Commit the rival's next pick once, before showing either player option.
+   tagRival=tagSeries.Available(false,0)?
+    (tagSeries.Available(false,1)?UnityEngine.Random.Range(0,2):0):1;
+   choosing=busy=false;
+   Open("Ranked");
+   ShowTagIntermission();
+   return true;
+  }
+  void TagPill(Transform p,int x,int y,string status){
+   bool locked=status=="LOCKED";
+   Tile(p,x,y,142,34,locked?Border:Gold,plate);
+   Label(p,status,x,y,123,29,locked?White:Ink,16,true);
+  }
+  void ShowTagIntermission(){
+   if(!TagPending)return;
+   var p=Panel();
+   var series=tagSeries;
+   int round=series.Round;
+   Heading(p,"TAG FINAL    /    ROUND "+round,800,131,648);
+   DeskShade(Tile(p,800,228,1280,94,White,DeskStrip()),Ink,Border);
+   Label(p,"YOU",470,228,342,48,Teal,25,true);
+   Label(p,series.PlayerWins+"    -    "+series.RivalWins,800,228,270,70,White,46,true);
+   Label(p,"RIVAL",1130,228,342,48,Silver,25,true);
+   Label(p,round==3?"Deciding game. Each side must use its remaining deck.":
+    series.PlayerWins==1?"Deck A won the first game. Play Deck B to finish the series.":"Pick either deck for the next game. A winning deck locks for the series.",
+    800,320,1350,54,White,21,true);
+   for(int slot=0;slot<2;slot++){
+    int k=slot,index=k==0?relayLead:relayPartner,x=446+708*k;
+    bool ready=series.Available(true,k);
+    Tile(p,x,488,680,210,ready?new Color32(255,237,28,255):Border);
+    DeskShade(Tile(p,x,488,668,198,White),Ink,Color.Lerp(Ink,tones[index],ready?.26f:.07f));
+    Tile(p,x-222,488,212,198,ready?tones[index]:Border,DeskStrip());
+    SleeveIcon(p,x-222,488,120,Mathf.Clamp(Get("look."+index+".skin",Get("skin")),0,11));
+    Label(p,k==0?"DECK A":"DECK B",x-35,427,140,42,White,20,true);
+    TagPill(p,x+207,427,ready?"AVAILABLE":"WON");
+    Label(p,DeckLabel(index),x+96,483,402,50,White,27,true);
+    if(ready)KeyButton(p,k==0?"PLAY DECK A":"PLAY DECK B",x+96,548,371,52,()=>{
+     if(!p||modal!=p||tagSeries!=series||!TagPending||!series.Available(true,k))return;
+     tagSlot=k;Close();Launch(false,true,false,round);
+    },true);
+    else TagPill(p,x+96,548,"LOCKED");
+    Label(p,"RIVAL "+(k==0?"A":"B")+"    /    "+names[4+k],x-94,645,376,46,Silver,19,true);
+    TagPill(p,x+195,645,series.Won(false,k)?"LOCKED":"AVAILABLE");
+   }
+   Label(p,"Next opponent    /    "+names[4+tagRival],800,725,960,42,Teal,21,true);
+   Label(p,"Select RESUME TAG in the league to continue later. Starting another battle ends this series.",800,793,992,42,Silver,17);
+  }
   bool tagLibrary;
   int libraryPartner=-1;
   void DeckListSurface(){
-   if(enteringPage)tagLibrary=false;
+   if(enteringPage){
+    tagLibrary=false;
+    for(int i=0;i<decks.Length;i++)decks[i]=Read(i);
+   }
    if(libraryPartner<0||libraryPartner==side)libraryPartner=(side+1)%decks.Length;
    Color lemon=new Color32(255,237,28,255);
    Tile(root,800,477,1600,846,new Color32(42,50,62,255),DeskPattern());
    Heading(root,"DECK LIST",211,114,327);
    void Tab(bool pair){
     int x=pair?958:642;
-    KeyButton(root,pair?"TAG":"SINGLE",x,114,302,54,()=>{tagLibrary=pair;Refresh();},pair==tagLibrary);
-    if(pair==tagLibrary)Tile(root,x,144,290,4,lemon);
+    KeyButton(root,pair?"TAG":"SINGLE",x,114,302,54,()=>{
+     tagLibrary=pair;Refresh();
+     if(pair&&TagPending)ShowTagIntermission();
+    },pair==tagLibrary);
+    if(pair==tagLibrary)Tile(root,x,144,292,6,lemon,DeskStrip());
    }
    Tab(false);Tab(true);
-   Label(root,tagLibrary?"Select a partner for your lead deck. Switch to SINGLE to change the lead.":"Select a deck to play, inspect or edit.",800,177,1456,44,White,20);
+   Label(root,tagLibrary?"Choose Deck B. Change Deck A under SINGLE. Both decks share a three-copy limit per name and cannot share a Contract.":"Select a deck to play, inspect or edit.",800,177,1456,44,White,20);
    for(int i=0;i<decks.Length;i++){
     int slot=i,x=420+760*(i%2),y=313+219*(i/2);
     var d=decks[i];
@@ -346,11 +446,13 @@ namespace BattleSpiritsCrossover {
     rim.name="Deck slot "+slot;
     DeskShade(Tile(root,x,y,714,180,White),Ink,Color.Lerp(Ink,hue,.27f));
     Tile(root,x-232,y,242,180,hue,DeskStrip());
+    SleeveIcon(root,x-291,y,90,Mathf.Clamp(Get("look."+slot+".skin",Get("skin")),0,11));
     Tile(root,x-170,y,168,180,Ink,DeskStrip());
     Tile(root,x-125,y,28,180,hue,DeskStrip());
-    if(key>=0)Mini(root,key,x-241,y,112);
-    string status=lead?(tagLibrary?"LEAD":"ACTIVE"):partner?"PARTNER":"SLOT "+(slot+1);
-    Label(root,status,x-40,y-55,174,32,active?lemon:Silver,17,true);
+    if(key>=0)Mini(root,key,x-208,y,112);
+    string status=lead?(tagLibrary?"DECK A":"ACTIVE"):partner?"DECK B":"SLOT "+(slot+1);
+    Label(root,status,x-54,y-55,138,32,active?lemon:Silver,17,true);
+    if(tagLibrary)TagPill(root,x+92,y-55,lead||TagSeries.Invalid(db,decks[side],d)==null?"AVAILABLE":"LOCKED");
     Label(root,d.Sum()+" CARDS",x+255,y-55,158,32,White,18,true);
     Label(root,DeckLabel(slot),x+104,y-5,454,57,White,29,true);
     Tile(root,x+104,y+31,445,2,hue);
@@ -371,11 +473,13 @@ namespace BattleSpiritsCrossover {
    if(tagLibrary){
     KeyButton(root,"VIEW PARTNER",965,738,312,62,()=>FullDeck(libraryPartner));
     bool ready=Get("stage")>=5;
-    KeyButton(root,ready?"TAG FINAL":"LOCAL LEAGUE",1352,738,374,62,()=>{
+    string error=TagSeries.Invalid(db,decks[side],decks[libraryPartner]);
+    KeyButton(root,TagPending?"RESUME TAG":ready?"TAG FINAL":"LOCAL LEAGUE",1352,738,374,62,()=>{
+     if(TagPending){ShowTagIntermission();return;}
      if(!ready){Open("Ranked");return;}
      relayLead=side;relayPartner=libraryPartner;enemy=4;Launch(false,true,false,1);
     },true);
-    Label(root,ready?"Win both matches in order.":"Reach round 6 of the local league to play the tag final.",800,820,1280,48,White,20);
+    Label(root,TagPending?"Select RESUME TAG to continue with your original decks.":error??(ready?"First to two wins. Each winning deck locks for the rest of the series.":"Reach round 6 of the local league to play the tag final."),800,820,1280,48,error==null||TagPending?White:Gold,20);
    }else{
     Btn("BOT LAB   /   100",U("DeckEditor/Btn_BOT_LAB_100"),TrialRoom);
     Btn("FREE BATTLE",U("DeckEditor/Btn_FREE_BATTLE"),()=>{Set("side",side);Open("FreeBattle");});
@@ -431,6 +535,11 @@ namespace BattleSpiritsCrossover {
    for(int j=0;j<40&&start+j<ids.Length;j++){
     int id=ids[start+j],x=572+106*(j%10),y=167+175*(j/10);
     var face=Mini(p,id,x,y,100,()=>Show(id));
+    // A canvas text layer stays legible when the printed cost shrinks below 10 px.
+    Tile(face,17,16,32,29,Footer);
+    Tile(face,17,30,32,2,tones[db.cards[id].side]);
+    var cost=Label(face,db.cards[id].cost.ToString(),17,16,32,28,White,19,true);
+    cost.name="Grid cost";cost.lineSpacing=1;cost.resizeTextForBestFit=false;
     face.GetComponent<Pulse>().onHover+=()=>Show(id);
    }
    if(ids.Length>0)Show(ids[start]);

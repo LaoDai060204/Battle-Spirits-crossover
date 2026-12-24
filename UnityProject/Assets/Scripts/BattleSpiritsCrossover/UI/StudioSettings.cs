@@ -146,7 +146,10 @@ namespace BattleSpiritsCrossover {
     if(!smoke)PlayerPrefs.Save();Close();Refresh();
     StartCoroutine(StyleReceipt(global));
    }
-   if(!fromDeck){GlassBack(p,Back);ActionKey(p,"SOUND TEST",335,838,445,SoundTest);}
+   KeyButton(p,"CARD & CORE MOTION   /   "+(ReducedMotion?"REDUCED":"FULL"),205,838,364,52,()=>{
+    Set("reducedMotion",ReducedMotion?0:1);Again();
+   },!ReducedMotion);
+   if(!fromDeck){GlassBack(p,Back);ActionKey(p,"SOUND TEST",528,838,246,SoundTest);}
    ActionKey(p,"APPLY GLOBAL",818,838,291,()=>Save(true));
    ActionKey(p,"SAVE TO DECK",1130,838,300,()=>Save(false),true);
   }

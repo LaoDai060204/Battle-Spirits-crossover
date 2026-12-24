@@ -238,6 +238,11 @@ namespace BattleSpiritsCrossover {
    smokePanel=detailView;
    if(!ReadingCard||!smokePanel.Find("Print viewport").TryGetComponent<PrintReader>(out smokeReader))
     throw new System.InvalidOperationException("Live reader failed to open");
+   ProbeClick(smokePanel,"RULE / INFO");
+   var glossary=smokePanel.Find("Battle glossary");
+   if(!glossary||!glossary.gameObject.activeSelf)throw new System.InvalidOperationException("No battle rulebook");
+   ProbeClick(smokePanel,"RULE / INFO");
+   if(glossary.gameObject.activeSelf||modal!=smokePanel)throw new System.InvalidOperationException("Rulebook lost reader");
    smokeReader.SetZoom(2);
   }
   bool CheckLiveReaderTick(){
@@ -682,6 +687,12 @@ namespace BattleSpiritsCrossover {
    Back();
    if(modal||page!="Battle")throw new System.InvalidOperationException("Pause did not return to Battle");
   }
+  void CheckSettledTable(){
+   if(arcCount!=0||stacks.Any(s=>s.waiting!=0||s.inbound!=0)||
+      flights.Any(f=>f.piece!=null||f.body&&f.body.gameObject.activeSelf||f.shadow&&f.shadow.gameObject.activeSelf)||
+      coreArcs.Any(a=>a.icon&&a.icon.gameObject.activeSelf))
+    throw new System.InvalidOperationException("Table proxies or delayed counters survived reset");
+  }
   void CheckOpening(){
    var initial=surface.rectTransform.localScale;
    var sequence=GateOpen();
@@ -713,7 +724,14 @@ namespace BattleSpiritsCrossover {
    Mix();
    if(duckMix<=0)throw new System.InvalidOperationException("Duck never engaged");
    float recovery=duckUntil;
+   QueueFlight(0,duel.me.hand[0],DeckSeat(0),new CardSeat(CardZone.Hand,1425,772,96,0),null,0);
+   QueueFlight(1,duel.bot.hand[0],DeckSeat(1),new CardSeat(CardZone.Hand,610,40,96,0),null,.14f);
+   DealOpeningCores();
+   if(!flights.Any(f=>f.piece!=null&&f.side==1&&f.hidden&&!f.flip)||
+      !flights.Any(f=>f.piece!=null&&f.side==0&&f.flip)||(!ReducedMotion&&arcCount==0))
+    throw new System.InvalidOperationException("Opening proxy privacy or core staging failed");
    SkipCinematics();
+   CheckSettledTable();
    if(projectionLayer||projection.gameObject.activeSelf||combatOverlays.Count!=0||
       fragmentCount!=0||effects.HasShots||signatures.HasCues||duckUntil!=recovery)
     throw new System.InvalidOperationException("Skip left effects active or disrupted audio recovery");
@@ -771,7 +789,7 @@ namespace BattleSpiritsCrossover {
      }
      if(!test.over)throw new System.InvalidOperationException("Rival opening timed out");
     }
-    if(count==0||total/count<.90||total/count>1.50)
+    if(count==0||total/count<.95||total/count>1.45)
      throw new System.InvalidOperationException("Normal cadence out of bounds "+style.name);
    }
    Debug.Log("BSC_SMOKE_RHYTHM_PASS");
@@ -1016,6 +1034,7 @@ namespace BattleSpiritsCrossover {
      ClubBot.Act(duel);Refresh();break;
     case 6:
      if(page!="Battle"||duel==previousMatch||duel.over){Debug.LogError("Rematch failed");return;}
+     CheckSettledTable();
      if(gateVeil||gatePlaying||projectionLayer||skipScene||choosing||modal||
         responseBadge||detailView||timelineOpen||HandDrag.DragActive||fragmentCount!=0||effects.HasShots||signatures.HasCues||
         undoCost!=null||combatOverlays.Count>0||duckUntil>Time.unscaledTime||!heads[0]||!heads[1])

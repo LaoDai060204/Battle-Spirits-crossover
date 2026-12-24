@@ -17,13 +17,13 @@ namespace BattleSpiritsCrossover {
   bool dragging;
   // uGUI Text needs an immutable string. Bound the shared cache to one
   // print resolution and one layered set, independent of reader lifetime.
-  static string[] layeredLabels,printLabels;
+  static string[] layeredLabels,compactLabels,printLabels;
   static Vector2Int printSize;
   string[] labels;
   static string[] BuildLabels(string prefix,string separator){
    var result=new string[401];
    for(int i=0;i<result.Length;i++)
-    result[i]=prefix+i+"%"+separator+"WHEEL ZOOM   /   DRAG PAN   /   DOUBLE-CLICK RESET";
+    result[i]=prefix+i+"%"+separator+"SCROLL ZOOM / DRAG / DOUBLE-CLICK RESET";
    return result;
   }
   bool layered;
@@ -34,8 +34,13 @@ namespace BattleSpiritsCrossover {
    caption.raycastTarget=false;
    caption.fontStyle=FontStyle.Normal;
    if(layered){
-    if(layeredLabels==null)layeredLabels=BuildLabels("","   /   ");
-    labels=layeredLabels;
+    if(caption.rectTransform.rect.width<400){
+     if(compactLabels==null)compactLabels=BuildLabels("","\n");
+     labels=compactLabels;
+    }else{
+     if(layeredLabels==null)layeredLabels=BuildLabels("","   /   ");
+     labels=layeredLabels;
+    }
    }else if(source){
     var size=new Vector2Int(source.width,source.height);
     if(printLabels==null||printSize!=size){
@@ -54,7 +59,7 @@ namespace BattleSpiritsCrossover {
    int percent=Mathf.RoundToInt((!layered&&zoom==0?Fit*Scale:zoom)*100);
    if(percent==displayed)return;
    displayed=percent;
-   if(labels!=null)caption.text=percent>=0&&percent<labels.Length?labels[percent]:"FIT   /   WHEEL ZOOM   /   DRAG PAN   /   DOUBLE-CLICK RESET";
+   if(labels!=null)caption.text=percent>=0&&percent<labels.Length?labels[percent]:"FIT   /   SCROLL ZOOM / DRAG / DOUBLE-CLICK RESET";
   }
   public void OnPointerClick(PointerEventData e){
    if(e.button==PointerEventData.InputButton.Left&&e.clickCount==2&&!e.dragging)
@@ -169,10 +174,76 @@ namespace BattleSpiritsCrossover {
   }
  }
  public sealed partial class Arena {
+  // The reference occupies the sheet itself. Outside clicks and Escape still
+  // close this layer first, without resetting the player's zoom underneath.
+  string RuleHelp(Card c){
+   string effects=EffectCopy(c);
+   bool Has(string word)=>effects.IndexOf(word,System.StringComparison.OrdinalIgnoreCase)>=0;
+   var help=new System.Text.StringBuilder();
+   var other=new System.Text.StringBuilder();
+   void Term(bool relevant,string name,string explanation){
+    var list=relevant?help:other;
+    if(list.Length>0)list.Append("\n\n");
+    list.Append(name).Append("   /   ").Append(explanation);
+   }
+   Term(c.kind=="Magic"||Has("Flash"),"FLASH",Has("Flash:")?
+    "Use the Flash text before or after a block. Main text applies on your Main Step.":
+    "Players alternate responses before and after a block. Two passes close the window.");
+   Term(c.releaseLv2||c.SoulMagic||Has("Soul Core"),"SOUL CORE",
+    c.releaseLv2?"True Release grants Lv2 while this card holds your Soul Core.":
+    c.SoulMagic?"With a matching symbol, pay only your Soul Core for this Magic.":
+    "Your one special core can pay costs or satisfy the printed Soul Core condition.");
+   Term(c.contract||c.Family("Contract")||c.Family("契約")||Has("contract"),"CONTRACT",
+    "In Tag Battle, keep a Contract name in only one of your two decks.");
+   Term(Has("Burst"),"BURST","Set face down and reveal when the printed condition occurs.");
+   Term(c.kind=="Brave"||Has("Brave"),"BRAVE","Combine with a Spirit that meets the printed condition to share its bonuses.");
+   Term(Has("protect")||Has("cannot target")||Has("without active"),"PROTECTION",
+    "Only the sources or effects named by a protection rule are restricted.");
+   bool posture=c.kind=="Spirit"||Has("exhaust")||Has("refresh");
+   Term(posture,"EXHAUST","Turn sideways. An exhausted Spirit normally cannot attack or block.");
+   Term(posture,"REFRESH","Ready exhausted cards and return spent cores to Reserve. Heavy exhaustion takes an extra refresh.");
+   if(c.kind!="Magic")Term(true,"LEVEL","Lv2 needs "+c.level+" cores"+(c.HasLv3?", Lv3 needs "+c.lv3Cores:"")+".");
+   if(c.reduce>0)Term(true,"REDUCTION","Matching symbols reduce the printed cost of "+c.cost+" by up to "+c.reduce+".");
+   if(other.Length>0)help.Append("\n\nOTHER TERMS\n\n").Append(other.ToString());
+   return help.ToString();
+  }
+  RectTransform clausePanel;
+  Card readerCard;
+  void BattleRulebook(RectTransform panel,Card card){
+   readerCard=card;clausePanel=panel;
+   RectTransform book=null;
+   void Toggle(){
+    if(!panel||modal!=panel)return;
+    if(book){book.gameObject.SetActive(!book.gameObject.activeSelf);return;}
+    var sheet=Tile(panel,375,443,356,518,new Color32(6,19,32,255));
+    sheet.raycastTarget=true;
+    book=sheet.rectTransform;book.name="Battle glossary";
+    Tile(book,178,2,356,4,Teal);
+    Label(book,card.title,178,32,334,54,Gold,19,true);
+    var rules=RuleHelp(card);
+    var info=card.Rule+(!string.IsNullOrEmpty(card.clubText)&&duel!=null&&duel.clubPlus?"\n\nCLUB+   "+card.clubText:"");
+    ReaderRules(book,rules,178,293,338,374);
+    var first=book.GetChild(book.childCount-1).gameObject;
+    ReaderRules(book,info,178,293,338,374);
+    var second=book.GetChild(book.childCount-1).gameObject;
+    var marker=Tile(book,94,101,154,3,Gold);
+    void Select(bool rule){
+     first.SetActive(rule);second.SetActive(!rule);
+     marker.rectTransform.anchoredPosition=new Vector2(rule?94:262,-101);
+    }
+    KeyButton(book,"RULE",94,79,157,36,()=>Select(true));
+    KeyButton(book,"INFO",262,79,157,36,()=>Select(false));
+    Label(book,"SCROLL TO READ    /    ESC TO CLOSE",178,499,337,26,Teal,14,true);
+    Select(rules.Length!=0);
+   }
+   KeyButton(panel,"RULE / INFO",362,863,152,48,Toggle);
+   RefreshClause();
+  }
   void PrintReference(RectTransform panel,Card card){
    // The print viewport keeps its original wheel and 1:1 controls. These tabs
    // share a dismissible surface so Escape closes only the topmost layer.
-   int x=page=="Battle"?805:1277;
+   if(page=="Battle"){BattleRulebook(panel,card);return;}
+   int x=1277;
    RectTransform glossary=null;
    bool showingLevels=false;
    void Show(bool levels){
@@ -207,8 +278,8 @@ namespace BattleSpiritsCrossover {
    var surfaceBox=Box(view,U("CardReader/Box"),Ink);
    surfaceBox.raycastTarget=true;
    if(page=="Battle"){
-    PlaceUI(view,286,416,524,736);
-    PlaceUI(surfaceBox.rectTransform,262,368,524,736);
+    PlaceUI(view,375,443,356,518);
+    PlaceUI(surfaceBox.rectTransform,178,259,356,518);
     surfaceBox.color=new Color(.03f,.04f,.05f,.85f);
    }
    EnsureUI<RectMask2D>(view);
@@ -236,11 +307,11 @@ namespace BattleSpiritsCrossover {
    var details=Btn("DETAILS",U("CardReader/Btn_DETAILS"),()=>{if(panel&&panel==detailView&&panel==modal)Inspect(id);},false,panel);
    if(page=="Battle"){
     // Leave the full command bar and the right-hand response tray visible.
-    PlaceUI(fit,77,813,106,44);
-    PlaceUI(pixels,191,813,106,44);
-    PlaceUI(twice,305,813,106,44);
-    PlaceUI(details,457,813,182,44);
-    PlaceUI(label.rectTransform,286,25,524,44);
+    PlaceUI(fit,237,782,80,40);
+    PlaceUI(pixels,321,782,80,40);
+    PlaceUI(twice,405,782,80,40);
+    PlaceUI(details,501,782,104,40);
+    PlaceUI(label.rectTransform,375,731,356,50);
     label.fontSize=14;
    }
   }
@@ -258,16 +329,17 @@ namespace BattleSpiritsCrossover {
   Duel previewDuel;
   Piece previousAttacker,enemyReveal;
   Pulse manualHover;
-  bool wasFlash,manualAtCommit;
+  bool wasFlash;
   RectTransform previousBoard,enemyRail,transferStrip;
-  CanvasGroup railGroup;
+  CanvasGroup stripGroup;
   const string EnemyPlay="ENEMY PLAY",EnemyEffect="EFFECT ACTIVE",EnemyFlash="FLASH",EnemyReveal="REVEALED";
   readonly Queue<(int id,string tag)> notices=new Queue<(int,string)>();
   readonly Queue<(string heading,int[] ids)> transfers=new Queue<(string,int[])>();
   readonly List<int> handChanges=new List<int>(6),trashChanges=new List<int>(6);
   int railCard=-1;
   string railTag;
-  bool compactRail;
+  bool reducedStrip;
+  float stripStart;
   float railStart,railEnd,stripEnd,previewScale;
   int[] stripCards;
   string stripHeading;
@@ -278,6 +350,76 @@ namespace BattleSpiritsCrossover {
   bool ManualInspection=>ReadingCard||focus!=null||HandDrag.DragActive||
    (manualHover&&manualHover.isActiveAndEnabled&&(manualHover.hover||manualHover.down));
 
+  // Store levels at dispatch. A source can leave the field before commit.
+  struct Clause {
+   public Card card;
+   public int level;
+   public string timing,name;
+   public float until;
+  }
+  readonly List<Clause> pendingClauses=new List<Clause>(8);
+  readonly Dictionary<Card,Clause> activeClauses=new Dictionary<Card,Clause>();
+  RectTransform clauseStripe;
+  float stripeUntil;
+  void RecordClause(Player owner,Piece unit,string phase,string name){
+   var c=unit.card;
+   if(name=="Play"){
+    switch(c.skill){
+     case "draw":case "seek":case "search":case "aster":case "revive":case "drain3":
+     case "despair":case "lum":case "ritenia":case "strip":case "nurse":case "void":
+     case "shark":case "stock":case "rush":case "daisy":case "nest":case "genm":break;
+     default:
+      if(!duel.clubPlus||!(c.clubSkill=="weaken"||c.clubSkill=="boostEx"||c.clubSkill=="readyGreen"||c.clubSkill=="recoverPurple"))return;
+      name="CLUB+";break;
+    }
+   }
+   pendingClauses.Add(new Clause{card=c,level=name=="Level Up"?Mathf.Max(2,unit.Level):unit.Level,timing=phase,name=name});
+  }
+  static string ClauseCopy(Clause hit){
+   var c=hit.card;
+   if(hit.name=="CLUB+"||hit.name=="BP up"||hit.name=="Destroy"&&c.clubSkill=="attackDestroy")return c.clubText;
+   string text=c.effect??"";
+   int split=text.IndexOf(". Lv2",System.StringComparison.Ordinal);
+   if(split<0)split=text.IndexOf(". Flash:",System.StringComparison.Ordinal);
+   if(hit.name=="Level Up"&&c.skill=="para"){
+    int start=text.IndexOf("First attack",System.StringComparison.Ordinal);
+    if(start>=0)text=text.Substring(start);
+   }
+   if(hit.name=="Level Up"){
+    int end=text.IndexOf('.');
+    return end<0?text:text.Substring(0,end+1);
+   }
+   if(hit.timing=="LIFE HIT"&&hit.name=="Destroy Nexus")return "On a direct hit, destroy an enemy Nexus costing up to 4.";
+   if(split<0)return text;
+   bool first=hit.name=="Play"||hit.timing=="MAIN"||
+    hit.timing=="ATTACK"&&(c.skill=="sea"||c.skill=="phoenix")||
+    hit.timing=="DESTRUCTION"&&c.skill=="legacy";
+   return first?text.Substring(0,split+1):text.Substring(split+2);
+  }
+  void RefreshClause(){
+   RetirePreview(ref clauseStripe);
+   if(!ReadingCard||clausePanel!=detailView||readerCard==null||previewDuel!=duel||
+      !activeClauses.TryGetValue(readerCard,out var hit)||Time.unscaledTime>=hit.until)return;
+   stripeUntil=hit.until;
+   clauseStripe=Tile(clausePanel,375,118,356,124,new Color32(3,43,42,252)).rectTransform;
+   clauseStripe.name="Active effect clause";
+   Tile(clauseStripe,3,62,6,124,Teal);
+   Tile(clauseStripe,6,62,2,124,Gold);
+   var heading=hit.level>0?"LV"+hit.level+" ACTIVE    /    "+hit.timing:hit.timing+"    /    ACTIVE";
+   Label(clauseStripe,heading,180,16,334,28,Gold,17,true);
+   Label(clauseStripe,ClauseCopy(hit),180,75,332,92,White,16,true);
+   EnsureUI<CanvasGroup>(clauseStripe).blocksRaycasts=false;
+  }
+  void CommitClauses(){
+   bool changed=false;
+   foreach(var entry in pendingClauses){
+    var hit=entry;hit.until=Time.unscaledTime+3.2f*AIScale;
+    activeClauses[hit.card]=hit;
+    if(hit.card==readerCard)changed=true;
+   }
+   if(changed)RefreshClause();
+   pendingClauses.Clear();
+  }
   void SnapshotPreviewZones(){
    previousTrash.Clear();previousTrash.AddRange(duel.bot.trash);previousTrash.AddRange(duel.me.trash);
    previousHand.Clear();previousHand.AddRange(duel.me.hand);
@@ -285,11 +427,12 @@ namespace BattleSpiritsCrossover {
    hiddenHand.Clear();hiddenHand.AddRange(duel.bot.hand);
    previousUsed.Clear();
    foreach(var unit in previousField)if(unit.used)previousUsed.Add(unit);
+   foreach(var unit in duel.me.field)if(unit.used)previousUsed.Add(unit);
    previousAttacker=duel.pending;wasFlash=duel.flash;
    previousBoard=root;
   }
   void StartPreviewSession(){
-   previewDuel=duel;previewScale=AIScale;
+   previewDuel=duel;previewScale=AIScale;activeClauses.Clear();pendingClauses.Clear();
    notices.Clear();transfers.Clear();railCard=-1;stripCards=null;
    RetirePreview(ref enemyRail);RetirePreview(ref transferStrip);
    SnapshotPreviewZones();
@@ -307,6 +450,7 @@ namespace BattleSpiritsCrossover {
    if(previewDuel!=duel)StartPreviewSession();
    SnapshotPreviewZones();
    publicReveals.Clear();enemyTriggers.Clear();enemyReveal=null;
+   pendingClauses.Clear();duel.firedClause=RecordClause;
    duel.revealedCard=RecordReveal;duel.triggeredCard=RecordTrigger;
   }
   void ReadTransfers(){
@@ -325,14 +469,14 @@ namespace BattleSpiritsCrossover {
    if(handChanges.Count>0)transfers.Enqueue(("ADDED TO HAND",handChanges.ToArray()));
   }
   void ShowEnemyAfter(){
-   duel.revealedCard=null;duel.triggeredCard=null;
+   duel.firedClause=null;duel.revealedCard=null;duel.triggeredCard=null;
    ReadTransfers();
    var bot=duel.bot;
    bool first=true;
    void Notice(Piece card,string tag){
     if(first){
      notices.Clear();railCard=-1;RetirePreview(ref enemyRail);
-     manualAtCommit=ManualInspection;
+
      first=false;
     }
     notices.Enqueue((card.id,tag));
@@ -346,6 +490,14 @@ namespace BattleSpiritsCrossover {
    foreach(var card in bot.trash)
     if(hiddenHand.Contains(card)&&card.card.kind=="Magic")
      Notice(card,wasFlash?EnemyFlash:EnemyPlay);
+   if(wasFlash){
+    void CaptureNest(Player owner){
+     foreach(var source in owner.field)
+      if(source.skill=="nest"&&source.used&&!previousUsed.Contains(source))RecordClause(owner,source,"FLASH","Refresh");
+    }
+    CaptureNest(duel.me);CaptureNest(bot);
+   }
+   CommitClauses();
    foreach(var source in enemyTriggers)Notice(source,EnemyEffect);
    if(enemyReveal!=null)Notice(enemyReveal,EnemyReveal);
    publicReveals.Clear();enemyTriggers.Clear();enemyReveal=null;
@@ -356,7 +508,7 @@ namespace BattleSpiritsCrossover {
    item=null;
   }
   void InspectNotice(){
-   if(railCard<0||page!="Battle"||previewDuel!=duel||busy||choosing||modal&&!ReadingCard)return;
+   if(ManualInspection&&!ReadingCard||HandDrag.DragActive||railCard<0||page!="Battle"||previewDuel!=duel||busy||choosing||modal&&!ReadingCard)return;
    int id=railCard;
    railCard=-1;RetirePreview(ref enemyRail);
    Inspect(id);
@@ -364,28 +516,13 @@ namespace BattleSpiritsCrossover {
   void RenderNotice(RectTransform parent){
    RetirePreview(ref enemyRail);
    var edge=railTag==EnemyFlash?Red:railTag==EnemyEffect?Gold:railTag==EnemyReveal?new Color32(196,219,234,255):Teal;
-   var tone=railTag==EnemyFlash?new Color32(149,23,51,255):railTag==EnemyEffect?new Color32(6,85,67,255):
-    railTag==EnemyReveal?new Color32(63,82,103,255):new Color32(21,65,78,255);
-   if(compactRail){
-    // Leave the reader's wheel target, caption, glossary and command row intact.
-    var chip=Tile(parent,ReadingCard?782:265,790,438,54,Footer,plate);
-    enemyRail=chip.rectTransform;enemyRail.name="Enemy card shortcut";
-    chip.raycastTarget=true;
-    EnsureUI<Button>(chip).onClick.AddListener(InspectNotice);
-    Tile(enemyRail,12,27,4,30,edge);
-    string prefix=railTag==EnemyEffect?"Enemy effect":railTag==EnemyReveal?"Enemy revealed":"Enemy played";
-    Label(enemyRail,prefix+": "+db.cards[railCard].title,219,17,400,28,White,16,true);
-    Label(enemyRail,"Click to view",219,40,394,22,edge,15,true);
-    return;
-   }
-   enemyRail=Tile(parent,328,410,398,620,Footer,plate).rectTransform;
-   enemyRail.name="Enemy card preview";
-   railGroup=EnsureUI<CanvasGroup>(enemyRail);
-   railGroup.blocksRaycasts=railGroup.interactable=false;
-   Tile(enemyRail,199,23,388,38,tone,plate);
-   Tile(enemyRail,199,43,366,2,edge);
-   Label(enemyRail,railTag,199,22,366,34,White,21,true);
-   Inspector(enemyRail,railCard,199,331,386,564);
+   var chip=Tile(parent,770,707,410,32,new Color32(5,17,28,245),plate);
+   enemyRail=chip.rectTransform;enemyRail.name="Enemy card shortcut";
+   chip.raycastTarget=true;
+   EnsureUI<Button>(chip).onClick.AddListener(InspectNotice);
+   Tile(enemyRail,6,16,3,24,edge);
+   Label(enemyRail,railTag,72,16,118,26,edge,14,true);
+   Label(enemyRail,db.cards[railCard].title,268,16,260,26,White,15,true);
   }
   void HideTransfers(){
    stripCards=null;transfers.Clear();RetirePreview(ref transferStrip);
@@ -393,18 +530,22 @@ namespace BattleSpiritsCrossover {
   void RenderTransfers(RectTransform parent){
    RetirePreview(ref transferStrip);
    int n=Mathf.Min(6,stripCards.Length),extra=stripCards.Length-n;
-   int w=Mathf.Max(230,68*n+28+(extra>0?52:0));
-   int y=duel.AwaitingPlayer&&(duel.flash||duel.window==2)&&!hideTray?551:614;
-   var tray=Tile(parent,800,y,w,126,new Color32(6,16,28,244),plate);
+   int w=Mathf.Max(238,56*n+24+(extra>0?46:0));
+   var tray=Tile(parent,770,774,w,96,new Color32(5,15,27,238),plate);
    transferStrip=tray.rectTransform;transferStrip.name="Card transfers";
+   stripGroup=EnsureUI<CanvasGroup>(transferStrip);
    var edge=stripHeading=="SENT TO TRASH"?Red:stripHeading=="ADDED TO HAND"?Teal:Sky;
-   Tile(transferStrip,w/2,1,w-24,2,edge);
-   Label(transferStrip,stripHeading,w/2,17,w-24,26,White,16,true);
-   int x=(w-68*n-(extra>0?52:0))/2+34;
-   for(int i=0;i<n;i++)Mini(transferStrip,stripCards[i],x+i*68,74,58);
-   if(extra>0)Label(transferStrip,"+"+extra,w-38,74,56,44,Gold,22,true);
-   // A single receiver covers thumbnail masks, margins and heading.
-   var hit=Tile(transferStrip,w/2,63,w,126,Color.clear);
+   Tile(transferStrip,w/2,1,w-18,2,edge);
+   Tile(transferStrip,w/2,25,w-24,1,new Color32(110,173,201,120));
+   Label(transferStrip,stripHeading,w/2,13,w-48,22,White,15,true);
+   Label(transferStrip,"×",w-16,13,23,22,edge,18,true);
+   int x=(w-56*n-(extra>0?46:0))/2+28;
+   for(int i=0;i<n;i++){
+    Tile(transferStrip,x+i*56,60,46,66,edge);
+    Mini(transferStrip,stripCards[i],x+i*56,60,44);
+   }
+   if(extra>0)Label(transferStrip,"+"+extra,w-31,60,48,38,Gold,20,true);
+   var hit=Tile(transferStrip,w/2,48,w,96,Color.clear);
    hit.raycastTarget=true;EnsureUI<Button>(hit).onClick.AddListener(HideTransfers);
   }
   void TickEnemyPreview(){
@@ -420,39 +561,30 @@ namespace BattleSpiritsCrossover {
     float ratio=AIScale/previewScale;
     railStart=now+(railStart-now)*ratio;
     railEnd=now+(railEnd-now)*ratio;
-    stripEnd=now+(stripEnd-now)*ratio;
+    stripStart=now+(stripStart-now)*ratio;stripEnd=now+(stripEnd-now)*ratio;
     previewScale=AIScale;
    }
    if(railCard>=0&&now>=railEnd){railCard=-1;RetirePreview(ref enemyRail);}
    if(railCard<0&&notices.Count>0){
     (railCard,railTag)=notices.Dequeue();
-    compactRail=manualAtCommit||ManualInspection;
+
     railStart=now;railEnd=now+1.24f*AIScale;
     EnemyCardCue(railTag==EnemyFlash||railTag==EnemyEffect);
    }
    var parent=ReadingCard?detailView:root;
-   if(railCard>=0){
-    bool shrink=!compactRail&&ManualInspection;
-    if(shrink)compactRail=true;
-    if(shrink||!enemyRail||enemyRail.parent!=parent)RenderNotice(parent);
-    if(!compactRail){
-     float slide=Mathf.Min(.18f,(railEnd-railStart)*.32f);
-     float u=1-Mathf.Clamp01((now-railStart)/slide);
-     enemyRail.anchoredPosition=new Vector2(328-530*u*u*u,-410);
-     railGroup.alpha=Mathf.Min(1-u*u,Mathf.Clamp01((railEnd-now)/slide));
-    }
-   }
+   if(clauseStripe&&now>=stripeUntil)RetirePreview(ref clauseStripe);
+   if(railCard>=0&&(!enemyRail||enemyRail.parent!=parent))RenderNotice(parent);
    if(stripCards!=null&&now>=stripEnd){stripCards=null;RetirePreview(ref transferStrip);}
    if(stripCards==null&&transfers.Count>0){
     (stripHeading,stripCards)=transfers.Dequeue();
-    stripEnd=now+1.6f*AIScale;
+    reducedStrip=ReducedMotion;stripStart=now;stripEnd=now+1.6f*AIScale;
    }
    if(stripCards!=null){
     if(!transferStrip||transferStrip.parent!=parent)RenderTransfers(parent);
-    // A glossary can be toggled without rebuilding the surrounding reader.
-    var terms=ReadingCard?detailView.Find("Battle glossary"):null;
-    bool hide=terms&&terms.gameObject.activeSelf;
-    if(transferStrip.gameObject.activeSelf==hide)transferStrip.gameObject.SetActive(!hide);
+    float progress=Mathf.Clamp01(Mathf.Min(now-stripStart,stripEnd-now)/Mathf.Max(.001f,.14f*AIScale));
+    float eased=1-(1-progress)*(1-progress);
+    stripGroup.alpha=eased;
+    transferStrip.localScale=Vector3.one*(reducedStrip?1f:.89f+.11f*eased);
    }
   }
  }

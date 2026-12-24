@@ -51,8 +51,8 @@ RectTransform:
   m_Father: {fileID: 1001}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 1214, y: -210}
-  m_SizeDelta: {x: 547, y: 100}
+  m_AnchoredPosition: {x: 1214, y: -212}
+  m_SizeDelta: {x: 574, y: 98}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &1022
 CanvasRenderer:
@@ -120,7 +120,7 @@ MonoBehaviour:
     m_FontStyle: 0
     m_BestFit: 1
     m_MinSize: 10
-    m_MaxSize: 34
+    m_MaxSize: 30
     m_Alignment: 4
     m_RichText: 0
     m_LineSpacing: 1.28
@@ -147,7 +147,7 @@ RectTransform:
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
   m_AnchoredPosition: {x: 1282, y: -403}
-  m_SizeDelta: {x: 460, y: 15}
+  m_SizeDelta: {x: 460, y: 18}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &1062
 CanvasRenderer:
@@ -185,7 +185,7 @@ RectTransform:
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
   m_AnchoredPosition: {x: 1052, y: -403}
-  m_SizeDelta: {x: 0, y: 15}
+  m_SizeDelta: {x: 0, y: 18}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &1082
 CanvasRenderer:
@@ -224,7 +224,7 @@ RectTransform:
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
   m_AnchoredPosition: {x: 1214, y: -536}
-  m_SizeDelta: {x: 612, y: 60}
+  m_SizeDelta: {x: 636, y: 52}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &1102
 CanvasRenderer:
@@ -240,11 +240,11 @@ MonoBehaviour:
   m_Maskable: 1
   m_FontData:
     m_Font: {fileID: 12800000, guid: 0000000000000000e000000000000000, type: 0}
-    m_FontSize: 34
+    m_FontSize: 30
     m_FontStyle: 0
     m_BestFit: 1
     m_MinSize: 10
-    m_MaxSize: 34
+    m_MaxSize: 30
     m_Alignment: 4
     m_RichText: 0
     m_LineSpacing: 1.28

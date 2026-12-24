@@ -14,16 +14,24 @@ namespace BattleSpiritsCrossover {
    for(int i=-2;i<=2;i++){
     Color c=hue;c.a=i==0?.97f:Mathf.Abs(i)==1?.83f:.08f;
     int n=mesh.currentVertCount;
-    mesh.AddVert(new Vector2(i*420,-44),c,Vector2.zero);
-    mesh.AddVert(new Vector2(i*420,44),c,Vector2.zero);
+    mesh.AddVert(new Vector2(i*420,-18),c,Vector2.zero);
+    mesh.AddVert(new Vector2(i*420,18),c,Vector2.zero);
     if(i== -2)continue;
     mesh.AddTriangle(n-2,n-1,n+1);mesh.AddTriangle(n-2,n+1,n);
    }
   }
+  float released,flight;
+  bool still;
+  // Only a new declaration or guard redirects the ray. Reader rebuilds keep it extended.
+  internal void Fire(bool launch,bool reduced,float timing){
+   still=reduced;released=Time.unscaledTime;
+   flight=launch&&!reduced?.21f*timing:0;
+   SetVerticesDirty();
+  }
   int frame=-1;
   Vector2 drawnTarget;
   void Update(){
-   if(ribbon)return;
+   if(ribbon||still)return;
    // Target previews have no animated chevrons. Rebuild only as the cursor moves.
    if(tracking){
     if((drawnTarget-destination).sqrMagnitude>.01f){drawnTarget=destination;SetVerticesDirty();}
@@ -86,6 +94,12 @@ namespace BattleSpiritsCrossover {
     Bar(vh,b,b-tangent*14-across*8,4,hue);
     return;
    }
+   float travel=flight>0?Mathf.Clamp01((Time.unscaledTime-released)/flight):1;
+   if(travel<1){
+    float t=Mathf.Clamp01((travel-.25f)/.75f);
+    if(t<=0)return;
+    b=Vector2.Lerp(a,b,t*(2-t));
+   }
    float reachToTarget=Vector2.Distance(a,b);
    float inset=Mathf.Min(12,reachToTarget*.12f);
    // Stop the leading chevron at the shield, before the defender's portrait.
@@ -131,7 +145,7 @@ namespace BattleSpiritsCrossover {
      Bar(vh,tip-dir*Mathf.Min(36,length*u),tip,1.5f*width,c);
     }
    }
-   if(!guarded)return;
+   if(!guarded||travel<1)return;
    Vector2 Arc(float t)=>ScreenPoint(destination)+(normal*Mathf.Sin(t)-dir*Mathf.Cos(t))*radius;
    for(int i=-12;i<12;i++){
     float angle=i*.09f;
@@ -157,15 +171,6 @@ namespace BattleSpiritsCrossover {
    var lines=Lines(strip.transform);
    lines.rectTransform.anchoredPosition=new Vector2(800,-207);
    lines.Frame(ClashLayer.Mode.Panel,Vector2.zero,Vector2.zero,0,accent,effects.light);
-  }
-  // Only the latest strike may restore the mat. Life Break owns the HUD root.
-  RectTransform impactMat;
-  Vector2 impactHome;
-  int impactSerial;
-  void ResetImpactRecoil(){
-   impactSerial++;
-   if(impactMat)impactMat.anchoredPosition=impactHome;
-   impactMat=null;
   }
   IEnumerator Impact(Vector2 at,bool strike,bool blocked,Color hue,int defense,int attackBP=0,bool premium=false){
    if(skipScene||page!="Battle")yield break;
@@ -208,13 +213,6 @@ namespace BattleSpiritsCrossover {
    if(shock)shock.transform.SetAsFirstSibling();
    var label=Txt(layer,blocked?"GUARD   "+defense+" BP":strike?"LIFE  -1":"",U("Impact/Txt_GUARD",y:at.y<140?54:-110),White);
    float time=Get("pace",1)==2?.16f:strike?.35f:.20f;
-   bool recoil=strike&&!effects.light&&detail>0&&!gatePlaying;
-   if(recoil){
-    ResetImpactRecoil();
-    impactMat=surface&&surface.enabled?surface.rectTransform:fallback.rectTransform;
-    impactHome=impactMat.anchoredPosition;
-   }
-   int serial=impactSerial;
    if(blocked)effects.Mark(DuelEffectLayer.Stamp.Clash,at,4,color,84*force,(effects.light||time<.2f?.62f:1f)*AIScale,premium);
    time*=AIScale;
    try{
@@ -222,10 +220,6 @@ namespace BattleSpiritsCrossover {
     // Brief local hold, with no global time-scale change.
     float t=strike&&!effects.light?Mathf.Clamp01((progress-.12f)/.88f):progress;
     rays.Frame(ClashLayer.Mode.Flash,Vector2.zero,new Vector2(800,450),t,energy,effects.light);
-    if(recoil&&serial==impactSerial&&impactMat){
-     float amplitude=(blocked?3:4)*force*Mathf.Exp(-7*t);
-     impactMat.anchoredPosition=impactHome+new Vector2(Mathf.Sin(28*t),Mathf.Sin(21*t))*amplitude;
-    }
     float scale=1-(1-t)*(1-t);
     ring.rectTransform.localScale=Vector3.one*((.26f+scale)*force);
     ring.rectTransform.localRotation=Quaternion.Euler(0,0,110*scale);
@@ -251,7 +245,7 @@ namespace BattleSpiritsCrossover {
     yield return null;
    }
    }finally{
-    if(recoil&&serial==impactSerial)ResetImpactRecoil();
+
     combatOverlays.Remove(layer);
     if(layer){layer.gameObject.SetActive(false);Destroy(layer.gameObject);}
    }

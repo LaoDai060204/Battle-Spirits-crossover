@@ -44,6 +44,17 @@ public sealed partial class Arena {
   float w=tileWidth>0?tileWidth:slot.Width;
   slot.Place(r,w*1.46f);r.sizeDelta=new Vector2(w,w*1.46f);
   DressTile(r,id,finish:finish);
+  if(page=="Battle"&&p==root&&w>=90&&r.anchoredPosition.y<-680){
+   // Keep the price readable on the exposed shoulder of overlapping cards.
+   var c=db.cards[id];
+   var chip=Tile(r,16,15,29,26,Footer,plate);
+   Tile(chip.transform,14,24,20,2,Color.Lerp(Suit(c),White,.28f));
+   Label(chip.transform,c.cost.ToString(),14,12,27,23,White,19,true);
+   for(int j=0;j<Mathf.Min(c.reduce,4);j++){
+    var pip=Tile(r,8+j*6,32,5,5,Color.Lerp(Suit(c),White,.30f));
+    pip.rectTransform.localRotation=Quaternion.Euler(0,0,45);
+   }
+  }
   if(click!=null){
    var interaction=Bind(r,Layer(r,"FrameBorder"),click,true);
    TileHover(r,interaction);
@@ -138,8 +149,8 @@ public sealed partial class Arena {
  void Inspect(int id){
   var p=DetailPanel();var c=db.cards[id];
   bool battle=page=="Battle";
-  int x=battle?286:386;
-  var card=Inspector(p,id,x,battle?426:396,512,744);
+  int x=battle?375:386;
+  var card=Inspector(p,id,x,battle?443:396,battle?356:512,battle?518:744);
   var art=Layer(card,"ArtMask");
   Layer(card,"FrameBorder").raycastTarget=true;
   PrintReader.Attach(card,art.rectTransform);
@@ -160,19 +171,11 @@ public sealed partial class Arena {
   }
   if(battle){
    // Keep the full card, including the serial number, clear of the command rail.
-   Tile(p,x,816,512,32,Footer);
-   EnsureUI<PrintReader>(card).SetCaption(Label(p,"",x,816,508,28,White,15));
+   Tile(p,x,730,356,48,Footer);
+   EnsureUI<PrintReader>(card).SetCaption(Label(p,"",x,730,356,48,White,14));
    KeyButton(p,"ZOOM ART",105,863,150,48,ZoomArt);
    KeyButton(p,"FLIP",233,863,94,48,Flip);
-   RectTransform terms=null;
-   KeyButton(p,"GLOSSARY",362,863,152,48,()=>{
-    if(terms){terms.gameObject.SetActive(!terms.gameObject.activeSelf);return;}
-    terms=Tile(p,800,425,462,390,Ink).rectTransform;
-    terms.name="Battle glossary";EnsureUI<RawImage>(terms).raycastTarget=true;
-    Tile(terms,231,2,462,3,Teal);
-    Label(terms,c.title,231,36,440,60,Gold,19,true);
-    ReaderRules(terms,EffectCopy(c)+"\n\nBP   /   Battle power. Ties destroy both Spirits.\nLV   /   Level depends on assigned cores.\nREST   /   Exhausted Spirits cannot attack or block normally.\nFLASH   /   Respond before or after a block.",231,223,438,306);
-   });
+   BattleRulebook(p,c);
    if(havePrint)KeyButton(p,"VIEW ORIGINAL PRINT",568,863,248,48,()=>ReadPrint(id,true));
    return;
   }

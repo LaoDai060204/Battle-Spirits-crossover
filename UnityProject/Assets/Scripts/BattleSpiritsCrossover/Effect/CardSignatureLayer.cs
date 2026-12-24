@@ -83,13 +83,13 @@ namespace BattleSpiritsCrossover {
   void Draw(VertexHelper v,Cue s,float t){
    var kind=s.spec.shape;int n=s.spec.count;
    float f=1-t,k=1-f*f,pulse=Mathf.Sin(Mathf.PI*t),r=s.spec.size*s.scale;
-   float alpha=Mathf.Clamp01(t*9)*Mathf.Clamp01(f*2.5f);
+   float alpha=Mathf.Clamp01(t*9)*Mathf.Clamp01(f*2.1f)*(s.scale<1?.74f:1f);
    Color ink=s.spec.hue;ink.a=alpha;
-   Color glow=ink;glow.a*=.19f;
+   Color glow=ink;glow.a*=.13f;
    Color bright=Color.Lerp(ink,Color.white,.72f);bright.a=alpha;
    Vector2 P(float x,float y)=>new Vector2(x,y*s.mirror);
    void Beam(Vector2 a,Vector2 b,float w,bool hot=false){
-    if(!lite)Line(v,a,b,w*3.4f,glow);
+    if(!lite)Line(v,a,b,w*2.7f,glow);
     Line(v,a,b,w,hot?bright:ink);
    }
    void Loop(Vector2 center,float radius,int sides,float spin,float flat=1){

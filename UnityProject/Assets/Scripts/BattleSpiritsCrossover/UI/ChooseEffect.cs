@@ -18,8 +18,9 @@ namespace BattleSpiritsCrossover {
    var shade=panel.Find("Box");
    if(shade&&shade.TryGetComponent<UnityEngine.UI.RawImage>(out var veil))veil.color=new Color(.043f,.071f,.125f,.45f);
    Glass(panel,800,450,1510,774);
-   Tile(panel,800,66,1510,3,White);
-   Tile(panel,800,101,1110,55,new Color(.01f,.32f,.27f),plate);
+   Tile(panel,800,66,1510,2,Teal);
+   Tile(panel,800,101,1110,55,Gold,plate);
+   Tile(panel,800,101,1102,51,new Color(.015f,.18f,.20f),plate);
    Label(panel,title,800,101,995,51,White,24,true);
   }
   void TargetPage(Piece source,bool quick,List<Piece> targets,int offset){

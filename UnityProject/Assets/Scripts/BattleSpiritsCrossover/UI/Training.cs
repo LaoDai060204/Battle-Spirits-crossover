@@ -236,7 +236,7 @@ namespace BattleSpiritsCrossover {
    label.raycastTarget=false;
    BannerInk(label);
    label.fontStyle=FontStyle.Bold;
-   if(!smoke)StartCoroutine(CountRewards(label,won,league&&enemy==5));
+   if(!smoke)StartCoroutine(CountRewards(label,won,league&&(relayLeg>0||enemy==5)));
   }
   System.Collections.IEnumerator CountRewards(UnityEngine.UI.Text label,bool victory,bool champion){
    // Presentation only. Finish already committed the winnings.
@@ -278,7 +278,7 @@ namespace BattleSpiritsCrossover {
     Label(root,"RETRY   /   "+plan,1214,696,614,26,White,16,true);
    }
    if(won&&firstStage&&!smoke){
-    if(relayLeg==2)Set("relayCleared",1);
+    if(relayLeg>0)Set("relayCleared",1);
     Tile(root,1214,282,354,33,Gold,plate);
     Label(root,"FIRST CLEAR",1214,282,326,30,Footer,18,true);
    }
@@ -314,7 +314,7 @@ namespace BattleSpiritsCrossover {
     StartCoroutine(FlyReward(label.rectTransform,count++));
    }
    Award(won?"+3,000 G":"+50 G",Gold);
-   if(won)Award(league&&enemy==5?"+800 BC":"+200 BC",Teal);
+   if(won)Award(league&&(relayLeg>0||enemy==5)?"+800 BC":"+200 BC",Teal);
    if(won&&league)Award("+1 PACK",White);
    if(won&&bonus.Contains("SLEEVE"))Award("+ SLEEVE",Gold);
    if(won&&bonus.Contains("PLAYMAT"))Award("+ PLAYMAT",Gold);

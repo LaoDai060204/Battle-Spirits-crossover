@@ -11,6 +11,7 @@ public sealed partial class Arena {
  partial void MatchSplash(ref bool handled);
  partial void MatchFanfare(int cardId,float screenX,bool special,bool strike);
  void Launch(bool campaign,bool ladder=false,bool practice=false,int leg=0){
+  if(!PrepareTagRound(ref leg))return;
   CancelPayment();choosing=busy=false;
   relayLeg=leg;
   practiceRound=practice;
@@ -162,7 +163,7 @@ public sealed partial class Arena {
   bool valid=d.active.field.Contains(attacker)&&(defender==null||opponent.field.Contains(defender));
   bool mine=d.active==d.me;
   int before=opponent.life,power=valid?d.Power:0;
-  if(valid)StartCoroutine(ShowMove(attacker,true,defender));
+  if(valid)CombatStrike(attacker,defender);
   ResolveInput(d.Resolve,()=>{
    if(valid&&mine){
     int hit=before-opponent.life;peakDamage=Mathf.Max(peakDamage,hit);
@@ -221,21 +222,15 @@ public sealed partial class Arena {
   if(page!="Battle")return;
   if(quiz!=null){QuizDone();return;}
   won=duel.deckOut?duel.active==duel.bot:duel.me.life>0;
-  AnalyzeFinish();
+  if(relayLeg==0||!won||tagSeries==null||tagSeries.PlayerWins==1)AnalyzeFinish();
+  else RecordBoard();
   SaveMatch();
-  if(relayLeg==1&&won){
-   Open("Ranked");var intermission=Panel();
-   MediaLabel(intermission,"TAG FINAL    /    1 OF 2 WON",800,254,900,62,Gold);
-   MediaLabel(intermission,Title(side)+"    >    "+Title(relayPartner),800,360,1050,60,Teal);
-   ActionKey(intermission,"FACE MIYABI",800,535,430,()=>{
-    Close();side=relayPartner;enemy=5;Launch(false,true,false,2);
-   },true);
-   return;
-  }
+  if(ResolveTagRound())return;
+  if(won&&relayLeg>0)UnlockMilestone(3);
   Set(won?"wins":"losses",1+Get(won?"wins":"losses"));
   if(league&&won){
-   Set("stage",(enemy+1)%6);
-   if(enemy==5){Set("cups",Get("cups")+1);Set("bc",bc+600);}
+   Set("stage",relayLeg!=0?0:(enemy+1)%6);
+   if(enemy==5||relayLeg!=0){Set("cups",Get("cups")+1);Set("bc",bc+600);}
   }
   if(won){
    Set("xp",Get("xp")+18);Set("bc",bc+200);Set("gold",gold+3000);
@@ -248,11 +243,282 @@ public sealed partial class Arena {
    }
    if(league){
     Set("bonusPacks",Get("bonusPacks")+1);bonus="+1 PACK   /   OPEN IN SHOP";
-    if(enemy==5){Set("prism1",1);bonus+="   /   PRISM SLEEVE UNLOCKED";}
+    if(enemy==5||relayLeg!=0){Set("prism1",1);bonus+="   /   PRISM SLEEVE UNLOCKED";}
    }
   }else{Set("gold",gold+50);
   }Open("Result");SpeakPack(league||practiceRound?enemy:avatar,((league||practiceRound)?!won:won)?"win":"loss",!league&&!practiceRound);
  }
  void Result()=>ResultScreen();
 }
+}
+
+namespace BattleSpiritsCrossover {
+ using System.Collections.Generic;
+ using UnityEngine.UI;
+ public sealed partial class Arena {
+  sealed class StackViews {
+   public RectTransform pile,stack,last;
+   public Text deckCount,trashCount;
+   public int waiting,inbound;
+  }
+  readonly StackViews[] stacks={new StackViews(),new StackViews()};
+  StackViews RegisterStack(Player p){
+   var s=stacks[p==duel.me?0:1];
+   s.stack=s.pile=s.last=null;
+   return s;
+  }
+  readonly Dictionary<Piece,RectTransform> handViews=new Dictionary<Piece,RectTransform>(24);
+  void RegisterHand(Piece u,RectTransform view)=>handViews[u]=view;
+  static readonly string[] cardDigits=Counts(false),trashDigits=Counts(true);
+  static string[] Counts(bool trash){
+   var result=new string[121];
+   for(int i=0;i<result.Length;i++)result[i]=(trash?"TRASH ":"")+i;
+   return result;
+  }
+  void SyncStack(int sideIndex){
+   if(duel==null)return;
+   var p=sideIndex==0?duel.me:duel.bot;
+   var s=stacks[sideIndex];
+   int count=Mathf.Clamp(p.deck.Count+s.waiting,0,120);
+   if(s.deckCount){
+    s.deckCount.text=cardDigits[count];
+    s.deckCount.color=count==0?Red:White;
+   }
+   if(s.stack)s.stack.anchoredPosition=new Vector2(1542,-(sideIndex==0?462:289)-Mathf.Clamp((count+6)/7,1,9));
+   if(s.last)s.last.gameObject.SetActive(s.inbound==0);
+   if(s.trashCount)s.trashCount.text=trashDigits[Mathf.Clamp(p.trash.Count-s.inbound,0,120)];
+  }
+  enum CardZone { Deck,Hand,Field,Trash }
+  struct CardSeat {
+   public Vector2 pos;
+   public float angle,width;
+   public CardZone zone;
+   public CardSeat(CardZone zone,float x,float y,float width,float angle){
+    this.zone=zone;this.width=width;this.angle=angle;pos=new Vector2(x,y);
+   }
+  }
+  sealed class CardFlight {
+   public Piece piece;
+   public CardSeat from,to;
+   public RectTransform body,face;
+   public RawImage back,shadow,rim,shade;
+   public CanvasGroup target,figure;
+   public float alpha,figureAlpha,age,hold,duration;
+   public bool hit,lifted,wake,combat,brief,hidden,flip;
+   public int side;
+   public string step;
+  }
+  Duel cardDuel;
+  int cardTurn,cardWindow,cardLog;
+  bool openingQueued;
+  readonly Dictionary<Piece,CardSeat> seats=new Dictionary<Piece,CardSeat>(120);
+  readonly List<CardFlight> flights=new List<CardFlight>(16);
+  CardFlight RentCard(){
+   for(int i=0;i<flights.Count;i++)if(flights[i].piece==null)return flights[i];
+   var f=new CardFlight();
+   f.body=Tile(fx,0,0,100,146,Footer).rectTransform;
+   f.body.name="Card flight";
+   var pass=EnsureUI<CanvasGroup>(f.body);
+   pass.interactable=pass.blocksRaycasts=false;
+   f.shadow=Tile(fx,0,0,104,150,new Color(.01f,.02f,.05f,.44f));
+   f.back=Tile(f.body,50,73,97,141,White,skins);
+   f.shade=Tile(f.body,50,73,100,146,Color.clear);
+   f.rim=Tile(f.body,50,73,108,154,Teal,tileHighlight);
+   flights.Add(f);
+   return f;
+  }
+  void ReleaseCard(CardFlight f){
+   if(f.target){f.target.alpha=f.alpha;f.target.blocksRaycasts=f.hit;}
+   if(f.figure)f.figure.alpha=f.figureAlpha;
+   f.target=f.figure=null;
+   f.piece=null;
+   if(f.body)f.body.gameObject.SetActive(false);
+   if(f.shadow)f.shadow.gameObject.SetActive(false);
+  }
+  void SettleCards(){
+   for(int i=0;i<flights.Count;i++)if(flights[i].piece!=null)ReleaseCard(flights[i]);
+   for(int i=0;i<2;i++){stacks[i].waiting=stacks[i].inbound=0;SyncStack(i);}
+  }
+  void ResetCardMotion(){
+   SettleCards();cardDuel=null;seats.Clear();handViews.Clear();openingQueued=false;
+  }
+  void DealOpening(){
+   if(!openingQueued)return;
+   openingQueued=false;
+   BeginCardStep("OPEN");
+  }
+  void BeginCardStep(string title){
+   if(openingQueued)DealOpening();
+   for(int i=0;i<flights.Count;i++){
+    var f=flights[i];
+    if(f.piece!=null&&f.step==title)f.step=null;
+   }
+  }
+  RectTransform FieldPrint(Piece u){
+   if(!fieldArt.TryGetValue(u,out var art)||!art)return null;
+   return art.parent.parent.parent as RectTransform;
+  }
+  void ObserveCardMotion(){
+   if(viewing!=null||duel==null||smoke||quiz!=null){ResetCardMotion();return;}
+   bool fresh=cardDuel!=duel;
+   bool turn=fresh||cardTurn!=duel.turn;
+   if(fresh||openingQueued||turn||cardWindow!=duel.window||cardLog!=duel.history.Count)SettleCards();
+   if(fresh||openingQueued){
+    seats.Clear();
+    openingQueued=duel.turn==1&&duel.me.field.Count==0&&duel.bot.field.Count==0;
+   }
+   cardDuel=duel;cardTurn=duel.turn;cardWindow=duel.window;cardLog=duel.history.Count;
+   for(int i=0;i<2;i++){
+    var p=i==0?duel.me:duel.bot;
+    bool ordered=(turn||openingQueued)&&duel.active==p&&!duel.over;
+    int drawn=0,refreshed=0;
+    for(int j=0;j<p.hand.Count;j++){
+     var u=p.hand[j];
+     var seat=new CardSeat(CardZone.Hand,i==0?1425:610,i==0?772:40,96,0);
+     if(handViews.TryGetValue(u,out var view)){
+      seat.pos=new Vector2(view.anchoredPosition.x,-view.anchoredPosition.y);
+      seat.width=view.rect.width;seat.angle=view.localEulerAngles.z;
+     }
+     if(!seats.TryGetValue(u,out var old)&&openingQueued)old=DeckSeat(i);
+     if(old.width>0&&old.zone!=CardZone.Hand){
+      bool draw=old.zone==CardZone.Deck;
+      string step=openingQueued&&j<4?"OPEN":ordered&&draw?"DRAW STEP":null;
+      QueueFlight(i,u,old,seat,step,step=="OPEN"?j*.12f:draw?drawn++*.14f:0);
+     }
+     seats[u]=seat;
+    }
+    foreach(var u in p.field){
+     if(!locations.TryGetValue(u,out var at))continue;
+     var tile=FieldPrint(u);
+     var seat=new CardSeat(CardZone.Field,at.x,at.y,tile?tile.rect.width:85,u.exhaustion*90);
+     if(seats.TryGetValue(u,out var old)){
+      if(old.zone!=CardZone.Field)QueueFlight(i,u,old,seat,null,0);
+      else if(old.angle>seat.angle)QueueFlight(i,u,old,seat,ordered?"REFRESH STEP":null,.076f*refreshed++);
+     }
+     seats[u]=seat;
+    }
+    var grave=new CardSeat(CardZone.Trash,1467,i==0?609:109,63,-19);
+    foreach(var u in p.trash){
+     if(seats.TryGetValue(u,out var old)&&old.zone!=CardZone.Trash)QueueFlight(i,u,old,grave,null,0);
+     seats[u]=grave;
+    }
+    foreach(var u in p.deck)seats[u]=DeckSeat(i);
+    SyncStack(i);
+   }
+   // Rebind after every board rebuild. Identity belongs to the physical copy.
+   for(int j=0;j<flights.Count;j++){
+    var f=flights[j];if(f.piece==null)continue;
+    if(!seats.TryGetValue(f.piece,out var now)||f.to.zone!=now.zone){ReleaseCard(f);continue;}
+    f.to=now;
+    RectTransform view=null;
+    if(now.zone==CardZone.Hand)handViews.TryGetValue(f.piece,out view);
+    if(now.zone==CardZone.Field){
+     view=FieldPrint(f.piece);
+     if(view&&view.parent!=root){
+      var pad=view.parent.parent.parent;
+      if(pad&&pad.TryGetComponent<SpiritStand>(out var stand)&&stand.figure&&!f.wake){
+       f.figure=EnsureUI<CanvasGroup>(stand.figure);
+       f.figureAlpha=f.figure.alpha;f.figure.alpha=0;
+      }
+      view=f.wake?view.parent as RectTransform:pad as RectTransform;
+     }
+    }
+    if(view){
+     f.target=EnsureUI<CanvasGroup>(view);f.alpha=f.target.alpha;f.hit=f.target.blocksRaycasts;
+     f.target.alpha=0;f.target.blocksRaycasts=false;
+    }
+   }
+  }
+  static CardSeat DeckSeat(int i)=>new CardSeat(CardZone.Deck,1542,i==0?462:289,92,-42);
+  void QueueFlight(int i,Piece u,CardSeat from,CardSeat to,string step,float stagger){
+   var f=RentCard();
+   f.side=i;f.piece=u;f.from=from;f.to=to;f.step=step;f.lifted=false;
+   f.wake=to.zone==CardZone.Field&&from.zone==CardZone.Field;
+   bool draw=from.zone==CardZone.Deck;
+   bool trash=to.zone==CardZone.Trash;
+   f.combat=trash&&CombatLoss(u);
+   f.brief=ReducedMotion;
+   f.hold=f.combat?CombatHold/AIScale:0;
+   f.age=-stagger*(f.brief?.25f:1)-f.hold;
+   f.duration=f.brief?.135f:f.wake?.32f:draw?.42f:.36f;
+   f.hidden=i==1&&to.zone==CardZone.Hand&&draw;
+   f.flip=!f.hidden&&(draw||i==1&&(from.zone==CardZone.Hand||to.zone==CardZone.Hand));
+   int skin=i==0?Look("skin"):RivalSkin;
+   f.back.uvRect=skin==0?UV(skins,423,286,326,469):UV(skins,873+189*(skin%4),266+187*(skin/4),147,162);
+   if(!f.hidden){
+    if(!f.face)f.face=Mini(f.body,u.id,50,73,100);
+    else DressTile(f.face,u.id);
+    f.shade.transform.SetAsLastSibling();f.rim.transform.SetAsLastSibling();
+   }
+   if(draw)stacks[i].waiting++;
+   if(trash)stacks[i].inbound++;
+   f.shadow.transform.SetAsLastSibling();f.body.SetAsLastSibling();
+   PoseCard(f,0);
+  }
+  void TickCardMotion(){
+   if(cardDuel==null)return;
+   if(page!="Battle"||duel!=cardDuel||viewing!=null){ResetCardMotion();return;}
+   float dt=Time.unscaledDeltaTime/AIScale;
+   for(int i=0;i<flights.Count;i++){
+    var f=flights[i];
+    if(f.piece==null||f.step!=null)continue;
+    f.age+=dt;
+    bool draw=f.from.zone==CardZone.Deck;
+    bool trash=f.to.zone==CardZone.Trash;
+    if(!f.lifted&&f.age>=0){
+     f.lifted=true;
+     if(draw){
+      stacks[f.side].waiting--;SyncStack(f.side);TableCue(ClubCue.Draw,f.from.pos.x);
+     }else if(f.wake)TableCue(ClubCue.Flash,f.to.pos.x);
+     else if(trash&&!f.combat&&f.from.zone==CardZone.Field)TableCue(ClubCue.SpiritBreak,f.from.pos.x);
+    }
+    float settle=f.to.zone==CardZone.Field&&!f.brief&&!f.wake?.115f:0;
+    if(f.age>=f.duration+settle){
+     if(trash){stacks[f.side].inbound--;SyncStack(f.side);}
+     else if(!f.wake)TableCue(ClubCue.Place,f.to.pos.x);
+     ReleaseCard(f);continue;
+    }
+    PoseCard(f,Mathf.Clamp01(f.age/f.duration));
+   }
+  }
+  void PoseCard(CardFlight f,float t){
+   bool show=f.wake||f.combat||f.age>=0&&f.step==null;
+   if(f.body.gameObject.activeSelf!=show)f.body.gameObject.SetActive(show);
+   if(f.shadow.gameObject.activeSelf!=show)f.shadow.gameObject.SetActive(show);
+   if(!show)return;
+   bool trash=f.to.zone==CardZone.Trash;
+   float k=t*t*(3-2*t),arc=4*k*(1-k);
+   float swell=f.brief?0:arc;
+   Vector2 middle=(f.from.pos+f.to.pos)*.5f;
+   if(!f.brief&&!f.wake)middle.y+=middle.y<300?142:-164;
+   Vector2 pos=Vector2.Lerp(Vector2.Lerp(f.from.pos,middle,k),Vector2.Lerp(middle,f.to.pos,k),k);
+   float angle=Mathf.LerpAngle(f.from.angle,f.to.angle,k);
+   if(f.wake){
+    float q=t-1;
+    angle=f.to.angle+(f.from.angle-f.to.angle)*q*q*(-2.27f*q-1.27f);
+   }
+   if(f.combat&&!f.brief){
+    float recoil=Mathf.Clamp01(1+f.age/.105f)*(1-k);
+    pos.y+=(f.side==0?18:-18)*recoil;
+    angle+=11*recoil;
+   }
+   bool reverse=f.to.zone==CardZone.Hand&&f.from.zone!=CardZone.Deck;
+   float turn=f.flip?Mathf.SmoothStep(0,180,(t-.2f)/.56f):0;
+   bool back=f.hidden||f.flip&&(reverse?turn>=90:turn<90);
+   f.back.enabled=back;
+   if(f.face&&f.face.gameObject.activeSelf==back)f.face.gameObject.SetActive(!back);
+   float yaw=turn>=90?turn-180:turn;
+   float punch=f.wake||f.to.zone!=CardZone.Field||f.brief?0:.08f*k*(1-Mathf.SmoothStep(0,1,(f.age-f.duration)/.115f));
+   float scale=.01f*Mathf.Lerp(f.from.width,f.to.width,k)*(1+punch+swell*(f.wake?.045f:.19f));
+   f.body.anchoredPosition=new Vector2(pos.x,-pos.y);
+   f.body.localScale=Vector3.one*scale;
+   f.body.localRotation=Quaternion.Euler(0,0,angle)*Quaternion.Euler(trash?24*swell:0,yaw,0);
+   f.shade.color=new Color(.015f,.02f,.055f,trash?.54f*arc:0);
+   f.rim.color=new Color(.41f,1,.76f,f.wake?.96f*arc:0);
+   f.shadow.rectTransform.anchoredPosition=f.body.anchoredPosition+new Vector2(2+6*swell,-3-16*swell);
+   f.shadow.rectTransform.localScale=Vector3.one*(scale*(1-.16f*swell));
+   f.shadow.rectTransform.localRotation=Quaternion.Euler(0,0,angle);
+   f.shadow.color=new Color(.01f,.02f,.05f,.43f-.21f*swell);
+  }
+ }
 }

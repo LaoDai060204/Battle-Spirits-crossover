@@ -46,7 +46,7 @@ namespace BattleSpiritsCrossover {
     string margin=mine==other?"":mine>other?"  +"+(mine-other):"  -"+(other-mine);
     mathCaption.text="YOUR BP "+mine+" vs "+other+"   /   "+outcome+margin;
     var center=(a+b)*.5f;
-    center.y=Mathf.Clamp(center.y,360,463);
+    center.y=414;
     battleMath.anchoredPosition=new Vector2(Mathf.Clamp(center.x,focus!=null?750:688,timelineOpen?964:1350),-center.y);
     mathOwner=pulse;
     battleMath.SetAsLastSibling();battleMath.gameObject.SetActive(true);
@@ -208,32 +208,35 @@ namespace BattleSpiritsCrossover {
     Color accent=ally?Teal:Red,trim=flash&&!ally?Sky:Gold;
     RectTransform band=null;
     CanvasGroup fade=null;
+    BeginCardStep(title);BeginCoreStep(title);
     RhythmCue(flash);
     for(float t=0;Live()&&t<duration;t+=Time.unscaledDeltaTime/AIScale){
      FieldBeatRemaining=((titles.Count-i)*duration-t)*AIScale;
      if(!band||band.parent!=root){
-      band=Tile(root,800,414,1600,88,Color.clear).rectTransform;
+      // The center gutter is clear of both front rows, including exhausted BP badges.
+      band=Tile(root,978,414,828,40,Color.clear).rectTransform;
       band.name=title;
       band.SetSiblingIndex(ribbonIndex);
       fade=EnsureUI<CanvasGroup>(band);
       fade.blocksRaycasts=fade.interactable=false;
       var mesh=Node(band,"Step gradient",U("Battle/Node_Attack_path")).GetComponent<AttackPath>();
-      mesh.rectTransform.anchoredPosition=new Vector2(800,-44);
+      mesh.rectTransform.anchoredPosition=new Vector2(414,-20);
+      mesh.rectTransform.localScale=new Vector3(.48f,1,1);
       mesh.raycastTarget=false;mesh.ribbon=true;mesh.hue=new Color(.015f,.041f,.073f);
-      Tile(band,800,44,756,86,ally?new Color(.01f,.32f,.27f,.87f):new Color(.46f,.045f,.105f,.87f),plate);
-      Tile(band,800,44,672,82,new Color(.025f,.055f,.10f,.68f),plate);
-      Tile(band,800,1,1600,2,accent);
-      Tile(band,800,87,1600,2,trim);
+      Tile(band,414,20,652,40,ally?new Color(.01f,.32f,.27f,.94f):new Color(.46f,.045f,.105f,.94f),plate);
+      Tile(band,414,20,598,37,new Color(.025f,.055f,.10f,.72f),plate);
+      Tile(band,414,1,658,2,accent);
+      Tile(band,414,39,658,2,trim);
       for(int side=-1;side<=1;side+=2){
-       Tile(band,800+side*369,44,6,83,trim).rectTransform.localRotation=Quaternion.Euler(0,0,-19);
-       Tile(band,800+side*303,44,10,10,accent).rectTransform.localRotation=Quaternion.Euler(0,0,45);
+       Tile(band,414+side*315,20,5,36,trim).rectTransform.localRotation=Quaternion.Euler(0,0,-19);
+       Tile(band,414+side*269,20,8,8,accent).rectTransform.localRotation=Quaternion.Euler(0,0,45);
       }
-      var caption=Label(band,title,800,44,574,77,ally?new Color(1,.98f,.86f):new Color(.94f,.97f,1),40,true);
+      var caption=Label(band,title,414,20,518,36,White,28,true);
       caption.fontStyle=FontStyle.BoldAndItalic;
      }
      float entry=Mathf.SmoothStep(0,1,t/.16f),exit=Mathf.SmoothStep(0,1,(t-.86f)/.18f);
-     fade.alpha=entry*(1-exit);
-     band.anchoredPosition=new Vector2(800+(ally?1:-1)*265*(entry-1+exit),-414);
+     fade.alpha=owner.window==4?0:entry*(1-exit);
+     band.anchoredPosition=new Vector2(978+(ally?1:-1)*58*(entry-1+exit),-414);
      yield return null;
     }
     if(band){band.gameObject.SetActive(false);Destroy(band.gameObject);}
@@ -398,6 +401,7 @@ namespace BattleSpiritsCrossover {
     var back=Tile(root,x,45-Mathf.RoundToInt(pos*pos*.75f),96,137,Footer).rectTransform;
     back.localRotation=Quaternion.Euler(0,0,pos*2.4f);
     SleeveIcon(back,48,68,94,RivalSkin);
+    RegisterHand(d.bot.hand[i],back);
    }
    Label(root,d.bot.hand.Count.ToString(),218,105,58,34,White,22,true);
    Color turnTone=mine?Teal:Red;
@@ -414,22 +418,24 @@ namespace BattleSpiritsCrossover {
    Tile(root,1460,375,90,23,Footer,plate);
    Label(root,"COUNT",1460,375,78,22,White,15,true);
    locations.Clear();
+   StartCoreBoard();
    for(int i=0;i<2;i++){
     var p=i==0?d.bot:d.me;
     SideHud(p,i==0);
     for(int lane=0;lane<2;lane++){
      bool rear=lane==1;
      var row=p.field.Where(v=>(v.card.bp==0)==rear).ToArray();
-     float gap=Mathf.Min(205,1200f/Mathf.Max(1,row.Length));
+     float gap=Mathf.Min(205,836f/Mathf.Max(1,row.Length));
      for(int j=0;j<row.Length;j++){
       Piece u=row[j];
-      float x=800+(j-(row.Length-1)*.5f)*gap;
-      float y=i==0?(rear?197:337):(rear?628:491);
+      float x=Mathf.Max(800,562+row.Length*gap*.5f)+(j-(row.Length-1)*.5f)*gap;
+      float y=i==0?(rear?197:320):(rear?630:508);
       locations[u]=new Vector2(x,y);
       int bp=u==d.pending?d.Power:u==d.blocker?d.Defense:p.BP(u);
       bool marked=u==focus||u==d.pending||u==d.blocker||blocking&&p==d.me&&d.Ready(u);
-      float w=Mathf.Min(rear?83:92,(gap-9)/1.46f);
+      float w=Mathf.Min(rear?71:84,(gap-9)/1.46f);
       FieldUnit(u,x,y,w,Mathf.Min(188,gap-4),bp,marked);
+      coreRows.Add(CoreField(p,u));
       FieldDelta(u,bp,x,y,gap);
      }
     }
@@ -438,6 +444,7 @@ namespace BattleSpiritsCrossover {
     var target=TargetPoint(d.blocker,mine);
     var ray=Node(root,"Attack path",U("Battle/Node_Attack_path")).gameObject.GetComponent<AttackPath>();
     ray.raycastTarget=false;ray.source=from;ray.destination=target;ray.hue=AttackPath.BeamColor(mine);ray.guarded=d.blocker!=null;
+    ray.Fire(aimed!=d.pending||guarding!=d.blocker,ReducedMotion,AIScale);
    }
    // Field input remains below presentation. Restore stat labels last.
    foreach(var model in raisedLayer){
@@ -446,7 +453,12 @@ namespace BattleSpiritsCrossover {
     model.SetAsLastSibling();
    }
    raisedLayer.Clear();
-   foreach(var draw in hudPass)draw();hudPass.Clear();
+   for(int i=0;i<hudPass.Count;i++){
+    int first=root.childCount;
+    hudPass[i]();
+    BindCorePill(coreRows[i],first);
+   }
+   hudPass.Clear();
    if(viewing!=null){HandFan();ReplayControls();ReplayMarkers();return;}
    markerLog=null;
    if(myLife>d.me.life)CombatDelta(92,675,"-"+(myLife-d.me.life)+" LIFE",Red);
@@ -484,7 +496,7 @@ namespace BattleSpiritsCrossover {
   }
   Vector2 TargetPoint(Piece block,bool mine){
    if(block!=null&&locations.TryGetValue(block,out var pt))return pt;
-   return new Vector2(800,mine?80:772);
+   return Crystal(mine,Mathf.Clamp((mine?duel.bot:duel.me).life-1,0,4));
   }
   readonly RawImage[] lowLifeEdge=new RawImage[2];
   static Vector2 Crystal(bool top,int j){
@@ -579,15 +591,19 @@ namespace BattleSpiritsCrossover {
    Label(root,"LIFE",34,life+(top?34:-34),63,20,Ink,16,true);
    for(int j=0;j<5;j++){
     var pos=Crystal(top,j);bool live=j<p.life;
-    Tile(root,(int)pos.x,(int)pos.y,19,19,live?White:Border,coreFacet);
-    if(live)Tile(root,(int)pos.x-3,(int)pos.y-3,9,9,White,glow);
+    var gem=Tile(root,(int)pos.x,(int)pos.y,19,19,live?White:Border,coreFacet);
+    if(live)RegisterLifeGem(top,j,gem,Tile(root,(int)pos.x-3,(int)pos.y-3,9,9,White,glow));
    }
    var wing=Tile(root,96,reserve,192,42,hue,reserveWing);
    if(!top)wing.uvRect=new Rect(0,1,1,-1);
    Tile(root,87,reserve+(top?-16:16),166,1,Silver);
    Label(root,"RESERVE",50,reserve,95,26,hue,17,true);
    Tile(root,111,reserve,46,46,White,coreFacet);
-   Label(root,p.reserve.ToString(),111,reserve,38,32,White,21,true);
+   var bank=CoreBank(p);
+   Tile(root,135,life,76,33,Footer,plate);
+   Tile(root,135,life,66,29,new Color(.24f,.17f,.46f,.82f),plate);
+   Label(root,"VOID",135,life,60,24,White,15,true);
+   bank.reserve.label=Label(root,p.reserve.ToString(),111,reserve,38,32,White,21,true);
    SoulBadge(p,top);
    if(p.soul||p.soulHost!=null){
     Tile(root,148,reserve-4,8,2,White).rectTransform.localRotation=Quaternion.Euler(0,0,45);
@@ -599,6 +615,7 @@ namespace BattleSpiritsCrossover {
    Tile(root,1454,gemY,32,32,hue).rectTransform.localRotation=Quaternion.Euler(0,0,45);
    Tile(root,1454,gemY,41,41,White,coreFacet);
    Label(root,p.count.ToString(),1454,gemY,33,30,White,20,true);
+   var stackViews=RegisterStack(p);
    if(p.deck.Count>0){
     int depth=Mathf.Clamp((p.deck.Count+6)/7,1,9);
     var stack=Tile(root,1542,pileY+depth,92,132,Ink).rectTransform;
@@ -606,18 +623,19 @@ namespace BattleSpiritsCrossover {
     var pile=Tile(root,1542,pileY,92,132,Border).rectTransform;
     pile.localRotation=Quaternion.Euler(0,0,-42);
     SleeveIcon(pile,46,65,88,top?RivalSkin:Look("skin"));
+    stackViews.stack=stack;stackViews.pile=pile;
    }
    int amountY=top?256:494;
    Tile(root,1465,amountY,56,37,Footer,plate);
-   Label(root,p.deck.Count.ToString(),1465,amountY,47,33,p.deck.Count==0?Red:White,22,true);
+   stackViews.deckCount=Label(root,p.deck.Count.ToString(),1465,amountY,47,33,p.deck.Count==0?Red:White,22,true);
    Tile(root,1513,trashY,174,126,new Color(0,0,0,.24f));
    if(p.trash.Count>0){
     var last=p.trash.Last();
-    Mini(root,last.id,1467,trashY,63,()=>Choose(last)).localRotation=Quaternion.Euler(0,0,-19);
+    (stackViews.last=Mini(root,last.id,1467,trashY,63,()=>Choose(last))).localRotation=Quaternion.Euler(0,0,-19);
    }
    Tile(root,1548,trashY-29,107,27,hue,plate);
-   Label(root,"TRASH "+p.trash.Count,1548,trashY-29,92,24,Ink,16,true);
-   Label(root,"SPENT "+p.Spent,1548,trashY+1,92,24,White,15);
+   stackViews.trashCount=Label(root,"TRASH "+p.trash.Count,1548,trashY-29,92,24,Ink,16,true);
+   bank.spent.label=Label(root,"SPENT "+p.Spent,1548,trashY+1,92,24,White,15);
    if(p.removed.Count>0)Label(root,"OUT "+p.removed.Count,1548,trashY+26,92,24,White,15);
   }
   void PhaseRail(Duel d){
@@ -697,7 +715,8 @@ namespace BattleSpiritsCrossover {
     }
     if(focus==u)picked=card;
     card.localRotation=Quaternion.Euler(0,0,u==focus?0:Mathf.Clamp(-a*4,-14,14));
-    bool dealing=Time.unscaledTime-born<.035f&&!smoke;
+    RegisterHand(u,card);
+    bool dealing=false;
 
     card.TryGetComponent<HandDrag>(out var drag);
     if(drag)drag.enabled=viewing==null&&!dealing;

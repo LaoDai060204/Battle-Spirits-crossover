@@ -58,6 +58,7 @@ namespace BattleSpiritsCrossover {
      entries.RemoveAt(slot);
      d.Report(phase+"   "+(next.owner==d.me?"ALLY":"FOE")+" #"+(1+next.owner.field.IndexOf(next.source))+"   "+next.name+"   "+next.source.card.title);
      d.triggeredCard?.Invoke(next.owner,next.source);
+     d.firedClause?.Invoke(next.owner,next.source,phase,next.name);
      d.onTrigger?.Invoke(next.source);
      next.run();
     }

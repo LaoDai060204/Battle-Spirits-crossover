@@ -29,6 +29,52 @@ public static class DuelChecks {
  }
  const string Boot="Assets/Scenes/Boot.unity";
  [Serializable] sealed class PaceProfiles { public BotProfile[] profiles=null; }
+ static void TabletopChecks(Catalog db){
+  var d=new Duel(db,db.Recipe(0),db.Recipe(1),1731);
+  // Constructor already ran turn one's draw. The four-card deal excludes it.
+  Check(d.me.hand.Count==5&&d.bot.hand.Count==4&&d.me.deck.Count==35&&d.bot.deck.Count==36,"Opening count");
+  var start=d.me.hand.Take(4).ToArray();
+  var top=d.me.hand[4];
+  Check(d.ChooseOpener(false)&&d.me.hand.SequenceEqual(start)&&d.me.deck[0]==top&&d.bot.hand.Count==5,"Opening order");
+  var p=d.me;
+  var deck=p.deck.Take(3).ToArray();
+  p.Draw();
+  Check(p.drawCount==5&&p.hand[4]==top&&p.deck.Count==35,"Single draw");
+  p.Draw();p.Draw();
+  Check(p.hand.Skip(4).SequenceEqual(deck)&&p.drawCount==7&&p.deck.Count==33,"Multiple draws");
+  var unit=p.hand[0];p.hand.RemoveAt(0);p.field.Add(unit);
+  unit.cores=1;unit.exhaustion=1;p.reserve=1;p.soul=false;
+  Check(p.Spent==2,"Setup spent cores");
+  d.End();
+  Check(p.stock==5&&p.reserve==4&&p.Spent==0&&p.soul&&!unit.tired,"Refresh and soul return");
+  p.soul=false;p.soulHost=unit;unit.exhaustion=2;
+  d.End();d.End();
+  Check(!p.soul&&p.soulHost==unit&&unit.exhaustion==1&&p.Spent==0,"Host and heavy exhaust");
+  var mock=new Catalog{cards=Enumerable.Range(0,29).Select(i=>new Card{title="Card "+i}).ToArray()};
+  int[] a=new int[29],b=new int[29];
+  for(int i=0;i<13;i++){a[i]=3;b[13+i]=3;}
+  a[26]=1;b[27]=1;mock.cards[27].title=mock.cards[26].title;
+  b[28]=1;mock.cards[28].title=mock.cards[26].title;
+  Check(TagSeries.Invalid(mock,a,b)==null,"Three across print variants");
+  a[26]=2;
+  Check(TagSeries.Invalid(mock,a,b)!=null,"Fourth combined copy");
+  a[26]=1;mock.cards[27].contract=true;
+  Check(TagSeries.Invalid(mock,a,b)!=null,"Duplicate Contract");
+  for(int flags=0;flags<16;flags++){
+   var match=new TagSeries();
+   bool first=(flags&1)!=0,second=(flags&2)!=0,third=(flags&4)!=0;
+   int choice=(flags>>3)&1;
+   Check(!match.Record(1,1,0,first)&&match.Record(1,0,0,first)&&!match.Record(1,0,0,first),"Open A once");
+   Check(!match.Available(first,0)&&match.Available(first,1)&&match.Available(!first,0)&&match.Available(!first,1),"Game two locks");
+   Check(match.Record(2,first?1:choice,first?choice:1,second),"Game two");
+   if(first!=second){
+    Check(!match.Complete&&match.Round==3&&!match.Available(!first,choice),"Game three locks");
+    Check(match.Record(3,first?1:1-choice,first?1-choice:1,third),"Game three");
+   }
+   Check(match.Complete&&match.PlayerWins==((first?1:0)+(second?1:0)+(first!=second&&third?1:0)),"Score");
+   Check(!match.Record(3,0,0,true),"Finality");
+  }
+ }
  static void Check(bool ok,string msg){if(!ok)throw new InvalidOperationException(msg);}
  static readonly string[] SourceRoots={"Assets/Scripts/BattleSpiritsCrossover","Assets/Scripts/BattleSpirits"};
  static string[] Sources()=>SourceRoots.SelectMany(dir=>Directory.GetFiles(dir,"*.cs",SearchOption.AllDirectories))
@@ -249,6 +295,7 @@ public static class DuelChecks {
   Check(styles!=null&&styles.Length==6,"Six pace profiles required");
   var seconds=new double[styles.Length];
   int polls=0;
+  TabletopChecks(db);
   stage("320 CPU matches");
   for(int i=0;i<320;i++){
    var d=new Duel(db,db.Recipe(i%4),db.Recipe(i/4%4),i);
@@ -273,7 +320,7 @@ public static class DuelChecks {
   Check(polls>0,"Missing bot decisions");
   for(int k=0;k<styles.Length;k++){
    double mean=1000*seconds[k]/polls;
-   Check(mean>=900&&mean<=1500,styles[k].name+" AI delay "+mean);
+   Check(mean>=950&&mean<=1450,styles[k].name+" AI delay "+mean);
    Debug.Log("BSC_AI_NORMAL "+styles[k].name+" "+mean+" ms");
   }
   Debug.Log("Crossover validated 61 cards, six actors and 320 CPU matches.");

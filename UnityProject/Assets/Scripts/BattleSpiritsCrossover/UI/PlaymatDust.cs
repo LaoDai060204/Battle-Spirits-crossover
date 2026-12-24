@@ -45,8 +45,8 @@ namespace BattleSpiritsCrossover {
    if(!systemFx||quality==0)return;
    var main=systemFx.main;
    main.simulationSpeed=battle?.55f:1;
-   main.maxParticles=battle?(quality==1?10:26):(quality==1?24:72);
-   tint.a=battle?.15f:.62f;
+   main.maxParticles=battle?(quality==1?8:20):(quality==1?24:72);
+   tint.a=battle?.13f:.54f;
    main.startColor=tint;
    var emission=systemFx.emission;
    emission.rateOverTime=main.maxParticles/6f;
@@ -88,11 +88,12 @@ namespace BattleSpiritsCrossover {
      // Keep glints along the rails and soften them under Spirit stat labels.
      float rail=Mathf.Abs(p.y-35);
      float edge=Mathf.Max(Mathf.Abs(p.x)/628f,rail/285f);
-     c.a*=Mathf.SmoothStep(.12f,1.06f+.26f*pressureGain,(edge-.62f)*2.8f);
+     if(edge<.72f)continue;
+     c.a*=Mathf.SmoothStep(0,1+.12f*pressureGain,(edge-.72f)*3.1f);
      w*=.78f;
     }
     Quad(vh,p,w,w,c);
-    if(!near&&item.startSize>17){
+    if(!near&&!onField&&item.startSize>17){
      Quad(vh,p,w*2.8f,w*2.8f,new Color(c.r,c.g,c.b,c.a*.27f));
      c.a*=.84f;
      Quad(vh,p,w*1.45f,2,c);Quad(vh,p,2,w*1.45f,c);

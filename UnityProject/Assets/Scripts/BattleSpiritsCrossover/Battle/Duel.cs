@@ -6,6 +6,7 @@ namespace BattleSpiritsCrossover {
 [Serializable] public class Card {
  public string code,title,skill,kind,effect;
  public int side,cost,reduce,bp,high,level,copies;
+ public bool contract; // Optional catalog marker, independent of translated effect text.
  public bool model,releaseLv2,inherit,freeRevival,exSymbol,soulMagic;
  public int changeCost;
  public string families;
@@ -57,6 +58,39 @@ namespace BattleSpiritsCrossover {
  public int[] Recipe(int side)=>cards.Select(c=>c.side==side?c.copies:0).ToArray();
  public bool Legal(int[] d)=>d!=null && d.Length==cards.Length && d.All(v=>v>=0&&v<=3)
   && d.Sum()>=40&&d.Sum()<=60&&Enumerable.Range(0,d.Length).GroupBy(i=>cards[i].title).All(g=>g.Sum(i=>d[i])<=3);
+}
+// Offline Tag Battle. Each bit represents a deck which has already won.
+public sealed class TagSeries {
+ int playerMask,rivalMask;
+ public int PlayerWins=>Wins(playerMask);
+ public int RivalWins=>Wins(rivalMask);
+ static int Wins(int mask)=>(mask&1)+((mask>>1)&1);
+ public bool Complete=>playerMask==3||rivalMask==3;
+ public int Round=>Math.Min(3,PlayerWins+RivalWins+1);
+ public bool Won(bool player,int slot)=>slot>=0&&slot<2&&((player?playerMask:rivalMask)&(1<<slot))!=0;
+ public bool Available(bool player,int slot)=>!Complete&&(slot==0||slot==1&&Round>1)&&!Won(player,slot);
+ public bool Record(int round,int playerSlot,int rivalSlot,bool playerWon){
+  if(round!=Round||!Available(true,playerSlot)||!Available(false,rivalSlot))return false;
+  if(playerWon)playerMask|=1<<playerSlot;else rivalMask|=1<<rivalSlot;
+  return true;
+ }
+ // Called only at deck selection and before a match. Alternate prints share a name.
+ public static string Invalid(Catalog db,int[] a,int[] b){
+  if(db==null||!db.Legal(a)||!db.Legal(b))return "Both decks must be legal";
+  var totals=new Dictionary<string,(int count,int sides,bool contract)>(StringComparer.OrdinalIgnoreCase);
+  for(int i=0;i<db.cards.Length;i++){
+   if(a[i]+b[i]==0)continue;
+   var card=db.cards[i];var name=card.title.Trim();
+   totals.TryGetValue(name,out var entry);
+   entry.count+=a[i]+b[i];
+   entry.sides|=(a[i]>0?1:0)|(b[i]>0?2:0);
+   entry.contract|=card.contract||card.Family("Contract")||card.Family("契約");
+   if(entry.contract&&entry.sides==3)return "Duplicate Contract across decks: "+name;
+   if(entry.count>3)return "Maximum 3 across decks: "+name;
+   totals[name]=entry;
+  }
+  return null;
+ }
 }
 public class Piece {
  public int id,cores,exhaustion,boost;
@@ -295,6 +329,7 @@ public partial class Duel {
  void Summon(Player p,Player q,Piece u,Piece pick=null,bool paySoul=false,bool skipOptional=false,int cap=4000,Piece[] selected=null){
   if(!skipOptional)ClubSummon(p,q,u,pick);
   else if(u.skill=="revive"||u.skill=="aster"||u.skill=="rush")return;
+  firedClause?.Invoke(p,u,u.card.kind=="Nexus"?"DEPLOY":"ON SUMMON","Play");
   switch(u.skill){
    case "draw":DrawCards(p,1);break;
    case "seek":case "search":case "aster":RevealThree(p,q,u);break;
@@ -321,6 +356,7 @@ public partial class Duel {
  }
  bool Fish(Piece u)=>Fighter(u)&&u.card.Family("甲魚");
  void Magic(Player p,Player q,Piece u,bool quick,Piece pick){
+  firedClause?.Invoke(p,u,quick?"FLASH":"MAIN","Magic");
   Piece Enemy(Func<Piece,bool> filter=null)=>Aim(p,q,u.card.title+"   /   Choose enemy",x=>!Protected(q,x)&&(filter==null||filter(x)));
   var ally=pick??(p==active?pending:blocker);if(ally==null||!p.field.Contains(ally))ally=Target(p);
   switch(u.skill){
@@ -555,6 +591,7 @@ public partial class Duel {
  // Presentation observers buffer identities only. They never decide an effect.
  internal Action<Player,Piece> revealedCard=null,triggeredCard=null;
  internal Action<Piece> onDestroying=null,onTrigger=null;
+ internal Action<Player,Piece,string,string> firedClause=null;
  bool orderChosen;
  public bool ChooseOpener(bool playerFirst){
   if(orderChosen||turn!=1||active!=me||attack||window!=0||PendingChoice||

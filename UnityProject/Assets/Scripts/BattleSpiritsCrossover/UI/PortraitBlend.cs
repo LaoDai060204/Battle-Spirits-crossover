@@ -54,6 +54,17 @@ namespace BattleSpiritsCrossover {
   Texture lastTexture;
   bool hero;
   static readonly float[] stops={0,.045f,.105f,.18f,.82f,.895f,.955f,1};
+  // Frame the upper body from the top edge. Match the source pixel
+  // ratio even for replacement portraits with different dimensions.
+  internal static void FitBust(RawImage image){
+   var tex=image.texture;
+   if(!tex)return;
+   var r=image.rectTransform.rect;
+   float aspect=(r.width/Mathf.Max(1,r.height))*tex.height/Mathf.Max(1,tex.width);
+   float height=Mathf.Min(.60f,1f/aspect);
+   float width=aspect*height;
+   image.uvRect=new Rect((1-width)*.5f,1-height,width,height);
+  }
   // Animate the crop rather than stretching the player's HUD slot.
   internal static void Frame(RawImage image,float time,float accent,float pressure){
    float breath=.004f*Mathf.Sin(time*1.8f);
