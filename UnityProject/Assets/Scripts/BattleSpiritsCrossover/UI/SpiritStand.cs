@@ -85,11 +85,13 @@ namespace BattleSpiritsCrossover {
    });
    return gate;
   }
-  void FieldUnit(Piece u,float x,float y,float w,float span,int bp,bool selected){
+  void FieldUnit(Piece u,float x,float y,float w,float span,int bp,bool eligible,bool guardPick){
    float width=Mathf.Min(194,span-4);
    float h=u.tired&&u.exhaustion==1?w:1.46f*w;
    float breadth=u.tired&&u.exhaustion==1?w*1.46f:w;
-   var side=u==duel.pending||u==focus?Gold:u==duel.blocker?new Color(.44f,.78f,1):Teal;
+   bool active=guardPick||u==focus||u==duel.pending||u==duel.blocker;
+   bool selected=active||eligible;
+   var side=u==duel.blocker?new Color(.44f,.78f,1):active?Gold:Teal;
    if(selected){
     Img(root,glow,U("FieldSpirit/Img_glow",x:x-breadth*1.25f,y:y-h,w:2.5f*breadth,h:2*h),side);
    }
@@ -182,7 +184,16 @@ namespace BattleSpiritsCrossover {
    if(selected){
     int rx=Mathf.RoundToInt(Mathf.Min(span*.5f,breadth*.5f+4));
     int ry=Mathf.RoundToInt(Mathf.Min(71,h*.5f+4));
-    Color edge=Color.Lerp(side,White,.45f);
+    // Keep the selected print continuous above the standee. Other legal
+    // guards retain the open teal brackets so they read as alternatives.
+    if(active){
+     int cx=Mathf.RoundToInt(x),cy=Mathf.RoundToInt(y);
+     for(int sign=-1;sign<=1;sign+=2){
+      Tile(root,cx+sign*rx,cy,3,ry*2,side);
+      Tile(root,cx,cy+sign*ry,rx*2,3,side);
+     }
+    }
+    Color edge=Color.Lerp(side,White,active?.56f:.18f);
     Color halo=new Color(side.r,side.g,side.b,.32f);
     for(int dx=-1;dx<=1;dx+=2)for(int dy=-1;dy<=1;dy+=2){
      int px=Mathf.RoundToInt(x)+dx*rx,py=Mathf.RoundToInt(y)+dy*ry;
@@ -205,17 +216,19 @@ namespace BattleSpiritsCrossover {
    bool soul=u==duel.me.soulHost||u==duel.bot.soulHost;
    Color level=u.Level>=3?new Color32(255,151,104,255):u.Level==2?new Color32(255,211,107,255):new Color32(105,220,255,255);
    Color power=bp>u.BaseBP?(Color)new Color32(134,239,172,255):bp<u.BaseBP?Red:White;
-   int chip=Mathf.Min(widthPx,u.card.bp>0?86:70);
+   int chip=Mathf.Min(widthPx,u.card.bp>0?(bp>=10000?(sideways?90:96):86):70);
    // Exhausted cards turn left. Keep the cost at the rotated corner
    // and move the two upright stat rows right to reveal the illustration.
    int statX=Mathf.RoundToInt(x+(sideways?Mathf.Max(0,(breadth-chip)*.5f-2):0));
    bool status=shield||symbols||u==duel.blocker||u==duel.pending||u.exhaustion==2;
-   if(breadth>=62&&(!status||sideways)&&(!sideways||breadth>=chip+34)){
-    int cy=sideways?bottom-12:top+12;
+   if(breadth>=62&&(!status||sideways||eligible)&&(!sideways||breadth>=chip+34)){
+    int cy=sideways?bottom-12:top+12+(eligible?23:0);
     Tile(root,left+17,cy,32,21,Ink,plate);
     Label(root,u.card.cost.ToString(),left+17,cy,27,21,White,16,true);
    }
-   var pill=Tile(root,statX,bottom-22,chip,44,new Color(.012f,.02f,.04f,.91f)).rectTransform;
+   // Keep the core gem and both counters at their original child indices.
+   int strip=u.card.bp>0?50:44;
+   var pill=Tile(root,statX,bottom-strip/2,chip,strip,new Color(.012f,.02f,.04f,.98f)).rectTransform;
    Tile(pill,chip/2,21,chip-4,1,new Color(level.r,level.g,level.b,.55f));
    int gem=Mathf.Min(chip/2,24);
    Tile(pill,chip*3/4,10,gem,gem,White,soul?soulFacet:coreFacet);
@@ -223,13 +236,20 @@ namespace BattleSpiritsCrossover {
    var count=Label(pill,u.cores.ToString(),chip*3/4,10,gem,22,White,17,true);
    var stroke=EnsureUI<Outline>(count);
    stroke.effectColor=Color.black;stroke.effectDistance=new Vector2(1,-1);
-   var number=Label(pill,u.card.bp>0?bp.ToString():"NEXUS",chip/2,32,chip,26,power,u.card.bp>0?25:17,true);
+   var number=Label(pill,u.card.bp>0?bp.ToString():"NEXUS",chip/2,(strip+21)/2,chip-2,strip-18,power,u.card.bp>0?29:17,true);
    var rim=EnsureUI<UnityEngine.UI.Outline>(number);
    rim.effectColor=new Color(0,0,0,.95f);rim.effectDistance=new Vector2(1.25f,-1.25f);
-   if(status){
+   if(selected)Tile(pill,chip/2,strip-1,chip,2,side);
+   if(eligible){
+    int badge=Mathf.Min(widthPx,94);
+    int cy=Mathf.Min(top+12,bottom-strip-13);
+    Tile(root,(int)x,cy,badge,24,Ink);
+    Tile(root,(int)x,cy,badge-2,22,side);
+    Label(root,guardPick?"SELECTED":"CAN BLOCK",(int)x,cy,badge-4,22,Ink,15,true);
+   }else if(status){
     string label=shield?"PROTECTED":u==duel.blocker?"BLOCK":u==duel.pending?"ATTACK":u.exhaustion==2?"HEAVY REST":u.tired?"REST":"COST "+u.card.cost;
     wide=Mathf.Min(wide,Mathf.Max(84,breadth));
-    float statusTop=Mathf.Min(top,bottom-66);
+    float statusTop=Mathf.Min(top,bottom-strip-22);
     Img(root,plate,U("FieldSpirit/Img_plate__2",x:x-wide/2,y:statusTop,w:wide),Ink);
     Txt(root,label,U("FieldSpirit/Txt_label",x:x-wide/2,y:statusTop,w:wide),shield?Teal:u==duel.pending||u==duel.blocker?side:White);
    }

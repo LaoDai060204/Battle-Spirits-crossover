@@ -354,6 +354,7 @@ namespace BattleSpiritsCrossover {
   // Store levels at dispatch. A source can leave the field before commit.
   struct Clause {
    public Card card;
+   public Piece enemySource;
    public int level;
    public string timing,name;
    public float until;
@@ -374,7 +375,7 @@ namespace BattleSpiritsCrossover {
       name="CLUB+";break;
     }
    }
-   pendingClauses.Add(new Clause{card=c,level=name=="Level Up"?Mathf.Max(2,unit.Level):unit.Level,timing=phase,name=name});
+   pendingClauses.Add(new Clause{card=c,enemySource=owner==previewDuel.bot?unit:null,level=name=="Level Up"?Mathf.Max(2,unit.Level):unit.Level,timing=phase,name=name});
   }
   static string ClauseCopy(Clause hit){
    var c=hit.card;
@@ -415,10 +416,61 @@ namespace BattleSpiritsCrossover {
    Tile(clauseStripe,178,123,356,2,Teal);
    EnsureUI<CanvasGroup>(clauseStripe).blocksRaycasts=false;
   }
+  RectTransform enemyClausePanel;
+  Clause enemyClause;
+  string enemyClauseText;
+  void UpdateEnemyClause(bool available){
+   if(enemyClauseText==null)return;
+   if(duel!=previewDuel||Time.unscaledTime>=enemyClause.until){
+    enemyClauseText=null;enemyClause=default;RetirePreview(ref enemyClausePanel);
+    return;
+   }
+   // During combat only borrow the static rules area. Keep BP, the response
+   // prompt, required blocks and the defender comparison visible.
+   bool combat=available&&duel.pending!=null;
+   bool visible=available&&!modal&&!retiringDetail&&!timelineOpen&&!transitioning&&!ManualInspection&&
+    !duel.over&&(!combat||duel.blocker==null&&duel.window!=2&&!duel.AwaitingPlayer);
+   if(visible&&combat){
+    var pointer=StagePointer();
+    if(pointer.x>=15&&pointer.x<=459&&pointer.y>=350&&pointer.y<=544)visible=false;
+   }
+   if(enemyClausePanel&&enemyClausePanel.parent!=root)RetirePreview(ref enemyClausePanel);
+   if(enemyClausePanel){
+    if(enemyClausePanel.gameObject.activeSelf!=visible)enemyClausePanel.gameObject.SetActive(visible);
+    return;
+   }
+   if(!visible)return;
+   var panel=Tile(root,combat?237:346,combat?447:315,404,194,new Color32(13,16,23,255)).rectTransform;
+   enemyClausePanel=panel;panel.name="Enemy active effect";
+   var group=EnsureUI<CanvasGroup>(panel);
+   group.blocksRaycasts=group.interactable=false;
+   if(combat)Tile(panel,202,97,444,194,new Color32(13,16,23,255));
+   Tile(panel,202,17,404,34,new Color32(139,22,47,255));
+   Tile(panel,202,1,404,2,Red);
+   Label(panel,enemyClause.level>0?"ENEMY   /   LV"+enemyClause.level:"ENEMY EFFECT",92,17,172,30,White,17,true);
+   Label(panel,enemyClause.timing,291,17,208,30,White,17,true);
+   Label(panel,enemyClause.card.title,202,53,380,34,Gold,20,true);
+   Tile(panel,202,72,378,1,Silver);
+   var body=Label(panel,enemyClauseText,202,131,376,108,White,19);
+   body.alignment=TextAnchor.MiddleLeft;
+   body.horizontalOverflow=HorizontalWrapMode.Wrap;
+   body.resizeTextForBestFit=true;body.lineSpacing=1.04f;
+   Tile(panel,202,193,404,2,Red);
+  }
   void CommitClauses(){
    bool changed=false;
    foreach(var entry in pendingClauses){
     var hit=entry;hit.until=Time.unscaledTime+3.2f*AIScale;
+    // Check the committed physical piece, never a shared card definition.
+    var unit=hit.enemySource;
+    hit.enemySource=null;
+    if(unit!=null&&(duel.bot.field.Contains(unit)||duel.bot.trash.Contains(unit)||
+       previousField.Contains(unit)||enemyTriggers.Contains(unit))){
+     var text=ClauseCopy(hit);
+     if(!string.IsNullOrWhiteSpace(text)){
+      enemyClause=hit;enemyClauseText=text;RetirePreview(ref enemyClausePanel);
+     }
+    }
     activeClauses[hit.card]=hit;
     if(hit.card==readerCard)changed=true;
    }
@@ -437,6 +489,7 @@ namespace BattleSpiritsCrossover {
    previousBoard=root;
   }
   void StartPreviewSession(){
+   enemyClause=default;enemyClauseText=null;RetirePreview(ref enemyClausePanel);
    previewDuel=duel;previewScale=AIScale;activeClauses.Clear();pendingClauses.Clear();
    notices.Clear();transfers.Clear();railCard=-1;stripCards=null;
    RetirePreview(ref enemyRail);RetirePreview(ref transferStrip);
@@ -555,7 +608,9 @@ namespace BattleSpiritsCrossover {
    hit.raycastTarget=true;EnsureUI<Button>(hit).onClick.AddListener(HideTransfers);
   }
   void TickEnemyPreview(){
-   if(duel==null||viewing!=null||page!="Battle"||busy||!root)return;
+   bool live=duel!=null&&viewing==null&&page=="Battle"&&!busy&&root;
+   UpdateEnemyClause(live&&!choosing&&!duel.PendingChoice);
+   if(!live)return;
    if(previewDuel!=duel)StartPreviewSession();
    if(choosing||duel.PendingChoice||modal&&!ReadingCard)return;
    if(previousBoard!=root){

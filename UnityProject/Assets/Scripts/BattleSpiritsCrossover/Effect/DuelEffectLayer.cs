@@ -9,6 +9,7 @@ namespace BattleSpiritsCrossover {
    public Vector2 start,end;
    public Color tint;
    public float born,length;
+   public bool directional;
   }
   const int Capacity=24;
   readonly Shot[] pool=new Shot[Capacity];
@@ -37,7 +38,9 @@ namespace BattleSpiritsCrossover {
   }
   public void Play(DuelCue cue,Vector2 start,Vector2 end,Color team,bool fast)=>
    Play(cue,start,end,team,fast?.55f:1f);
-  public void Play(DuelCue cue,Vector2 start,Vector2 end,Color team,float timingScale){
+  public void Play(DuelCue cue,Vector2 start,Vector2 end,Color team,float timingScale)=>
+   Play(cue,start,end,team,timingScale,false);
+  public void Play(DuelCue cue,Vector2 start,Vector2 end,Color team,float timingScale,bool directional){
    var p=Profile(cue);if(!p)return;
    float now=Time.unscaledTime;
    var a=ToLocal(start);var b=ToLocal(end);
@@ -60,7 +63,7 @@ namespace BattleSpiritsCrossover {
    // cues follow the authored profile, including the full summon tail.
    float duration=cue==DuelCue.Attack?.87f:Mathf.Clamp(p.duration,.1f,2f);
    pool[index]=new Shot{style=p,start=a,end=b,tint=Color.Lerp(p.tint,team,p.teamBlend),
-    born=now,length=duration*timingScale};
+    born=now,length=duration*timingScale,directional=directional};
    cursor=(index+1)%Capacity;activeShots=true;SetVerticesDirty();
   }
   public void ClearAll(){
@@ -350,6 +353,61 @@ namespace BattleSpiritsCrossover {
     activeShots=true;SealMesh(v,seal,age);
    }
   }
+  // Face the attacker. The hot edge sits just outside the persistent guard
+  // arc and feathers out at both ends, leaving the card center readable.
+  void Intercept(VertexHelper v,Shot s,float t){
+   Vector2 axis=(s.end-s.start).normalized,side=new Vector2(-axis.y,axis.x);
+   float f=1-t,k=1-f*f,radius=80+8*k;
+   Color ice=new Color(.18f,.83f,1,1-t*t);
+   int steps=light?10:20;
+   Vector2 prev=s.start+(axis*Mathf.Cos(1.04f)-side*Mathf.Sin(1.04f))*radius;
+   for(int i=1;i<=steps;i++){
+    float angle=2.08f*i/steps-1.04f;
+    Vector2 next=s.start+(axis*Mathf.Cos(angle)+side*Mathf.Sin(angle))*radius;
+    float weight=1-.72f*Mathf.Abs(angle);
+    if(!light)Line(v,prev,next,21*weight*f,Fade(ice,.32f));
+    Line(v,prev,next,10*weight*f,ice);
+    Line(v,prev,next,4*weight*f,Fade(Color.white,f));
+    prev=next;
+   }
+   Vector2 contact=s.start+axis*radius;
+   for(int sign=-1;sign<=1;sign+=2){
+    var tangent=side*sign;
+    Facet(v,contact,contact+tangent*(37+26*k),6*f,Fade(Color.white,f));
+    for(int i=0;i<(light?1:3);i++){
+     var d=(axis*(.36f+.68f*i)+tangent).normalized;
+     var a=contact+d*k*(21+8*i);
+     Facet(v,a,a+d*f*(31-5*i),4*f,ice);
+    }
+   }
+  }
+  // A violet flare opens into a wake along the beam past the portrait. Keep a
+  // short reach so the burst stays inside the play area.
+  void DirectImpact(VertexHelper v,Shot s,float t){
+   Vector2 axis=(s.start-s.end).normalized,side=new Vector2(-axis.y,axis.x);
+   float f=1-t,k=1-f*f;
+   Color violet=new Color(.86f,.28f,1,1-t*t);
+   float flare=1-Mathf.SmoothStep(0,1,t/.56f);
+   if(flare>0){
+    for(int i=0;i<4;i++){
+     var d=Rad(.785398f+1.570796f*i);
+     Facet(v,s.start,s.start+d*(38+22*flare),11*flare,violet);
+     Line(v,s.start,s.start+d*(23+17*flare),4*flare,Fade(Color.white,flare));
+    }
+   }
+   if(!light)Ring(v,s.start,18+51*k,1,0,32*f,Fade(violet,.37f),32);
+   Ring(v,s.start,34+31*k,1,0,13*f,Fade(violet,.68f),24);
+   Ring(v,s.start,34+31*k,1,0,3*f,Fade(Color.white,f),24);
+   int rays=light?3:5;
+   for(int i=-rays;i<=rays;i++){
+    float angle=1.52f*i/rays;
+    var d=axis*Mathf.Cos(angle)+side*Mathf.Sin(angle);
+    var start=s.start+d*(20+38*k);
+    var tip=start+d*((i%2==0?50:29)*f);
+    Facet(v,start,tip,7*f,violet);
+    Line(v,start,tip,2*f,Fade(Color.white,f));
+   }
+  }
   void Draw(VertexHelper v,Shot s,float t){
    var kind=s.style.cue;
    float f=1-t,travel=1-f*f,r=Mathf.Clamp(s.style.radius,8,200);
@@ -357,6 +415,8 @@ namespace BattleSpiritsCrossover {
    int count=Mathf.Clamp(s.style.count,3,36);
    if(light)count=Mathf.Max(3,count/2);
    Vector2 p=s.start;
+   if(s.directional&&kind==DuelCue.Guard){Intercept(v,s,t);return;}
+   if(s.directional&&kind==DuelCue.Hit){DirectImpact(v,s,t);return;}
    if(kind==DuelCue.Trail||kind==DuelCue.Grave){
     bool grave=kind==DuelCue.Grave;
     Vector2 At(float q)=>Vector2.Lerp(s.start,s.end,q)+Vector2.up*(4*q*(1-q)*(grave?85:16));

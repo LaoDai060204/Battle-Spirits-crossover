@@ -88,10 +88,11 @@ namespace BattleSpiritsCrossover {
    if(!card)return;
    if(card.parent&&card.parent.name=="Orientation")card=(RectTransform)card.parent;
    var aim=block?duel.pending:attack?duel.blocker:null;
-   Vector2 toward=aim!=null&&locations.TryGetValue(aim,out var other)?other-at:new Vector2(0,mine?-1:1);
+   Vector2 toward=attack?TargetPoint(aim,mine)-at:
+    aim!=null&&locations.TryGetValue(aim,out var other)?other-at:new Vector2(0,mine?-1:1);
    toward.y=-toward.y;
    TableCue(ClubCue.Place,at.x);
-   StartCoroutine(SettlePrint(card,at,previous,unit.exhaustion*90,toward.normalized*(block?17:attack?24:0),attack,block));
+   StartCoroutine(SettlePrint(card,at,previous,unit.exhaustion*90,toward.normalized*(block?27:attack?30:0),attack,block));
   }
   IEnumerator SettlePrint(RectTransform card,Vector2 at,int start,int end,Vector2 move,bool attack,bool block){
    int version=coreSequence;
@@ -101,14 +102,23 @@ namespace BattleSpiritsCrossover {
    float span=(reduced?.09f:.36f)*AIScale;
    for(float t=0;t<1&&card&&board==root&&version==coreSequence&&!skipScene;t+=Time.unscaledDeltaTime/span){
     float push=Mathf.SmoothStep(0,1,t/.54f)-Mathf.SmoothStep(0,1,(t-.54f)/.46f);
+    // Meet the redirected rail at .21 seconds, then recoil on its axis.
+    if(block||attack){
+     float brace=Mathf.SmoothStep(0,1,(t-.11f)/.41f);
+     float kick=Mathf.SmoothStep(0,1,(t-.58f)/.19f);
+     float settle=Mathf.SmoothStep(0,1,(t-.77f)/.23f);
+     float recoil=block?.44f:.18f;
+     push=brace-(1+recoil)*kick+recoil*settle;
+     if(attack)push-=.2f*Mathf.Sin(Mathf.PI*Mathf.Clamp01(t/.24f));
+    }
     float roll=Mathf.SmoothStep(0,1,t/.65f);
     card.anchoredPosition=home+move*(reduced?0:push);
     card.localRotation=Quaternion.Euler(0,0,reduced?end:Mathf.Lerp(start,end,roll)+(block?-10:4)*push);
     if(attack&&!released&&t>=.15f){released=true;TableCue(ClubCue.Flash,at.x);}
     if(block&&!contact&&t>=.58f){
      contact=true;
-     var point=at+new Vector2(move.x,-move.y)*(reduced?0:3);
-     effects.Play(DuelCue.Guard,point,point,Sky,span/.55f);
+     var facing=new Vector2(move.x,-move.y).normalized;
+     effects.Play(DuelCue.Guard,at,at+facing*62,Sky,span/.55f,!reduced);
      TableCue(ClubCue.Clash,at.x);
     }
     yield return null;
@@ -120,7 +130,7 @@ namespace BattleSpiritsCrossover {
   // commits so a nested choice cannot consume the comparison or its recoil.
   Piece strikeUnit,strikeGuard;
   Vector2 strikeFrom,strikeTo;
-  int strikePower,strikeDefense;
+  int strikePower,strikeDefense,strikeLife;
   bool playerStrike;
   float CombatHold {get;set;}
   bool CombatLoss(Piece u)=>strikeGuard!=null&&
@@ -128,7 +138,7 @@ namespace BattleSpiritsCrossover {
   void CombatStrike(Piece attacker,Piece guard){
    skipScene=false;strikeUnit=attacker;strikeGuard=guard;
    strikePower=duel.Power;strikeDefense=guard!=null?duel.Defense:0;
-   playerStrike=duel.active==duel.me;
+   playerStrike=duel.active==duel.me;strikeLife=duel.other.life;
    CombatHold=(ReducedMotion?.16f:.50f)*AIScale;
    if(!locations.TryGetValue(attacker,out strikeFrom))strikeFrom=new Vector2(800,playerStrike?540:310);
    strikeTo=TargetPoint(guard,playerStrike);
@@ -152,6 +162,8 @@ namespace BattleSpiritsCrossover {
    ray.hue=AttackPath.BeamColor(playerStrike);
    var fade=EnsureUI<CanvasGroup>(path);
    fade.blocksRaycasts=fade.interactable=false;
+   if((playerStrike?duel.bot:duel.me).life<strikeLife)
+    effects.Play(DuelCue.Hit,strikeTo,strikeFrom,ray.hue,AIScale,true);
    float span=.14f*AIScale;
    var from=strikeFrom;
    for(float t=0;t<1&&path&&path.gameObject.activeSelf&&!skipScene;t+=Time.unscaledDeltaTime/span){
@@ -165,6 +177,11 @@ namespace BattleSpiritsCrossover {
   }
   IEnumerator ComparePower(Vector2 from,Vector2 to,int lossA,int lossB){
    float hold=CombatHold;
+   if(!ReducedMotion){
+    // Paired cuts above the BP strips, under the comparison panel.
+    for(int i=0;i<2;i++)
+     effects.Mark(DuelEffectLayer.Stamp.Clash,(i==0?from:to)-Vector2.up*20,0,Sky,effects.light?44:60,AIScale,false);
+   }
    int version=coreSequence;
    var panel=Tile(fx,800,414,530,54,new Color(.018f,.04f,.075f,.97f),plate).rectTransform;
    combatOverlays.Add(panel);

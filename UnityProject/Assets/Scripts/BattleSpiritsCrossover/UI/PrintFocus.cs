@@ -82,11 +82,39 @@ namespace BattleSpiritsCrossover {
    if(ruleShade)return ruleShade;
    ruleShade=Paint(32,128,(u,v)=>{
     float edge=Mathf.Abs(u-.5f)*2;
-    float shade=Mathf.SmoothStep(.32f,.88f,v*3.8f)+.10f*edge*edge;
+    float shade=Mathf.SmoothStep(.53f,.91f,v*4.4f)+.08f*edge*edge;
     return new Color(.02f,.025f,.065f,shade);
    });
    decodedPrints.Add(ruleShade);
    return ruleShade;
+  }
+  // One shared stock for standard miniature cards. Keep the darker
+  // translucent treatment on the full reader and borderless X prints.
+  Texture2D ivoryStock;
+  Texture2D IvoryStock(){
+   if(ivoryStock)return ivoryStock;
+   ivoryStock=Paint(128,96,(u,v)=>{
+    float edge=Mathf.Abs(u-.5f)*2;
+    float light=.99f-.09f*edge*edge-.045f*(1-v);
+    float alpha=Mathf.SmoothStep(.72f,.97f,v*4.5f);
+    return new Color(light,light*.992f,light*.955f,alpha);
+   });
+   decodedPrints.Add(ivoryStock);
+   return ivoryStock;
+  }
+  // The same print can appear repeatedly in a deck, carousel and hand.
+  // Cache by language-independent catalog index, rules mode and layout.
+  sealed class PrintCopy {
+   public string text;
+   public int size;
+  }
+  readonly System.Collections.Generic.Dictionary<int,PrintCopy> printCopies=new System.Collections.Generic.Dictionary<int,PrintCopy>();
+  PrintCopy RulesForPrint(int id,bool compact,bool ivory,bool large,bool reader){
+   int key=id*32+(compact?16:0)+((duel==null||duel.clubPlus)?1:0)+(ivory?2:0)+(large?4:0)+(reader?8:0);
+   if(printCopies.TryGetValue(key,out var copy))return copy;
+   string raw=EffectCopy(db.cards[id]);
+   string text=ivory?raw.Replace("<","‹").Replace(">","›").Replace("\n\n","\n"):PrintedRules(raw);
+   return printCopies[key]=new PrintCopy{text=text};
   }
   static string PrintedRules(string text){
    // New paragraphs for independent triggers, preserving the actual catalog wording.
@@ -128,19 +156,20 @@ namespace BattleSpiritsCrossover {
     PrintSlot(plate,name,x,y,width,height);
     Letter(plate,name,s,size,color,true,false,true);
    }
-   Fill("Veil",White,40,853,958,594,RuleShade());
+   bool compact=k<.20f;
+   bool ivory=compact&&info.rarity!="X";
+   Fill("Veil",White,40,853,958,594,ivory?IvoryStock():RuleShade());
    Fill("Inlay",ink,0,0,1038,1516,PrintPart("Inlay"));
    Fill("Filigree",White,0,0,1038,1516,PrintPart("Filigree"));
    // Scale the single printed cost and its sockets together on narrow
    // cards. The left shoulder remains visible in a fanned hand.
-   bool compact=k<.20f;
-   int centre=compact?130:98;
-   int radius=compact?108:65;
-   int spacing=compact?32:22;
-   int socketRadius=compact?32:23;
-   int jewelRadius=compact?28:19;
+   int centre=compact?143:98;
+   int radius=compact?124:66;
+   int spacing=compact?34:22;
+   int socketRadius=compact?34:22;
+   int jewelRadius=compact?29:18;
    Fill("CostStone",White,centre-radius,centre-radius,2*radius,2*radius,CostOrb(ink));
-   int digits=c.cost>9?(compact?117:70):(compact?166:99);
+   int digits=c.cost>9?(compact?138:76):(compact?192:106);
    TypeLine("CostValue",c.cost.ToString(),centre-radius,centre-radius-2,2*radius,2*radius,digits,White);
    for(int j=0;j<4;j++){
     int offset=(2*j-c.reduce+1)*spacing;
@@ -151,9 +180,9 @@ namespace BattleSpiritsCrossover {
     var pip=PrintImage(plate,"Reduction"+j,gem,Color.Lerp(Suit(c),White,.20f),x-jewelRadius,y-jewelRadius,2*jewelRadius,2*jewelRadius);
     pip.gameObject.SetActive(j<c.reduce);
    }
-   TypeLine("TypeFlag",c.kind.ToUpperInvariant(),-26,284,170,60,34,White);
+   TypeLine("TypeFlag",c.kind.ToUpperInvariant(),-10,312,138,60,36,White);
    plate.Find("TypeFlag").localRotation=Quaternion.Euler(0,0,-90);
-   TypeLine("Lineage",info.family,348,734,342,46,Mathf.Clamp(550/Mathf.Max(1,info.family.Length),16,27),White);
+   TypeLine("Lineage",info.family,348,734,342,46,30,new Color(1,.91f,.71f));
    // The Ex-Aid titles on the pack screen use two balanced lines in one cartouche.
    string title=c.title;
    if(title.Length>30){
@@ -163,9 +192,12 @@ namespace BattleSpiritsCrossover {
     }
     if(split>0)title=title.Substring(0,split)+"\n"+title.Substring(split+1);
    }
-   TypeLine("Title",title,65,781,908,84,56,White);
+   TypeLine("Title",title,65,786,908,77,compact?65:59,White);
+   float rankScale=compact?1.21f:1f;
    for(int i=0;i<3;i++){
     var row=PrintSlot(plate,"Level"+i,70,887+i*151,146,142);
+    row.localScale=new Vector3(rankScale,rankScale,1);
+    row.anchoredPosition+=new Vector2(73,-71)*(rankScale-1);
     bool show=c.kind!="Magic"&&(i<2||c.HasLv3);
     row.gameObject.SetActive(show);if(!show)continue;
     int core=i==0?c.Minimum:i==1?c.level:c.lv3Cores;
@@ -184,8 +216,9 @@ namespace BattleSpiritsCrossover {
     PrintSlot(row,"Power",-8,51,157,69);
     Letter(row,"Power",bp>0?bp.ToString():"",bp>=10000?46:56,White,true,false,true);
    }
-   Fill("Symbol",Suit(c),858,1310,100,100,gem);
-   TypeLine("SymbolText",c.exSymbol?"EX":"",859,1310,98,100,33,White);
+   Fill("SymbolBezel",metal,845,1305,126,126,CostOrb(ink));
+   Fill("Symbol",Color.Lerp(Suit(c),White,.09f),856,1316,104,104,gem);
+   TypeLine("SymbolText",c.exSymbol?"EX":"",859,1318,98,100,40,White);
    var grade=info.rarity=="X"?Gold:info.rarity=="M"?new Color(.73f,.94f,1):
     info.rarity=="R"?Sky:White;
    // Printed colour key sits beside the rarity stamp, independent of the foil finish.
@@ -196,24 +229,27 @@ namespace BattleSpiritsCrossover {
    PrintSlot(plate,"Grade",700,1441,52,40);
    Letter(plate,"Grade",info.rarity,29,Paper,true);
    TypeLine("Serial",c.code,755,1437,229,47,30,White);
-   TypeLine("Finish",Get("foil"+id)>0?"FOIL":"",90,1380,140,50,30,Gold);
-   int left=c.kind=="Magic"?83:232;
+   TypeLine("Finish",Get("foil"+id)>0?"FOIL":"",90,1380,140,50,30,ivory?Paper:Gold);
+   int left=c.kind=="Magic"?83:compact?262:232;
    var window=PrintImage(plate,"Effects",null,Color.clear,left,885,963-left,420);
    var box=window.rectTransform;
    window.raycastTarget=false;
    var body=PrintSlot(box,"Body",0,0,963-left,420);
    body.pivot=new Vector2(0,1);body.anchoredPosition=Vector2.zero;
-   var rules=PrintedRules(EffectCopy(c));
+
    float used=0;
    // The static DeckPrint cannot scroll, so fit its body just like the rail cards.
    bool reader=large&&art.transform.parent.name!="DeckPrint"&&
     (!art.transform.parent.parent||art.transform.parent.parent.name!="Enemy card preview");
-   int minFont=reader?34:16;
-   for(int font=large?40:34;font>=minFont;font-=2){
+   var copy=RulesForPrint(id,compact,ivory,large,reader);
+   int minFont=reader?40:16;
+   // Keep the battle reader above 13 canvas pixels, even on long effects.
+   int start=copy.size>0?copy.size:reader?46:large?42:48;
+   for(int font=start;font>=minFont;font-=2){
     // Rich text carries the trigger emphasis. A full numeral outline on
     // every glyph obscures punctuation at deck-preview scale.
-    used=Letter(box,"Body",rules,font,White,!cardFont,true,false);
-    if(used<=412)break;
+    used=Letter(box,"Body",copy.text,font,ivory?Paper:White,!cardFont,true,false);
+    if(used<=412||font==minFont){copy.size=font;break;}
    }
    if(large){
     window.raycastTarget=used>412;

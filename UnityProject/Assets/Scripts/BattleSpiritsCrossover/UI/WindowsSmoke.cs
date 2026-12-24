@@ -271,6 +271,11 @@ namespace BattleSpiritsCrossover {
    ProbeClick(root,"CONFIRM BLOCK");
    if(duel.window!=3||duel.blocker!=duel.me.field.Single())
     throw new System.InvalidOperationException("Response failed to commit block");
+   var redirected=root.Find("Attack path");
+   if(!redirected||!redirected.TryGetComponent<AttackPath>(out var guard)||!guard.guarded||guard.raycastTarget||
+      !guard.hue.Equals(AttackPath.BeamColor(false))||guard.source!=locations[smokeSummon]||
+      guard.destination!=locations[duel.blocker]||guard.destination==TargetPoint(null,false))
+    throw new System.InvalidOperationException("Incoming attack did not redirect to the confirmed blocker");
    smokePanel=null;smokeReader=null;smokeSummon=null;
    Debug.Log("BSC_SMOKE_LIVE_READER_PASS");return true;
   }
@@ -565,18 +570,22 @@ namespace BattleSpiritsCrossover {
       var drag=cards[i]=r.gameObject.AddComponent<HandDrag>();drag.zone=root;drag.allowed=()=>true;
       drag.Arrange(fan,i,pulse);
      }
+     fan.cursor=Tile(holder.transform,0,0,106,152,Gold,tileHighlight);
+     fan.cursor.enabled=false;
      for(int i=0;i<count;i++){
       pulses[i].OnPointerEnter(pointer);
       if(i>0)pulses[i-1].OnPointerExit(pointer);
-      if(fan.selected!=i)throw new System.InvalidOperationException("Hand sweep lost seat "+i);
+      if(fan.selected!=i||fan.owner!=cards[i]||!fan.cursor.isActiveAndEnabled||fan.cursor.raycastTarget||
+         fan.cursor.transform.GetSiblingIndex()!=count||i==0&&fan.cursor.rectTransform.anchoredPosition!=Home(i))
+       throw new System.InvalidOperationException("Hand sweep lost focus at seat "+i);
       yield return null;
      }
      pulses[count-1].OnPointerExit(pointer);
-     if(fan.selected!=-1||fan.owner)throw new System.InvalidOperationException("Hand exit retained selection");
+     if(fan.selected!=-1||fan.owner||fan.cursor.enabled)throw new System.InvalidOperationException("Hand exit retained selection");
      pulses[0].OnPointerEnter(pointer);
      yield return null;
      cards[0].OnBeginDrag(pointer);cards[0].OnDrag(pointer);
-     if(!fan.dragging)throw new System.InvalidOperationException("Drag did not start");
+     if(!fan.dragging||fan.cursor.enabled||fan.owner)throw new System.InvalidOperationException("Drag failed to take focus");
      bool dropped=false;
      cards[0].drop=_=>dropped=true;
      pointer.position=new Vector2(Screen.width-1,1);
@@ -584,7 +593,7 @@ namespace BattleSpiritsCrossover {
      if(!HandDrag.CancelActive()||HandDrag.DragActive||HandDrag.CancelActive())
       throw new System.InvalidOperationException("Hand capture did not release exactly once");
      cards[0].OnEndDrag(pointer);
-     if(dropped||fan.dragging)throw new System.InvalidOperationException("Cancelled edge release dispatched a drop");
+     if(dropped||fan.dragging||fan.cursor.enabled||fan.selected!=-1)throw new System.InvalidOperationException("Cancelled edge release dispatched a drop");
      pointer.position=new Vector2(350,360);
      pulses[0].OnPointerExit(pointer);
      yield return new WaitForSecondsRealtime(.7f);
@@ -600,10 +609,12 @@ namespace BattleSpiritsCrossover {
       pulses[0].OnPointerEnter(pointer);
       if(dragInProgress)cards[0].OnBeginDrag(pointer);
       var seat=cards[0].transform;
-      if(seat.GetSiblingIndex()!=count-1||fan.dragging!=dragInProgress)
+      // A raised seat sits below the outline. A dragged seat moves above it.
+      int top=dragInProgress?count:count-1;
+      if(seat.GetSiblingIndex()!=top||fan.dragging!=dragInProgress||fan.cursor.enabled==dragInProgress)
        throw new System.InvalidOperationException("Hand disable setup failed");
       holder.SetActive(false);
-      if(fan.dragging||fan.owner||fan.selected!=-1||seat.GetSiblingIndex()!=count-1||
+      if(fan.dragging||fan.owner||fan.selected!=-1||fan.cursor.enabled||seat.GetSiblingIndex()!=top||
          pulses[0].rim.raycastPadding!=Vector4.zero)
        throw new System.InvalidOperationException("Hand disable changed hierarchy or retained input");
       holder.SetActive(true);
@@ -694,7 +705,7 @@ namespace BattleSpiritsCrossover {
    if(modal||page!="Battle")throw new System.InvalidOperationException("Pause did not return to Battle");
   }
   void CheckSettledTable(){
-   if(arcCount!=0||stacks.Any(s=>s.waiting!=0||s.inbound!=0)||
+   if(!coreSparks||coreSparks.enabled||coreSparks.raycastTarget||arcCount!=0||stacks.Any(s=>s.waiting!=0||s.inbound!=0)||
       flights.Any(f=>f.piece!=null||f.body&&f.body.gameObject.activeSelf||f.shadow&&f.shadow.gameObject.activeSelf)||
       coreArcs.Any(a=>a.source!=null||a.target!=null||a.icon&&a.icon.gameObject.activeSelf||a.trail&&a.trail.gameObject.activeSelf)||
       upgrades.Any(m=>m.piece!=null||m.edge&&m.edge.gameObject.activeSelf||m.arrow&&m.arrow.gameObject.activeSelf))
@@ -744,6 +755,14 @@ namespace BattleSpiritsCrossover {
    if(!flights.Any(f=>f.piece!=null&&f.side==1&&f.hidden&&!f.flip)||
       !flights.Any(f=>f.piece!=null&&f.side==0&&f.flip)||(!ReducedMotion&&arcCount==0))
     throw new System.InvalidOperationException("Opening proxy privacy or core staging failed");
+   // Sample the real wake at a fixed point, independent of frame time and quality preset.
+   var launch=new Vector2(135,728);
+   var socket=nearCores.reserve.Socket(nearCores.reserve.at,false);
+   coreSparks.BeginFrame();
+   TraceCores(launch,socket,CorePoint(launch,socket,.8f),.8f,0,false,0);
+   coreSparks.Present();
+   if(!coreSparks.enabled||!coreSparks.mainTexture||coreSparks.raycastTarget)
+    throw new System.InvalidOperationException("Core wake missing or intercepting input");
    // Force a mid-flight skip even when the smoke run fits in one frame.
    if(arcCount>0){
     coreArcs[0].trail.gameObject.SetActive(true);

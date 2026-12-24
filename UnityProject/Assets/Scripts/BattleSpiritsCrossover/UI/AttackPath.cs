@@ -21,10 +21,12 @@ namespace BattleSpiritsCrossover {
    }
   }
   float released,flight;
+  Vector2 portrait;
   bool still;
   // Only a new declaration or guard redirects the ray. Reader rebuilds keep it extended.
-  internal void Fire(bool launch,bool reduced,float timing){
+  internal void Fire(bool launch,bool reduced,float timing,Vector2 portraitCenter){
    still=reduced;released=Time.unscaledTime;
+   portrait=portraitCenter;
    flight=launch&&!reduced?.21f*timing:0;
    SetVerticesDirty();
   }
@@ -132,7 +134,12 @@ namespace BattleSpiritsCrossover {
     return;
    }
    float travel=flight>0?Mathf.Clamp01((Time.unscaledTime-released)/flight):1;
-   if(travel<1){
+   if(guarded&&travel<1){
+    // Pivot the live beam off the portrait without changing the actual target.
+    b=Vector2.Lerp(ScreenPoint(portrait),b,Mathf.SmoothStep(0,1,travel));
+    dir=(b-a).normalized;
+    normal=new Vector2(-dir.y,dir.x);
+   }else if(travel<1){
     float t=Mathf.Clamp01((travel-.25f)/.75f);
     if(t<=0)return;
     b=Vector2.Lerp(a,b,t*(2-t));
@@ -151,14 +158,20 @@ namespace BattleSpiritsCrossover {
    Section(vh,a+dir*length,axis,.08f,true);
 
    // Fade each moving mark before it meets the stationary arrowhead.
-   var c=Color.Lerp(hue,Color.white,.72f);
-   for(float s=Mathf.Repeat(frame*2.6f,49);s<length-fadeOut;s+=49){
-    if(s<19)continue;
-    float wing=width*Mathf.Lerp(10,22,s/length);
-    c.a=.72f*Mathf.Clamp01((s-19)/fadeIn)*Mathf.Clamp01((length-fadeOut-s)/24);
-    Chevron(vh,a+dir*s,-dir*(wing*.66f),normal*wing,-dir*(6*width),c);
-   }
+   var c=Color.Lerp(hue,Color.white,.88f);
    var back=-dir*width;
+   // Fixed spacing keeps the marks moving forward as a redirect shortens the ray.
+   const float pitch=42;
+   float phase=still?pitch*.5f:Mathf.Repeat(frame*3.5f,pitch);
+   for(float s=phase;s<length-fadeOut;s+=pitch){
+    if(s<24*width)continue;
+    float wing=Mathf.Lerp(13,23,s/length);
+    float visibility=Mathf.Clamp01((s-24*width)/(fadeIn*.62f))*Mathf.Clamp01((length-fadeOut-s)/(20*width));
+    var tip=a+dir*s;
+    Chevron(vh,tip,back*(wing*.68f),axis*wing,back*12,new Color(.015f,.03f,.07f,.62f*visibility));
+    c.a=.97f*visibility;
+    Chevron(vh,tip+back*2,back*((wing-2)*.68f),axis*(wing-2),back*8,c);
+   }
    Chevron(vh,b,back*24,axis*31,back*16,new Color(.015f,.03f,.07f,.83f));
    c=Color.Lerp(hue,Color.white,.72f+.08f*Mathf.Sin(frame*.19f));
    Chevron(vh,b+back*4,back*21,axis*27,back*8,c);

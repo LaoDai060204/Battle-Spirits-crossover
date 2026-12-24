@@ -20,7 +20,25 @@ namespace BattleSpiritsCrossover {
    return true;
   }
   // One shared pointer selection per dealt hand. Keep the deal and drag writers exclusive.
-  internal sealed class Fan { internal int selected=-1; internal bool dragging; internal HandDrag owner; internal System.Func<bool> canHover; }
+  internal sealed class Fan {
+   internal int selected=-1;
+   internal bool dragging;
+   internal HandDrag owner;
+   internal System.Func<bool> canHover;
+   internal UnityEngine.UI.RawImage cursor;
+   internal float lastExit;
+   internal bool placed;
+  }
+  // A single passive outline follows the spring. Reuse the previous seat
+  // only for a contiguous sweep; re-entering the hand starts at the pointer.
+  void FollowSeat(){
+   if(!raised||fan.owner!=this||!fan.cursor)return;
+   var marker=fan.cursor.rectTransform;
+   float blend=1-Mathf.Exp(-38*Time.unscaledDeltaTime);
+   marker.anchoredPosition=Vector2.Lerp(marker.anchoredPosition,rect.anchoredPosition,blend);
+   marker.localRotation=Quaternion.Slerp(marker.localRotation,rect.localRotation,blend);
+   marker.localScale=rect.localScale;
+  }
   Fan fan;
   int slot,order;
   bool raised;
@@ -53,6 +71,16 @@ namespace BattleSpiritsCrossover {
    if(fan.owner)fan.owner.Lower();
    fan.owner=this;fan.selected=slot;raised=true;
    order=rect.GetSiblingIndex();rect.SetAsLastSibling();
+   if(fan.cursor){
+    var marker=fan.cursor.rectTransform;
+    if(!fan.placed||Time.unscaledTime-fan.lastExit>.085f||
+       (marker.anchoredPosition-rect.anchoredPosition).sqrMagnitude>180*180){
+     marker.anchoredPosition=rect.anchoredPosition;
+     marker.localRotation=rect.localRotation;
+    }
+    fan.placed=true;fan.cursor.enabled=true;
+    marker.SetAsLastSibling();
+   }
    // Extend the lower hit edge to keep a stationary pointer over the lifted card.
    hit.raycastPadding=padding+new Vector4(0,-36,0,0);
   }
@@ -68,7 +96,10 @@ namespace BattleSpiritsCrossover {
   void ReleaseHover(bool restoreNow){
    if(!raised)return;
    raised=false;
-   if(fan.owner==this){fan.selected=-1;fan.owner=null;}
+   if(fan.owner==this){
+    fan.selected=-1;fan.owner=null;fan.lastExit=Time.unscaledTime;
+    if(fan.cursor)fan.cursor.enabled=false;
+   }
    if(hit)hit.raycastPadding=padding;
    pendingOrder=order;
    if(restoreNow)RestorePendingOrder();
@@ -112,7 +143,7 @@ namespace BattleSpiritsCrossover {
     new Vector2(Mathf.Sign(distance)*(Mathf.Abs(distance)==1?24:Mathf.Abs(distance)==2?12:4),0);
    // Reserve both paging controls, including the rotated outer corners.
    if(fan.selected>=0)goal.x=Mathf.Clamp(goal.x,1054-home.x,1452-home.x);
-   if(shift.Equals(goal)&&velocity.sqrMagnitude==0)return;
+   if(shift.Equals(goal)&&velocity.sqrMagnitude==0){FollowSeat();return;}
    // Exact damped spring with a small overshoot, stable across variable frame rates.
    float dt=Mathf.Min(.12f,Time.unscaledDeltaTime);
    float damping=distance==0?32:26;
@@ -125,6 +156,7 @@ namespace BattleSpiritsCrossover {
    rect.anchoredPosition=home+shift;
    // Straighten the selected print as it rises. Keep the original pose exact on exit.
    rect.localRotation=shift.y<=0?rotation:Quaternion.Slerp(rotation,Quaternion.identity,shift.y/30);
+   FollowSeat();
   }
   public void OnBeginDrag(PointerEventData e){
    if(!isActiveAndEnabled||moving||DragActive||!zone||allowed==null||!allowed()||fan!=null&&fan.dragging||e.button!=PointerEventData.InputButton.Left)return;

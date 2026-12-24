@@ -3,6 +3,37 @@ using System.Linq;
 using System.Collections.Generic;
 using UnityEngine;
 namespace BattleSpiritsCrossover {
+ // One reusable UI mesh for every flight. The pool holds the maximum of
+ // 48 simultaneous transfers with 32 samples each.
+ [RequireComponent(typeof(CanvasRenderer))]
+ public sealed class CoreSparkCloud:MaskableGraphic {
+  struct Spark {public Vector2 center;public float radius;public Color32 tint;}
+  readonly Spark[] sparks=new Spark[48*32];
+  int count;
+  public Texture sprite;
+  public override Texture mainTexture=>sprite;
+  public void BeginFrame(){count=0;}
+  public void Add(Vector2 at,float radius,Color color){
+   if(count>=sparks.Length)return;
+   sparks[count++]=new Spark{center=new Vector2(at.x-800,450-at.y),radius=radius,tint=color};
+  }
+  public void Present(){
+   if(enabled!=(count>0))enabled=count>0;
+   if(count>0)SetVerticesDirty();
+  }
+  protected override void OnPopulateMesh(VertexHelper vh){
+   vh.Clear();
+   for(int j=0;j<count;j++){
+    var s=sparks[j];float r=s.radius;
+    int k=vh.currentVertCount;
+    vh.AddVert(s.center+new Vector2(-r,-r),s.tint,Vector2.zero);
+    vh.AddVert(s.center+new Vector2(-r,r),s.tint,Vector2.up);
+    vh.AddVert(s.center+new Vector2(r,r),s.tint,Vector2.one);
+    vh.AddVert(s.center+new Vector2(r,-r),s.tint,Vector2.right);
+    vh.AddTriangle(k,k+1,k+2);vh.AddTriangle(k,k+2,k+3);
+   }
+  }
+ }
  public sealed partial class Arena {
   bool skipClub,choosing;
   // Only the pure duel action can be retried. Never replay animation or bot UI callbacks.
@@ -346,6 +377,7 @@ namespace BattleSpiritsCrossover {
   readonly CoreArc[] coreArcs=new CoreArc[48];
   string[] coreDigits=new string[128],spentDigits=new string[128];
   Texture2D soulFacet;
+  CoreSparkCloud coreSparks;
   Duel coreOwner;
   int arcCount,coreTurn,coreGeneration;
   CoreLedger CoreBank(Player p)=>p==duel.me?nearCores:farCores;
@@ -381,6 +413,18 @@ namespace BattleSpiritsCrossover {
     return new Color(1,1,1,shine);
    });
    decodedPrints.Add(star);
+   var spark=Paint(48,48,(u,v)=>{
+    float x=2*u-1,y=2*v-1,d=Mathf.Sqrt(x*x+y*y);
+    float rim=Mathf.Clamp01(1-d);
+    float pin=Mathf.Clamp01(1.8f-7*d);
+    return new Color(1,1,1,Mathf.Clamp01(pin+rim*rim*.85f));
+   });
+   decodedPrints.Add(spark);
+   var cloud=new GameObject("Core sparks",typeof(RectTransform),typeof(CanvasRenderer));
+   cloud.transform.SetParent(fx,false);
+   coreSparks=cloud.AddComponent<CoreSparkCloud>();
+   coreSparks.sprite=spark;coreSparks.raycastTarget=false;coreSparks.enabled=false;
+   PlaceUI(coreSparks.rectTransform,800,450,1600,900);
    var streak=Paint(128,24,(u,v)=>{
     float width=Mathf.Clamp01(1-Mathf.Abs(2*v-1)/(.12f+.88f*u));
     return new Color(1,1,1,u*width*width);
@@ -441,7 +485,7 @@ namespace BattleSpiritsCrossover {
    int n=VisibleCores(s);
    return c.HasLv3&&n>=c.lv3Cores?3:n>=c.level||VisibleSoul(s)&&c.releaseLv2?2:1;
   }
-  void UpgradeAt(Piece piece){
+  void UpgradeAt(Piece piece,float age=0){
    int slot=-1;
    for(int i=0;i<upgrades.Length;i++){
     if(upgrades[i].piece==piece){slot=i;break;}
@@ -449,7 +493,7 @@ namespace BattleSpiritsCrossover {
    }
    if(slot<0)return;
    ref var mark=ref upgrades[slot];
-   mark.age=0;mark.piece=piece;
+   mark.age=age;mark.piece=piece;
    mark.edge.gameObject.SetActive(true);mark.arrow.gameObject.SetActive(true);
   }
   static void HideUpgrade(ref UpgradeCrest mark){
@@ -461,11 +505,12 @@ namespace BattleSpiritsCrossover {
    for(int i=0;i<upgrades.Length;i++){
     ref var mark=ref upgrades[i];
     if(mark.piece==null)continue;
-    float t=mark.age/.32f;
+    mark.age+=dt;
+    float t=Mathf.Clamp01(mark.age/.32f);
     if(t>=1||!locations.TryGetValue(mark.piece,out var pos)||!seats.TryGetValue(mark.piece,out var seat)){
      HideUpgrade(ref mark);continue;
     }
-    live=true;mark.age+=dt;
+    live=true;
     float fade=1-t*t;
     var tint=new Color(1,.85f,.23f,fade);
     var edge=mark.edge.rectTransform;
@@ -494,6 +539,7 @@ namespace BattleSpiritsCrossover {
   }
   void QueueCore(CoreSeat from,Vector2 at,CoreSeat to,bool gold,CoreBeat beat,float delay,float span){
    if(arcCount>=coreArcs.Length)return; // Excess is already reflected by the rules HUD.
+   if(arcCount==0)coreSparks.transform.SetAsLastSibling();
    ref var a=ref coreArcs[arcCount++];
    a.start=from==null?at:from.Socket(at,gold);a.source=from;a.target=to;a.gold=gold;a.beat=beat;a.age=-delay;a.span=span;a.landed=false;
    to.pending++;to.pendingSoul|=gold;
@@ -509,6 +555,7 @@ namespace BattleSpiritsCrossover {
   }
   void ResetCoreMotion()=>SettleCores();
   void SettleCores(){
+   if(coreSparks){coreSparks.BeginFrame();coreSparks.Present();}
    for(int i=0;i<upgrades.Length;i++)HideUpgrade(ref upgrades[i]);
    for(int i=0;i<arcCount;i++){
     ref var a=ref coreArcs[i];
@@ -589,7 +636,7 @@ namespace BattleSpiritsCrossover {
     PaintBalance(bank.reserve);
    }
   }
-  // Sample the same path twice so the wake follows the curve even after a dropped frame.
+  // The head, streak and particles all use the same eased trajectory.
   static Vector2 CorePoint(Vector2 start,Vector2 end,float t){
    float lift=4*t*(1-t);
    var pos=Vector2.Lerp(start,end,t*t*(3-2*t));
@@ -599,12 +646,53 @@ namespace BattleSpiritsCrossover {
    pos.x+=lift*Mathf.Clamp(dx*.14f,-32,32);
    return pos;
   }
+  // Walk back by distance along the trajectory, independent of frame rate.
+  // Short trips get tighter spacing. During impact the wake closes on the socket.
+  void TraceCores(Vector2 start,Vector2 end,Vector2 head,float t,float settle,bool gold,int seed){
+   float stride=Mathf.Clamp((end-start).magnitude*.03f,8,21);
+   int limit=detail==1?16:32;
+   if(limit==16)stride*=1.6f;
+   float gap=13,depth=0;
+   var last=head;
+   int index=0;
+   for(int k=1;k<=48&&index<limit;k++){
+    float u=Mathf.Max(0,t-k/48f);
+    var back=CorePoint(start,end,u);
+    var delta=back-last;
+    float len=delta.magnitude;
+    while(len>=gap&&index<limit){
+     depth+=gap;
+     var tangent=delta/len;
+     last+=tangent*gap;
+     len-=gap;
+     delta=back-last;
+     float age=depth/(stride*limit);
+     float phase=seed*2.4f+index*4.73f;
+     float wave=Mathf.Sin(phase+7*t);
+     float spread=(3+17*age)*Mathf.Sin(phase*1.7f)*(1-settle);
+     var at=last+new Vector2(-tangent.y,tangent.x)*spread;
+     float opacity=Mathf.Clamp01(1-age-settle)*(.84f+.16f*wave);
+     if(opacity<=0)return;
+     Color hue=gold?new Color(1,.59f,.12f):new Color(.19f,1,.96f);
+     hue=Color.Lerp(hue,Color.white,index%4==0?.8f:.12f);
+     hue.a=opacity;
+     coreSparks.Add(at,(13+5*wave)*(1-.45f*age),hue);
+     gap=stride*(1+.26f*wave);
+     index++;
+    }
+    gap-=len;depth+=len;
+    if(u<=0)break;
+    last=back;
+   }
+  }
   void TickCoreMotion(){
    if(arcCount==0)return;
    if(coreOwner!=duel||page!="Battle"||viewing!=null||skipScene||coreSequence!=coreGeneration||modal&&!ReadingCard){
     SettleCores();return;
    }
    float dt=Time.unscaledDeltaTime/AIScale;
+   coreSparks.BeginFrame();
+   bool particles=detail!=0&&effects&&!effects.light;
    bool live=false;
    for(int i=0;i<arcCount;i++){
     ref var a=ref coreArcs[i];
@@ -625,7 +713,8 @@ namespace BattleSpiritsCrossover {
      int priorLevel=VisibleLevel(a.target);
      a.landed=true;a.target.pending--;
      if(a.gold)a.target.pendingSoul=false;
-     if(VisibleLevel(a.target)>priorLevel)UpgradeAt(a.target.piece);
+     // TickUpgrades advances this frame too. Only carry time past impact.
+     if(VisibleLevel(a.target)>priorLevel)UpgradeAt(a.target.piece,a.age-a.span-dt);
      PaintBalance(a.target);TableCue(ClubCue.Core,end.x);
     }
     float settle=Mathf.Clamp01((a.age-a.span)/.105f);
@@ -642,6 +731,7 @@ namespace BattleSpiritsCrossover {
     }
     float lift=4*t*(1-t),pulse=Mathf.Sin(settle*Mathf.PI);
     var pos=CorePoint(a.start,end,t);
+    if(particles)TraceCores(a.start,end,pos,t,settle,a.gold,i);
     r.anchoredPosition=new Vector2(pos.x,-pos.y);
     var wake=pos-CorePoint(a.start,end,Mathf.Max(0,t-.14f));
     float length=Mathf.Min(150,wake.magnitude);
@@ -661,6 +751,7 @@ namespace BattleSpiritsCrossover {
      new Color(.1f,.88f,1,(.27f+.32f*pulse)*(1-settle));
     a.icon.color=new Color(1,1,1,1-settle);
    }
+   coreSparks.Present();
    if(!TickUpgrades(dt)&&!live)SettleCores();
   }
  }

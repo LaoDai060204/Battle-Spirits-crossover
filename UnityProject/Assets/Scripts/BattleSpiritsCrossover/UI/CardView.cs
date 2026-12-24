@@ -129,7 +129,7 @@ public sealed partial class Arena {
   summary.gameObject.AddComponent<RectMask2D>();
   var line=PrintSlot(summary,"Summary",10,0,width-20,height);
   line.pivot=new Vector2(0,1);line.anchoredPosition=new Vector2(10,0);
-  float measured=Letter(summary,"Summary",Emphasize(copy),18,White,false,true);
+  float measured=Letter(summary,"Summary",PrintedRules(copy),19,White,false,true);
   line.sizeDelta=new Vector2(width-20,Mathf.Max(height,Mathf.Ceil(measured)+6));
   var scroll=summary.gameObject.AddComponent<ScrollRect>();
   scroll.horizontal=false;scroll.movementType=ScrollRect.MovementType.Clamped;
@@ -174,7 +174,10 @@ public sealed partial class Arena {
   if(havePrint)Btn("VIEW ORIGINAL PRINT",U("Inspect/Btn_READ_CARD_11"),()=>ReadPrint(id,true),true,p);
   Txt(p,c.title,U("Inspect/Txt_ctitle"),Gold);
   Art(p,id,U("Inspect/Art"));
-  ReaderRules(p,c.Rule,1122,552,790,170);
+  string reference=c.Rule;
+  if(!string.IsNullOrEmpty(c.clubText)&&(duel==null||duel.clubPlus))
+   reference+="\nCLUB+   "+c.clubText;
+  ReaderRules(p,reference,1122,552,790,170);
   Txt(p,c.code+"   /   FOIL × "+Get("foil"+id),U("Inspect/Txt_FOIL"),Teal);
   Btn("ZOOM ART",U("Inspect/Btn_ZOOM_ART"),ZoomArt,false,p);
   Btn("FLIP",U("Inspect/Btn_FLIP"),Flip,false,p);

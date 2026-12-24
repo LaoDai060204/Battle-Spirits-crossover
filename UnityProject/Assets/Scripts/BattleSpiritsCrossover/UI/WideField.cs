@@ -419,6 +419,14 @@ namespace BattleSpiritsCrossover {
    Label(root,"COUNT",1460,375,78,22,White,15,true);
    locations.Clear();
    StartCoreBoard();
+   // Mirror the response tray and CONFIRM BLOCK, including the default choice
+   // before a click and the fallback when inspecting an unrelated card.
+   var responses=blocking&&viewing==null?Options(true):null;
+   Piece guardPick=null;
+   if(responses!=null&&responses.Length>0){
+    int at=System.Array.IndexOf(responses,focus);
+    if(at>=0||!hideTray)guardPick=responses[at>=0?at:CardRail.Index(candidate,responses.Length)];
+   }
    for(int i=0;i<2;i++){
     var p=i==0?d.bot:d.me;
     SideHud(p,i==0);
@@ -435,9 +443,9 @@ namespace BattleSpiritsCrossover {
       float y=i==0?(rear?195:324):(rear?626:504);
       locations[u]=new Vector2(x,y);
       int bp=u==d.pending?d.Power:u==d.blocker?d.Defense:p.BP(u);
-      bool marked=u==focus||u==d.pending||u==d.blocker||blocking&&p==d.me&&d.Ready(u);
+      bool eligible=responses!=null&&p==d.me&&d.Ready(u);
       float w=Mathf.Floor(Mathf.Min(rear?66:86,(gap-13)/(u.exhaustion==1?1.46f:1f)));
-      FieldUnit(u,x,y,w,Mathf.Min(188,gap-4),bp,marked);
+      FieldUnit(u,x,y,w,Mathf.Min(188,gap-4),bp,eligible,u==guardPick);
       coreRows.Add(CoreField(p,u));
       FieldDelta(u,bp,x,y,gap);
      }
@@ -447,7 +455,7 @@ namespace BattleSpiritsCrossover {
     var target=TargetPoint(d.blocker,mine);
     var ray=Node(root,"Attack path",U("Battle/Node_Attack_path")).gameObject.GetComponent<AttackPath>();
     ray.raycastTarget=false;ray.source=from;ray.destination=target;ray.hue=AttackPath.BeamColor(mine);ray.guarded=d.blocker!=null;
-    ray.Fire(aimed!=d.pending||guarding!=d.blocker,ReducedMotion,AIScale);
+    ray.Fire(viewing==null&&(aimed!=d.pending||guarding!=d.blocker),ReducedMotion,AIScale,TargetPoint(null,mine));
    }
    // Field input remains below presentation. Restore stat labels last.
    foreach(var model in raisedLayer){
@@ -480,7 +488,7 @@ namespace BattleSpiritsCrossover {
    }
    ribbonIndex=root.childCount;
    // Board rebuilds on every decision. Share one snapshot with the tray, commands and idle tick.
-   var responses=prompt?Options(blocking):null;
+   if(prompt&&!blocking)responses=Options(false);
    hasResponse=responses!=null&&responses.Length>0;
    if(prompt&&!hideTray)Reactions(blocking,responses);
    else HandFan();
@@ -676,6 +684,11 @@ namespace BattleSpiritsCrossover {
    float span=382;
    float inc=Mathf.Min(110,span/Mathf.Max(1,limit-1));
    var fan=new HandDrag.Fan{canHover=()=>page=="Battle"&&d==duel&&turn==d.turn&&!busy&&!modal&&!transitioning&&!choosing};
+   if(viewing==null&&!smoke&&limit>0&&!ReducedMotion){
+    fan.cursor=Tile(root,0,0,106,152,Gold,tileHighlight);
+    fan.cursor.name="Hand focus";
+    fan.cursor.enabled=false;
+   }
    int haloLayer=root.childCount;
    RectTransform picked=null;
    for(int i=0;i<limit;i++){
@@ -743,6 +756,7 @@ namespace BattleSpiritsCrossover {
     };
    }
    if(picked!=null)picked.SetAsLastSibling();
+   if(fan.cursor)fan.cursor.transform.SetAsLastSibling();
   }
  }
 }

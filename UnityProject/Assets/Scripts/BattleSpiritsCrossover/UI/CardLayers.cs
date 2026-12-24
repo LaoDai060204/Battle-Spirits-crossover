@@ -56,7 +56,7 @@ namespace BattleSpiritsCrossover {
   static readonly Regex Keywords=new Regex(@"\b(Soul\s?Magic|Flash|Lv\s?[123]|EX|BP|Cost)\b",RegexOptions.IgnoreCase|RegexOptions.CultureInvariant);
   static string Emphasize(string s)=>Keywords.Replace((s??"").Replace("<","‹").Replace(">","›"),m=>{
    string k=m.Value.ToUpperInvariant();
-   string color=k=="FLASH"?"FFC94A":k.StartsWith("SOUL")?"FF6B4A":k.StartsWith("LV")?"3DE0FF":k=="EX"?"A6FF7A":"FFFFFF";
+   string color=k=="FLASH"?"FFC94A":k.StartsWith("SOUL")?"FF9E86":k.StartsWith("LV")?"75E7FF":k=="EX"?"A6FF7A":"FFFFFF";
    return "<color=#"+color+"><b>"+m.Value+"</b></color>";
   });
   void InitCardLayers(){
@@ -157,7 +157,7 @@ namespace BattleSpiritsCrossover {
     shadow.effectColor=new Color(0,0,0,.88f);
     shadow.effectDistance=path=="Body"?new Vector2(1.5f,-2):new Vector2(2,-3);
    }
-   backup.text=Regex.Replace(label,@"</?line-height[^>]*>","");
+   backup.text=label.IndexOf("<line-height",StringComparison.Ordinal)<0?label:Regex.Replace(label,@"</?line-height[^>]*>","");
    return body?backup.preferredHeight:0;
   }
   bool ShowSheen(int id){
